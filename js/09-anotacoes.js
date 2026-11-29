@@ -369,9 +369,9 @@ function renderCentralPedidoCompleto(pedido) {
             // 2.9.3: fechado, o cartão mostra só o cabeçalho e a barra de ações; faixa de entrega e números ficam no topo da parte que expande.
             // 2.22.6: botão para gerar de uma vez as auditorias de todas as ocorrências em aberto deste fornecedor (voltou ao cartão)
             const nLoteAud = compForn.filter(c => c.estado === 'detectada' && c.codProduto).length;
-            const acoesLista = (dadosEnt ? dadosEnt.acoes : [acaoAssociarNf(pedido, f.cnpj)]).concat([{ i: 'novo', t: '+ Divergência', fn: `novaDivergenciaCentral('${escRel(String(pedido))}','${escRel(String(f.cnpj))}')` }]).concat(nLoteAud > 1 ? [{ i: 'dir', t: `Gerar auditorias (${nLoteAud})`, fn: `registrarTodasDivergenciasDoFornecedor('${escRel(String(pedido))}','${escRel(String(f.cnpj))}')` }] : [])
+            const acoesLista = (dadosEnt ? dadosEnt.acoes : [acaoAssociarNf(pedido, f.cnpj)]).concat([{ i: 'dvg', t: 'Divergência', fn: `novaDivergenciaCentral('${escRel(String(pedido))}','${escRel(String(f.cnpj))}')` }]).concat(nLoteAud > 1 ? [{ i: 'dir', t: `Gerar auditorias (${nLoteAud})`, fn: `registrarTodasDivergenciasDoFornecedor('${escRel(String(pedido))}','${escRel(String(f.cnpj))}')` }] : [])
                 .concat(dupQtdAbertasFornecedor(pedido, f.cnpj) ? [{ i: 'dir', t: `Pedido duplicado (${dupQtdAbertasFornecedor(pedido, f.cnpj)})`, fn: `centralFornecedoresAbertos.add('${escRel(String(f.cnpj))}'); renderCentralPedidoCompleto('${escRel(String(pedido))}')` }] : []);
-            const acoesHTML = `<div class="ctl-bar cf-bar">${acoesLista.map(a => `<button type="button" class="${a.on ? 'on ' : ''}${a.i === 'fin' ? 'p' : ''}"${a.on ? ' aria-pressed="true"' : ''} onclick="event.stopPropagation(); ${a.fn}">${ICONES_CTRL[a.i] || ''}<span>${a.t}</span></button>`).join('')}</div>
+            const acoesHTML = `<div class="ctl-bar cf-bar2" style="grid-template-columns:repeat(${Math.min(acoesLista.length, 5)},1fr)">${acoesLista.map(a => `<button type="button" class="${a.on ? 'on' : ''}"${a.on ? ' aria-pressed="true"' : ''} onclick="event.stopPropagation(); ${a.fn}">${ICONES_CTRL[a.i] || ''}<span>${a.t}</span></button>`).join('')}</div>
                 ${htmlPainelAssociarNf(pedido, f.cnpj)}`;
             const detalhesEntregaHTML = htmlDuplicidadeCentral(pedido, f.cnpj) + ((dadosEnt && dadosEnt.detalhes) || '') + htmlVinculadasNf(pedido, f.cnpj);
 
@@ -439,7 +439,7 @@ function renderCentralPedidoCompleto(pedido) {
                     <div class="ctl-av">${avatarFornConteudo(nomeExibicao)}</div>
                     <div class="cf-topo-info">
                         <div class="cf-nome">${nomeExibicao}</div>
-                        ${f.cnpj ? `<div class="cf-cnpj">CNPJ ${formatarCnpjExibicao(f.cnpj)}</div>` : ''}
+                        ${(entrega && entrega.nfsApp && entrega.nfsApp.length) ? `<div class="cf-cnpj">NF ${entrega.nfsApp.map(n => escRel(n.nf)).join(', ')}</div>` : ''}
                         ${cot3.curto}
                     </div>
                     <span class="ctl-st ${emErro ? 'err ctl-link' : stRot[0]}"${emErro ? ` onclick="event.stopPropagation(); irParaDivergenciaCartao('${f.cnpj}')"` : ''}>${stRot[1]}</span>
@@ -671,23 +671,32 @@ function renderLinhaProduto(it, chaveUnica, ctx) {
             recursoHTML = rec('Recurso', 'a definir', ['neutro', 'Na entrada da NF'], 'O recurso será definido na entrada da NF.');
         }
     }
+    // 2.78.0: "Cotação e recurso" fica sempre aberto e só traz quantos cotaram; os fornecedores viram uma lista com logo e o ganhador em destaque (recolhível).
     const cotacaoBlocoHTML = itemGanhadores
-        ? `<div class="cdet-cot"><div class="cdet-rec-linha"><span class="cdet-k">Cotaram este item</span><strong>${itemGanhadores.participantes}</strong>${itemGanhadores.participantes >= minCC ? '<span class="xml-item-badge pronto">✓ Atingiu o mínimo</span>' : `<span class="xml-item-badge pendente">Abaixo de ${minCC}</span>`}</div>
-            <div class="cdet-linha"><span class="cdet-k">Vencedor</span><span>${itemGanhadores.fornecedorVencedor ? escRel(itemGanhadores.fornecedorVencedor.nome) : '<em>não identificado</em>'}</span></div>
-            ${itemGanhadores.empresas.length ? `<details class="cdet-part"><summary>Ver os ${itemGanhadores.empresas.length} participantes</summary><ol class="cdet-part-lista">${[...itemGanhadores.empresas].sort((a, b) => parseValorBR(String(a.valorProposta || '').replace(/R\$\s*/g, '')) - parseValorBR(String(b.valorProposta || '').replace(/R\$\s*/g, ''))).map((e, i) => `<li><b>${i + 1}º</b> ${escRel(e.nome)}<span class="cdet-part-valores">${escRel(e.valorProposta)} unit. · ${escRel(e.valorTotal)} total</span></li>`).join('')}</ol></details>` : ''}</div>`
+        ? `<div class="cdet-cot"><div class="cdet-rec-linha"><span class="cdet-k">Cotaram este item</span><strong>${itemGanhadores.participantes}</strong>${itemGanhadores.participantes >= minCC ? '<span class="xml-item-badge pronto">✓ Atingiu o mínimo</span>' : `<span class="xml-item-badge pendente">Abaixo de ${minCC}</span>`}</div></div>`
         : '';
+    const vencNome = itemGanhadores && itemGanhadores.fornecedorVencedor ? itemGanhadores.fornecedorVencedor.nome : '';
+    const empresasOrd = itemGanhadores ? [...itemGanhadores.empresas].sort((x, y) => parseValorBR(String(x.valorProposta || '').replace(/R\$\s*/g, '')) - parseValorBR(String(y.valorProposta || '').replace(/R\$\s*/g, ''))) : [];
+    const fornecedoresGanhadoresHTML = empresasOrd.length
+        ? `<details class="cdet-sec" open><summary>Fornecedores ganhadores</summary><div class="cdet-fos">${empresasOrd.map((e, i) => { const gan = vencNome ? e.nome === vencNome : i === 0; return `<div class="cdet-fo${gan ? ' w' : ''}"><div class="ctl-av">${avatarFornConteudo(e.nome)}</div><div class="cdet-fo-nm"><b>${escRel(e.nome)}</b>${gan ? '<span class="xml-item-badge pronto">Ganhou</span>' : ''}</div><div class="cdet-fo-vl"><b>${escRel(e.valorProposta)}</b><small>${escRel(e.valorTotal)} total</small></div></div>`; }).join('')}</div></details>`
+        : (vencNome ? `<div class="cdet-bloco"><div class="cdet-tit">Fornecedores ganhadores</div><div class="cdet-fo w"><div class="ctl-av">${avatarFornConteudo(vencNome)}</div><div class="cdet-fo-nm"><b>${escRel(vencNome)}</b><span class="xml-item-badge pronto">Ganhou</span></div></div></div>` : '');
     const moeda = v => { const n = Number(String(v).replace(/\./g, '').replace(',', '.')); const bruto = Number(String(v).replace(',', '.')); const x = Number.isFinite(bruto) ? bruto : n; return Number.isFinite(x) ? 'R$ ' + formatValorBR(x) : 'R$ ' + v; };
     const numeros = [it.quantidade ? ['Quantidade', it.quantidade] : null, it.precoUnitario ? ['Valor unitário', moeda(it.precoUnitario)] : null, it.precoTotal ? ['Valor total', moeda(it.precoTotal)] : null].filter(Boolean);
 
+    const c = ctx || {};
+    const metaProd = [it.codProduto ? `Cód. SmartCompras ${it.codProduto}` : '', marca ? `Marca ${marca}` : '', it.embalagem ? `Emb. ${it.embalagem}` : ''].filter(Boolean).map(x => `<span>${escRel(x)}</span>`).join('');
     const detalhesHTML = `<div class="central-item-detalhes cdet">
-        <div class="cdet-bloco"><div class="cdet-tit">Produto</div>
-            ${nomeOficialSmartCompras ? `<div class="cdet-nome">${nomeOficialSmartCompras}</div>` : ''}
-            <div class="cdet-linha-meta">${[it.codProduto ? `Cód. SmartCompras ${it.codProduto}` : '', marca ? `Marca ${marca}` : '', it.embalagem ? `Emb. ${it.embalagem}` : ''].filter(Boolean).map(x => `<span>${escRel(x)}</span>`).join('')}</div>
-            ${observacao ? `<div class="cdet-dica">Descrição original: ${observacao}</div>` : ''}
-        </div>
-        ${numeros.length ? `<div class="cdet-numeros">${numeros.map(([k, v]) => `<div><span class="cdet-k">${k}</span><strong>${escRel(String(v))}</strong></div>`).join('')}</div>` : ''}
+        <details class="cdet-sec" open><summary>Pedido x NF x ERP</summary>
+            ${numeros.length ? `<div class="cdet-numeros">${numeros.map(([k, v]) => `<div><span class="cdet-k">${k}</span><strong>${escRel(String(v))}</strong></div>`).join('')}</div>` : ''}
+            ${c.compHTML || ''}
+        </details>
         ${(cotacaoBlocoHTML || recursoHTML) ? `<div class="cdet-bloco"><div class="cdet-tit">Cotação e recurso</div>${cotacaoBlocoHTML}${recursoHTML}</div>` : ''}
-        ${renderAssociacaoSpDataWidget(it, chaveUnica)}
+        ${fornecedoresGanhadoresHTML}
+        <div class="cdet-bloco"><div class="cdet-tit">Descrição original</div>
+            <div class="cdet-desc">${observacao || nomeOficialSmartCompras || '—'}</div>
+            ${metaProd ? `<div class="cdet-linha-meta">${metaProd}</div>` : ''}
+            ${renderAssociacaoSpDataWidget(it, chaveUnica)}
+        </div>
     </div>`;
 
     const resumoMeta = [it.codProduto ? `Cód. ${it.codProduto}` : '', it.quantidade ? `Qtd ${it.quantidade}` : ''].filter(Boolean).join(' · ');
@@ -695,23 +704,22 @@ function renderLinhaProduto(it, chaveUnica, ctx) {
     // Fase 27: linha única recolhível — cabeçalho (nome, SP Data, status) e,
     // ao abrir, cotação + comparação Cotação × NF × ERP + divergências da
     // auditoria do MESMO item. Abre/fecha por classe (sem redesenhar a tela).
-    const c = ctx || {};
     // 2.16.0: UMA etiqueta por item, pelo estado da ocorrência (a divergência detectada e a auditoria do mesmo item deixam de ser dois selos).
     const estadoItem = c.estado || (c.comp ? c.comp.estado : 'nenhuma');
     const seloEstado = seloEstadoOcorrencia(estadoItem, c.comp ? c.comp.divergencias.length : 0, c.comp ? c.comp.soNaoChegou : false);
     const badges = seloEstado
         || (c.comp ? ((!c.comp.temNf && c.comp.temErp) ? `<span class="xml-item-badge pronto">Lançado no ERP</span>`
             : `<span class="xml-item-badge pronto">✓ Confere</span>`) : (c.chegou ? `<span class="xml-item-badge pronto">Chegou</span>` : ''));
+    // 2.78.0: ⚠ Divergência deste produto: sempre visível na linha do produto (abre a Nova Auditoria com pedido, fornecedor, NF, produto e quantidade)
+    const btnDvgProduto = (it.codProduto && centralPedidoAtual && c.cnpjForn) ? `<button type="button" class="cprod-dvg" aria-label="Divergência deste produto" onclick="event.stopPropagation(); novaDivergenciaCentral('${escRel(String(centralPedidoAtual))}','${escRel(String(c.cnpjForn))}','${escRel(String(it.codProduto))}')">${ICONES_CTRL.dvg}</button>` : '';
     return `<div class="central-item-linha central-prod${expandido ? ' aberto' : ''}">
         <div class="central-prod-cab" onclick="toggleCentralProduto('${chaveUnica}', this)">
             ${tituloHTML}
             ${spDataSubtituloHTML}
-            <div class="central-item-meta"><span>${resumoMeta}${participantesResumo}</span><span class="central-prod-badges">${badges}<i class="fa-solid fa-chevron-down central-item-chevron"></i></span></div>
+            <div class="central-item-meta"><span>${resumoMeta}${participantesResumo}</span><span class="central-prod-badges">${badges}${btnDvgProduto}<i class="fa-solid fa-chevron-down central-item-chevron"></i></span></div>
         </div>
         <div class="central-colapso"><div class="central-colapso-inner">
-            ${(it.codProduto && centralPedidoAtual && c.cnpjForn) ? `<div class="ctl-bar cf-bar cf-prod-bar"><button type="button" onclick="event.stopPropagation(); novaDivergenciaCentral('${escRel(String(centralPedidoAtual))}','${escRel(String(c.cnpjForn))}','${escRel(String(it.codProduto))}')">${ICONES_CTRL.novo}<span>+ Divergência deste produto</span></button></div>` : ''}
             ${detalhesHTML}
-            ${c.compHTML ? `<div class="central-secao-titulo">Comparação Cotação × NF × ERP</div>${c.compHTML}` : ''}
             ${c.divsHTML ? `<div class="central-secao-titulo">Divergências (auditoria)</div>${c.divsHTML}` : ''}
         </div></div>
     </div>`;
@@ -1228,4 +1236,4 @@ function inserirTabelaAnotacao(linhas, colunas) {
     fecharPopoversRte();
     agendarAutoSaveAnotacao();
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/09-anotacoes.js'] = '2.77.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/09-anotacoes.js'] = '2.78.0';

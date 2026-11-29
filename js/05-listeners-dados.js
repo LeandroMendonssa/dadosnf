@@ -461,14 +461,6 @@ function rebuildNotasPendentesList(){
         // 2.9.6: no cartão o selo é curto (o texto completo fica no title); antes ocupava até 3 linhas em letras minúsculas.
         const aptidaoCurta = { apta: '✓ Conferida', sem_cotacao: '✓ Compra direta', sem_pedido: 'Sem pedido vinculado', auditoria_pendente: 'Pendência relatada', pendencia_relatada: 'Pendência relatada', divergencia_com_auditoria_resolvida: 'Divergência resolvida', divergencia_sem_auditoria: '⚠ Divergência' }[aptidao.status] || aptidao.label;
         const aptidaoHTML = `<span class="xml-item-badge ${aptidao.badge} ctl-link" title="${aptidao.label.replace(/"/g, '&quot;')}" onclick="event.stopPropagation(); irParaAptidaoNota('${nota.id}')">${aptidaoCurta}</span>`;
-        const complementoPartes = [
-            aptidao.pedido ? `Pedido ${aptidao.pedido}` : null,
-            aptidao.destino || null,
-            aptidao.cnpjFornecedor ? formatarCnpjExibicao(aptidao.cnpjFornecedor) : null,
-            (aptidao.recursos && aptidao.recursos.length) ? `Recurso: ${aptidao.recursos.join(', ')}` : null
-        ].filter(Boolean);
-        const complementoHTML = complementoPartes.length ? `<div class="nota-data">${complementoPartes.join(' · ')}</div>` : '';
-
         // Checkbox da seleção em lote (edição)
         const checkboxHTML = `<label class="nota-select-checkbox" onclick="event.stopPropagation()"><input type="checkbox" ${notasSelecionadas.has(nota.id) ? 'checked' : ''} onchange="toggleNotaSelecionada('${nota.id}')"></label>`;
 
@@ -481,11 +473,9 @@ function rebuildNotasPendentesList(){
         const titulo = tituloFornNf(nota.fornecedor, aptidao.cnpjFornecedor, nota.nf);
         const venc = String(nota.vencimento || '').replace(/^(\d{2}\/\d{2}\/)\d{2}(\d{2})$/, '$1$2') || '—';
         const valorTxt = nota.valor ? 'R$ ' + String(nota.valor).replace(/^R\$\s*/, '') : '—';
-        // 2.77.0: o cartão mostra o que SAI no texto (nota.obs = recurso da saída). NF manual (sem XML/ERP): "Nota manual · Recurso" no mesmo resumo das demais.
-        const recSaida = (nota.obs && String(nota.obs).trim()) ? `Recurso: ${nota.obs}` : null;
-        const infPartes = idNfEd
-            ? [...complementoPartes.filter(p => !/^Pedido /.test(p) && !/^Recurso: /.test(p)), ...(recSaida ? [recSaida] : (aptidao.recursos && aptidao.recursos.length ? [`Recurso: ${aptidao.recursos.join(', ')}`] : []))]
-            : ['Nota manual', recSaida || 'Recurso não definido'];
+        // 2.78.0: caixa cinza = "Observação: <o que sai no texto>" (nota.obs). Sem CNPJ, sem destino e sem "Recurso:" (redundantes). NF manual ganha o prefixo "Nota manual".
+        const obsTxt = (nota.obs && String(nota.obs).trim()) || ((aptidao.recursos && aptidao.recursos.length) ? aptidao.recursos.join(', ') : 'não definida');
+        const infPartes = idNfEd ? [`Observação: ${obsTxt}`] : ['Nota manual', `Observação: ${obsTxt}`];
         const pendIdJs = (idNfEd ? String(idNfEd) : 'nota:' + nota.id).replace(/'/g, "\\'");
         const dvNota = (typeof divergenciaNotaComFonte === 'function') ? divergenciaNotaComFonte(nota) : null;
         const divergHTML = dvNota ? `<div class="ctl-inf" style="margin-top:6px"><div style="margin-bottom:6px">⚠ A ${dvNota.fonte.origem} mudou: ${dvNota.difs.join(' · ')}</div><button class="action-chip" onclick="event.stopPropagation(); usarDadosDaNf('${nota.id}')">Usar da ${dvNota.fonte.origem}</button></div>` : '';
@@ -493,12 +483,11 @@ function rebuildNotasPendentesList(){
         return `${checkboxHTML}<div class="ctl-top"><div class="ctl-av">${avatarFornConteudo(nota.fornecedor)}</div>
             <div class="ctl-nm"><b>${titulo}</b><small>Criada em ${(new Date(nota.dataCriacao)).toLocaleDateString('pt-BR')}</small></div>
             ${nota.emEspera ? '<span class="ctl-st m">Em espera</span>' : ''}</div>
-        <div class="ctl-dd"><div><span>Vencimento</span><strong>${venc}</strong></div><div><span>Prazo</span><strong class="${prazoCls.trim()}">${prazoTxt}</strong></div><div${aptidao.pedido ? ` class="ctl-link" onclick="event.stopPropagation(); irParaPedidoFornecedor('${aptidao.pedido}', '${aptidao.cnpjFornecedor || ''}')"` : ''}><span>Pedido</span><strong>${aptidao.pedido || '—'}</strong></div></div>
         <div class="ctl-vl"><b>${valorTxt}</b>${aptidao.status === 'nao_conferida' ? '' : aptidaoHTML}</div>
-        ${aptidao.status === 'nao_conferida' ? '<div class="ctl-discreta">sem XML processado</div>' : ''}
+        <div class="ctl-dd"><div><span>Vencimento</span><strong>${venc}</strong></div><div><span>Prazo</span><strong class="${prazoCls.trim()}">${prazoTxt}</strong></div><div${aptidao.pedido ? ` class="ctl-link" onclick="event.stopPropagation(); irParaPedidoFornecedor('${aptidao.pedido}', '${aptidao.cnpjFornecedor || ''}')"` : ''}><span>Pedido</span><strong>${aptidao.pedido || '—'}</strong></div></div>
         ${infHTML}
         ${divergHTML}
-        <div class="ctl-bar" style="grid-template-columns:repeat(5,1fr)">${idNfEd ? bt('ger', 'Editar NF', `abrirEditorNf('${String(idNfEd).replace(/'/g, "\\'")}')`) : bt('ed', 'Editar', `toggleEditPanel(this, '${nota.id}')`)}${bt('pend', 'Pendência', `abrirPendenciaEntrega('${pendIdJs}')`)}${nota.emEspera ? bt('reab', 'Retomar', `toggleEmEspera('${nota.id}')`) : bt('esp', 'Em espera', `toggleEmEspera('${nota.id}')`)}${bt('arq', 'Arquivar', `event.stopPropagation(); arquivarNotaIndividual('${nota.id}')`)}${bt('del', 'Excluir', `deletarNota('${nota.id}')`)}</div><div class="edit-panel"></div>`;
+        <div class="ctl-bar" style="grid-template-columns:repeat(5,1fr)">${idNfEd ? bt('ger', 'Editar NF', `abrirEditorNf('${String(idNfEd).replace(/'/g, "\\'")}')`) : bt('ed', 'Editar', `toggleEditPanel(this, '${nota.id}')`)}${bt('pend', 'Pendência', `abrirPendenciaEntrega('${pendIdJs}')`)}${nota.emEspera ? bt('reab', 'Retomar', `toggleEmEspera('${nota.id}')`) : bt('esp', 'Espera', `toggleEmEspera('${nota.id}')`)}${bt('arq', 'Arquivar', `event.stopPropagation(); arquivarNotaIndividual('${nota.id}')`)}${bt('del', 'Excluir', `deletarNota('${nota.id}')`)}</div><div class="edit-panel"></div>`;
     };
 
     // Fase 38: Gerenciar NF = só o que foi escolhido pra Saída de Texto; as retidas (Pendente) ficam na aba "Em espera".
@@ -666,4 +655,4 @@ function historicoBannerHTML() {
     if (historicoCarregando) return `<div class="acao-legado"><div class="ctl-card" style="margin:0"><div class="uso-barra" style="margin:4px 0 8px"><i style="width:40%;opacity:.5"></i></div><div class="xml-item-meta">Carregando as notas arquivadas…</div></div></div>`;
     return `<div class="acao-legado"><div class="ctl-card" style="margin:0"><div class="xml-item-meta">Mostrando as notas arquivadas dos últimos ${HISTORICO_JANELA_MESES} meses. As mais antigas ficam no servidor e são buscadas quando precisar.</div><div class="xml-item-acao"><button type="button" class="central-status-toggle" onclick="historicoCarregarTudo()">Carregar todas as arquivadas</button></div></div></div>`;
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/05-listeners-dados.js'] = '2.77.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/05-listeners-dados.js'] = '2.78.0';

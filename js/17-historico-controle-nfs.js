@@ -184,6 +184,7 @@ const ICONES_CTRL = {
     esp: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
     del: '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>',
     arq: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></svg>',
+    dvg: '<svg viewBox="0 0 24 24"><path d="M12 4 3 20h18z"/><path d="M12 10v4M12 17v.01"/></svg>',
     novo: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
     pend: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg>',
     ger: '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>'
@@ -296,9 +297,14 @@ function renderCardControleNf(it) {
     }
     const devPend = it.nf ? devolucaoPendenteDaNf(it.nf) : null;
     if (devPend) botoes.unshift(btn('reab', 'Marcar como recolhido', `abrirRecolhimentoDevolucao('${String(it.nf.id).replace(/'/g, "\\'")}', ${devPend.idx})`));
-    if (aba === 'aberto' && it.tipo === 'nf' && (it.nf || it.erp)) { const pe = pendEntregaDe(it.nf, it.erp); botoes.push(btn('pend', pe ? 'Editar pendência' : 'Pendente p/ financeiro', `abrirPendenciaEntrega('${String((it.nf || it.erp).id).replace(/'/g, "\\'")}')`)); }   // 2.73.0
-    if (aba === 'aberto' && it.tipo === 'nota' && it.nota) { const pe = pendEntregaDe(null, null, it.nota); botoes.push(btn('pend', pe ? 'Editar pendência' : 'Pendente p/ financeiro', `abrirPendenciaEntrega('nota:${String(it.nota.id).replace(/'/g, "\\'")}')`)); }   // 2.77.0: NF manual também
-    if (editor) botoes.push(editor);
+    if (aba === 'aberto' && it.tipo === 'nf' && (it.nf || it.erp)) { const pe = pendEntregaDe(it.nf, it.erp); botoes.push(btn('pend', pe ? 'Editar pendência' : 'Pendência', `abrirPendenciaEntrega('${String((it.nf || it.erp).id).replace(/'/g, "\\'")}')`)); }   // 2.73.0
+    if (aba === 'aberto' && it.tipo === 'nota' && it.nota) { const pe = pendEntregaDe(null, null, it.nota); botoes.push(btn('pend', pe ? 'Editar pendência' : 'Pendência', `abrirPendenciaEntrega('nota:${String(it.nota.id).replace(/'/g, "\\'")}')`)); }   // 2.77.0: NF manual também
+    if (editor) botoes.unshift(editor);   // 2.78.0: Editar sempre em primeiro
+    // 2.78.0: mesma caixa "Observação" do Repasse de NF, quando existe uma nota ligada a esta NF (leitura em memória, sem Firebase)
+    const nfIdCtl = it.nf ? String(it.nf.id) : (it.erp ? String(it.erp.id) : '');
+    const notaVincCtl = it.nota || (nfIdCtl && typeof notasPendentes !== 'undefined' ? notasPendentes.find(n => idEditorNfDaNota(n) === nfIdCtl) : null);
+    const obsCtl = notaVincCtl && notaVincCtl.obs && String(notaVincCtl.obs).trim();
+    const obsBoxControle = (aba === 'aberto' && notaVincCtl) ? `<div class="ctl-inf">${it.tipo === 'nota' ? 'Nota manual · ' : ''}Observação: ${escRel(obsCtl || 'não definida')}</div>` : '';
     const sel = selecaoControleAtiva && it.tipo === 'nf' && aba === 'aberto';
     const marcado = sel && selecionadasControle.has(it.chave);
     const notaAdv = htmlPendenciaEntregaCard(it) + ((it.situacao === 'direta' && it.subtipo === 'fornecedor') ? '<div class="ctl-inf">Fornecedor ignorado no ERP — para voltar, libere o fornecedor em Fornecedores.</div>' : '');
@@ -306,13 +312,12 @@ function renderCardControleNf(it) {
         <div class="ctl-top"><div class="ctl-av">${avatarFornConteudo(it.nomeFornecedor)}</div>
             <div class="ctl-nm"><b>${escRel(titulo)}</b><small>${sub}</small></div>
             <span class="ctl-st ${classeSt}">${rotuloSt}</span></div>
-        <div class="ctl-dd"><div><span>Lançada</span><strong>${dataCurtaControle(it.dataISO)}</strong></div><div><span>Vencimento</span><strong>${escRel(vencCurtoControle(it.venc))}</strong></div><div><span>Pedido</span><strong>${escRel(it.pedido || '—')}</strong></div></div>
         <div class="ctl-vl"><b>${valor}</b>${aba === 'aberto' ? (pend.length ? `<span class="ctl-pd${primeiroAlvo && !sel ? ' ctl-link' : ''}"${primeiroAlvo && !sel ? ` onclick="event.stopPropagation(); irParaPendenciaControle('${chaveJs}', '${primeiroAlvo.tipo}')"` : ''}><i>!</i>${pend.length} pendência${pend.length > 1 ? 's' : ''}</span>` : '<span class="ctl-pd ok"><i>✓</i>Em dia</span>') : ''}</div>
-        ${(aba === 'aberto' && semXmlDiscreto) ? `<div class="ctl-discreta">só no ERP · sem XML processado${it.erp ? ` <a class="ctl-link" onclick="event.stopPropagation(); irParaPendenciaControle('${chaveJs}', 'xml')">abrir</a>` : ''}</div>` : ''}
-        ${(aba === 'aberto' && semErpDiscreto && !semXmlDiscreto) ? `<div class="ctl-discreta">ERP ainda não importado${it.nf ? ` <a class="ctl-link" onclick="event.stopPropagation(); irParaPendenciaControle('${chaveJs}', 'erp')">abrir</a>` : ''}</div>` : ''}
+        <div class="ctl-dd"><div><span>Lançada</span><strong>${dataCurtaControle(it.dataISO)}</strong></div><div><span>Vencimento</span><strong>${escRel(vencCurtoControle(it.venc))}</strong></div><div><span>Pedido</span><strong>${escRel(it.pedido || '—')}</strong></div></div>
+        ${obsBoxControle}
         ${pend.length ? `<div class="ctl-inf">${pendDet.map(x => x.tipo && !sel ? `<a class="ctl-pend-link" onclick="event.stopPropagation(); irParaPendenciaControle('${chaveJs}', '${x.tipo}')">${escRel(x.txt)}</a>` : escRel(x.txt)).join(' · ')}</div>` : ''}${notaAdv}
         ${it.nf ? htmlDevolucaoCardControle(it.nf) : ''}
-        ${botoes.length && !sel ? `<div class="ctl-bar" style="grid-template-columns:repeat(${Math.min(botoes.length, 4)},1fr)">${botoes.join('')}</div>` : ''}
+        ${botoes.length && !sel ? `<div class="ctl-bar" style="grid-template-columns:repeat(${Math.min(botoes.length, 5)},1fr)">${botoes.join('')}</div>` : ''}
     </div>`;
 }
 
@@ -1071,7 +1076,7 @@ async function compartilharLista(){const texto=DOM.saida.value;if(!texto.trim())
 async function exportar(){if(DOM.saida.value==="")return toast("Nada para copiar.");await navigator.clipboard.writeText(DOM.saida.value);toast("✓ Lista copiada!")}
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/17-historico-controle-nfs.js'] = '2.77.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/17-historico-controle-nfs.js'] = '2.78.0';
 
 // 2.29.0: a nota do Gerenciar é uma cópia (valor/vencimento) feita no envio. Se a NF/ERP ligada mudar depois
 // (ERP reimportado, XML corrigido), a cópia ficava velha sem aviso. Aqui só se DETECTA e se oferece "Usar da NF":

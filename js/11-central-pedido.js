@@ -992,7 +992,7 @@ function dadosEntregaFornecedor(pedido, fornecedor, e) {
     const botoesNf = e.nfsApp.map(n => `<button type="button" class="action-chip edit-chip" onclick="abrirNfDaDivergencia('${pedido}', '${escRel(n.nf)}')">Abrir NF ${escRel(n.nf)}</button>`).join(' ');
     const origemLinha = linhas.length && /^(Calculado|Marcado|Parcial)/.test(linhas[0]) ? linhas.shift() : '';
     // 2.9.3: ações em formato de dados (ícone + rótulo + função) para a barra de ações do cartão.
-    const acoes = e.nfsApp.map(n => ({ i: 'dir', t: `Abrir NF ${n.nf}`, fn: `abrirNfDaDivergencia('${pedido}', '${escRel(n.nf)}')` }));
+    const acoes = e.nfsApp.map(n => ({ i: 'ger', t: e.nfsApp.length > 1 ? `Editar NF ${n.nf}` : 'Editar NF', fn: `abrirNfDaDivergencia('${pedido}', '${escRel(n.nf)}')` }));
     acoes.push(acaoAssociarNf(pedido, fornecedor.cnpj));
     // 2.43.0 (P1): Associar NF | Já chegou | Cancelada, numa faixa só; o estado atual fica destacado e tocar nele desfaz
     if (e.manual) {
@@ -1902,4 +1902,4 @@ function marcarFalsoPositivoUnidade(codigoSpData) {
     if (!produto.ignorarDivergenciaUnidade) alternarIgnorarDivergenciaProdutoSpData(codigoSpData);
 }
 function multiPedidoAtivo() { return pedidosAdicionaisXml.length > 0; }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.77.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.78.0';
