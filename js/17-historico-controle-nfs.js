@@ -282,29 +282,29 @@ function renderCardControleNf(it) {
         : it.erp ? btn('ed', 'Editar NF', `abrirEditorNf('${String(it.erp.id).replace(/'/g, "\\'")}')`) : '';
     let botoes = [];
     if (aba === 'aberto') {
-        if (it.tipo === 'nf' || it.tipo === 'nota') botoes.push(btn('fin', 'Enviada ao financeiro', `enviarNfAoFinanceiro('${chaveJs}')`));
+        if (it.tipo === 'nf' || it.tipo === 'nota') botoes.push(btn('fin', 'Ao financeiro', `enviarNfAoFinanceiro('${chaveJs}')`));
         if (it.tipo === 'nf' && it.situacao === 'recebida') {
-            botoes.push(btn('dir', 'Não vai ao financeiro', `marcarNfDireta('${chaveJs}')`));
-            botoes.push(it.possivelNota ? btn('rel', 'É a mesma nota — vincular', `vincularNfANota('${chaveJs}')`) : btn('rel', 'Enviar à relação', `enviarNfParaRelacao('${chaveJs}')`));
+            botoes.push(btn('dir', 'Sem financeiro', `marcarNfDireta('${chaveJs}')`));
+            botoes.push(it.possivelNota ? btn('rel', 'Vincular nota', `vincularNfANota('${chaveJs}')`) : btn('rel', 'À relação', `enviarNfParaRelacao('${chaveJs}')`));
         } else if (it.nota && notaRetidaPorPendencia(it.nota)) {   // 2.75.0: retida por pendência — só volta à relação quando o usuário mandar
-            if (!pendEntregaDe(it.nf, it.erp, it.nota)) botoes.push(btn('rel', 'Enviar à relação', `liberarNotaParaRelacao('${chaveJs}')`));
+            if (!pendEntregaDe(it.nf, it.erp, it.nota)) botoes.push(btn('rel', 'À relação', `liberarNotaParaRelacao('${chaveJs}')`));
         } else if (it.situacao === 'na_relacao' || it.situacao === 'em_espera') {
-            botoes.push(btn('ger', 'Ver no Repasse de NF', `verNoGerenciarNf('${chaveJs}')`));
+            botoes.push(btn('ger', 'Repasse', `verNoGerenciarNf('${chaveJs}')`));
         }
     } else {
         const modo = modoReabrirControle(it);
-        if (modo) botoes.push(btn('reab', 'Voltar para Em aberto', `voltarNfParaAberto('${chaveJs}')`));
+        if (modo) botoes.push(btn('reab', 'Reabrir', `voltarNfParaAberto('${chaveJs}')`));
     }
     const devPend = it.nf ? devolucaoPendenteDaNf(it.nf) : null;
-    if (devPend) botoes.unshift(btn('reab', 'Marcar como recolhido', `abrirRecolhimentoDevolucao('${String(it.nf.id).replace(/'/g, "\\'")}', ${devPend.idx})`));
-    if (aba === 'aberto' && it.tipo === 'nf' && (it.nf || it.erp)) { const pe = pendEntregaDe(it.nf, it.erp); botoes.push(btn('pend', pe ? 'Editar pendência' : 'Pendência', `abrirPendenciaEntrega('${String((it.nf || it.erp).id).replace(/'/g, "\\'")}')`)); }   // 2.73.0
-    if (aba === 'aberto' && it.tipo === 'nota' && it.nota) { const pe = pendEntregaDe(null, null, it.nota); botoes.push(btn('pend', pe ? 'Editar pendência' : 'Pendência', `abrirPendenciaEntrega('nota:${String(it.nota.id).replace(/'/g, "\\'")}')`)); }   // 2.77.0: NF manual também
+    if (devPend) botoes.unshift(btn('reab', 'Recolhido', `abrirRecolhimentoDevolucao('${String(it.nf.id).replace(/'/g, "\\'")}', ${devPend.idx})`));
+    if (aba === 'aberto' && it.tipo === 'nf' && (it.nf || it.erp)) { const pe = pendEntregaDe(it.nf, it.erp); botoes.push(btn('pend', 'Pendência', `abrirPendenciaEntrega('${String((it.nf || it.erp).id).replace(/'/g, "\\'")}')`)); }   // 2.73.0
+    if (aba === 'aberto' && it.tipo === 'nota' && it.nota) { const pe = pendEntregaDe(null, null, it.nota); botoes.push(btn('pend', 'Pendência', `abrirPendenciaEntrega('nota:${String(it.nota.id).replace(/'/g, "\\'")}')`)); }   // 2.77.0: NF manual também
     if (editor) botoes.unshift(editor);   // 2.78.0: Editar sempre em primeiro
     // 2.78.0: mesma caixa "Observação" do Repasse de NF, quando existe uma nota ligada a esta NF (leitura em memória, sem Firebase)
     const nfIdCtl = it.nf ? String(it.nf.id) : (it.erp ? String(it.erp.id) : '');
     const notaVincCtl = it.nota || (nfIdCtl && typeof notasPendentes !== 'undefined' ? notasPendentes.find(n => idEditorNfDaNota(n) === nfIdCtl) : null);
     const obsCtl = notaVincCtl && notaVincCtl.obs && String(notaVincCtl.obs).trim();
-    const obsBoxControle = (aba === 'aberto' && notaVincCtl) ? `<div class="ctl-inf">${it.tipo === 'nota' ? 'Nota manual · ' : ''}Observação: ${escRel(obsCtl || 'não definida')}</div>` : '';
+    const obsBoxControle = (aba === 'aberto') ? `<div class="ctl-inf">${it.tipo === 'nota' ? 'Nota manual · ' : ''}Observação: ${escRel(obsCtl || 'não definida')}</div>` : '';
     const sel = selecaoControleAtiva && it.tipo === 'nf' && aba === 'aberto';
     const marcado = sel && selecionadasControle.has(it.chave);
     const notaAdv = htmlPendenciaEntregaCard(it) + ((it.situacao === 'direta' && it.subtipo === 'fornecedor') ? '<div class="ctl-inf">Fornecedor ignorado no ERP — para voltar, libere o fornecedor em Fornecedores.</div>' : '');
@@ -1076,7 +1076,7 @@ async function compartilharLista(){const texto=DOM.saida.value;if(!texto.trim())
 async function exportar(){if(DOM.saida.value==="")return toast("Nada para copiar.");await navigator.clipboard.writeText(DOM.saida.value);toast("✓ Lista copiada!")}
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/17-historico-controle-nfs.js'] = '2.78.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/17-historico-controle-nfs.js'] = '2.78.1';
 
 // 2.29.0: a nota do Gerenciar é uma cópia (valor/vencimento) feita no envio. Se a NF/ERP ligada mudar depois
 // (ERP reimportado, XML corrigido), a cópia ficava velha sem aviso. Aqui só se DETECTA e se oferece "Usar da NF":

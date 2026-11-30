@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.78.0', nome: 'Cartões do Repasse, Controle e Central do Pedido com o mesmo desenho', status: 'atual', data: '28/11/2026 às 06:00',
+        numero: '2.78.1', nome: 'Controle de NFs: botões com nomes curtos e cartões iguais', status: 'atual', data: '29/11/2026 às 23:30',
+        novidades: ['Controle de NFs: os nomes dos botões ficaram curtos (Ao financeiro, Sem financeiro, À relação, Repasse, Reabrir) e não quebram mais em 3 linhas.', 'A caixa "Observação" aparece em todos os cartões da aba Em aberto ("não definida" quando não há recurso).', 'Sumiu a linha de separação duplicada.'],
+        implementado: ['js/17: rótulos e caixa Observação. style.css: separador e quebra de texto dos botões.'],
+        arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/17-historico-controle-nfs.js'],
+        mudou: ['Só nomes de botões e aparência; as ações são as mesmas.'],
+        testar: ['Controle de NFs > Em aberto: confira os nomes dos botões em 1 ou 2 linhas e uma linha só de separação.', 'Todos os cartões com a caixa Observação.']
+    },
+    {
+        numero: '2.78.0', nome: 'Cartões do Repasse, Controle e Central do Pedido com o mesmo desenho', status: 'concluida', data: '28/11/2026 às 06:00',
         novidades: ['Repasse de NF e Controle de NFs agora têm o mesmo cartão: nome e situação, VALOR em destaque, Venc./Prazo/Pedido e a caixa cinza "Observação: ..." (o recurso).', 'Editar (nota manual) ou Editar NF (nota de XML) é sempre o primeiro botão. Todos os botões ficam à vista, sem menu "...".', 'Saíram os avisos "ERP ainda não importado", "só no ERP · sem XML processado" e "sem XML processado", e os links "abrir". Também saiu a repetição de CNPJ e destino nas etiquetas.', 'Cartão do fornecedor na Central do Pedido: sem CNPJ (mostra as NFs) e barra Editar NF, Associar outra NF e Divergência; o produto tem o botão de divergência na própria linha.', 'Produto aberto: seções Pedido x NF x ERP, Cotação e recurso, Fornecedores ganhadores (lista com logo, preço e destaque verde para quem ganhou) e Descrição original.'],
         implementado: ['js/05: cartão do Repasse. js/17: cartão do Controle. js/09: barra do fornecedor e linha do produto. js/11: rótulo Editar NF. style.css: barra, seções e lista de ganhadores.'],
         arquivos: ['index.html', 'style.css', 'js/05-listeners-dados.js', 'js/09-anotacoes.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/17-historico-controle-nfs.js', 'js/31-ajuda.js'],
@@ -4255,4 +4263,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.78.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.78.1';
