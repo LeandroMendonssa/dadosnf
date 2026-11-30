@@ -169,7 +169,7 @@ const AJUDA_ARTIGOS = [
         'No Repasse de NF, se o valor ou o vencimento da nota ficar diferente da NF/ERP ligada, o cartão mostra o aviso "A ERP mudou" com o botão "Usar da ERP". Nada muda sozinho; se você editou a nota de propósito, o aviso some até a fonte mudar de novo.'
       ],
       dicas: ['Itens com seta (›) ou sublinhado pontilhado são tocáveis.'], tutorial: null },
-    { id: 'auditoria-central', cat: 'Auditoria', titulo: 'Auditoria: todas as ocorrências em um lugar', versao: '2.76.0',
+    { id: 'auditoria-central', cat: 'Auditoria', titulo: 'Auditoria: todas as ocorrências em um lugar', versao: '2.79.0',
       resumo: 'Ver, relatar, resolver, excluir e restaurar as ocorrências (uma por item) de todos os pedidos.',
       palavras: 'auditoria pendencias avulsas nf pendente cotacao pendente resumo relatadas ocorrencia divergencia relatar relatada resolvida excluir restaurar unidade fator embalagem falso positivo total nf cotacao',
       tela: [{ id: 'screen-auditoria-central', titulo: 'Auditoria', rotulo: 'Abrir Auditoria' }],
@@ -183,6 +183,8 @@ const AJUDA_ARTIGOS = [
         'Na Entrada de NF, o resumo mostra o total da NF contra o total cotado só dos itens que vieram. A diferença é de preço, já com a unidade convertida; a de quantidade aparece como ocorrência própria.',
         '"Não chegou" é o item da cotação que ainda não veio em NF. Não conta como divergência (pode vir em outra NF), tem selo azul e filtro próprio, e dá para relatar igual. O cartão do fornecedor mostra "20 de 37 itens chegaram".',
         'Aba Pendências: reúne as pendências que não dependem de pedido nem de NF. Para cadastrar, abra a Nova Auditoria, escolha o tipo "NF pendente" (falta a NF de um produto) ou "Cotação pendente" (falta cotação) e informe o fornecedor; produto, quantidade e número da NF são opcionais. Elas ficam na aba Pendências, com Exportar, Editar, Histórico e status (relatada, resolvida, encerrada), igual às divergências do pedido.',
+        'Início: o cartão "notas pendentes" também conta as pendências avulsas (NF pendente e Cotação pendente). Ao tocar, a lista mostra as NFs paradas e as avulsas; tocar numa avulsa abre Auditoria > Pendências. O relatório do cartão inclui os dois grupos.',
+        'Ao criar uma divergência ou pendência pela tela Auditoria (Nova pendência), o Voltar e o Salvar levam de volta à Auditoria, na mesma aba, e não mais às Anotações.',
         'No Resumo de pendências, ligue "Pendências avulsas" para elas saírem nos blocos "COTAÇÃO PENDENTE" e "N.F PENDENTE", com os dias em aberto. Ligue "Já relatadas (não resolvidas)" para incluir também as divergências que você já marcou como relatadas e ainda não resolveu. Resolvidas e encerradas nunca saem.',
         'Para enviar tudo de uma vez, use "Exportar divergências do pedido" na Central do pedido: gera um texto com as divergências em aberto de todos os fornecedores e depois pergunta se marca como relatadas.'
       ] },
@@ -653,4 +655,4 @@ function voltarInternoTela() { if (!voltarInternoDisponivel()) return false; vol
     }, true);
     document.addEventListener('pointercancel', () => { g = null; }, true);
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/31-ajuda.js'] = '2.78.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/31-ajuda.js'] = '2.79.0';

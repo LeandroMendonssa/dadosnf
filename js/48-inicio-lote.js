@@ -176,7 +176,8 @@ function renderInicio() {
     let kPend; try {
         const np = notasParadasComigo(), venc = np.filter(x => x.dias != null && x.dias <= 0).length, prox = np[0];
         const quem = prox ? `${escIni(nomeExibicaoFornecedor(prox.v.nf ? prox.v.nf.fornecedor : prox.v.erp.fornecedor, '') || '')} ${escIni((prox.v.nf || prox.v.erp).nf)} · ${escIni(avisoVencParada(prox.dias))}` : 'nenhuma NF parada';
-        kPend = k(np.length ? (venc ? 'r' : 'y') : 'n', np.length, `notas pendentes<br>${quem}`, 'iniAbrirNotasParadas()');
+        const av = pendenciasAvulsasParadas(), nAv = av.total, extraAv = nAv ? ` · ${nAv} avulsa${nAv === 1 ? '' : 's'}` : '';   // 2.79.0: avulsas (NF/cotação pendente) contam junto
+        kPend = k((np.length + nAv) ? (venc ? 'r' : 'y') : 'n', np.length + nAv, `notas pendentes<br>${quem}${extraAv}`, 'iniAbrirNotasParadas()');
     } catch (e) { kPend = k('n', 0, 'notas pendentes', 'iniAbrirNotasParadas()'); }
     const at = (ic, txt, acao, forte) => `<button type="button" class="ini-at${forte ? ' forte' : ''}" onclick="${acao}"><i class="${ic}"></i><span>${txt}</span></button>`;
     const chipDias = n => { const x = d.dias(n); return x < 0 ? `<span class="ini-chip r">${-x} dia(s) atrás</span>` : x === 0 ? '<span class="ini-chip r">Hoje</span>' : x === 1 ? '<span class="ini-chip y">Amanhã</span>' : `<span class="ini-chip">${x} dias</span>`; };
@@ -398,4 +399,4 @@ function abrirRelatorioFornecedoresAChegar() {
         opcao: { rotulo: 'Incluir produtos pendentes', sub: 'cada produto que falta, com a quantidade (trocar a opção refaz o texto)' }, texto: inc => textoFornecedoresAChegar(lista, inc) });
 }
 window.abrirRelatorioFornecedoresAChegar = abrirRelatorioFornecedoresAChegar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/48-inicio-lote.js'] = '2.73.15';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/48-inicio-lote.js'] = '2.79.0';

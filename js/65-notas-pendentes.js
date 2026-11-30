@@ -23,6 +23,17 @@ function notasParadasComigo() {
             return { v: { nf: null, erp: { nf: n.nf }, fornecedor: n.fornecedor, cnpj: '', venc: n.vencimento || '', dataISO: (n.dataCriacao || '').slice(0, 10) || null, situacao: 'na_relacao', notaManualId: n.id }, pe, dias: n.vencimento ? calcularDiasParaVencimento(n.vencimento) : null }; }))
         .sort((a, b) => (a.dias == null ? 9999 : a.dias) - (b.dias == null ? 9999 : b.dias));
 }
+// 2.79.0: pendências avulsas (NF pendente / cotação pendente, da Auditoria) entram junto no cartão "Notas pendentes" da Início, na lista e no relatório
+function pendenciasAvulsasParadas() {
+    try { if (typeof pendenciasAvulsasResumo === 'function') return pendenciasAvulsasResumo(); } catch (e) { console.warn('avulsas', e); }
+    return { nf: [], cot: [], total: 0 };
+}
+function irParaPendenciasAvulsas() { closeAllModals(); if (typeof dvcIrParaAvulsas === 'function') dvcIrParaAvulsas(); }
+function htmlAvulsasParadas(av) {
+    if (!av.total) return '';
+    const bloco = (rot, grupos) => grupos.length ? `<div class="ini-tit" style="margin-top:10px">${rot}</div>` + grupos.map(g => `<button type="button" class="ini-ativ" onclick="irParaPendenciasAvulsas()"><span class="ini-ai">${avatarFornConteudo(g.forn)}</span><span class="ini-at2"><b>${escRel(g.forn)}</b><small>${g.linhas.map(escRel).join('<br>')}</small></span></button>`).join('') : '';
+    return bloco('NF pendente (avulsas)', av.nf) + bloco('Cotação pendente (avulsas)', av.cot);
+}
 // 2.77.0: notas digitadas à mão (sem NF/ERP ligada) com pendência para o financeiro
 function notasManuaisComPendencia() { return (notasPendentes || []).filter(n => pendEntregaDe(null, null, n) && !idEditorNfDaNota(n)); }
 // linha informativa no cartão do Controle de NFs
@@ -101,20 +112,20 @@ async function salvarPendenciaNotaManual(notaId, remover) {
 function abrirNotasPendentesResumo() {
     let m = document.getElementById('notas-pend-modal');
     if (!m) { m = document.createElement('div'); m.id = 'notas-pend-modal'; m.className = 'modal-screen'; document.body.appendChild(m); }
-    const np = notasParadasComigo();
+    const np = notasParadasComigo(), av = pendenciasAvulsasParadas(), tot = np.length + av.total;
     const lin = x => { const n = (x.v.nf || x.v.erp).nf, urg = x.dias != null && x.dias <= 0;
         const nomeF = nomeExibicaoFornecedor(x.v.fornecedor, x.v.cnpj || '') || x.v.fornecedor || '';
         return `<button type="button" class="ini-ativ" onclick="irParaNotaPendente('${escRel(String(n))}')"><span class="ini-ai">${avatarFornConteudo(nomeF)}</span><span class="ini-at2"><b>${escRel(nomeF)} ${escRel(String(n))}</b><small>${escRel(rotuloMotivosPend(x.pe))}</small></span><span class="ini-ar"><span class="ini-chip ${urg ? 'r' : 'y'}">${escRel(avisoVencParada(x.dias))}</span></span></button>`; };
-    m.innerHTML = `<div class="modal-content"><h2>${np.length ? np.length + ' nota(s) pendente(s)' : 'Notas pendentes'}</h2>
+    m.innerHTML = `<div class="modal-content"><h2>${tot ? tot + ' pendência(s)' : 'Notas pendentes'}</h2>
         <p style="font-size:12px;color:var(--text-light);margin:0 0 4px">NFs paradas comigo por carta de correção, nota de devolução ou cotação, da mais urgente para a menos. Toque para abrir a NF no Controle de NFs.</p>
-        <div style="max-height:60vh;overflow:auto">${np.length ? np.map(lin).join('') : '<div class="ini-vazio">Nenhuma NF parada. Para marcar, abra a NF no Controle de NFs.</div>'}</div>
-        <div class="confirm-actions"><button type="button" class="actions-button" onclick="closeAllModals()">Fechar</button>${np.length ? `<button type="button" class="actions-button is-primary" onclick="abrirRelatorioNotasPendentes()"><span class="icon-wrapper"><i class="fa-solid fa-file-lines"></i></span> Relatório</button>` : ''}</div></div>`;
+        <div style="max-height:60vh;overflow:auto">${np.length ? np.map(lin).join('') : (av.total ? '' : '<div class="ini-vazio">Nenhuma NF parada. Para marcar, abra a NF no Controle de NFs.</div>')}${htmlAvulsasParadas(av)}</div>
+        <div class="confirm-actions"><button type="button" class="actions-button" onclick="closeAllModals()">Fechar</button>${tot ? `<button type="button" class="actions-button is-primary" onclick="abrirRelatorioNotasPendentes()"><span class="icon-wrapper"><i class="fa-solid fa-file-lines"></i></span> Relatório</button>` : ''}</div></div>`;
     m.classList.add('active');
 }
 // 2.73.13: relatório das NFs paradas comigo, nos mesmos moldes do Resumo de pendências (texto editável; copiar, PDF, Word e TXT)
 function textoRelatorioNotasPendentes() {
-    const np = notasParadasComigo(), L = [dataExtensoResumo(), 'RESUMO DE NOTAS PENDENTES DE ENTREGA AO FINANCEIRO', ''];
-    if (!np.length) L.push('Nenhuma NF parada no momento.', '');
+    const np = notasParadasComigo(), av = pendenciasAvulsasParadas(), L = [dataExtensoResumo(), 'RESUMO DE NOTAS PENDENTES DE ENTREGA AO FINANCEIRO', ''];
+    if (!np.length && !av.total) L.push('Nenhuma NF parada no momento.', '');
     MOTIVOS_PEND_ENTREGA.forEach(([k, rot]) => {
         const grupo = np.filter(x => x.pe.motivos.includes(k)); if (!grupo.length) return;
         L.push('GRUPO ' + rot.toUpperCase() + ' (' + grupo.length + ')', '');
@@ -125,6 +136,11 @@ function textoRelatorioNotasPendentes() {
             let quando = ''; if (v.venc) quando = 'vencimento ' + v.venc; else if (v.dataISO) quando = 'emissão ' + dataBRdeISO(v.dataISO);
             L.push(`${nomeF} - N.F. ${n}`, [quando, outros.length ? 'também falta: ' + outros.join(', ') : ''].filter(Boolean).join(' · ') + '.', '');
         });
+    });
+    [['GRUPO NF PENDENTE', av.nf], ['GRUPO COTAÇÃO PENDENTE', av.cot]].forEach(([rot, grupos]) => {
+        if (!grupos.length) return;
+        L.push(rot + ' (' + grupos.reduce((s, g) => s + g.linhas.length, 0) + ')', '');
+        grupos.forEach(g => { L.push(g.forn); g.linhas.forEach(x => L.push(x + '.')); L.push(''); });
     });
     return L.join('\n').replace(/\n{4,}/g, '\n\n\n').trimEnd() + '\n';
 }
@@ -222,4 +238,4 @@ window.abrirPendenciaEntrega = abrirPendenciaEntrega; window.salvarPendenciaEntr
         };
     }
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/65-notas-pendentes.js'] = '2.77.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/65-notas-pendentes.js'] = '2.79.0';

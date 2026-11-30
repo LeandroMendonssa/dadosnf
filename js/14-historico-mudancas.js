@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.78.1', nome: 'Controle de NFs: botões com nomes curtos e cartões iguais', status: 'atual', data: '29/11/2026 às 23:30',
+        numero: '2.79.0', nome: 'Pendências avulsas no cartão "notas pendentes" e Voltar da Nova Auditoria', status: 'atual', data: '30/11/2026 às 09:30',
+        novidades: ['Início: o cartão "notas pendentes" agora conta também as pendências avulsas (NF pendente e Cotação pendente) e mostra "· N avulsas".', 'A lista do cartão traz as NFs paradas e, abaixo, as avulsas; tocar numa avulsa abre Auditoria > Pendências. O relatório do cartão ganhou os grupos NF pendente e Cotação pendente.', 'Nova Auditoria: ao abrir pela tela Auditoria (Nova pendência), o Voltar e o Salvar levam de volta à Auditoria, na mesma aba, em vez das Anotações.'],
+        implementado: ['js/65: pendenciasAvulsasParadas, lista e relatório. js/48: cartão do Início. js/12: marcarOrigemAuditoriaNova e retorno ao salvar. index.html: botão Nova pendência usa abrirNovaAuditoria.'],
+        arquivos: ['index.html', 'style.css', 'js/12-recurso-lote-rastro.js', 'js/14-historico-mudancas.js', 'js/31-ajuda.js', 'js/48-inicio-lote.js', 'js/65-notas-pendentes.js'],
+        mudou: ['Nada foi apagado. Sem leituras novas no Firebase (usa dados já carregados).', 'Ao salvar uma auditoria aberta pela tela Auditoria, o app volta para ela; o resultado gerado (texto para copiar) deixa de ficar à vista na Nova Auditoria.'],
+        testar: ['Início: confira o número do cartão "notas pendentes" e o "· N avulsas"; toque e veja as avulsas na lista.', 'Auditoria > Pendências > Nova pendência > salvar: deve voltar para Auditoria > Pendências.', 'Na Nova Auditoria aberta por lá, o Voltar também retorna para a Auditoria.']
+    },
+    {
+        numero: '2.78.1', nome: 'Controle de NFs: botões com nomes curtos e cartões iguais', status: 'concluida', data: '29/11/2026 às 23:30',
         novidades: ['Controle de NFs: os nomes dos botões ficaram curtos (Ao financeiro, Sem financeiro, À relação, Repasse, Reabrir) e não quebram mais em 3 linhas.', 'A caixa "Observação" aparece em todos os cartões da aba Em aberto ("não definida" quando não há recurso).', 'Sumiu a linha de separação duplicada.'],
         implementado: ['js/17: rótulos e caixa Observação. style.css: separador e quebra de texto dos botões.'],
         arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/17-historico-controle-nfs.js'],
@@ -4263,4 +4271,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.78.1';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.79.0';
