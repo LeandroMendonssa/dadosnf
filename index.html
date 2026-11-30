@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="author" content="Leandro Mendonça">
-    <meta name="app-versao" content="2.78.1">
+    <meta name="app-versao" content="2.79.0">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Minhas Notas</title>
     <meta name="mobile-web-app-capable" content="yes">
@@ -22,7 +22,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Slab:wght@400;700&family=Source+Code+Pro:wght@400;600&family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
      
-    <link rel="stylesheet" href="style.css?v=2.78.1">
+    <link rel="stylesheet" href="style.css?v=2.79.0">
     <link rel="stylesheet" id="nv-css" href="novo-visual.css?v=2.73.0">
     <link rel="stylesheet" href="style-xp.css?v=2.60.0">
     <link rel="stylesheet" href="style-vidro.css?v=2.64.0">
@@ -385,7 +385,7 @@
                 <div id="aud-pane-retro" style="display:none"><div id="retro-conteudo"></div></div>
                 <div id="aud-pane-pend" style="display:none">
                     <p class="rp-intro">Pendências que não dependem de pedido nem de NF: <b>falta a NF de um produto</b> e <b>falta cotação</b>. Para cadastrar, abra a Nova Auditoria e escolha o tipo &quot;NF pendente&quot; ou &quot;Cotação pendente&quot;; só o fornecedor é obrigatório. Elas saem no Resumo de pendências, com os dias em aberto.</p>
-                    <div class="actions-row" style="margin:10px 0 14px"><button type="button" class="actions-button is-neutral" onclick="switchToScreen('screen-auditoria-nova', 'Nova Auditoria')"><span class="icon-wrapper"><i class="fa-solid fa-plus"></i></span> Nova pendência</button></div>
+                    <div class="actions-row" style="margin:10px 0 14px"><button type="button" class="actions-button is-neutral" onclick="abrirNovaAuditoria()"><span class="icon-wrapper"><i class="fa-solid fa-plus"></i></span> Nova pendência</button></div>
                     <div class="dvc-barra" id="aud-pend-barra" style="display:none;"><h3 class="dvc-titulo">Pendências</h3><button type="button" class="dvc-sel-bt" id="aud-pend-selecionar" onclick="dvcSelEntrar()"><i class="fa-solid fa-square-check"></i> Selecionar</button></div>
                     <div id="aud-pend-cards"></div>
                     <div class="card" id="aud-pend-vazio" style="display:none;"><p style="margin:0;color:var(--text-light);font-size:13px;">Nenhuma pendência avulsa cadastrada.</p></div>
