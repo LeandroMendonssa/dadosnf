@@ -74,7 +74,7 @@ function saudeCadastrosRender() {
 }
 async function saudeCadastrosCopiar() {
     const r = window._saudeUltimo || saudeCadastrosCalcular();
-    const t = ['SAÚDE DOS CADASTROS — ' + new Date().toLocaleString('pt-BR'), `${r.total} fornecedores (${r.sp} cadastrados, ${r.lg} só na lista simples) · ${r.apel} apelidos · ${r.logos} chaves de logo · ${r.nfs} NFs`, ''].concat(...r.secoes.map(s => [`## ${s.titulo} (${s.itens.length})`, s.desc].concat(s.itens.map(i => '- ' + i), ['']))).join('\n');
+    const t = ['SAÚDE DOS CADASTROS — ' + new Date().toLocaleString('pt-BR'), `${r.total} fornecedores (${r.sp} cadastrados, ${r.lg} só na lista simples) · ${r.apel} apelidos · ${r.logos} chaves de logo · ${r.nfs} NFs`, ''].concat(...r.secoes.map(s => [`## ${s.titulo} (${s.itens.length})`, s.desc].concat(s.itens.map(i => '- ' + (i && i.txt !== undefined ? i.txt : i)), ['']))).join('\n');
     try { await navigator.clipboard.writeText(t); toast('✓ Relatório copiado.'); } catch (e) { toast('✕ Não consegui copiar agora.'); }
 }
 
@@ -128,27 +128,30 @@ function conferenciaNfsCalcular() {
     const itens = montarControleNfs(), L = { numero: [], fornecedor: [], valor: [], venc: [], recurso: [], erpxml: [], semFonte: [] };
     let comFonte = 0, naRelacao = 0;
     const fm = v => (v == null || v === '') ? '—' : String(v);
+    // 2.79.2: cada achado vira {txt (texto copiado), id (NF a abrir no Editor), titulo, cmp (colunas lado a lado)}
+    const I = (txt, id, titulo, ca, cb, linhas) => ({ txt, id: id || '', titulo, ca, cb, linhas });
+    const idDe = x => x ? (x.nf ? x.nf.id : (x.erp ? x.erp.id : '')) : '';
     itens.forEach(it => {
         const nota = it.nota; if (!nota) return;
-        if (it.tipo === 'nota') { naRelacao++; L.semFonte.push(`NF ${nota.nf} · ${nota.fornecedor}`); return; }
+        if (it.tipo === 'nota') { naRelacao++; L.semFonte.push(I(`NF ${nota.nf} · ${nota.fornecedor}`, '', `NF ${nota.nf} · ${nota.fornecedor}`)); return; }
         if (it.tipo === 'nf') {
             naRelacao++;
-            if (!it.nf && !it.erp) { L.semFonte.push(`NF ${nota.nf} · ${nota.fornecedor}`); return; }
+            if (!it.nf && !it.erp) { L.semFonte.push(I(`NF ${nota.nf} · ${nota.fornecedor}`, '', `NF ${nota.nf} · ${nota.fornecedor}`)); return; }
             comFonte++;
             const rot = `NF ${nota.nf} · ${nota.fornecedor}`;
-            if (normNfNumero(nota.nf) !== normNfNumero(it.numeroNf)) L.numero.push(`${rot}: saída "${nota.nf}" | fonte "${it.numeroNf}"`);
+            if (normNfNumero(nota.nf) !== normNfNumero(it.numeroNf)) L.numero.push(I(`${rot}: saída "${nota.nf}" | fonte "${it.numeroNf}"`, idDe(it), rot, 'Saída', 'Fonte', [['Nº da NF', nota.nf, it.numeroNf]]));
             let d = null; try { d = dadosEnvioNfParaRelacao(it); } catch (e) { }
             if (d) {
                 if (chaveLogoForn(d.fornecedor) !== chaveLogoForn(nota.fornecedor)) {
                     const raw = String((it.nf && it.nf.fornecedor) || (it.erp && it.erp.fornecedorNomeRelatorio) || '');
-                    L.fornecedor.push(`NF ${nota.nf}: saída "${nota.fornecedor}" | hoje geraria "${d.fornecedor}" | nome no XML/ERP "${raw}"`);
+                    L.fornecedor.push(I(`NF ${nota.nf}: saída "${nota.fornecedor}" | hoje geraria "${d.fornecedor}" | nome no XML/ERP "${raw}"`, idDe(it), `NF ${nota.nf}`, 'Saída', 'Hoje geraria', [['Fornecedor', nota.fornecedor, d.fornecedor], ['Nome no XML/ERP', raw, raw]]));
                 }
-                if ((d.obs || '') && String(nota.obs || '') !== d.obs) L.recurso.push(`${rot}: saída "${fm(nota.obs)}" | sugerido pelas cotações "${d.obs}"`);
+                if ((d.obs || '') && String(nota.obs || '') !== d.obs) L.recurso.push(I(`${rot}: saída "${fm(nota.obs)}" | sugerido pelas cotações "${d.obs}"`, idDe(it), rot, 'Saída', 'Cotações', [['Recurso', fm(nota.obs), d.obs]]));
             }
             const f = fonteDaNota(nota);
             if (f) {
-                if (f.valorNum !== null && !valoresNfIguais(nota.valor, f.valorNum)) L.valor.push(`${rot}: saída R$ ${fm(nota.valor)} | ${f.origem} ${formatarValorMonetarioBR(f.valorNum)}`);
-                if (f.venc && normDataCurta(nota.vencimento) !== normDataCurta(f.venc)) L.venc.push(`${rot}: saída ${fm(nota.vencimento)} | ${f.origem} ${f.venc}`);
+                if (f.valorNum !== null && !valoresNfIguais(nota.valor, f.valorNum)) L.valor.push(I(`${rot}: saída R$ ${fm(nota.valor)} | ${f.origem} ${formatarValorMonetarioBR(f.valorNum)}`, idDe(it), rot, 'Saída', f.origem, [['Valor', 'R$ ' + fm(nota.valor), formatarValorMonetarioBR(f.valorNum)]]));
+                if (f.venc && normDataCurta(nota.vencimento) !== normDataCurta(f.venc)) L.venc.push(I(`${rot}: saída ${fm(nota.vencimento)} | ${f.origem} ${f.venc}`, idDe(it), rot, 'Saída', f.origem, [['Vencimento', fm(nota.vencimento), f.venc]]));
             }
         }
     });
@@ -158,14 +161,14 @@ function conferenciaNfsCalcular() {
         const vx = Array.isArray(it.nf.vencimentos) && it.nf.vencimentos[0] ? String(it.nf.vencimentos[0]).slice(0, 10).split('-').reverse().join('/') : '';
         const ve = it.erp.vencimento || (parcela && parcela.data) || '';
         const vlE = valorNfNumerico(it.erp.valor) || valorNfNumerico(parcela && parcela.valor), vlX = valorNfNumerico(it.nf.valorTotal);
-        const dif = [];
+        const dif = [], rows = [];
         // o ERP lista a PARCELA e o XML traz o TOTAL: se o total é um múltiplo exato da parcela (2 a 12x), é parcelamento e não divergência
-        const ehParcelamento = vlE && vlX && [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].some(k => Math.abs(vlE * k - vlX) <= 0.05 * k);
-        if (vlE && vlX && !valoresNfIguais(vlE, vlX) && !ehParcelamento) dif.push(`valor ERP ${formatarValorMonetarioBR(vlE)} × XML ${formatarValorMonetarioBR(vlX)}`);
-        if (ve && vx && normDataCurta(ve) !== normDataCurta(vx)) dif.push(`vencimento ERP ${ve} × XML ${vx}`);
+        const ehParcelamento = vlE && vlX && [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].some(k => Math.abs(vlE * k - vlX) <= Math.max(0.05 * k, 0.5));   // 2.79.2: folga de centavos nas parcelas
+        if (vlE && vlX && !valoresNfIguais(vlE, vlX) && !ehParcelamento) { dif.push(`valor ERP ${formatarValorMonetarioBR(vlE)} × XML ${formatarValorMonetarioBR(vlX)}`); rows.push(['Valor', formatarValorMonetarioBR(vlE), formatarValorMonetarioBR(vlX)]); }
+        if (ve && vx && normDataCurta(ve) !== normDataCurta(vx)) { dif.push(`vencimento ERP ${ve} × XML ${vx}`); rows.push(['Vencimento', ve, vx]); }
         const ce = saudeDig(it.erp.cnpjFornecedor), cx = saudeDig(it.nf.cnpjFornecedor);
-        if (ce && cx && ce !== cx) dif.push(`CNPJ ERP ${ce} × XML ${cx}`);
-        if (dif.length) L.erpxml.push(`NF ${it.numeroNf} · ${it.nomeFornecedor}: ${dif.join('; ')}`);
+        if (ce && cx && ce !== cx) { dif.push(`CNPJ ERP ${ce} × XML ${cx}`); rows.push(['CNPJ', ce, cx]); }
+        if (dif.length) L.erpxml.push(I(`NF ${it.numeroNf} · ${it.nomeFornecedor}: ${dif.join('; ')}`, idDe(it), `NF ${it.numeroNf} · ${it.nomeFornecedor}`, 'ERP', 'XML', rows));
     });
     const S = (id, tom, titulo, desc, itens) => ({ id, tom, titulo, desc, itens });
     return { total: itens.length, naRelacao, comFonte, secoes: [
@@ -178,18 +181,25 @@ function conferenciaNfsCalcular() {
         S('c-semfonte', 'n', 'Notas na relação sem XML/ERP ligado', 'Digitadas à mão ou de outro caminho: não há com o que comparar.', L.semFonte)
     ] };
 }
+// 2.79.2: achado em cartão com as duas fontes lado a lado (a célula que difere fica destacada) e link para abrir a NF no Editor
+function conferenciaItemHtml(x) {
+    const link = x.id ? `<button type="button" onclick="abrirEditorNf('${String(x.id).replace(/'/g, "\\'")}')" style="border:0;background:none;padding:6px 0 6px 10px;font:inherit;font-weight:700;color:var(--accent-text);cursor:pointer;white-space:nowrap">Abrir NF ›</button>` : '';
+    const cab = `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><b style="font-size:var(--fs-aux);word-break:break-word">${escRel(x.titulo || x.txt)}</b>${link}</div>`;
+    const tab = (x.linhas && x.linhas.length) ? `<div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:4px 8px;margin-top:6px;font-size:var(--fs-aux)"><span></span><span class="xml-item-meta"><b>${escRel(x.ca)}</b></span><span class="xml-item-meta"><b>${escRel(x.cb)}</b></span>` + x.linhas.map(([c, a, b]) => { const dif = String(a) !== String(b); const st = 'padding:4px 8px;border-radius:8px;word-break:break-word;' + (dif ? 'background:color-mix(in srgb,#e0a100 20%,transparent)' : 'background:rgba(0,0,0,.035)'); return `<span class="xml-item-meta" style="align-self:center">${escRel(c)}</span><span style="${st}">${escRel(a)}</span><span style="${st}">${escRel(b)}</span>`; }).join('') + `</div>` : '';
+    return `<div style="padding:10px 0;border-top:1px solid var(--border-color)">${cab}${tab}</div>`;
+}
 function conferenciaNfsRender() {
     const el = document.getElementById('conf-nf-conteudo'); if (!el) return;
     let r; try { r = conferenciaNfsCalcular(); } catch (e) { console.error('Conferência de NFs', e); el.innerHTML = '<div class="xml-item-meta">Não consegui analisar agora. Os dados podem estar carregando; tente de novo.</div>'; return; }
     window._confNfUltimo = r;
-    el.innerHTML = `<div class="xml-item-meta" style="margin:8px 0">${r.naRelacao} NFs na relação, ${r.comFonte} com XML/ERP ligado para comparar.</div>` + r.secoes.map(s => `<details class="retro-det" style="margin-top:8px"${s.itens.length && s.tom === 'r' ? ' open' : ''}><summary><b>${escRel(s.titulo)}</b> <span class="ini-chip ${s.itens.length ? s.tom : 'g'}">${s.itens.length}</span></summary><p class="xml-item-meta">${escRel(s.desc)}</p>${s.itens.length ? s.itens.slice(0, SAUDE_LIMITE).map(t => `<div class="xml-item-meta" style="padding:4px 0;border-top:1px solid var(--border-color);word-break:break-word">${escRel(t)}</div>`).join('') + (s.itens.length > SAUDE_LIMITE ? `<div class="xml-item-meta">… e mais ${s.itens.length - SAUDE_LIMITE}. O relatório copiado traz todos.</div>` : '') : '<div class="xml-item-meta">Nada encontrado. ✓</div>'}</details>`).join('') +
+    el.innerHTML = `<div class="xml-item-meta" style="margin:8px 0">${r.naRelacao} NFs na relação, ${r.comFonte} com XML/ERP ligado para comparar.</div>` + r.secoes.map(s => `<details class="retro-det" style="margin-top:8px"${s.itens.length && s.tom === 'r' ? ' open' : ''}><summary><b>${escRel(s.titulo)}</b> <span class="ini-chip ${s.itens.length ? s.tom : 'g'}">${s.itens.length}</span></summary><p class="xml-item-meta">${escRel(s.desc)}</p>${s.itens.length ? s.itens.slice(0, SAUDE_LIMITE).map(conferenciaItemHtml).join('') + (s.itens.length > SAUDE_LIMITE ? `<div class="xml-item-meta">… e mais ${s.itens.length - SAUDE_LIMITE}. O relatório copiado traz todos.</div>` : '') : '<div class="xml-item-meta">Nada encontrado. ✓</div>'}</details>`).join('') +
         `<button type="button" class="actions-button is-neutral" style="margin-top:10px;width:100%" onclick="conferenciaNfsCopiar()"><span class="icon-wrapper"><i class="fa-solid fa-copy"></i></span> Copiar conferência</button>`;
 }
 async function conferenciaNfsCopiar() {
     const r = window._confNfUltimo; if (!r) return;
-    const t = ['CONFERÊNCIA XML/ERP × SAÍDA DE TEXTO — ' + new Date().toLocaleString('pt-BR'), `${r.naRelacao} NFs na relação, ${r.comFonte} com fonte`, ''].concat(...r.secoes.map(s => [`## ${s.titulo} (${s.itens.length})`, s.desc].concat(s.itens.map(i => '- ' + i), ['']))).join('\n');
+    const t = ['CONFERÊNCIA XML/ERP × SAÍDA DE TEXTO — ' + new Date().toLocaleString('pt-BR'), `${r.naRelacao} NFs na relação, ${r.comFonte} com fonte`, ''].concat(...r.secoes.map(s => [`## ${s.titulo} (${s.itens.length})`, s.desc].concat(s.itens.map(i => '- ' + i.txt), ['']))).join('\n');
     try { await navigator.clipboard.writeText(t); toast('✓ Conferência copiada.'); } catch (e) { toast('✕ Não consegui copiar agora.'); }
 }
 window.conferenciaNfsRender = conferenciaNfsRender; window.conferenciaNfsCopiar = conferenciaNfsCopiar; window.conferenciaNfsCalcular = conferenciaNfsCalcular;
 window.saudeCadastrosRender = saudeCadastrosRender; window.saudeCadastrosCopiar = saudeCadastrosCopiar; window.saudeCadastrosCalcular = saudeCadastrosCalcular;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/67-saude-cadastros.js'] = '2.73.30';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/67-saude-cadastros.js'] = '2.79.2';

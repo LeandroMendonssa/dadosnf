@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.79.1', nome: 'Início: contagem de NFs na relação igual ao Repasse', status: 'atual', data: '30/11/2026 às 23:10',
+        numero: '2.79.2', nome: 'Conferência XML/ERP: comparação lado a lado com link para a NF', status: 'atual', data: '01/12/2026 às 07:40',
+        novidades: ['Conferência XML/ERP × saída de texto: cada divergência agora é um cartão com as duas fontes lado a lado (Saída × Fonte, ERP × XML), com a célula diferente destacada em amarelo.', 'Cada cartão tem o link "Abrir NF" que abre a NF no Editor.', 'Parcelamento em até 12x com diferença de centavos nas parcelas não é mais apontado como divergência de valor ERP × XML.'],
+        implementado: ['js/67: conferenciaItemHtml, achados estruturados (texto, id da NF, colunas), cópia da conferência continua em texto.'],
+        arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/67-saude-cadastros.js'],
+        mudou: ['Só a tela de conferência e o texto copiado segue igual. Nada é alterado nos dados (somente leitura).'],
+        testar: ['Modo Desenvolvedor > Conferência XML/ERP: abra uma seção com achados, veja o cartão lado a lado e toque em "Abrir NF".']
+    },
+    {
+        numero: '2.79.1', nome: 'Início: contagem de NFs na relação igual ao Repasse', status: 'concluida', data: '30/11/2026 às 23:10',
         novidades: ['Início: os cartões "NFs abertas na relação" e "a vencer ou vencidas" não contam mais notas em espera nem retidas por pendência para o financeiro, que não aparecem na lista do Repasse de NF.'],
         implementado: ['js/48: inicioDados usa notasSaida(), a mesma lista do Repasse.'],
         arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/48-inicio-lote.js'],
@@ -4279,4 +4287,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.79.1';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.79.2';
