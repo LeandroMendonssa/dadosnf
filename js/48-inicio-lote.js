@@ -66,7 +66,7 @@ function inicioAtualizarFornecedores() {
     }, 50);
 }
 function inicioDados() {
-    const abertas = (notasPendentes || []).filter(n => n && !n.enviada && n.vencimento);
+    const abertas = (typeof notasSaida === 'function' ? notasSaida() : (notasPendentes || [])).filter(n => n && !n.enviada && n.vencimento);   // 2.79.1: só o que está de fato na relação do Repasse (fora espera e pendência p/ financeiro)
     const dias = n => calcularDiasParaVencimento(n.vencimento);
     const venc = abertas.filter(n => dias(n) !== null && dias(n) < 0).length, hoje = abertas.filter(n => dias(n) === 0).length, aman = abertas.filter(n => dias(n) === 1).length;
     const proximas = abertas.filter(n => dias(n) !== null).sort((a, b) => dias(a) - dias(b)).slice(0, 4);
@@ -399,4 +399,4 @@ function abrirRelatorioFornecedoresAChegar() {
         opcao: { rotulo: 'Incluir produtos pendentes', sub: 'cada produto que falta, com a quantidade (trocar a opção refaz o texto)' }, texto: inc => textoFornecedoresAChegar(lista, inc) });
 }
 window.abrirRelatorioFornecedoresAChegar = abrirRelatorioFornecedoresAChegar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/48-inicio-lote.js'] = '2.79.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/48-inicio-lote.js'] = '2.79.1';

@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.79.0', nome: 'Pendências avulsas no cartão "notas pendentes" e Voltar da Nova Auditoria', status: 'atual', data: '30/11/2026 às 09:30',
+        numero: '2.79.1', nome: 'Início: contagem de NFs na relação igual ao Repasse', status: 'atual', data: '30/11/2026 às 23:10',
+        novidades: ['Início: os cartões "NFs abertas na relação" e "a vencer ou vencidas" não contam mais notas em espera nem retidas por pendência para o financeiro, que não aparecem na lista do Repasse de NF.'],
+        implementado: ['js/48: inicioDados usa notasSaida(), a mesma lista do Repasse.'],
+        arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/48-inicio-lote.js'],
+        mudou: ['Só a contagem do Início. Nada foi apagado.'],
+        testar: ['Início: o número de "NFs abertas na relação" deve bater com as NFs vistas no Repasse de NF.']
+    },
+    {
+        numero: '2.79.0', nome: 'Pendências avulsas no cartão "notas pendentes" e Voltar da Nova Auditoria', status: 'concluida', data: '30/11/2026 às 09:30',
         novidades: ['Início: o cartão "notas pendentes" agora conta também as pendências avulsas (NF pendente e Cotação pendente) e mostra "· N avulsas".', 'A lista do cartão traz as NFs paradas e, abaixo, as avulsas; tocar numa avulsa abre Auditoria > Pendências. O relatório do cartão ganhou os grupos NF pendente e Cotação pendente.', 'Nova Auditoria: ao abrir pela tela Auditoria (Nova pendência), o Voltar e o Salvar levam de volta à Auditoria, na mesma aba, em vez das Anotações.'],
         implementado: ['js/65: pendenciasAvulsasParadas, lista e relatório. js/48: cartão do Início. js/12: marcarOrigemAuditoriaNova e retorno ao salvar. index.html: botão Nova pendência usa abrirNovaAuditoria.'],
         arquivos: ['index.html', 'style.css', 'js/12-recurso-lote-rastro.js', 'js/14-historico-mudancas.js', 'js/31-ajuda.js', 'js/48-inicio-lote.js', 'js/65-notas-pendentes.js'],
@@ -4271,4 +4279,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.79.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.79.1';
