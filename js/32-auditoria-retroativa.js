@@ -295,11 +295,14 @@ function analiseXmlErp() {
         const itE = (erp.itens || []).map(x => ({ ...x, _u: false }));
         const itX = (nf.itens || []).map(x => ({ ...x, _u: false, _fator: Number(x.fatorAplicado) || 1 }));
         const nomeIt = x => String(x.nome || x.xProd || x.descricao || x.codigoSpData || 'Item').slice(0, 60);
-        const totalX = x => Number(x.quantidade) * Number(x.valorUnitario);
-        const totalE = y => Number(y.quantidade) * Number(y.valorUnitario);
-        const difTotal = (a, b) => Math.abs(a - b) > Math.max(0.05, 0.005 * Math.max(Math.abs(a), Math.abs(b)));
+        // 2.80.2: usa o TOTAL real de cada lado (coluna do relatório / vProd do XML). O preço unitário do relatório vem com 2 casas
+        // (0,93 pode ser 0,925), então multiplicar qtd × unit. errava centavos × quantidade (600 × 0,93 = 558 em vez de 555).
+        const totalX = x => { const v = Number(x.valorTotal); return (Number.isFinite(v) && v > 0) ? v : Number(x.quantidade) * Number(x.valorUnitario); };
+        const totalE = y => { const v = Number(y.valorTotal); return (Number.isFinite(v) && v > 0) ? v : Number(y.quantidade) * Number(y.valorUnitario); };
+        // tolerância só de centavos: o total já é exato até o centavo, então nada de percentual que esconda diferença
+        const difTotal = (a, b) => Math.abs(a - b) > 0.05;
         const origem = x => x._fator !== 1 ? ` (XML ${numeroLimpo(Number(x.quantidade) / x._fator)} × fator ${numeroLimpo(x._fator)})` : '';
-        const descE = y => `${numeroLimpo(Number(y.quantidade))} × ${xeFmt(Number(y.valorUnitario))} = ${xeFmt(totalE(y))}`;
+        const descE = y => `${numeroLimpo(Number(y.quantidade))} × ${xeFmt(Number(y.valorUnitario))} = ${xeFmt(totalE(y))}`;   // total real do relatório
         const descX = x => `${numeroLimpo(Number(x.quantidade))} × ${xeFmt(Number(x.valorUnitario))} = ${xeFmt(totalX(x))}${origem(x)}`;
         const palavras = s => String(s || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^A-Z0-9]+/).filter(q => q.length >= 4);
         const pares = [];
@@ -394,4 +397,4 @@ function relatarXmlErp(erpId) {
 }
 window.mudarSubRetro = mudarSubRetro; window.irParaRetroXmlErp = irParaRetroXmlErp; window.retroXmlVer = retroXmlVer; window.xmlErpConferir = xmlErpConferir; window.relatarXmlErp = relatarXmlErp; window.xmlErpContagem = xmlErpContagem; window.analiseXmlErp = analiseXmlErp;
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/32-auditoria-retroativa.js'] = '2.80.1';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/32-auditoria-retroativa.js'] = '2.80.2';

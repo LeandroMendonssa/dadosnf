@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.80.1', nome: 'XML × ERP: itens casados pelo valor total', status: 'atual', data: '01/12/2026 às 19:40',
+        numero: '2.80.2', nome: 'XML × ERP: total real em vez de preço unitário arredondado', status: 'atual', data: '01/12/2026 às 20:30',
+        novidades: ['A comparação de itens usa o total real de cada lado (o total do relatório do ERP e o vProd do XML), não mais quantidade × preço unitário arredondado. Ex.: GLICOSE 50% 20ML aparecia como R$ 558,00 no ERP e agora aparece R$ 555,00, como no relatório.', 'A tolerância passou a ser só de centavos (R$ 0,05). Antes havia uma margem percentual que podia esconder diferenças grandes em totais altos.'],
+        implementado: ['js/32: totalE e totalX usam valorTotal; difTotal sem percentual.'],
+        arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/32-auditoria-retroativa.js'],
+        mudou: ['Só a comparação. Itens que antes apareciam por arredondamento de preço podem sair da lista; diferenças reais de centavos ou de quantidade continuam aparecendo.'],
+        testar: ['Auditoria > Retroativa > XML × ERP > DISTRILAF 154801: o GLICOSE 50% 20ML não deve mais aparecer como divergência.']
+    },
+    {
+        numero: '2.80.1', nome: 'XML × ERP: itens casados pelo valor total', status: 'concluida', data: '01/12/2026 às 19:40',
         novidades: ['Itens que estavam com código ou nome diferente entre ERP e XML, mas com o mesmo valor total (quantidade × unitário), agora são casados e não aparecem como divergência.', 'Quando a unidade difere (ex.: 100 unidades × R$ 2,21 no XML e 2 pacotes × R$ 110,53 no ERP), a comparação usa o total, não a quantidade.', 'O cartão mostra quantos itens foram casados pelo valor, para você conferir.'],
         implementado: ['js/32: analiseXmlErp casa os itens em 3 etapas (código SP Data, valor total com desempate pelo nome, sobras).'],
         arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/31-ajuda.js', 'js/32-auditoria-retroativa.js'],
@@ -4311,4 +4319,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.80.1';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.80.2';
