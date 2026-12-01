@@ -290,26 +290,44 @@ function analiseXmlErp() {
         // CNPJ
         const ce = String(erp.cnpjFornecedor || '').replace(/\D/g, ''), cx = String(nf.cnpjFornecedor || '').replace(/\D/g, '');
         if (ce && cx && ce !== cx) L('resumo', ce.slice(0, 8) === cx.slice(0, 8) ? 'CNPJ (mesma raiz: matriz/filial)' : 'CNPJ', ce, cx, true);
-        // itens: ligados pelo código SP Data; o item do XML já vem com o fator de conversão aplicado (fatorAplicado)
+        // itens (2.80.1): 1) liga pelo código SP Data; 2) o que sobra casa pelo valor total (qtd × unit.) e, em empate, pelas palavras do nome;
+        // só vira divergência o que não casa de jeito nenhum. Casados com valor igual não aparecem (podem ter código ou unidade diferentes).
         const itE = (erp.itens || []).map(x => ({ ...x, _u: false }));
-        let semLigacao = 0;
+        const itX = (nf.itens || []).map(x => ({ ...x, _u: false, _fator: Number(x.fatorAplicado) || 1 }));
         const nomeIt = x => String(x.nome || x.xProd || x.descricao || x.codigoSpData || 'Item').slice(0, 60);
-        (nf.itens || []).forEach(x => {
-            if (!x.codigoSpData) { semLigacao++; return; }
+        const totalX = x => Number(x.quantidade) * Number(x.valorUnitario);
+        const totalE = y => Number(y.quantidade) * Number(y.valorUnitario);
+        const difTotal = (a, b) => Math.abs(a - b) > Math.max(0.05, 0.005 * Math.max(Math.abs(a), Math.abs(b)));
+        const origem = x => x._fator !== 1 ? ` (XML ${numeroLimpo(Number(x.quantidade) / x._fator)} × fator ${numeroLimpo(x._fator)})` : '';
+        const descE = y => `${numeroLimpo(Number(y.quantidade))} × ${xeFmt(Number(y.valorUnitario))} = ${xeFmt(totalE(y))}`;
+        const descX = x => `${numeroLimpo(Number(x.quantidade))} × ${xeFmt(Number(x.valorUnitario))} = ${xeFmt(totalX(x))}${origem(x)}`;
+        const palavras = s => String(s || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^A-Z0-9]+/).filter(q => q.length >= 4);
+        const pares = [];
+        let semLigacao = 0;
+        itX.forEach(x => {
+            if (!x.codigoSpData) return;
             const e = itE.find(y => !y._u && y.codigoSpData === x.codigoSpData);
-            const fator = Number(x.fatorAplicado) || 1, qX = Number(x.quantidade), vX = Number(x.valorUnitario);
-            const orig = fator !== 1 ? ` (XML ${numeroLimpo(qX / fator)} × fator ${numeroLimpo(fator)})` : '';
-            if (!e) { itensDif.push({ nome: nomeIt(x), a: '— (não está no ERP)', b: `${numeroLimpo(qX)} × ${xeFmt(vX)}${orig}` }); return; }
-            e._u = true;
-            const qE = Number(e.quantidade), vE = Number(e.valorUnitario);
-            const dq = Math.abs(qE - qX) > 0.001;
-            const dv = Math.abs(vE - vX) > Math.max(0.011, 0.005 * Math.max(vE, vX));
-            if (dq || dv) itensDif.push({ nome: nomeIt(x), a: `${numeroLimpo(qE)} × ${xeFmt(vE)}`, b: `${numeroLimpo(qX)} × ${xeFmt(vX)}${orig}` });
+            if (!e) return;
+            e._u = true; x._u = true;
+            if (difTotal(totalE(e), totalX(x))) itensDif.push({ nome: nomeIt(x), a: descE(e), b: descX(x) });
         });
-        if (!semLigacao) itE.filter(y => !y._u && y.codigoSpData).forEach(y => itensDif.push({ nome: nomeIt(y), a: `${numeroLimpo(Number(y.quantidade))} × ${xeFmt(Number(y.valorUnitario))}`, b: '— (não está no XML)' }));
+        itX.filter(x => !x._u).forEach(x => {
+            const cands = itE.filter(y => !y._u && !difTotal(totalE(y), totalX(x)));
+            if (!cands.length) return;
+            const pX = palavras(nomeIt(x));
+            const score = y => palavras(nomeIt(y)).filter(q => pX.includes(q)).length;
+            const e = cands.slice().sort((a, b) => score(b) - score(a))[0];
+            e._u = true; x._u = true;
+            pares.push({ nome: nomeIt(x), erpNome: nomeIt(e), a: descE(e), b: descX(x) });
+        });
+        itX.filter(x => !x._u).forEach(x => {
+            if (!x.codigoSpData) { semLigacao++; return; }
+            itensDif.push({ nome: nomeIt(x), a: '— (não está no ERP)', b: descX(x) });
+        });
+        itE.filter(y => !y._u).forEach(y => itensDif.push({ nome: nomeIt(y), a: descE(y), b: '— (não está no XML)' }));
         if (!(linhas.some(l => l.dif) || itensDif.length)) return;
         const assin = xeHash(JSON.stringify([linhas.filter(l => l.dif), itensDif]));
-        todos.push({ id: erp.id, nfId: nf.id, nfNum: it.numeroNf, forn: it.nomeFornecedor || erp.fornecedorNomeRelatorio || '', usuario: erp.usuarioConsolidacao || '', pedido: String(nf.pedido || ''), linhas, itensDif, semLigacao, assin, conferida: erp.xmlErpConferido === assin });
+        todos.push({ id: erp.id, nfId: nf.id, nfNum: it.numeroNf, forn: it.nomeFornecedor || erp.fornecedorNomeRelatorio || '', usuario: erp.usuarioConsolidacao || '', pedido: String(nf.pedido || ''), linhas, itensDif, semLigacao, pares, assin, conferida: erp.xmlErpConferido === assin });
     });
     const dados = { todos, comparadas };
     _xeCache = { sig, dados };
@@ -340,6 +358,7 @@ function htmlRetroXmlErp() {
                 <span class="ctl-st ${a.conferida ? 'ok' : ''}">${a.conferida ? 'Conferida' : nDif + ' diferença' + (nDif === 1 ? '' : 's')}</span></div>
             ${resumoL.length ? grade(resumoL) : ''}${parc.length ? `<details class="retro-det" ${parc.some(l => l.dif) ? 'open' : ''}><summary>Parcelas (${parc.length})</summary>${grade(parc)}</details>` : ''}${itens}
             ${a.semLigacao ? `<div class="xml-item-meta" style="margin-top:6px">${a.semLigacao} item(ns) do XML sem ligação ao SP Data: não foram comparados.</div>` : ''}
+            ${a.pares.length ? `<div class="xml-item-meta" style="margin-top:6px">${a.pares.length} item(ns) com código ou nome diferente entre ERP e XML, mas mesmo valor total (casados pelo valor): não contam como divergência.</div>` : ''}
             <div class="ctl-bar" style="grid-template-columns:repeat(3,1fr)">
                 <button type="button" onclick="abrirEditorNf('${id}')">${ICONES_CTRL.ed}<span>Abrir NF</span></button>
                 <button type="button" onclick="xmlErpConferir('${id}', ${a.conferida ? 'false' : 'true'})">${ICONES_CTRL.fin}<span>${a.conferida ? 'Reabrir' : 'Conferida'}</span></button>
@@ -375,4 +394,4 @@ function relatarXmlErp(erpId) {
 }
 window.mudarSubRetro = mudarSubRetro; window.irParaRetroXmlErp = irParaRetroXmlErp; window.retroXmlVer = retroXmlVer; window.xmlErpConferir = xmlErpConferir; window.relatarXmlErp = relatarXmlErp; window.xmlErpContagem = xmlErpContagem; window.analiseXmlErp = analiseXmlErp;
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/32-auditoria-retroativa.js'] = '2.80.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/32-auditoria-retroativa.js'] = '2.80.1';

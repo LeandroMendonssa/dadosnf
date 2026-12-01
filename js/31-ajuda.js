@@ -195,6 +195,7 @@ const AJUDA_ARTIGOS = [
       passos: [
         'A Retroativa tem 3 abas: "Pedido e vínculos" (pedido confirmado, sugerido ou sem pedido), "XML × ERP" (compara o XML com o lançamento do ERP, NF por NF) e "Itens" (itens sem produto e defasados, com os botões de atualizar e aprender).',
         'Aba XML × ERP: cada cartão mostra ERP × XML lado a lado, com o que difere em amarelo: valor total, número de parcelas, vencimento e valor de cada parcela, CNPJ e itens (quantidade e valor unitário, já com o fator de conversão do item). Os botões são Abrir NF, Conferida (a NF sai da lista e só volta se algum dado mudar) e Divergência (abre a Nova Auditoria já preenchida e, ao salvar, volta para esta aba).',
+        'Itens com código ou nome diferente entre ERP e XML, mas com o mesmo valor total, são casados automaticamente e não aparecem como divergência. O cartão informa quantos foram casados.',
         'Quando há NF com XML e ERP divergentes sem conferir, a Início mostra o cartão "NFs com XML × ERP divergente", que abre direto essa aba.',
         'Abra Auditoria (na dock ou em Mais) e toque na aba "Retroativa". O topo resume as NFs do ERP: quantas têm pedido confirmado, sugerido ou nenhum, e quantos itens já estão ligados a um produto da cotação.',
         'Você não precisa associar NF por NF: os itens se ligam ao produto pelo código SP Data, e o pedido é encontrado pelo CNPJ, pelos itens e pelo valor.',
@@ -658,4 +659,4 @@ function voltarInternoTela() { if (!voltarInternoDisponivel()) return false; vol
     }, true);
     document.addEventListener('pointercancel', () => { g = null; }, true);
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/31-ajuda.js'] = '2.80.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/31-ajuda.js'] = '2.80.1';
