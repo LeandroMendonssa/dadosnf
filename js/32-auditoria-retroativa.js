@@ -153,7 +153,7 @@ function passaFiltroRetro(a) {
     return true;
 }
 const retroRecemConfirmadas = new Set(); // NFs confirmadas nesta visita: ficam no lugar, marcadas, para você não ficar na dúvida
-function prepararAuditoriaRetroativa() { retroFiltro = 'todas'; retroLimite = 60; retroRecemConfirmadas.clear(); renderAuditoriaRetroativa(); }
+function prepararAuditoriaRetroativa() { retroFiltro = 'todas'; retroSub = retroSub || 'pedido'; retroLimite = 60; retroRecemConfirmadas.clear(); renderAuditoriaRetroativa(); }
 // 2.16.2: ao VOLTAR para esta tela (por exemplo, depois de associar a NF ao pedido certo no editor), ela se redesenha sozinha.
 // Antes só era redesenhada se já estivesse aberta no momento da mudança, e por isso mostrava a sugestão antiga.
 (function observarRetroativaAtiva() {
@@ -175,28 +175,26 @@ function maisRetro() { retroLimite += 60; renderAuditoriaRetroativa(); }
 
 function renderAuditoriaRetroativa() {
     const el = document.getElementById('retro-conteudo'); if (!el) return;
+    if (retroSub === 'xmlerp') { el.innerHTML = retroAbasHtml() + htmlRetroXmlErp(); return; }
     const an = analiseRetroativaErp();
     const c = resumoRetroativo(an);
     const sug = an.filter(a => a.pedidoSt === 'sugerido' && a.pedido && a.veredito === 'bate');
     const apr = typeof propostasAprendizadoRetro === 'function' ? propostasAprendizadoRetro() : { sp: [], fornecedor: [], conflitos: 0 }; // js/35 ausente: a tela abre mesmo assim
     const pct = c.itens ? Math.round(c.ligados * 100 / c.itens) : 0;
-    const resumo = `<div class="card"><div class="xml-item-meta"><strong>O que o app entendeu das NFs do ERP</strong></div>
-        <div class="retro-grade">
-            <div><b>${c.total}</b><span>NFs do ERP</span></div>
-            <div><b>${c.confirmado}</b><span>pedido confirmado</span></div>
-            <div><b>${c.sugerido}</b><span>pedido sugerido</span></div>
-            <div><b>${c.sem}</b><span>sem pedido</span></div>
-            <div><b>${c.ligados}/${c.itens}</b><span>itens com produto (${pct}%)</span></div>
-            <div><b>${c.defasados}</b><span>itens defasados</span></div>
-        </div>
-        <div class="xml-item-meta">Você não precisa associar NF por NF: os itens se ligam ao produto da cotação pelo código SP Data, e o pedido é encontrado pelo CNPJ, pelos itens e pelo valor. O que depende de você aparece abaixo como sugestão ou pendência.</div>
-        ${(apr.sp.length || apr.fornecedor.length) ? `<div class="xml-item-meta" style="margin-top:12px"><span><strong>Aprender com os pedidos confirmados.</strong> Em NFs cujo pedido já está confirmado e cujos itens batem com a cotação (mesma quantidade e valor), o app pode preencher sozinho: ${apr.fornecedor.length} código(s) do fornecedor → produto da cotação e ${apr.sp.length} produto(s) → código SP Data. Assim as próximas NFs desse fornecedor já vêm associadas. Nada é gravado agora: ao tocar você vê o resumo e só então confirma.</span></div>` : ''}
-        <div class="nfe-acoes">${c.defasados ? `<button type="button" class="central-status-toggle" onclick="reavaliarItensErp(true)">Atualizar ${c.defasados} item(ns) defasado(s)</button>` : ''}
-            ${sug.length ? `<button type="button" class="central-status-toggle" onclick="confirmarSugestoesRetro()">Confirmar as ${sug.length} que batem em tudo</button>` : ''}
-            ${(apr.sp.length || apr.fornecedor.length) ? `<button type="button" class="central-status-toggle" onclick="aprenderRetroativoConfirmar()">Ver o que seria aprendido (${apr.fornecedor.length + apr.sp.length})</button>` : ''}</div></div>`;
-    const chips = `<div class="retro-chips">${RETRO_FILTROS.map(([k, t]) => `<button type="button" class="retro-chip${retroFiltro === k ? ' on' : ''}" onclick="filtrarRetro('${k}')">${t}</button>`).join('')}</div>`;
+    const naAbaItens = retroSub === 'itens';
+    const grade = naAbaItens
+        ? `<div><b>${c.ligados}/${c.itens}</b><span>itens com produto (${pct}%)</span></div><div><b>${c.itens - c.ligados}</b><span>itens sem produto</span></div><div><b>${c.defasados}</b><span>itens defasados</span></div>`
+        : `<div><b>${c.total}</b><span>NFs do ERP</span></div><div><b>${c.confirmado}</b><span>pedido confirmado</span></div><div><b>${c.sugerido}</b><span>pedido sugerido</span></div><div><b>${c.sem}</b><span>sem pedido</span></div>`;
+    const resumo = `<div class="card"><div class="xml-item-meta"><strong>${naAbaItens ? 'Itens das NFs do ERP' : 'Pedido das NFs do ERP'}</strong></div>
+        <div class="retro-grade">${grade}</div>
+        ${naAbaItens ? '' : '<div class="xml-item-meta">Você não precisa associar NF por NF: os itens se ligam ao produto da cotação pelo código SP Data, e o pedido é encontrado pelo CNPJ, pelos itens e pelo valor. O que depende de você aparece abaixo como sugestão ou pendência.</div>'}
+        ${(naAbaItens && (apr.sp.length || apr.fornecedor.length)) ? `<div class="xml-item-meta" style="margin-top:12px"><span><strong>Aprender com os pedidos confirmados.</strong> Em NFs cujo pedido já está confirmado e cujos itens batem com a cotação (mesma quantidade e valor), o app pode preencher sozinho: ${apr.fornecedor.length} código(s) do fornecedor → produto da cotação e ${apr.sp.length} produto(s) → código SP Data. Assim as próximas NFs desse fornecedor já vêm associadas. Nada é gravado agora: ao tocar você vê o resumo e só então confirma.</span></div>` : ''}
+        <div class="nfe-acoes">${(naAbaItens && c.defasados) ? `<button type="button" class="central-status-toggle" onclick="reavaliarItensErp(true)">Atualizar ${c.defasados} item(ns) defasado(s)</button>` : ''}
+            ${(!naAbaItens && sug.length) ? `<button type="button" class="central-status-toggle" onclick="confirmarSugestoesRetro()">Confirmar as ${sug.length} que batem em tudo</button>` : ''}
+            ${(naAbaItens && (apr.sp.length || apr.fornecedor.length)) ? `<button type="button" class="central-status-toggle" onclick="aprenderRetroativoConfirmar()">Ver o que seria aprendido (${apr.fornecedor.length + apr.sp.length})</button>` : ''}</div></div>`;
+    const chips = `<div class="retro-chips">${(naAbaItens ? [['todas', 'Todos'], ['semproduto', 'Itens sem produto'], ['defasados', 'Itens defasados']] : RETRO_FILTROS.slice(0, 4)).map(([k, t]) => `<button type="button" class="retro-chip${retroFiltro === k ? ' on' : ''}" onclick="filtrarRetro('${k}')">${t}</button>`).join('')}</div>`;
     const ordem = { sugerido: 0, sem_associacao: 1, confirmado: 2, direta: 3 };
-    const lista = an.filter(passaFiltroRetro).sort((x, y) => (y.defasados > 0) - (x.defasados > 0) || (ordem[x.pedidoSt] - ordem[y.pedidoSt]) || (y.semProduto - x.semProduto));
+    const lista = (naAbaItens ? an.filter(a => (a.semProduto > 0 || a.defasados > 0) && (retroFiltro === 'defasados' ? a.defasados > 0 : (retroFiltro === 'semproduto' ? a.semProduto > 0 : true))) : an.filter(passaFiltroRetro)).sort((x, y) => (y.defasados > 0) - (x.defasados > 0) || (ordem[x.pedidoSt] - ordem[y.pedidoSt]) || (y.semProduto - x.semProduto));
     const cards = lista.slice(0, retroLimite).map(a => {
         const e = a.e;
         const nome = tituloFornNf(e.fornecedorNomeEditado || nomeExibicaoFornecedor(e.fornecedorNomeRelatorio || '', e.cnpjFornecedor) || e.fornecedorNomeRelatorio || '(sem fornecedor)', e.cnpjFornecedor, e.nf);
@@ -220,7 +218,7 @@ function renderAuditoriaRetroativa() {
                 <button type="button" onclick="abrirEditorNf('${escRel(e.id)}')">${ICONES_CTRL.ed}<span>Abrir NF</span></button></div>
         </div>`;
     }).join('');
-    el.innerHTML = resumo + chips + (cards || '<div class="empty-state">Nenhuma NF neste filtro.</div>')
+    el.innerHTML = retroAbasHtml() + resumo + chips + (cards || '<div class="empty-state">Nenhuma NF neste filtro.</div>')
         + (lista.length > retroLimite ? `<div class="nfe-acoes"><button type="button" class="central-status-toggle" onclick="maisRetro()">Mostrar mais (${lista.length - retroLimite})</button></div>` : '');
 }
 function confirmarSugestoesRetro() {
@@ -234,4 +232,147 @@ function confirmarSugestoesRetro() {
     });
 }
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/32-auditoria-retroativa.js'] = '2.73.3';
+// =====================================================================================================
+// 2.80.0 — A Retroativa em 3 abas: Pedido e vínculos · XML × ERP · Itens.
+// A aba XML × ERP compara, NF por NF, o que o XML diz com o que foi lançado no ERP: valor total, parcelas (número, vencimento e valor de cada uma),
+// CNPJ e itens (quantidade e valor unitário, já com o fator de conversão aplicado ao item do XML). Só lê dados que o app já carregou.
+// =====================================================================================================
+let retroSub = 'pedido', retroXmlConferidas = false, retroXmlLimite = 40;
+let _xeCache = { sig: '', dados: null };
+function retroAbasHtml() {
+    const n = (typeof xmlErpContagem === 'function') ? xmlErpContagem() : 0;
+    const b = (id, t, extra) => `<button type="button" class="xml-filtro-btn${retroSub === id ? ' active' : ''}" onclick="mudarSubRetro('${id}')">${t}${extra || ''}</button>`;
+    return `<div class="xml-filtro-toggle" style="margin-bottom:10px">${b('pedido', 'Pedido e vínculos')}${b('xmlerp', 'XML × ERP', n ? `<span class="central-aba-n">${n}</span>` : '')}${b('itens', 'Itens')}</div>`;
+}
+function mudarSubRetro(s) {
+    if (s === retroSub) return;
+    retroSub = s; retroLimite = 60; retroXmlLimite = 40;
+    retroFiltro = 'todas';
+    renderAuditoriaRetroativa();
+}
+function irParaRetroXmlErp() { retroSub = 'xmlerp'; retroXmlConferidas = false; switchToScreen('screen-auditoria-central', 'Auditoria'); if (typeof prepararAuditoriaUnificada === 'function') prepararAuditoriaUnificada('retro'); }
+function xeFmt(v) { return (v == null || !Number.isFinite(Number(v))) ? '—' : 'R$ ' + Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function xeData(s) { s = String(s || '').trim(); const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : s.slice(0, 10); }
+function xeHash(str) { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return 'h' + (h >>> 0).toString(36); }
+function xeAssinatura() {
+    const mx = (l, ...ks) => (l || []).reduce((m, x) => { for (const k of ks) { const v = x && x[k]; if (v && String(v) > m) m = String(v); } return m; }, '');
+    return [(listaNfsProcessadas || []).length, (listaEntradasErp || []).length, mx(listaNfsProcessadas, 'processadoEm', 'atualizadoEm'), mx(listaEntradasErp, 'atualizadoEm'), (listaEntradasErp || []).filter(e => e.xmlErpConferido).length].join('|');
+}
+// Compara o par XML + ERP de cada NF. Devolve { todos: [achados com divergência], comparadas }.
+function analiseXmlErp() {
+    const sig = xeAssinatura();
+    if (_xeCache.sig === sig && _xeCache.dados) return _xeCache.dados;
+    const todos = []; let comparadas = 0;
+    let itensCtrl = []; try { itensCtrl = montarControleNfs(); } catch (e) { console.warn('XML × ERP', e); }
+    itensCtrl.forEach(it => {
+        if (it.tipo !== 'nf' || !it.nf || !it.erp) return;
+        const nf = it.nf, erp = it.erp; comparadas++;
+        const linhas = [], itensDif = [];
+        const L = (grupo, campo, a, b, dif) => linhas.push({ grupo, campo, a: String(a), b: String(b), dif: !!dif });
+        // valor total
+        const pErp = Array.isArray(erp.parcelas) ? erp.parcelas : [];
+        const totErp = pErp.length ? pErp.reduce((s, p) => s + (Number(p.valor) || 0), 0) : (erp.financeiro && erp.financeiro.totalNota != null ? Number(erp.financeiro.totalNota) : (typeof valorNfNumerico === 'function' ? valorNfNumerico(erp.valor) : null));
+        const totXml = typeof valorNfNumerico === 'function' ? valorNfNumerico(nf.valorTotal) : Number(nf.valorTotal);
+        if (totErp != null && totXml != null && Number.isFinite(totErp) && Number.isFinite(totXml)) L('resumo', 'Valor total', xeFmt(totErp), xeFmt(totXml), Math.abs(totErp - totXml) > 0.05);
+        // parcelas (todas, não só a primeira)
+        const dups = (nf.xmlDados && nf.xmlDados.cobranca && Array.isArray(nf.xmlDados.cobranca.duplicatas)) ? nf.xmlDados.cobranca.duplicatas : [];
+        const pXml = dups.length ? dups.map(d => ({ data: xeData(d.dVenc), valor: parseFloat(String(d.vDup || '').replace(',', '.')) }))
+            : (Array.isArray(nf.vencimentos) ? nf.vencimentos.map(v => ({ data: xeData(v), valor: NaN })) : []);
+        if (pErp.length && pXml.length) {
+            L('resumo', 'Nº de parcelas', pErp.length, pXml.length, pErp.length !== pXml.length);
+            for (let i = 0; i < Math.max(pErp.length, pXml.length); i++) {
+                const e = pErp[i], x = pXml[i];
+                const dataDif = !e || !x || xeData(e.data) !== x.data;
+                const valDif = e && x && Number.isFinite(x.valor) && Math.abs((Number(e.valor) || 0) - x.valor) > 0.05;
+                L('parcela', `Parcela ${i + 1}`, e ? `${xeData(e.data)}\n${xeFmt(e.valor)}` : '—', x ? `${x.data}${Number.isFinite(x.valor) ? '\n' + xeFmt(x.valor) : ''}` : '—', dataDif || valDif);
+            }
+        }
+        // CNPJ
+        const ce = String(erp.cnpjFornecedor || '').replace(/\D/g, ''), cx = String(nf.cnpjFornecedor || '').replace(/\D/g, '');
+        if (ce && cx && ce !== cx) L('resumo', ce.slice(0, 8) === cx.slice(0, 8) ? 'CNPJ (mesma raiz: matriz/filial)' : 'CNPJ', ce, cx, true);
+        // itens: ligados pelo código SP Data; o item do XML já vem com o fator de conversão aplicado (fatorAplicado)
+        const itE = (erp.itens || []).map(x => ({ ...x, _u: false }));
+        let semLigacao = 0;
+        const nomeIt = x => String(x.nome || x.xProd || x.descricao || x.codigoSpData || 'Item').slice(0, 60);
+        (nf.itens || []).forEach(x => {
+            if (!x.codigoSpData) { semLigacao++; return; }
+            const e = itE.find(y => !y._u && y.codigoSpData === x.codigoSpData);
+            const fator = Number(x.fatorAplicado) || 1, qX = Number(x.quantidade), vX = Number(x.valorUnitario);
+            const orig = fator !== 1 ? ` (XML ${numeroLimpo(qX / fator)} × fator ${numeroLimpo(fator)})` : '';
+            if (!e) { itensDif.push({ nome: nomeIt(x), a: '— (não está no ERP)', b: `${numeroLimpo(qX)} × ${xeFmt(vX)}${orig}` }); return; }
+            e._u = true;
+            const qE = Number(e.quantidade), vE = Number(e.valorUnitario);
+            const dq = Math.abs(qE - qX) > 0.001;
+            const dv = Math.abs(vE - vX) > Math.max(0.011, 0.005 * Math.max(vE, vX));
+            if (dq || dv) itensDif.push({ nome: nomeIt(x), a: `${numeroLimpo(qE)} × ${xeFmt(vE)}`, b: `${numeroLimpo(qX)} × ${xeFmt(vX)}${orig}` });
+        });
+        if (!semLigacao) itE.filter(y => !y._u && y.codigoSpData).forEach(y => itensDif.push({ nome: nomeIt(y), a: `${numeroLimpo(Number(y.quantidade))} × ${xeFmt(Number(y.valorUnitario))}`, b: '— (não está no XML)' }));
+        if (!(linhas.some(l => l.dif) || itensDif.length)) return;
+        const assin = xeHash(JSON.stringify([linhas.filter(l => l.dif), itensDif]));
+        todos.push({ id: erp.id, nfId: nf.id, nfNum: it.numeroNf, forn: it.nomeFornecedor || erp.fornecedorNomeRelatorio || '', usuario: erp.usuarioConsolidacao || '', pedido: String(nf.pedido || ''), linhas, itensDif, semLigacao, assin, conferida: erp.xmlErpConferido === assin });
+    });
+    const dados = { todos, comparadas };
+    _xeCache = { sig, dados };
+    return dados;
+}
+function xmlErpContagem() { try { return analiseXmlErp().todos.filter(a => !a.conferida).length; } catch (e) { return 0; } }
+function xeCelulas(l) {
+    const st = 'padding:5px 8px;border-radius:8px;word-break:break-word;white-space:pre-line;' + (l.dif ? 'background:color-mix(in srgb,#e0a100 22%,transparent)' : 'background:rgba(0,0,0,.035)');
+    return `<span class="xml-item-meta" style="align-self:center">${escRel(l.campo)}</span><span style="${st}">${escRel(l.a)}</span><span style="${st}">${escRel(l.b)}</span>`;
+}
+function htmlRetroXmlErp() {
+    let d; try { d = analiseXmlErp(); } catch (e) { console.error('XML × ERP', e); return '<div class="xml-item-meta">Não consegui comparar agora. Os dados podem estar carregando; tente de novo.</div>'; }
+    const pend = d.todos.filter(a => !a.conferida), conf = d.todos.filter(a => a.conferida);
+    const lista = retroXmlConferidas ? conf : pend;
+    const resumo = `<div class="card"><div class="xml-item-meta"><strong>XML × ERP da mesma NF</strong></div>
+        <div class="retro-grade"><div><b>${d.comparadas}</b><span>NFs com XML e ERP</span></div><div><b>${pend.length}</b><span>com divergência</span></div><div><b>${conf.length}</b><span>conferidas</span></div></div>
+        <div class="xml-item-meta">Compara valor total, parcelas (número, vencimento e valor de cada uma), CNPJ e itens (quantidade e valor unitário, já com o fator de conversão do item). Em amarelo está o que difere. Marque como conferida a NF que você já verificou: ela só volta se algum dado mudar.</div></div>`;
+    const chips = `<div class="retro-chips"><button type="button" class="retro-chip${retroXmlConferidas ? '' : ' on'}" onclick="retroXmlVer(false)">Com divergência (${pend.length})</button><button type="button" class="retro-chip${retroXmlConferidas ? ' on' : ''}" onclick="retroXmlVer(true)">Conferidas (${conf.length})</button></div>`;
+    const cards = lista.slice(0, retroXmlLimite).map(a => {
+        const resumoL = a.linhas.filter(l => l.grupo === 'resumo'), parc = a.linhas.filter(l => l.grupo === 'parcela');
+        const grade = rows => `<div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:4px 8px;margin-top:8px;font-size:var(--fs-aux)"><span></span><span class="xml-item-meta"><b>ERP</b></span><span class="xml-item-meta"><b>XML</b></span>${rows.map(xeCelulas).join('')}</div>`;
+        const itens = a.itensDif.length ? `<details class="retro-det" open><summary>Itens com diferença (${a.itensDif.length})</summary>${a.itensDif.map(i => `<div class="retro-linha" style="display:block"><b style="font-size:var(--fs-aux)">${escRel(i.nome)}</b>${grade([{ campo: 'Qtd × unit.', a: i.a, b: i.b, dif: true }])}</div>`).join('')}</details>` : '';
+        const nDif = a.linhas.filter(l => l.dif).length + a.itensDif.length;
+        const id = escRel(a.id).replace(/'/g, '');
+        return `<div class="ctl-card">
+            <div class="ctl-top"><div class="ctl-av">${avatarFornConteudo(a.forn)}</div>
+                <div class="ctl-nm"><b>${escRel(a.forn || '(sem fornecedor)')}</b><small>NF ${escRel(a.nfNum)} · ${a.pedido ? 'Pedido ' + escRel(a.pedido) : 'sem pedido'}${a.usuario ? ' · lançada no ERP por ' + escRel(a.usuario) : ''}</small></div>
+                <span class="ctl-st ${a.conferida ? 'ok' : ''}">${a.conferida ? 'Conferida' : nDif + ' diferença' + (nDif === 1 ? '' : 's')}</span></div>
+            ${resumoL.length ? grade(resumoL) : ''}${parc.length ? `<details class="retro-det" ${parc.some(l => l.dif) ? 'open' : ''}><summary>Parcelas (${parc.length})</summary>${grade(parc)}</details>` : ''}${itens}
+            ${a.semLigacao ? `<div class="xml-item-meta" style="margin-top:6px">${a.semLigacao} item(ns) do XML sem ligação ao SP Data: não foram comparados.</div>` : ''}
+            <div class="ctl-bar" style="grid-template-columns:repeat(3,1fr)">
+                <button type="button" onclick="abrirEditorNf('${id}')">${ICONES_CTRL.ed}<span>Abrir NF</span></button>
+                <button type="button" onclick="xmlErpConferir('${id}', ${a.conferida ? 'false' : 'true'})">${ICONES_CTRL.fin}<span>${a.conferida ? 'Reabrir' : 'Conferida'}</span></button>
+                <button type="button" onclick="relatarXmlErp('${id}')">${ICONES_CTRL.dvg}<span>Divergência</span></button></div>
+        </div>`;
+    }).join('');
+    return resumo + chips + (cards || `<div class="empty-state">${retroXmlConferidas ? 'Nenhuma NF conferida ainda.' : '✓ Nenhuma divergência entre XML e ERP.'}</div>`)
+        + (lista.length > retroXmlLimite ? `<div class="nfe-acoes"><button type="button" class="central-status-toggle" onclick="retroXmlLimite += 40; renderAuditoriaRetroativa()">Mostrar mais (${lista.length - retroXmlLimite})</button></div>` : '');
+}
+function retroXmlVer(conf) { retroXmlConferidas = !!conf; retroXmlLimite = 40; renderAuditoriaRetroativa(); }
+// Marcar como conferida grava só uma assinatura da divergência no documento do ERP (1 escrita): se o dado mudar, a NF volta sozinha.
+async function xmlErpConferir(erpId, marcar) {
+    const a = analiseXmlErp().todos.find(x => x.id === erpId); if (!a) return;
+    try {
+        await entradasErpCollection.doc(erpId).update({ xmlErpConferido: marcar ? a.assin : '', xmlErpConferidoEm: marcar ? new Date().toISOString() : '' });
+        toast(marcar ? '✓ NF marcada como conferida.' : 'NF reaberta.');
+    } catch (e) { console.error('conferir XML × ERP', e); toast('✕ Não consegui salvar agora.'); }
+}
+// Abre a Nova Auditoria já com a divergência XML × ERP descrita; ao salvar, volta para esta aba.
+function relatarXmlErp(erpId) {
+    const a = analiseXmlErp().todos.find(x => x.id === erpId); if (!a) return;
+    const txt = [`NF ${a.nfNum}: o XML e o lançamento no ERP não conferem.`].concat(
+        a.linhas.filter(l => l.dif).map(l => `${l.campo}: ERP ${l.a} × XML ${l.b}`), a.itensDif.map(i => `${i.nome}: ERP ${i.a} × XML ${i.b}`)).join('\n');
+    abrirNovaAuditoria();
+    const set = (id, v) => { const el = document.getElementById(id); if (el && v) el.value = v; };
+    if (a.pedido) { set('aud-pedido', a.pedido); try { buscarCotacaoParaAuditoria(); } catch (e) { } }
+    set('aud-nf', a.nfNum); set('aud-fornecedor', a.forn);
+    divergenciasAuditoria.forEach(d => { d.aberto = false; });
+    divergenciasAuditoria.push({ id: ++contadorDivergenciaId, tipo: 'outro', aberto: true, materiais: [], observacao: txt, campos: { observacao: txt } });
+    renderDivergenciasAuditoria();
+    switchToScreen('screen-auditoria-nova', 'Nova Auditoria');
+    toast('Divergência XML × ERP preparada: confira e salve.');
+}
+window.mudarSubRetro = mudarSubRetro; window.irParaRetroXmlErp = irParaRetroXmlErp; window.retroXmlVer = retroXmlVer; window.xmlErpConferir = xmlErpConferir; window.relatarXmlErp = relatarXmlErp; window.xmlErpContagem = xmlErpContagem; window.analiseXmlErp = analiseXmlErp;
+
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/32-auditoria-retroativa.js'] = '2.80.0';

@@ -164,6 +164,8 @@ function parseRelatorioERP(textoOriginal) {
         };
 
         const itens = extrairItensBlocoErp(bloco);
+        // 2.80.0: usuário do ERP que consolidou (cadastrou) a NF — linha "Usuário consolidacao: LEANDROM" do cabeçalho
+        const usuarioMatch = bloco.match(/Usu.rio\s+consolida[cç][aã]o\s*:\s*([^\s|]+)/i);
 
         let vencimento = '';
         let valorTotalNum = 0;
@@ -200,6 +202,7 @@ function parseRelatorioERP(textoOriginal) {
             valor: formatValorBR(valorTotalNum),
             parcelas: parcelas.length,
             parcelasDetalhe: parcelas,
+            usuarioConsolidacao: usuarioMatch ? usuarioMatch[1].trim() : '',
             itens,
             financeiro,
             avisos
@@ -910,4 +913,4 @@ function vincularEntidadeSelecionada(chave, principalId) {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/18-erp-fornecedores-spdata.js'] = '2.73.11';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/18-erp-fornecedores-spdata.js'] = '2.80.0';

@@ -188,11 +188,14 @@ const AJUDA_ARTIGOS = [
         'No Resumo de pendências, ligue "Pendências avulsas" para elas saírem nos blocos "COTAÇÃO PENDENTE" e "N.F PENDENTE", com os dias em aberto. Ligue "Já relatadas (não resolvidas)" para incluir também as divergências que você já marcou como relatadas e ainda não resolveu. Resolvidas e encerradas nunca saem.',
         'Para enviar tudo de uma vez, use "Exportar divergências do pedido" na Central do pedido: gera um texto com as divergências em aberto de todos os fornecedores e depois pergunta se marca como relatadas.'
       ] },
-    { id: 'auditoria-retroativa', cat: 'Notas fiscais', titulo: 'Auditoria Retroativa: o que o app entendeu das NFs do ERP', versao: '2.11.5',
+    { id: 'auditoria-retroativa', cat: 'Notas fiscais', titulo: 'Auditoria Retroativa: o que o app entendeu das NFs do ERP', versao: '2.80.0',
       resumo: 'Ver o que foi ligado sozinho nas NFs do ERP e resolver só o que depende de você.',
       palavras: 'auditoria retroativa erp nf itens produto pedido sugerido sugestao defasado associacao reprocessar conferencia',
       tela: [{ id: 'screen-auditoria-central', titulo: 'Auditoria', rotulo: 'Abrir Auditoria (aba Retroativa)', aba: 'retro' }],
       passos: [
+        'A Retroativa tem 3 abas: "Pedido e vínculos" (pedido confirmado, sugerido ou sem pedido), "XML × ERP" (compara o XML com o lançamento do ERP, NF por NF) e "Itens" (itens sem produto e defasados, com os botões de atualizar e aprender).',
+        'Aba XML × ERP: cada cartão mostra ERP × XML lado a lado, com o que difere em amarelo: valor total, número de parcelas, vencimento e valor de cada parcela, CNPJ e itens (quantidade e valor unitário, já com o fator de conversão do item). Os botões são Abrir NF, Conferida (a NF sai da lista e só volta se algum dado mudar) e Divergência (abre a Nova Auditoria já preenchida e, ao salvar, volta para esta aba).',
+        'Quando há NF com XML e ERP divergentes sem conferir, a Início mostra o cartão "NFs com XML × ERP divergente", que abre direto essa aba.',
         'Abra Auditoria (na dock ou em Mais) e toque na aba "Retroativa". O topo resume as NFs do ERP: quantas têm pedido confirmado, sugerido ou nenhum, e quantos itens já estão ligados a um produto da cotação.',
         'Você não precisa associar NF por NF: os itens se ligam ao produto pelo código SP Data, e o pedido é encontrado pelo CNPJ, pelos itens e pelo valor.',
         'Itens defasados são itens antigos que hoje já teriam produto (porque você associou o SP Data depois). O app os atualiza sozinho; o botão \"Atualizar itens defasados\" faz isso na hora.',
@@ -320,7 +323,7 @@ const AJUDA_ARTIGOS = [
         'Para ver o modo web no celular, abra o app com ?plataforma=web no endereço (?plataforma=aparelho volta ao normal).'
       ],
       dicas: [], tutorial: null },
-    { id: 'importar-erp', cat: 'Notas fiscais', titulo: 'Importar o relatório do ERP (Relação de Notas Fiscais)', versao: '2.11.1',
+    { id: 'importar-erp', cat: 'Notas fiscais', titulo: 'Importar o relatório do ERP (Relação de Notas Fiscais)', versao: '2.80.0',
       resumo: 'Trazer várias notas de uma vez, já com recurso e apelido do fornecedor.',
       palavras: 'importar relatorio erp relacao notas fiscais txt colar processar recurso duplicata marcadas',
       tela: [{ id: 'screen-import', titulo: 'Importar Relatório (ERP)', rotulo: 'Abrir a importação' }],
@@ -333,7 +336,7 @@ const AJUDA_ARTIGOS = [
         'O campo Recurso já vem preenchido quando a NF passou pela Entrada de NF e tem um único recurso ("Sugerido pela Entrada de NF desta nota"). Para várias notas de uma vez, marque-as, escolha o recurso e use "Aplicar Recurso às Marcadas".',
         'Use Marcar Todas / Desmarcar Todas, a busca e "Mostrar Apenas Novas" para filtrar, e confirme a importação.'
       ],
-      dicas: ['Duas notas com o mesmo fornecedor e NF ativas ao mesmo tempo são sempre tratadas como erro: o app trava a importação da repetida.'], tutorial: 'importar-erp' },
+      dicas: ['A partir da 2.80.0 o app também guarda o usuário do ERP que cadastrou cada NF (linha "Usuário consolidacao") e mostra "lançada em ... por USUÁRIO" no Editor da NF e nos detalhes do Controle de NF. NFs importadas antes só mostram o usuário depois de importar o relatório de novo; reimportar não apaga pendências nem nomes editados.', 'Duas notas com o mesmo fornecedor e NF ativas ao mesmo tempo são sempre tratadas como erro: o app trava a importação da repetida.'], tutorial: 'importar-erp' },
     { id: 'editor-nf', cat: 'Notas fiscais', titulo: 'Editor da NF: abas e situação', versao: '2.17.0',
       resumo: 'Ver e corrigir tudo sobre uma NF em um só lugar.',
       palavras: 'editor nf abas itens financeiro fiscal emitente destinatario transporte xml erp chips',
@@ -655,4 +658,4 @@ function voltarInternoTela() { if (!voltarInternoDisponivel()) return false; vol
     }, true);
     document.addEventListener('pointercancel', () => { g = null; }, true);
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/31-ajuda.js'] = '2.79.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/31-ajuda.js'] = '2.80.0';

@@ -12,7 +12,23 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.79.2', nome: 'Conferência XML/ERP: comparação lado a lado com link para a NF', status: 'atual', data: '01/12/2026 às 07:40',
+        numero: '2.80.0', nome: 'Auditoria Retroativa em 3 abas e comparativo XML × ERP', status: 'atual', data: '01/12/2026 às 09:30',
+        novidades: ['Auditoria Retroativa reorganizada em 3 abas: Pedido e vínculos, XML × ERP e Itens.', 'Nova aba XML × ERP: cada NF com XML e ERP divergentes vira um cartão com ERP × XML lado a lado (diferença em amarelo): valor total, número de parcelas, vencimento e valor de cada parcela, CNPJ e itens com quantidade e valor unitário, já com o fator de conversão do item.', 'Botões do cartão: Abrir NF, Conferida (some da lista e só volta se o dado mudar) e Divergência (abre a Nova Auditoria preenchida e volta para a aba ao salvar).', 'Início: cartão "NFs com XML × ERP divergente" quando há NF sem conferir.', 'A importação do ERP guarda o usuário que cadastrou a NF; o Editor da NF e os detalhes do Controle de NF mostram "lançada em ... por USUÁRIO" (2.79.3, que não chegou a ser instalada, vem junto).', 'Reimportar o relatório do ERP agora preserva o que você marcou nas NFs (pendência, nome editado, conferida), porque o documento passa a ser atualizado em vez de substituído.'],
+        implementado: ['js/32: retroSub, retroAbasHtml, analiseXmlErp (com cache por assinatura dos dados), htmlRetroXmlErp, xmlErpConferir, relatarXmlErp. js/48: cartão da Início. js/19: set com merge e usuário. js/18: leitura do usuário. js/20 e js/17: exibição do usuário.'],
+        arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/17-historico-controle-nfs.js', 'js/18-erp-fornecedores-spdata.js', 'js/19-erp-reconciliacao.js', 'js/20-editor-nf.js', 'js/31-ajuda.js', 'js/32-auditoria-retroativa.js', 'js/48-inicio-lote.js'],
+        mudou: ['A tela Retroativa agora abre com abas; o conteúdo antigo está em Pedido e vínculos e em Itens.', 'Marcar como conferida grava 1 campo no documento do ERP (1 escrita). A comparação usa só dados já carregados, sem leituras novas.', 'Itens do XML sem ligação ao SP Data não são comparados (o cartão avisa quantos).'],
+        testar: ['Auditoria > Retroativa > XML × ERP: abra um cartão, veja ERP × XML lado a lado e as parcelas.', 'Toque em Abrir NF, em Conferida (a NF sai da lista e aparece em Conferidas) e em Divergência (salve e confira se volta para a aba).', 'Início: confira o cartão de divergência XML × ERP.', 'Importar o relatório do ERP de novo e abrir o Editor de uma NF: deve mostrar "por LEANDROM".']
+    },
+    {
+        numero: '2.79.3', nome: 'Usuário que cadastrou a NF no ERP', status: 'concluida', data: '01/12/2026 às 08:00',
+        novidades: ['A importação do relatório do ERP passa a guardar o usuário que consolidou (cadastrou) cada NF, a linha "Usuário consolidacao" do relatório.', 'O Editor da NF (em Pagamento e ERP e no Editor de NF só do ERP) e os detalhes do Controle de NF mostram "lançada em ... por USUÁRIO".'],
+        implementado: ['js/18: parseRelatorioERP lê usuarioConsolidacao. js/19: grava no documento de entradasErp. js/20 e js/17: exibição.'],
+        arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/17-historico-controle-nfs.js', 'js/18-erp-fornecedores-spdata.js', 'js/19-erp-reconciliacao.js', 'js/20-editor-nf.js', 'js/31-ajuda.js'],
+        mudou: ['NFs já importadas só passam a mostrar o usuário depois que o relatório do ERP for importado de novo. Sem leituras novas no Firebase.'],
+        testar: ['Importar o relatório do ERP de novo (o mesmo arquivo serve) e abrir o Editor de uma NF: deve aparecer "lançada em ... por LEANDROM".', 'Controle de NF: abrir os detalhes de uma NF e ver o usuário.']
+    },
+    {
+        numero: '2.79.2', nome: 'Conferência XML/ERP: comparação lado a lado com link para a NF', status: 'concluida', data: '01/12/2026 às 07:40',
         novidades: ['Conferência XML/ERP × saída de texto: cada divergência agora é um cartão com as duas fontes lado a lado (Saída × Fonte, ERP × XML), com a célula diferente destacada em amarelo.', 'Cada cartão tem o link "Abrir NF" que abre a NF no Editor.', 'Parcelamento em até 12x com diferença de centavos nas parcelas não é mais apontado como divergência de valor ERP × XML.'],
         implementado: ['js/67: conferenciaItemHtml, achados estruturados (texto, id da NF, colunas), cópia da conferência continua em texto.'],
         arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/67-saude-cadastros.js'],
@@ -4287,4 +4303,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.79.2';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.80.0';

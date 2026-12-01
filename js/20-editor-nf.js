@@ -447,7 +447,7 @@ function renderEditorNf() {
     const linhasPag = [];
     if (nota) linhasPag.push(`Nota ${nota.emEspera ? 'em espera' : 'na relação'}: valor ${escRel(nota.valor || '—')} · vencimento ${escRel(nota.vencimento || '—')}${nota.obs ? ' · ' + escRel(nota.obs) : ''}`);
     if (legado) linhasPag.push(`Nota arquivada em ${escRel(legado.dataHistorico || '—')}: valor ${escRel(legado.valor || '—')} · vencimento ${escRel(legado.vencimento || '—')}${legado.obs ? ' · ' + escRel(legado.obs) : ''}`);
-    if (erp) linhasPag.push(`ERP: lançada em ${escRel(erp.data || '—')}${erp.vencimento ? ' · vencimento ' + escRel(erp.vencimento) : ''}${erp.financeiro && erp.financeiro.totalNota ? ' · total ' + escRel(formatarValorMonetarioBR(erp.financeiro.totalNota)) : ''}`);
+    if (erp) linhasPag.push(`ERP: lançada em ${escRel(erp.data || '—')}${erp.usuarioConsolidacao ? ' por ' + escRel(erp.usuarioConsolidacao) : ''}${erp.vencimento ? ' · vencimento ' + escRel(erp.vencimento) : ''}${erp.financeiro && erp.financeiro.totalNota ? ' · total ' + escRel(formatarValorMonetarioBR(erp.financeiro.totalNota)) : ''}`);
     const pagHTML = linhasPag.length ? `<div class="card" data-alvo="erp"><div class="xml-item-meta"><strong>Pagamento e ERP</strong></div>${linhasPag.map(l => `<div class="xml-item-meta">${l}</div>`).join('')}</div>` : '';
     const paneFin = !xd ? semXml : `
         <div class="card"><div class="xml-item-meta"><strong>Duplicatas (cobrança)</strong>${xd.cobranca.nFat ? ' · fatura ' + escRel(xd.cobranca.nFat) : ''}</div>
@@ -731,6 +731,7 @@ function renderEditorNfErp(erp, el) {
             <div><span class="nfe-rot">Emissão</span><strong>${escRel(erp.data || '—')}</strong></div>
             <div><span class="nfe-rot">1º vencimento</span><strong>${escRel(venc || '—')}</strong></div>
             <div><span class="nfe-rot">Pedido</span><strong>${escRel(pedido || '—')}</strong></div></div>
+        ${erp.usuarioConsolidacao ? `<div class="xml-item-meta">Cadastrada no ERP por <strong>${escRel(erp.usuarioConsolidacao)}</strong></div>` : ''}
         <div class="nfe-chips">${badge('pendente', 'Só no relatório do ERP')} ${badge('pronto', 'ERP: ' + escRel(ROTULO_STATUS_ERP[erp.statusFluxo] || erp.statusFluxo || 'importada'))} ${badge('neutro', escRel(ROTULO_SITUACAO_NF[ctrl.situacao] || '—'))}${typeof chipPendenciaEntrega === 'function' ? chipPendenciaEntrega(erp.id) : ''}</div>
         <div class="nfe-acoes">${pedido ? `<button type="button" class="central-status-toggle" onclick="abrirCentralPedido('${escRel(pedido)}')">Abrir pedido ${escRel(pedido)}</button>` : ''}
             <button type="button" class="central-status-toggle" onclick="abrirControleNfs()">Ver no Controle de NFs</button> <button type="button" class="central-status-toggle" onclick="cadastrarEquipamentoDaNf('${escRel(erp.id)}')">Cadastrar equipamento desta NF</button></div>
@@ -882,4 +883,4 @@ function alertaCodigosRepetidosNf(nf) {
     return `<div class="card nfe-alerta"><div class="nfe-alerta-tit">⚠ Itens diferentes com o mesmo produto da cotação</div>
         <div class="nfe-alerta-txt">Estes itens desta NF estão associados ao mesmo produto e suas quantidades são somadas na comparação (pode gerar divergência falsa): ${txt}. Confira a associação na aba Itens.</div></div>`;
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/20-editor-nf.js'] = '2.77.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/20-editor-nf.js'] = '2.80.0';

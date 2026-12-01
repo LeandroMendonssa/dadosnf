@@ -1,4 +1,5 @@
 // 19-erp-reconciliacao.js — Vínculo ERP/NF/cotação, reconciliação e pré-seleção (Fases 5 e 8)
+// leandromendonssa
 // Parte do script do app (v2.0.1). Arquivo comum, carregado em ordem pelo index.html; compartilha funções e variáveis globais com os demais.
 // --- VÍNCULO ENTRADA ERP ↔ NF/XML ↔ COTAÇÃO (leitura, não cria associação) ---
 // ===================================================================
@@ -341,6 +342,7 @@ async function salvarEntradasErp(blocosParsed) {
                 itens: itensEnriquecidos,
                 financeiro: bloco.financeiro,
                 parcelas: bloco.parcelasDetalhe,
+                usuarioConsolidacao: bloco.usuarioConsolidacao || '',   // 2.80.0: quem cadastrou a NF no ERP
                 avisos: bloco.avisos,
                 vinculo, // {status: 'confirmado'|'sugerido'|'sem_associacao', motivo, evidencias, cnpjsFornecedor, cnpjFornecedor, pedido?, candidatos?} — referência, não altera nada original
                 statusFluxo: fluxo.statusFluxo,
@@ -349,7 +351,7 @@ async function salvarEntradasErp(blocosParsed) {
                 marcadaDireta: fluxo.marcadaDireta || false,           // Fase 38: "não vai ao financeiro" marcada numa NF
                 bloqueioFornecedor: fluxo.bloqueioFornecedor || false, // Fase 38: foi pro histórico por fornecedor ignorado
                 atualizadoEm: agora
-            });
+           }, { merge: true });   // 2.80.0: reimportar o relatório não apaga o que você marcou na NF (pendência, nome editado, conferida XML × ERP...)
             salvos++;
 
             // Fase 8: só tenta preencher associação de SP Data quando o
@@ -891,4 +893,4 @@ async function confirmarImportacaoLote() {
         }
     });
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/19-erp-reconciliacao.js'] = '2.54.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/19-erp-reconciliacao.js'] = '2.80.0';
