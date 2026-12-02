@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.81.1', nome: 'Card XML × ERP removido da tela inicial', status: 'atual', data: '01/12/2026 às 23:00',
+        numero: '2.82.0', nome: 'Assistente de entrada refeito a partir da entrada normal', status: 'atual', data: '02/12/2026 às 00:10',
+        novidades: ['O assistente agora mostra o MESMO cartão de item da entrada normal: sugestões pelo nome, busca, itens do fornecedor primeiro com opção de ver outros, já associados escondidos, produto trocado, aceito e devolvido, SP Data e fator.', 'Se o pedido não foi reconhecido, o assistente pergunta o pedido na própria tela, mostrando as observações do XML (onde costuma vir o número) e destacando os pedidos citados.', 'No final mostra as divergências com a cotação e o ERP e já deixa o texto pronto para compartilhar.'],
+        implementado: ['js/58: assistente refeito (pedido, item, fim).', 'js/10: gancho no fim de renderAssociacaoCotacaoXml.', 'style.css: estilos do assistente.'],
+        arquivos: ['index.html', 'style.css', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/58-assistente-associacoes.js'],
+        mudou: ['A entrada normal continua igual. O assistente só reaproveita o que ela já faz.'],
+        testar: ['Carregar um XML sem pedido reconhecido > Assistente: deve perguntar o pedido mostrando as observações da NF.', 'Em um item, buscar outro produto e ver os do mesmo fornecedor primeiro.', 'No fim, tocar em Compartilhar texto quando houver divergência.']
+    },
+    {
+        numero: '2.81.1', nome: 'Card XML × ERP removido da tela inicial', status: 'concluida', data: '01/12/2026 às 23:00',
         novidades: ['Removido o card "NFs com XML × ERP divergente" da tela inicial. A conferência continua na Auditoria Retroativa.'],
         implementado: ['js/48: card removido dos dois layouts da tela inicial.'],
         arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/48-inicio-lote.js'],
@@ -4343,4 +4351,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.81.1';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.82.0';

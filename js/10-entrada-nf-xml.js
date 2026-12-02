@@ -1447,6 +1447,7 @@ function renderAssociacaoCotacaoXml() {
     renderResumoPendenciasXml();
     renderResumoCodigosXml();
     renderResultadoSalvarNF(); // conferência ao vivo, antes de salvar
+    if (typeof asstAposRender === 'function') asstAposRender(); // 2.82.0: assistente em tela cheia
 }
 
 // ============================================================
@@ -1614,4 +1615,4 @@ window.definirModoEntrada = definirModoEntrada;
         return orig.call(this, id, t);
     };
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.73.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.82.0';
