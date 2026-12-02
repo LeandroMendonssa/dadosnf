@@ -1,9 +1,9 @@
-// 58-assistente-associacoes.js — Assistente de entrada de NF em tela cheia, um item por vez em formato de conversa (2.85.1)
+// 58-assistente-associacoes.js — Assistente de entrada de NF em tela cheia, um item por vez em formato de conversa (2.86.0)
 // Mesmas funcionalidades e gravações da entrada normal (fator, cotação com itens do fornecedor primeiro, já associados escondidos,
 // produto trocado / aceito / devolvido / compra direta, SP Data), numa roupagem de uma pergunta por tela.
 // Nada é gravado por conta própria: tudo passa pelas funções da entrada (confirmarAssociacaoFornecedor, definirTratamentoXml,
 // marcarItemSemCotacaoXml, atualizarFatorXml, confirmarFatorXml, confirmarAssociacaoSpData).
-(window.ARQ_V = window.ARQ_V || {})['js/58-assistente-associacoes.js'] = '2.85.1';
+(window.ARQ_V = window.ARQ_V || {})['js/58-assistente-associacoes.js'] = '2.86.0';
 
 const ASST_ETAPAS = ['conv', 'cot', 'sp'];
 const ASST_ROTULO = { conv: 'Conversão', cot: 'Cotação', sp: 'SP Data' };
@@ -176,13 +176,13 @@ function asstTelaPedido() {
         : (sug[0] ? `<button type="button" class="px-hero" onclick="asstEscolherPedido('${asstEsc(sug[0].pedido)}')"><span class="tag">Sugerido pelo valor da NF</span><b>Pedido ${asstEsc(sug[0].pedido)}</b><small>cotado R$ ${formatValorBR(sug[0].valorCotado)}</small><span class="px-conf">Usar este pedido</span></button>` : ''); }
     const demais = lista.slice(0, 40);
     return {
-        html: `<div class="px-prod"><small>NF ${asstEsc(nfeInfoAtual.nNF || '')}</small><b>${asstEsc(nfeInfoAtual.fornecedor || '')}</b></div>
+        html: `<div class="px-centro"><div class="px-prod"><small>NF ${asstEsc(nfeInfoAtual.nNF || '')}</small><b>${asstEsc(nfeInfoAtual.fornecedor || '')}</b></div>
             <div class="px-etapa">Pedido</div><h2 class="px-q">Qual é o pedido desta NF?</h2>
             ${obs ? `<div class="px-obs"><b>Observações do XML</b><br>${obsHTML}</div>` : ''}
             ${hero}
             <input class="asst-busca" type="search" placeholder="Buscar outro pedido" value="${asstEsc(asstFiltroPedido)}" oninput="asstFiltroPedido=this.value; asstRender(false)">
             <div class="px-sec">${hero ? 'Trocar de pedido' : 'Pedidos'}</div>
-            ${demais.map(({ c, forn }) => `<button type="button" class="px-op" onclick="asstEscolherPedido('${asstEsc(c.pedido)}')"><span><b>Pedido ${asstEsc(c.pedido)}</b><small>${asstEsc(c.origem || '')}${forn ? ' · deste fornecedor' : ''}</small></span><i>›</i></button>`).join('') || '<p class="onb-peq">Nenhum pedido encontrado.</p>'}`,
+            <div class="px-ops">${demais.map(({ c, forn }) => `<button type="button" class="px-op" onclick="asstEscolherPedido('${asstEsc(c.pedido)}')"><span><b>Pedido ${asstEsc(c.pedido)}</b><small>${asstEsc(c.origem || '')}${forn ? ' · deste fornecedor' : ''}</small></span><i>›</i></button>`).join('') || '<p class="onb-peq">Nenhum pedido encontrado.</p>'}</div></div>`,
         rodape: semCotacaoNfXml ? '' : `<button type="button" class="onb-btn asst-secundario" onclick="asstSemCotacaoNf()">Esta NF não tem cotação</button>`
     };
 }
@@ -246,7 +246,14 @@ function asstTelaItem(i) {
     } else if (ativa === 'conv') rodape = `<button type="button" class="onb-btn" onclick="asstConfirmarFator(${i})">Confirmar conversão</button>`;
     else if (asstEdit) rodape = `<button type="button" class="onb-btn asst-secundario" onclick="asstCancelarEdicao()">Cancelar alteração</button>`;
     else rodape = `<button type="button" class="onb-btn asst-secundario" onclick="asstPular()">${ativa === 'sp' ? 'Deixar para depois' : 'Pular esta etapa'}</button>`;
-    return { html: `${asstCab(i)}${secoes}`, rodape };
+    return { html: `<div class="px-grade"><aside class="px-lado">${asstCab(i)}<div class="px-lado-lista">${asstLateralItens()}</div></aside><div class="px-col">${secoes}</div></div>`, rodape };
+}
+// Na tela larga a lista de itens fica sempre visível ao lado; no celular ela some (o contador do topo abre a mesma lista).
+function asstLateralItens() {
+    return itensXmlDetectados.map((it, i) => {
+        const falta = ASST_ETAPAS.filter(e => asstPrecisa(i, e)).length;
+        return `<button type="button" class="px-li${i === asstPos.i ? ' on' : ''}" onclick="asstIrParaItem(${i})"><i class="${falta ? '' : 'ok'}">${falta ? i + 1 : '✓'}</i><span>${asstEsc(it.xProd)}</span></button>`;
+    }).join('');
 }
 const asstFmtFator = f => (f > 0 && f < 1 && Math.abs(1 / f - Math.round(1 / f)) < 1e-6) ? '1/' + Math.round(1 / f) : String(f);
 
@@ -303,7 +310,7 @@ function asstPainelCot(i) {
     const linha = x => `<button type="button" class="px-op" onclick="asstEscolherCot(${i}, '${asstEsc(asstValor(ctx, x))}')"><span><b>${asstEsc(x.codProduto)} — ${asstEsc(x.nomeOficial || x.descricao || 'sem nome')} ${asstUn(x.embalagem)}</b>${asstDesc(x) ? `<small>${asstEsc(asstDesc(x))}</small>` : ''}<small>${asstEsc(asstSubCot(x))}</small></span><i>›</i></button>`;
     const hero = heroIt ? `<button type="button" class="px-hero" onclick="asstEscolherCot(${i}, '${asstEsc(asstValor(ctx, heroIt))}')"><span class="tag">${r.aproximado ? 'Parecido pelo nome — confira' : 'Melhor palpite'}</span><b>${asstEsc(heroIt.codProduto)} — ${asstEsc(heroIt.nomeOficial || heroIt.descricao || 'sem nome')}</b>${asstDesc(heroIt) ? `<small>${asstEsc(asstDesc(heroIt))}</small>` : ''}<small>${asstEsc(asstSubCot(heroIt))}</small><div class="px-chips">${chips(heroIt)}</div><span class="px-conf">Sim, é este</span></button>` : '<p class="onb-peq" style="margin:0 2px 8px">Sem palpite automático pelo nome. Veja os itens do fornecedor ou busque.</p>';
     return `${hero}
-        ${outros.length ? `<div class="px-sec">${ctx.doForn.length < ctx.todos.length ? 'Outros itens do mesmo fornecedor' : 'Outros itens do pedido'}</div>${outros.map(linha).join('')}` : ''}
+        ${outros.length ? `<div class="px-sec">${ctx.doForn.length < ctx.todos.length ? 'Outros itens do mesmo fornecedor' : 'Outros itens do pedido'}</div><div class="px-ops">${outros.map(linha).join('')}</div>` : ''}
         <button type="button" class="px-op" onclick="asstAbrirBusca('cot', ${i})"><span><b>Buscar outro produto</b><small>Do mesmo fornecedor ou de qualquer outro</small></span><i>⌕</i></button>
         <div class="px-sec">Não é nenhum destes?</div>
         <div class="px-exc"><button type="button" onclick="asstAbrirBusca('trat', ${i}, 'trocado')">Veio produto trocado</button><button type="button" onclick="asstAbrirBusca('trat', ${i}, 'aceito')">Aceito como outro</button><button type="button" class="warn" onclick="asstAbrirBusca('trat', ${i}, 'devolver')">Será devolvido</button><button type="button" onclick="asstCompraDireta(${i})">Compra direta</button></div>`;
@@ -419,12 +426,12 @@ function asstTelaFim() {
     const alertasHTML = r.alertas.length ? `<div class="px-card"><div class="px-card-t">Alertas da entrada (${r.alertas.length})</div>${atencao.map(a => `<p>⚠ ${asstEsc(a.texto)}</p>`).join('')}${info.map(a => `<p style="color:var(--text-light)">ℹ ${asstEsc(a.texto)}</p>`).join('')}</div>` : '';
     const tudoCerto = !r.divs.length && !r.faltas.length && !atencao.length && !pend;
     return {
-        html: `<div class="px-prod"><small>NF ${asstEsc(nfeInfoAtual.nNF || '')}</small><b>${asstEsc(nfeInfoAtual.fornecedor || '')}</b></div>
+        html: `<div class="px-centro"><div class="px-prod"><small>NF ${asstEsc(nfeInfoAtual.nNF || '')}</small><b>${asstEsc(nfeInfoAtual.fornecedor || '')}</b></div>
             <div class="px-etapa">Resumo da conferência</div><h1>${tudoCerto ? 'Tudo certo' : 'Confira o resumo'}</h1>
             <p class="onb-l">${pend ? `${pend} ${pend === 1 ? 'item ainda tem pendência' : 'itens ainda têm pendência'}; toque no contador no topo para voltar a eles. ` : 'Todos os itens estão prontos. '}</p>
             ${cmpHTML}${totaisHTML}${divHTML}${faltaHTML}${alertasHTML}
             ${r.linhas.length ? `<div class="px-sec">Texto pronto para compartilhar</div><div class="px-texto">${asstEsc(window._asstTexto)}</div><button type="button" class="px-link" onclick="asstCompartilhar()">Compartilhar texto</button>` : ''}
-            <button type="button" class="px-link mut" onclick="asstIniciarRevisao()">Revisar item a item</button>`,
+            <button type="button" class="px-link mut" onclick="asstIniciarRevisao()">Revisar item a item</button></div>`,
         rodape: `<button type="button" class="onb-btn" onclick="fecharAssistenteAssociacoes()">Concluir</button>`
     };
 }

@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.85.1', nome: 'Assistente sem balões: um produto por tela, em seções', status: 'atual', data: '02/12/2026 às 07:20',
+        numero: '2.86.0', nome: 'Assistente otimizado para web (tela larga)', status: 'atual', data: '02/12/2026 às 10:30',
+        novidades: ['No computador o assistente usa a largura da tela: o produto e a lista de itens da nota ficam fixos na lateral (com o andamento de cada item e salto direto), e as seções ocupam a coluna principal.', 'Listas de opções em duas colunas, botão de ação alinhado à direita no rodapé, efeito ao passar o mouse e tela de busca centralizada.', 'No celular nada muda (o contador do topo continua abrindo a lista de itens).'],
+        implementado: ['style.css: layout responsivo a partir de 900px.', 'js/58: coluna lateral com a lista de itens e agrupamento das opções.'],
+        arquivos: ['index.html', 'style.css', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/58-assistente-associacoes.js'],
+        mudou: ['Só a aparência do assistente em telas largas.'],
+        testar: ['No computador: abrir o assistente e conferir a lista de itens na lateral, os botões à direita e as opções em duas colunas.', 'No celular: conferir que continua igual.']
+    },
+    {
+        numero: '2.85.1', nome: 'Assistente sem balões: um produto por tela, em seções', status: 'concluida', data: '02/12/2026 às 07:20',
         novidades: ['O formato de conversa (balões) foi retirado. Cada produto ocupa uma tela com as seções Conversão, Cotação e SP Data: a seção em andamento fica destacada, as já resolvidas ficam resumidas com "Alterar". Só "Próximo item" troca de produto.', 'Mantidos: pedido como primeira tela, descrição do SmartCompras e etiqueta de unidade.'],
         implementado: ['js/58: asstTelaItem em seções; style.css: seções no lugar dos balões.'],
         arquivos: ['index.html', 'style.css', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/58-assistente-associacoes.js'],
@@ -4383,4 +4391,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.85.1';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.86.0';
