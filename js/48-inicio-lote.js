@@ -180,7 +180,6 @@ function renderInicio() {
         kPend = k((np.length + nAv) ? (venc ? 'r' : 'y') : 'n', np.length + nAv, `notas pendentes<br>${quem}${extraAv}`, 'iniAbrirNotasParadas()');
     } catch (e) { kPend = k('n', 0, 'notas pendentes', 'iniAbrirNotasParadas()'); }
     // 2.80.0: aviso automático das NFs em que o XML e o ERP discordam (só aparece quando há alguma sem conferir; só CPU local)
-    let kXmlErp = ''; try { const nx = typeof xmlErpContagem === 'function' ? xmlErpContagem() : 0; if (nx) kXmlErp = k('y', nx, `NFs com XML × ERP divergente<br>confira na Auditoria`, 'irParaRetroXmlErp()'); } catch (e) { }
     const at = (ic, txt, acao, forte) => `<button type="button" class="ini-at${forte ? ' forte' : ''}" onclick="${acao}"><i class="${ic}"></i><span>${txt}</span></button>`;
     const chipDias = n => { const x = d.dias(n); return x < 0 ? `<span class="ini-chip r">${-x} dia(s) atrás</span>` : x === 0 ? '<span class="ini-chip r">Hoje</span>' : x === 1 ? '<span class="ini-chip y">Amanhã</span>' : `<span class="ini-chip">${x} dias</span>`; };
     // 2.73.15: próximos vencimentos com o MESMO cartão da Atividade recente (logo do fornecedor à esquerda, 34 px, e toque abre a NF)
@@ -206,7 +205,6 @@ function renderInicio() {
             ${k((d.venc + d.hoje + d.aman) > 0 ? (d.venc + d.hoje > 0 ? 'r' : 'y') : 'n', d.venc + d.hoje + d.aman, `a vencer ou vencidas na relação<br>${d.venc} vencidas · ${d.hoje} hoje · ${d.aman} amanhã`, "switchToScreen('screen-reports','Relatórios')")}
             ${k('n', d.naRelacao, 'NFs abertas na relação', "switchToScreen('screen-manage','Repasse de NF')")}
             ${kForn}
-            ${kXmlErp}
         </div>
         <div class="nv-layout nv-um">
             <div class="nv-col">
@@ -227,7 +225,6 @@ function renderInicio() {
             ${k((d.venc + d.hoje + d.aman) > 0 ? (d.venc + d.hoje > 0 ? 'r' : 'y') : 'n', d.venc + d.hoje + d.aman, `a vencer ou vencidas na relação<br>${d.venc} vencidas · ${d.hoje} hoje · ${d.aman} amanhã`, "switchToScreen('screen-reports','Relatórios')")}
             ${k('n', d.naRelacao, 'NFs abertas na relação', "switchToScreen('screen-manage','Repasse de NF')")}
             ${kForn}
-            ${kXmlErp}
         </div>
         <div class="ini-tit ini-tit-ed">Atalhos<button type="button" class="ini-ed-btn" onclick="iniEditarAtalhos(${iniEditando ? 'false' : 'true'})">${iniEditando ? 'Concluir' : 'Editar'}</button></div>
         ${iniEditando ? htmlEdicaoAtalhos() : `<div class="ini-ats">${iniAtalhosAtuais().map((id, i) => { const c = iniCatalogo()[id]; return c ? at(c.ic, c.t, c.a, i === 0) : ''; }).join('')}</div>`}
@@ -403,4 +400,4 @@ function abrirRelatorioFornecedoresAChegar() {
         opcao: { rotulo: 'Incluir produtos pendentes', sub: 'cada produto que falta, com a quantidade (trocar a opção refaz o texto)' }, texto: inc => textoFornecedoresAChegar(lista, inc) });
 }
 window.abrirRelatorioFornecedoresAChegar = abrirRelatorioFornecedoresAChegar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/48-inicio-lote.js'] = '2.80.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/48-inicio-lote.js'] = '2.81.1';

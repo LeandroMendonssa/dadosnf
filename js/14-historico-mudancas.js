@@ -12,7 +12,23 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.80.3', nome: 'Usuário LEANDROM exibido como LEANDRO', status: 'atual', data: '01/12/2026 às 21:30',
+        numero: '2.81.1', nome: 'Card XML × ERP removido da tela inicial', status: 'atual', data: '01/12/2026 às 23:00',
+        novidades: ['Removido o card "NFs com XML × ERP divergente" da tela inicial. A conferência continua na Auditoria Retroativa.'],
+        implementado: ['js/48: card removido dos dois layouts da tela inicial.'],
+        arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/48-inicio-lote.js'],
+        mudou: ['Só a tela inicial. O assistente de associações (2.81.0) continua igual.'],
+        testar: ['Tela inicial: não deve aparecer o card "NFs com XML × ERP divergente".']
+    },
+    {
+        numero: '2.81.0', nome: 'Assistente de associações na entrada de NF', status: 'concluida', data: '01/12/2026 às 23:30',
+        novidades: ['Novo botão "Assistente de associações" na entrada de NF. Abre em tela cheia e leva item a item pela cotação e pelo código do SP Data.', 'O assistente grava pelas mesmas funções da entrada atual, então o resultado é igual. A conferência de valores continua no final, filtrada.', 'Sem mudança na conversão de unidade: continua na tela normal.'],
+        implementado: ['js/58: assistente (novo arquivo).', 'index.html: botão e carregamento do js/58.', 'style.css: estilos do assistente, com as variáveis do app.'],
+        arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/58-assistente-associacoes.js'],
+        mudou: ['Nada muda para quem não usa o botão. A entrada continua funcionando como antes.'],
+        testar: ['Entrada de NF com XML > Itens > Assistente de associações: escolher cotação e SP Data em um item e conferir na tela normal.']
+    },
+    {
+        numero: '2.80.3', nome: 'Usuário LEANDROM exibido como LEANDRO', status: 'concluida', data: '01/12/2026 às 21:30',
         novidades: ['Quando o usuário do ERP for LEANDROM, o app mostra LEANDRO nas linhas "por …" e "Cadastrada no ERP por …". O dado salvo não muda.'],
         implementado: ['js/04: função nomeUsuarioExibido.', 'js/17, js/20 e js/32: uso da função nas exibições de usuário do ERP.'],
         arquivos: ['index.html', 'style.css', 'js/04-relatorios-base.js', 'js/14-historico-mudancas.js', 'js/17-historico-controle-nfs.js', 'js/20-editor-nf.js', 'js/32-auditoria-retroativa.js'],
@@ -4327,4 +4343,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.80.3';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.81.1';
