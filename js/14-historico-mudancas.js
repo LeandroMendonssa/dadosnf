@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.82.0', nome: 'Assistente de entrada refeito a partir da entrada normal', status: 'atual', data: '02/12/2026 às 00:10',
+        numero: '2.83.0', nome: 'Assistente de entrada etapa por etapa', status: 'atual', data: '02/12/2026 às 00:50',
+        novidades: ['O assistente de entrada foi refeito no layout aprovado: uma pergunta por tela, com o nome do produto sempre à vista. Etapas: pedido (com as observações do XML), conversão, cotação e SP Data.', 'Barra de progresso real (soma das etapas que faltam em todos os itens da nota), contador do item no topo e lista de itens para saltar, pensada para notas grandes.', 'Cotação com as mesmas regras da entrada normal: itens do mesmo fornecedor primeiro, já associados escondidos, busca em tela cheia com "Todos os fornecedores", produto trocado, aceito como outro, será devolvido e compra direta.', 'No final, botão Concluir para voltar à entrada, ✕ para sair a qualquer momento e, se houver divergência, texto pronto para compartilhar.'],
+        implementado: ['js/58: assistente refeito (etapas por item, histórico de Voltar, busca em tela cheia).', 'style.css: classes do assistente.', 'js/10: apenas versão (o gancho da 2.82.0 continua).'],
+        arquivos: ['index.html', 'style.css', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/58-assistente-associacoes.js'],
+        mudou: ['A entrada normal continua igual. O assistente grava pelas mesmas funções dela.'],
+        testar: ['XML com vários itens > Assistente: a barra deve subir a cada etapa resolvida e o contador mostrar o item atual.', 'Num item, tocar em "Buscar outro produto" > Todos os fornecedores e escolher um item.', 'Tocar no contador do topo: lista de itens para pular de um para outro.', 'No fim: Concluir volta à entrada; ✕ sai a qualquer momento.']
+    },
+    {
+        numero: '2.82.0', nome: 'Assistente de entrada refeito a partir da entrada normal', status: 'concluida', data: '02/12/2026 às 00:10',
         novidades: ['O assistente agora mostra o MESMO cartão de item da entrada normal: sugestões pelo nome, busca, itens do fornecedor primeiro com opção de ver outros, já associados escondidos, produto trocado, aceito e devolvido, SP Data e fator.', 'Se o pedido não foi reconhecido, o assistente pergunta o pedido na própria tela, mostrando as observações do XML (onde costuma vir o número) e destacando os pedidos citados.', 'No final mostra as divergências com a cotação e o ERP e já deixa o texto pronto para compartilhar.'],
         implementado: ['js/58: assistente refeito (pedido, item, fim).', 'js/10: gancho no fim de renderAssociacaoCotacaoXml.', 'style.css: estilos do assistente.'],
         arquivos: ['index.html', 'style.css', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/58-assistente-associacoes.js'],
@@ -4351,4 +4359,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.82.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.83.0';
