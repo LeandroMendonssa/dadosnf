@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.80.2', nome: 'XML × ERP: total real em vez de preço unitário arredondado', status: 'atual', data: '01/12/2026 às 20:30',
+        numero: '2.80.3', nome: 'Usuário LEANDROM exibido como LEANDRO', status: 'atual', data: '01/12/2026 às 21:30',
+        novidades: ['Quando o usuário do ERP for LEANDROM, o app mostra LEANDRO nas linhas "por …" e "Cadastrada no ERP por …". O dado salvo não muda.'],
+        implementado: ['js/04: função nomeUsuarioExibido.', 'js/17, js/20 e js/32: uso da função nas exibições de usuário do ERP.'],
+        arquivos: ['index.html', 'style.css', 'js/04-relatorios-base.js', 'js/14-historico-mudancas.js', 'js/17-historico-controle-nfs.js', 'js/20-editor-nf.js', 'js/32-auditoria-retroativa.js'],
+        mudou: ['Somente a exibição do nome do usuário.'],
+        testar: ['Controle de NFs > uma NF cadastrada por LEANDROM: deve aparecer "por LEANDRO".']
+    },
+    {
+        numero: '2.80.2', nome: 'XML × ERP: total real em vez de preço unitário arredondado', status: 'concluida', data: '01/12/2026 às 20:30',
         novidades: ['A comparação de itens usa o total real de cada lado (o total do relatório do ERP e o vProd do XML), não mais quantidade × preço unitário arredondado. Ex.: GLICOSE 50% 20ML aparecia como R$ 558,00 no ERP e agora aparece R$ 555,00, como no relatório.', 'A tolerância passou a ser só de centavos (R$ 0,05). Antes havia uma margem percentual que podia esconder diferenças grandes em totais altos.'],
         implementado: ['js/32: totalE e totalX usam valorTotal; difTotal sem percentual.'],
         arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/32-auditoria-retroativa.js'],
@@ -4319,4 +4327,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.80.2';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.80.3';

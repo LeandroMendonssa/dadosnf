@@ -330,7 +330,7 @@ function analiseXmlErp() {
         itE.filter(y => !y._u).forEach(y => itensDif.push({ nome: nomeIt(y), a: descE(y), b: '— (não está no XML)' }));
         if (!(linhas.some(l => l.dif) || itensDif.length)) return;
         const assin = xeHash(JSON.stringify([linhas.filter(l => l.dif), itensDif]));
-        todos.push({ id: erp.id, nfId: nf.id, nfNum: it.numeroNf, forn: it.nomeFornecedor || erp.fornecedorNomeRelatorio || '', usuario: erp.usuarioConsolidacao || '', pedido: String(nf.pedido || ''), linhas, itensDif, semLigacao, pares, assin, conferida: erp.xmlErpConferido === assin });
+        todos.push({ id: erp.id, nfId: nf.id, nfNum: it.numeroNf, forn: it.nomeFornecedor || erp.fornecedorNomeRelatorio || '', usuario: nomeUsuarioExibido(erp.usuarioConsolidacao) || '', pedido: String(nf.pedido || ''), linhas, itensDif, semLigacao, pares, assin, conferida: erp.xmlErpConferido === assin });
     });
     const dados = { todos, comparadas };
     _xeCache = { sig, dados };
@@ -397,4 +397,4 @@ function relatarXmlErp(erpId) {
 }
 window.mudarSubRetro = mudarSubRetro; window.irParaRetroXmlErp = irParaRetroXmlErp; window.retroXmlVer = retroXmlVer; window.xmlErpConferir = xmlErpConferir; window.relatarXmlErp = relatarXmlErp; window.xmlErpContagem = xmlErpContagem; window.analiseXmlErp = analiseXmlErp;
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/32-auditoria-retroativa.js'] = '2.80.2';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/32-auditoria-retroativa.js'] = '2.80.3';

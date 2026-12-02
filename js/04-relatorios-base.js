@@ -80,6 +80,8 @@ function atualizarRelatorios() {
 // mexe em nenhuma estrutura das Fases 1-5 nem cria coleção nova.
 
 function escRel(s) { return (s === undefined || s === null) ? '' : String(s).replace(/</g, '&lt;'); }
+// 2.80.3: no app o usuário LEANDROM do ERP aparece como LEANDRO (só exibição; o dado salvo não muda)
+function nomeUsuarioExibido(n) { return String(n || '').trim().toUpperCase() === 'LEANDROM' ? 'LEANDRO' : String(n || ''); }
 
 function normalizarBuscaRel(s) {
     return (s || '').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -279,4 +281,4 @@ function auditoriaCasaTermoRel(x, termo) {
     return normalizarBuscaRel(x.pedido).includes(termo) || normalizarBuscaRel(x.fornecedor).includes(termo) || normalizarBuscaRel(x.notaFiscal).includes(termo);
 }
 // leandromendonssa
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/04-relatorios-base.js'] = '2.75.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/04-relatorios-base.js'] = '2.80.3';
