@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.84.0', nome: 'Assistente: revisão item a item e resumo final com auditoria', status: 'atual', data: '02/12/2026 às 06:10',
+        numero: '2.85.0', nome: 'Assistente em formato de conversa, com descrição e unidade', status: 'atual', data: '02/12/2026 às 07:00',
+        novidades: ['Cada item agora é uma conversa na mesma tela: a pergunta de cada etapa e a sua resposta aparecem empilhadas (conversão, cotação, SP Data), com "Alterar" em cada resposta. Para mudar de item é preciso tocar em "Próximo item", então fica claro quando o item muda.', 'A descrição do produto no SmartCompras aparece quando ele é sugerido, listado, buscado ou já associado.', 'A unidade/embalagem do cadastro (ampola, frasco, tubo etc., vinda da cotação, e a unidade do SP Data) aparece como etiqueta ao lado do produto, para diferenciar apresentações quando o nome não especifica.', 'O pedido é sempre a primeira tela do assistente: confirma o reconhecido com um toque ou troca por outro.'],
+        implementado: ['js/58: assistente reorganizado por item (fio de conversa, painel ativo, respostas com Alterar), pedido sempre primeiro, descrição e unidade.', 'style.css: balões, etiqueta de unidade.'],
+        arquivos: ['index.html', 'style.css', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/58-assistente-associacoes.js'],
+        mudou: ['Só o assistente. A entrada normal e as gravações continuam as mesmas.'],
+        testar: ['Abrir o assistente: a primeira tela é o pedido. Continuar e resolver um item: as respostas viram balões e a próxima pergunta aparece logo abaixo.', 'Tocar em "Alterar" numa resposta e trocar.', 'Conferir a descrição e a etiqueta de unidade nas sugestões de cotação e de SP Data.', 'Só avança para outro item tocando em "Próximo item".']
+    },
+    {
+        numero: '2.84.0', nome: 'Assistente: revisão item a item e resumo final com auditoria', status: 'concluida', data: '02/12/2026 às 06:10',
         novidades: ['Quando a NF já está toda associada, o assistente abre direto no resumo, com o botão "Revisar item a item" para percorrer as etapas de novo. Em cada etapa já resolvida mostra o que está associado, com "Manter e continuar" ou "Trocar".', 'Resumo final organizado: total da NF × cotação (só dos itens faturados), total da cotação × esta NF (quanto ainda falta faturar), divergências com a cotação e o ERP, produtos ainda não faturados e alertas da entrada.', 'Botões para gerar a auditoria na hora: das divergências e dos produtos não faturados (entregas parciais), usando o mesmo rascunho do botão "Gerar auditoria" da entrada normal. O texto para compartilhar continua disponível.'],
         implementado: ['js/58: modo revisão, visão do que já está associado, resumo final e asstGerarAuditoria.', 'style.css: cartões do resumo.'],
         arquivos: ['index.html', 'style.css', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/58-assistente-associacoes.js'],
@@ -4367,4 +4375,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.84.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.85.0';

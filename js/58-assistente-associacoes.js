@@ -1,23 +1,26 @@
-// 58-assistente-associacoes.js — Assistente de entrada de NF, etapa por etapa, em tela cheia (2.83.0)
+// 58-assistente-associacoes.js — Assistente de entrada de NF em tela cheia, um item por vez em formato de conversa (2.85.0)
 // Mesmas funcionalidades e gravações da entrada normal (fator, cotação com itens do fornecedor primeiro, já associados escondidos,
 // produto trocado / aceito / devolvido / compra direta, SP Data), numa roupagem de uma pergunta por tela.
 // Nada é gravado por conta própria: tudo passa pelas funções da entrada (confirmarAssociacaoFornecedor, definirTratamentoXml,
 // marcarItemSemCotacaoXml, atualizarFatorXml, confirmarFatorXml, confirmarAssociacaoSpData).
-(window.ARQ_V = window.ARQ_V || {})['js/58-assistente-associacoes.js'] = '2.84.0';
+(window.ARQ_V = window.ARQ_V || {})['js/58-assistente-associacoes.js'] = '2.85.0';
 
 const ASST_ETAPAS = ['conv', 'cot', 'sp'];
 const ASST_ROTULO = { conv: 'Conversão', cot: 'Cotação', sp: 'SP Data' };
+const ASST_PERGUNTA = { conv: 'A conversão confere?', cot: 'Qual item do pedido é este?', sp: 'Qual é o produto no SP Data?' };
 let asstAtivo = false, asstOcupado = false;
-let asstFase = 'pedido';              // 'pedido' | 'etapa' | 'fim'
-let asstPos = { i: 0, e: 'conv' };
-let asstPilha = [];                   // passos já visitados (para o Voltar)
-let asstPulou = new Set();            // "i:etapa" que o usuário pulou
+let asstFase = 'pedido';              // 'pedido' | 'item' | 'fim'
+let asstPos = { i: 0 };
+let asstEdit = null;                  // etapa que o usuário pediu para alterar ('conv' | 'cot' | 'sp')
+let asstPilha = [];
+let asstPulou = new Set();            // "i:etapa" puladas
+let asstRevisao = false, asstVisto = new Set();   // revisão: percorre todos os itens, mesmo os já resolvidos
 let asstTotalInicial = 0;
 let asstBusca = null;                 // { tipo:'cot'|'trat'|'sp', i, trat, todos }
 let asstFiltroPedido = '';
-let asstRevisao = false, asstVisto = new Set();   // modo revisão: percorre todas as etapas, mesmo as já resolvidas
 
 const asstEsc = s => (typeof onbEsc === 'function' ? onbEsc(s) : escRel(s));
+const asstSemTags = s => String(s == null ? '' : s).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
 
 // ---------- estado ----------
 function asstSt(i) { return statusItemXml(itensXmlDetectados[i]); }
@@ -28,7 +31,6 @@ function asstSpCode(i) {
 }
 function asstPrecisa(i, e) {
     const it = itensXmlDetectados[i]; if (!it) return false;
-    if (asstRevisao) { if (asstVisto.has(i + ':' + e)) return false; return e === 'sp' ? !!asstSpCode(i) : true; }
     if (asstPulou.has(i + ':' + e)) return false;
     const st = asstSt(i);
     if (e === 'conv') return !!it.suspeito;
@@ -36,29 +38,33 @@ function asstPrecisa(i, e) {
     if (!asstSpCode(i)) return false;
     return !st.produtoSpData;
 }
-function asstRestantes() { let n = 0; itensXmlDetectados.forEach((_, i) => ASST_ETAPAS.forEach(e => { if (asstPrecisa(i, e)) n++; })); return n; }
-function asstProxima(i, e) { // próxima etapa pendente depois de (i, e); null = acabou
-    let ei = ASST_ETAPAS.indexOf(e) + 1;
-    for (let a = i; a < itensXmlDetectados.length; a++, ei = 0) for (let b = ei; b < 3; b++) if (asstPrecisa(a, ASST_ETAPAS[b])) return { i: a, e: ASST_ETAPAS[b] };
-    return null;
+function asstAplicavel(i, e) { return e === 'sp' ? !!asstSpCode(i) : true; }
+function asstEtapaAtiva(i) { return asstEdit || ASST_ETAPAS.find(e => asstPrecisa(i, e)) || null; }
+function asstItemPendente(i) { return ASST_ETAPAS.some(e => asstPrecisa(i, e)); }
+function asstRestantes() {
+    if (asstRevisao) return Math.max(0, itensXmlDetectados.length - asstVisto.size);
+    let n = 0; itensXmlDetectados.forEach((_, i) => ASST_ETAPAS.forEach(e => { if (asstPrecisa(i, e)) n++; })); return n;
+}
+function asstProximoItem(i) {
+    for (let a = i + 1; a < itensXmlDetectados.length; a++) if (asstRevisao || asstItemPendente(a)) return a;
+    return -1;
 }
 function asstPrecisaPedido() { return !pedidoSelecionadoXml && !semCotacaoNfXml; }
 
 // ---------- abrir / fechar ----------
 function abrirAssistenteAssociacoes() {
     if (!nfeInfoAtual || !itensXmlDetectados.length) { toast('Carregue uma NF primeiro.'); return; }
-    asstAtivo = true; asstRevisao = false; asstVisto = new Set(); asstPulou = new Set(); asstPilha = []; asstBusca = null; asstFiltroPedido = '';
+    asstAtivo = true; asstRevisao = false; asstVisto = new Set(); asstPulou = new Set(); asstPilha = []; asstBusca = null; asstFiltroPedido = ''; asstEdit = null;
     filtroItensXml = 'todos';
     asstTotalInicial = Math.max(1, asstRestantes());
-    asstFase = asstPrecisaPedido() ? 'pedido' : 'etapa';
-    const p = asstProxima(0, 'conv') || (asstPrecisa(0, 'conv') ? { i: 0, e: 'conv' } : null);
-    const primeira = ASST_ETAPAS.map(e => asstPrecisa(0, e) ? { i: 0, e } : null).find(Boolean) || p;
-    if (primeira) asstPos = primeira; else if (asstFase === 'etapa') asstFase = 'fim';
+    asstFase = 'pedido';              // o pedido é sempre a primeira tela: confirmar o reconhecido ou trocar
+    const primeiro = itensXmlDetectados.findIndex((_, i) => asstItemPendente(i));
+    asstPos = { i: primeiro >= 0 ? primeiro : 0 };
     let root = document.getElementById('asst-root');
     if (!root) { root = document.createElement('div'); root.id = 'asst-root'; root.innerHTML = '<div id="asst-main" class="onb-app"></div><div id="asst-busca" class="px-busca"></div>'; document.body.appendChild(root); }
     root.style.display = 'block';
     document.body.classList.add('onb-aberto');
-    asstRender(true);
+    renderAssociacaoCotacaoXml();     // o gancho desenha o assistente
 }
 function fecharAssistenteAssociacoes() {
     asstAtivo = false; asstBusca = null;
@@ -67,55 +73,58 @@ function fecharAssistenteAssociacoes() {
     document.body.classList.remove('onb-aberto');
     renderAssociacaoCotacaoXml();
 }
-// Gancho no fim de renderAssociacaoCotacaoXml: redesenha a etapa atual sem animação (enquanto uma gravação está em curso, espera).
 function asstAposRender() { if (asstAtivo && !asstOcupado) asstRender(false); }
 
 // ---------- navegação ----------
 function asstAvancar() {
-    if (asstFase === 'etapa' && asstRevisao) asstVisto.add(asstPos.i + ':' + asstPos.e);
-    asstPilha.push({ fase: asstFase, pos: { ...asstPos } });
+    asstPilha.push({ fase: asstFase, i: asstPos.i });
+    asstEdit = null;
     if (asstFase === 'pedido') {
-        if (asstPrecisaPedido()) return;
-        const a = ASST_ETAPAS.map(e => asstPrecisa(0, e) ? { i: 0, e } : null).find(Boolean) || asstProxima(0, 'conv');
-        if (a) { asstFase = 'etapa'; asstPos = a; } else asstFase = 'fim';
+        asstTotalInicial = Math.max(1, asstRestantes());
+        const primeiro = itensXmlDetectados.findIndex((_, i) => asstRevisao || asstItemPendente(i));
+        if (primeiro >= 0) { asstFase = 'item'; asstPos = { i: primeiro }; } else asstFase = 'fim';
     } else {
-        const n = asstProxima(asstPos.i, asstPos.e);
-        if (n) { asstPos = n; asstFase = 'etapa'; } else asstFase = 'fim';
+        if (asstRevisao) asstVisto.add(String(asstPos.i));
+        const n = asstProximoItem(asstPos.i);
+        if (n >= 0) { asstPos = { i: n }; asstFase = 'item'; } else asstFase = 'fim';
     }
     asstRender(true);
 }
 function asstVoltar() {
+    if (asstEdit) { asstEdit = null; asstRender(false); return; }
     const a = asstPilha.pop();
     if (!a) { fecharAssistenteAssociacoes(); return; }
-    asstFase = a.fase; asstPos = a.pos; asstRender(true);
+    asstFase = a.fase; asstPos = { i: a.i }; asstRender(true);
 }
 function asstIrParaItem(i) {
-    asstFecharBusca();
-    asstPilha.push({ fase: asstFase, pos: { ...asstPos } });
-    asstPos = { i, e: ASST_ETAPAS.find(e => asstPrecisa(i, e)) || 'cot' }; asstFase = 'etapa'; asstRender(true);
+    asstFecharBusca(); asstPilha.push({ fase: asstFase, i: asstPos.i }); asstEdit = null;
+    asstPos = { i }; asstFase = 'item'; asstRender(true);
 }
 function asstIniciarRevisao() {
-    asstPilha.push({ fase: asstFase, pos: { ...asstPos } });
-    asstRevisao = true; asstVisto = new Set(); asstTotalInicial = Math.max(1, asstRestantes());
-    asstPos = { i: 0, e: 'conv' }; asstFase = 'etapa'; asstRender(true);
+    asstPilha.push({ fase: asstFase, i: asstPos.i });
+    asstRevisao = true; asstVisto = new Set(); asstEdit = null; asstTotalInicial = Math.max(1, asstRestantes());
+    asstPos = { i: 0 }; asstFase = 'item'; asstRender(true);
 }
-function asstPular() { asstPulou.add(asstPos.i + ':' + asstPos.e); asstAvancar(); }
+function asstEditar(i, e) { asstEdit = e; asstRender(false, true); }
+function asstCancelarEdicao() { asstEdit = null; asstRender(false, true); }
+function asstPular() { const e = asstEtapaAtiva(asstPos.i); if (e) asstPulou.add(asstPos.i + ':' + e); asstEdit = null; asstRender(false, true); }
 async function asstComGravacao(fn) {
     asstOcupado = true;
     try { await fn(); } catch (e) { console.error('Assistente:', e); }
-    asstOcupado = false;
-    asstAvancar();
+    asstOcupado = false; asstEdit = null;
+    asstRender(false, true);          // a próxima pergunta aparece logo abaixo, na mesma conversa
 }
 
 // ---------- moldura ----------
-function asstRender(animar) {
+function asstRender(animar, rolar) {
     const main = document.getElementById('asst-main'); if (!main) return;
-    const corpo = asstFase === 'pedido' ? asstTelaPedido() : asstFase === 'fim' ? asstTelaFim() : asstTelaEtapa();
+    const corpo = asstFase === 'pedido' ? asstTelaPedido() : asstFase === 'fim' ? asstTelaFim() : asstTelaItem(asstPos.i);
     const feitas = Math.max(0, asstTotalInicial - asstRestantes());
-    const pct = asstFase === 'fim' ? 100 : Math.min(100, Math.round(100 * feitas / asstTotalInicial));
+    const pct = asstFase === 'fim' ? 100 : (asstFase === 'pedido' ? 0 : Math.min(100, Math.round(100 * feitas / asstTotalInicial)));
     const n = itensXmlDetectados.length;
-    const rotuloPos = asstFase === 'etapa' ? `${asstPos.i + 1}/${n}` : asstFase === 'fim' ? 'Fim' : 'Pedido';
-    const antes = main.querySelector('.onb-step'), y = antes && !animar ? antes.scrollTop : 0;
+    const rotuloPos = asstFase === 'item' ? `${asstPos.i + 1}/${n}` : asstFase === 'fim' ? 'Fim' : 'Pedido';
+    const s0 = main.querySelector('.onb-stage'), s1 = main.querySelector('.onb-step');
+    const y0 = s0 && !animar ? s0.scrollTop : 0, y1 = s1 && !animar ? s1.scrollTop : 0;
     main.innerHTML = `<div class="onb-top">
             <button type="button" class="onb-back on" onclick="asstVoltar()" aria-label="Voltar">‹</button>
             <div class="asst-bar" title="${pct}% concluído"><span style="width:${pct}%"></span></div>
@@ -123,17 +132,18 @@ function asstRender(animar) {
             <button type="button" class="asst-x" onclick="fecharAssistenteAssociacoes()" aria-label="Sair">✕</button>
         </div>
         <div class="onb-stage"><div class="onb-step" ${animar ? '' : 'style="animation:none"'}>${corpo.html}</div></div>${corpo.rodape ? `<div class="onb-foot">${corpo.rodape}</div>` : ''}`;
-    const novo = main.querySelector('.onb-step'); if (novo && y) novo.scrollTop = y;
+    const n0 = main.querySelector('.onb-stage'), n1 = main.querySelector('.onb-step');
+    if (rolar) { const alvo = main.querySelector('.px-ativo') || main.querySelector('.px-fimitem'); if (alvo) alvo.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    else if (!animar) { if (n0) n0.scrollTop = y0; if (n1) n1.scrollTop = y1; }
 }
-function asstCab(i, e) {
+function asstCab(i) {
     const it = itensXmlDetectados[i];
     const un = it.uComEl && it.uComEl.textContent ? ' ' + it.uComEl.textContent : '';
     const faltam = ASST_ETAPAS.filter(x => asstPrecisa(i, x)).length;
-    return `<div class="px-prod"><small>Item ${i + 1} de ${itensXmlDetectados.length}</small><b>${asstEsc(it.xProd)}</b><span>Cód. fornecedor ${asstEsc(it.cProdNovo || it.cProd)} · ${asstEsc(it.qComOriginal)}${asstEsc(un)} na NF${it.ncm ? ' · NCM ' + asstEsc(it.ncm) : ''}</span></div>
-        <div class="px-etapa">${ASST_ROTULO[e]}${faltam > 1 ? ` · ${faltam} etapas neste item` : ''}</div>`;
+    return `<div class="px-prod"><small>Item ${i + 1} de ${itensXmlDetectados.length}${faltam ? ` · ${faltam} ${faltam === 1 ? 'etapa' : 'etapas'} a resolver` : ' · resolvido'}</small><b>${asstEsc(it.xProd)}</b><span>Cód. fornecedor ${asstEsc(it.cProdNovo || it.cProd)} · ${asstEsc(it.qComOriginal)}${asstEsc(un)} na NF${it.ncm ? ' · NCM ' + asstEsc(it.ncm) : ''}</span></div>`;
 }
 
-// ---------- lista de itens (para notas grandes) ----------
+// ---------- lista de itens ----------
 function asstAbrirLista() {
     const b = document.getElementById('asst-busca'); if (!b) return;
     const linhas = itensXmlDetectados.map((it, i) => {
@@ -146,7 +156,7 @@ function asstAbrirLista() {
 }
 function asstFecharBusca() { asstBusca = null; const b = document.getElementById('asst-busca'); if (b) { b.className = 'px-busca'; b.innerHTML = ''; } }
 
-// ---------- pedido ----------
+// ---------- pedido (sempre a primeira tela) ----------
 function asstObservacao() { try { const e = xmlDocAtual && xmlDocAtual.querySelector('infAdic infCpl'); return e ? e.textContent.trim() : ''; } catch (e) { return ''; } }
 function asstTelaPedido() {
     const obs = asstObservacao();
@@ -154,51 +164,104 @@ function asstTelaPedido() {
     const cots = ordenarCotacoes(listaCotacoes);
     const doForn = c => (c.fornecedores || []).some(f => mesmoCnpj(f.cnpj, nfeInfoAtual.cnpjEmit));
     const t = String(asstFiltroPedido || '').toLowerCase();
-    const lista = cots.filter(c => !t || (String(c.pedido) + ' ' + (c.origem || '')).toLowerCase().includes(t))
+    const atual = pedidoSelecionadoXml ? cots.find(c => c.pedido === pedidoSelecionadoXml) : null;
+    const lista = cots.filter(c => c !== atual && (!t || (String(c.pedido) + ' ' + (c.origem || '')).toLowerCase().includes(t)))
         .map(c => ({ c, citado: nums.has(String(c.pedido)), forn: doForn(c) })).sort((a, b) => (b.citado - a.citado) || (b.forn - a.forn));
     const sug = (pedidoSugestaoXmlInfo && pedidoSugestaoXmlInfo.candidatos) || [];
-    const topo = lista.find(x => x.citado) || null;
     const obsHTML = obs ? asstEsc(obs).replace(/\d{3,6}/g, m => cots.some(c => String(c.pedido) === m) ? `<mark>${m}</mark>` : m) : '';
-    const hero = topo ? `<button type="button" class="px-hero" onclick="asstEscolherPedido('${asstEsc(topo.c.pedido)}')"><span class="tag">Citado na NF</span><b>Pedido ${asstEsc(topo.c.pedido)}</b><small>${asstEsc(topo.c.origem || '')}${topo.forn ? ' · deste fornecedor' : ''}</small><span class="px-conf">Usar este pedido</span></button>`
-        : (sug[0] ? `<button type="button" class="px-hero" onclick="asstEscolherPedido('${asstEsc(sug[0].pedido)}')"><span class="tag">Sugerido pelo valor da NF</span><b>Pedido ${asstEsc(sug[0].pedido)}</b><small>cotado R$ ${formatValorBR(sug[0].valorCotado)}</small><span class="px-conf">Usar este pedido</span></button>` : '');
-    const demais = lista.filter(x => !topo || x.c !== topo.c).slice(0, 40);
+    let hero = '';
+    if (semCotacaoNfXml) hero = `<button type="button" class="px-hero" onclick="asstAvancar()"><span class="tag">Sem cotação</span><b>Esta NF está marcada sem cotação</b><small>Compra direta: só o SP Data é associado.</small><span class="px-conf">Continuar</span></button>`;
+    else if (atual) hero = `<button type="button" class="px-hero" onclick="asstAvancar()"><span class="tag">${nums.has(String(atual.pedido)) ? 'Citado na NF' : 'Pedido atual'}</span><b>Pedido ${asstEsc(atual.pedido)}</b><small>${asstEsc(atual.origem || '')}${doForn(atual) ? ' · deste fornecedor' : ''}</small><span class="px-conf">Continuar com este pedido</span></button>`;
+    else { const top = lista.find(x => x.citado); hero = top ? `<button type="button" class="px-hero" onclick="asstEscolherPedido('${asstEsc(top.c.pedido)}')"><span class="tag">Citado na NF</span><b>Pedido ${asstEsc(top.c.pedido)}</b><small>${asstEsc(top.c.origem || '')}${top.forn ? ' · deste fornecedor' : ''}</small><span class="px-conf">Usar este pedido</span></button>`
+        : (sug[0] ? `<button type="button" class="px-hero" onclick="asstEscolherPedido('${asstEsc(sug[0].pedido)}')"><span class="tag">Sugerido pelo valor da NF</span><b>Pedido ${asstEsc(sug[0].pedido)}</b><small>cotado R$ ${formatValorBR(sug[0].valorCotado)}</small><span class="px-conf">Usar este pedido</span></button>` : ''); }
+    const demais = lista.slice(0, 40);
     return {
         html: `<div class="px-prod"><small>NF ${asstEsc(nfeInfoAtual.nNF || '')}</small><b>${asstEsc(nfeInfoAtual.fornecedor || '')}</b></div>
             <div class="px-etapa">Pedido</div><h2 class="px-q">Qual é o pedido desta NF?</h2>
             ${obs ? `<div class="px-obs"><b>Observações do XML</b><br>${obsHTML}</div>` : ''}
             ${hero}
-            <input class="asst-busca" type="search" placeholder="Buscar pedido" value="${asstEsc(asstFiltroPedido)}" oninput="asstFiltroPedido=this.value; asstRender(false)">
-            <div class="px-sec">${hero ? 'Outros pedidos' : 'Pedidos'}</div>
+            <input class="asst-busca" type="search" placeholder="Buscar outro pedido" value="${asstEsc(asstFiltroPedido)}" oninput="asstFiltroPedido=this.value; asstRender(false)">
+            <div class="px-sec">${hero ? 'Trocar de pedido' : 'Pedidos'}</div>
             ${demais.map(({ c, forn }) => `<button type="button" class="px-op" onclick="asstEscolherPedido('${asstEsc(c.pedido)}')"><span><b>Pedido ${asstEsc(c.pedido)}</b><small>${asstEsc(c.origem || '')}${forn ? ' · deste fornecedor' : ''}</small></span><i>›</i></button>`).join('') || '<p class="onb-peq">Nenhum pedido encontrado.</p>'}`,
-        rodape: `<button type="button" class="onb-btn asst-secundario" onclick="asstSemCotacaoNf()">Esta NF não tem cotação</button>`
+        rodape: semCotacaoNfXml ? '' : `<button type="button" class="onb-btn asst-secundario" onclick="asstSemCotacaoNf()">Esta NF não tem cotação</button>`
     };
 }
-function asstEscolherPedido(p) { asstOcupado = true; selecionarPedidoAssociacaoXml(p); asstOcupado = false; asstAvancar(); }
+function asstEscolherPedido(p) {
+    asstOcupado = true;
+    if (semCotacaoNfXml) alternarSemCotacaoNfXml(false);
+    if (p !== pedidoSelecionadoXml) selecionarPedidoAssociacaoXml(p);
+    asstOcupado = false; asstAvancar();
+}
 function asstSemCotacaoNf() { asstOcupado = true; alternarSemCotacaoNfXml(true); asstOcupado = false; asstAvancar(); }
 
-// ---------- etapa ----------
-function asstTelaEtapa() {
-    const { i, e } = asstPos;
-    if (!itensXmlDetectados[i]) return { html: '<p class="onb-l">Item não encontrado.</p>', rodape: `<button type="button" class="onb-btn" onclick="fecharAssistenteAssociacoes()">Voltar à entrada</button>` };
-    return e === 'conv' ? asstTelaConv(i) : e === 'cot' ? asstTelaCot(i) : asstTelaSp(i);
+// ---------- dados de apresentação (descrição e unidade do SmartCompras / SP Data) ----------
+const asstDesc = x => (x && x.descricao && x.descricao !== x.nomeOficial) ? x.descricao : '';
+const asstUn = u => u ? `<span class="px-un">${asstEsc(String(u).toUpperCase())}</span>` : '';
+function asstAcharCot(cod, ped) { for (const c of listaCotacoes) { if (ped && c.pedido !== ped) continue; const a = (c.itens || []).find(x => x.codProduto === cod); if (a) return { a, c }; } return null; }
+function asstSubCot(x) { return [asstNomeForn(x), x.fabricante && x.fabricante !== '---' ? x.fabricante : '', x.quantidade ? 'Qtd ' + x.quantidade : ''].filter(Boolean).join(' · '); }
+
+// ---------- item em formato de conversa ----------
+function asstRespostaConv(i) { const it = itensXmlDetectados[i]; return `Fator ${asstEsc(asstFmtFator(it.fator))}<small>${asstEsc(asstSemTags(formatarPreviewXml(it)))}</small>`; }
+function asstRespostaCot(i) {
+    const it = itensXmlDetectados[i], st = asstSt(i);
+    if (asstPulou.has(i + ':cot')) return 'Pulada por enquanto';
+    if (it.tratamentoXml) {
+        const t = it.tratamentoXml, r = asstAcharCot(t.codigo, t.pedido);
+        return `${t.devolver ? 'Será devolvido' : t.tipo === 'trocado' ? 'Produto trocado' : 'Aceito como outro produto'}<small>${asstEsc(r ? `${t.codigo} — ${r.a.nomeOficial || r.a.descricao || ''}` : t.codigo)}</small>`;
+    }
+    if (it.semCotacao) return 'Compra direta<small>Sem cotação do SmartCompras</small>';
+    if (st.associacao && st.associacao.codigoSmartCompras) {
+        const r = asstAcharCot(st.associacao.codigoSmartCompras, st.associacao.pedido);
+        if (!r) return `${asstEsc(st.associacao.codigoSmartCompras)} — item não encontrado na cotação`;
+        const d = asstDesc(r.a);
+        return `${asstEsc(r.a.codProduto)} — ${asstEsc(r.a.nomeOficial || r.a.descricao || '')} ${asstUn(r.a.embalagem)}${d ? `<small>${asstEsc(d)}</small>` : ''}`;
+    }
+    return '—';
+}
+function asstRespostaSp(i) {
+    if (asstPulou.has(i + ':sp')) return 'Deixado para depois';
+    const p = asstSt(i).produtoSpData;
+    return p ? `${asstEsc(p.codigo)} — ${asstEsc(p.nome)} ${asstUn(p.unidade)}` : '—';
+}
+function asstTelaItem(i) {
+    const it = itensXmlDetectados[i];
+    if (!it) return { html: '<p class="onb-l">Item não encontrado.</p>', rodape: `<button type="button" class="onb-btn" onclick="fecharAssistenteAssociacoes()">Voltar à entrada</button>` };
+    const ativa = asstEtapaAtiva(i);
+    let fio = '';
+    for (const e of ASST_ETAPAS) {
+        if (!asstAplicavel(i, e) && e !== ativa) continue;
+        if (e === ativa) {
+            const p = e === 'conv' ? asstPainelConv(i) : e === 'cot' ? asstPainelCot(i) : asstPainelSp(i);
+            fio += `<div class="px-msg q px-ativo"><b>${ASST_ROTULO[e]}</b>${ASST_PERGUNTA[e]}</div><div class="px-painel">${p}</div>`;
+        } else if (!asstPrecisa(i, e) || asstPulou.has(i + ':' + e)) {
+            const resp = e === 'conv' ? asstRespostaConv(i) : e === 'cot' ? asstRespostaCot(i) : asstRespostaSp(i);
+            fio += `<div class="px-msg q"><b>${ASST_ROTULO[e]}</b>${ASST_PERGUNTA[e]}</div><div class="px-msg a">${resp}<button type="button" class="px-alt" onclick="asstEditar(${i}, '${e}')">Alterar</button></div>`;
+        }
+    }
+    const prox = asstProximoItem(i);
+    let rodape;
+    if (!ativa) {
+        fio += `<div class="px-msg q px-fimitem">✓ Item ${i + 1} resolvido.${prox >= 0 ? ' Toque em Próximo item para continuar.' : ' Era o último: toque em Ver resumo.'}</div>`;
+        rodape = `<button type="button" class="onb-btn" onclick="asstAvancar()">${prox >= 0 ? 'Próximo item' : 'Ver resumo'}</button>`;
+    } else if (ativa === 'conv') rodape = `<button type="button" class="onb-btn" onclick="asstConfirmarFator(${i})">Confirmar conversão</button>`;
+    else if (asstEdit) rodape = `<button type="button" class="onb-btn asst-secundario" onclick="asstCancelarEdicao()">Cancelar alteração</button>`;
+    else rodape = `<button type="button" class="onb-btn asst-secundario" onclick="asstPular()">${ativa === 'sp' ? 'Deixar para depois' : 'Pular esta etapa'}</button>`;
+    return { html: `${asstCab(i)}<div class="px-fio">${fio}</div>`, rodape };
 }
 const asstFmtFator = f => (f > 0 && f < 1 && Math.abs(1 / f - Math.round(1 / f)) < 1e-6) ? '1/' + Math.round(1 / f) : String(f);
 
-function asstTelaConv(i) {
+// ---------- painel: conversão ----------
+function asstPainelConv(i) {
     const it = itensXmlDetectados[i];
-    return {
-        html: `${asstCab(i, 'conv')}<h2 class="px-q">A conversão confere?</h2>
-            <div class="px-conv"><div><small>Na NF</small><b>${asstEsc(it.qComOriginal)}${it.uComEl && it.uComEl.textContent ? ' ' + asstEsc(it.uComEl.textContent) : ''}</b></div><span class="seta">× ${asstEsc(asstFmtFator(it.fator))} →</span><div><small>Resultado</small><b style="font-size:15px">${formatarPreviewXml(it)}</b></div></div>
-            <p class="onb-peq" style="margin:12px 2px">${it.deFatorFixo ? 'Fator fixo deste produto.' : it.deExcecao ? 'Fator lembrado de uma entrada anterior.' : 'O fator multiplica a quantidade da NF. Para dividir, use 1/100 ou 0,01.'}</p>
-            <div class="px-fator"><button type="button" onclick="asstFator(${i},-1)">−</button><input class="asst-fator-in" inputmode="decimal" value="${asstEsc(asstFmtFator(it.fator))}" onchange="asstFatorTexto(${i}, this.value)"><button type="button" onclick="asstFator(${i},1)">+</button></div>`,
-        rodape: `<button type="button" class="onb-btn" onclick="asstConfirmarFator(${i})">Confirmar conversão</button>`
-    };
+    return `<div class="px-conv"><div><small>Na NF</small><b>${asstEsc(it.qComOriginal)}${it.uComEl && it.uComEl.textContent ? ' ' + asstEsc(it.uComEl.textContent) : ''}</b></div><span class="seta">× ${asstEsc(asstFmtFator(it.fator))} →</span><div><small>Resultado</small><b style="font-size:15px">${formatarPreviewXml(it)}</b></div></div>
+        <p class="onb-peq" style="margin:12px 2px">${it.deFatorFixo ? 'Fator fixo deste produto.' : it.deExcecao ? 'Fator lembrado de uma entrada anterior.' : 'O fator multiplica a quantidade da NF. Para dividir, use 1/100 ou 0,01.'}</p>
+        <div class="px-fator"><button type="button" onclick="asstFator(${i},-1)">−</button><input class="asst-fator-in" inputmode="decimal" value="${asstEsc(asstFmtFator(it.fator))}" onchange="asstFatorTexto(${i}, this.value)"><button type="button" onclick="asstFator(${i},1)">+</button></div>`;
 }
-function asstFator(i, d) { const f = Number(itensXmlDetectados[i].fator) || 1; atualizarFatorXml(i, String(f >= 1 ? Math.max(1, Math.round(f) + d) : (d > 0 ? 1 : f))); }
-function asstFatorTexto(i, v) { atualizarFatorXml(i, v); }
+function asstFator(i, d) { asstEdit = 'conv'; const f = Number(itensXmlDetectados[i].fator) || 1; atualizarFatorXml(i, String(f >= 1 ? Math.max(1, Math.round(f) + d) : (d > 0 ? 1 : f))); }
+function asstFatorTexto(i, v) { asstEdit = 'conv'; atualizarFatorXml(i, v); }
 function asstConfirmarFator(i) { asstComGravacao(async () => { if (itensXmlDetectados[i].suspeito) confirmarFatorXml(i); }); }
 
-// ---------- cotação ----------
+// ---------- painel: cotação ----------
 function asstCtx() {
     const cot = listaCotacoes.find(c => c.pedido === pedidoSelecionadoXml);
     const adic = pedidosAdicionaisXml.map(p => listaCotacoes.find(c => c.pedido === p)).filter(Boolean);
@@ -216,28 +279,13 @@ function asstUsado(ctx, x, idx) {
 function asstNomeForn(x) { const f = (x._cotacao.fornecedores || []).find(f => mesmoCnpj(f.cnpj, x.cnpjFornecedor)); return f ? nomeExibicaoFornecedor(f.razaoSocial, f.cnpj) : (x.cnpjFornecedor || ''); }
 const asstNum = v => { const n = parseFloat(String(v == null ? '' : v).replace(/\./g, '').replace(',', '.')); return Number.isFinite(n) ? n : null; };
 
-function asstAtualCot(i) {
-    const it = itensXmlDetectados[i], st = asstSt(i), chave = st.chave;
-    const achar = (cod, ped) => { for (const c of listaCotacoes) { if (ped && c.pedido !== ped) continue; const a = (c.itens || []).find(x => x.codProduto === cod); if (a) return { a, c }; } return null; };
-    const card = (rot, tit, sub, botoes) => `<div class="px-hero" style="cursor:default"><span class="tag">${rot}</span><b>${asstEsc(tit)}</b><small>${asstEsc(sub || '')}</small></div><div class="px-exc" style="margin:8px 0">${botoes}</div>`;
-    if (it.tratamentoXml) {
-        const t = it.tratamentoXml, r = achar(t.codigo, t.pedido);
-        const rot = t.devolver ? 'Será devolvido' : t.tipo === 'trocado' ? 'Produto trocado' : 'Aceito como outro produto';
-        return card(rot, r ? `${t.codigo} — ${r.a.nomeOficial || r.a.descricao || ''}` : t.codigo, t.devolver || t.tipo === 'trocado' ? 'Era o item pedido na cotação' : 'Vale para este item só nesta NF', `<button type="button" onclick="asstDesfazerTrat(${i})">Desfazer</button>`);
+function asstPainelCot(i) {
+    const it = itensXmlDetectados[i], st = asstSt(i);
+    if (asstEdit === 'cot' && (it.tratamentoXml || it.semCotacao)) {
+        if (it.tratamentoXml) return `<div class="px-hero" style="cursor:default"><span class="tag">${asstSemTags(asstRespostaCot(i)).split(' ')[0]}</span><b>${asstRespostaCot(i)}</b></div><div class="px-exc" style="margin:8px 0"><button type="button" onclick="asstDesfazerTrat(${i})">Desfazer</button></div>`;
+        return `<div class="px-hero" style="cursor:default"><span class="tag">Compra direta</span><b>Sem cotação do SmartCompras</b></div>${semCotacaoNfXml ? '' : `<div class="px-exc" style="margin:8px 0"><button type="button" onclick="asstSemCotacaoItem(${i}, false)">Associar à cotação</button></div>`}`;
     }
-    if (it.semCotacao) return card('Compra direta', 'Sem cotação do SmartCompras', semCotacaoNfXml ? 'A NF inteira está marcada sem cotação.' : '', semCotacaoNfXml ? '' : `<button type="button" onclick="asstSemCotacaoItem(${i}, false)">Associar à cotação</button>`);
-    if (st.associacao && st.associacao.codigoSmartCompras) {
-        const r = achar(st.associacao.codigoSmartCompras, st.associacao.pedido);
-        return card('Associado', `${st.associacao.codigoSmartCompras} — ${r ? (r.a.nomeOficial || r.a.descricao || '') : 'item não encontrado na cotação'}`, r ? [r.a.embalagem || '', r.a.quantidade ? 'Qtd ' + r.a.quantidade : ''].filter(Boolean).join(' · ') : '', `<button type="button" onclick="asstAbrirBusca('cot', ${i})">Trocar</button>`);
-    }
-    return null;
-}
-function asstDesfazerTrat(i) { desfazerTratamentoXml(asstSt(i).chave); }
-function asstSemCotacaoItem(i, v) { marcarItemSemCotacaoXml(asstSt(i).chave, v); }
-function asstTelaCot(i) {
-    const atual = asstAtualCot(i);
-    if (atual) return { html: `${asstCab(i, 'cot')}<h2 class="px-q">Cotação deste item</h2>${atual}`, rodape: `<button type="button" class="onb-btn" onclick="asstAvancar()">Manter e continuar</button>` };
-    const it = itensXmlDetectados[i], ctx = asstCtx(), chave = asstSt(i).chave;
+    const ctx = asstCtx();
     const livres = ctx.doForn.filter(x => !asstUsado(ctx, x, i));
     let r = { itens: [], aproximado: false };
     try { r = it.xProd ? sugestoesItemCotacao(it.xProd, livres) : r; } catch (e) { }
@@ -246,22 +294,22 @@ function asstTelaCot(i) {
     const qtdFinal = asstNum(it.qComOriginal) != null ? asstNum(it.qComOriginal) * (Number(it.fator) || 1) : null;
     const chips = x => {
         const out = [];
+        if (x.embalagem) out.push(`<span class="px-chip u">${asstEsc(String(x.embalagem).toUpperCase())}</span>`);
         if (cnpjEmLista(ctx.cnpjs, x.cnpjFornecedor) || mesmaRaizCnpj(nfeInfoAtual.cnpjEmit, x.cnpjFornecedor)) out.push('<span class="px-chip">Mesmo fornecedor</span>');
         const q = asstNum(x.quantidade);
         if (q != null && qtdFinal != null) out.push(Math.abs(q - qtdFinal) < 1e-6 ? `<span class="px-chip">Qtd igual (${numeroLimpo(q)})</span>` : `<span class="px-chip w">Qtd cotada ${numeroLimpo(q)} × ${numeroLimpo(qtdFinal)} na NF</span>`);
         return out.join('');
     };
-    const linha = x => `<button type="button" class="px-op" onclick="asstEscolherCot(${i}, '${asstEsc(asstValor(ctx, x))}')"><span><b>${asstEsc(x.codProduto)} — ${asstEsc(x.nomeOficial || x.descricao || 'sem nome')}</b><small>${asstEsc([asstNomeForn(x), x.embalagem || '', x.quantidade ? 'Qtd ' + x.quantidade : ''].filter(Boolean).join(' · '))}</small></span><i>›</i></button>`;
-    const hero = heroIt ? `<button type="button" class="px-hero" onclick="asstEscolherCot(${i}, '${asstEsc(asstValor(ctx, heroIt))}')"><span class="tag">${r.aproximado ? 'Parecido pelo nome — confira' : 'Melhor palpite'}</span><b>${asstEsc(heroIt.codProduto)} — ${asstEsc(heroIt.nomeOficial || heroIt.descricao || 'sem nome')}</b><small>${asstEsc([asstNomeForn(heroIt), heroIt.embalagem || ''].filter(Boolean).join(' · '))}</small><div class="px-chips">${chips(heroIt)}</div><span class="px-conf">Sim, é este</span></button>` : '<p class="onb-peq" style="margin:0 2px 8px">Sem palpite automático pelo nome. Veja os itens do fornecedor ou busque.</p>';
-    return {
-        html: `${asstCab(i, 'cot')}<h2 class="px-q">Qual item do pedido é este?</h2>${hero}
-            ${outros.length ? `<div class="px-sec">${ctx.doForn.length < ctx.todos.length ? 'Outros itens do mesmo fornecedor' : 'Outros itens do pedido'}</div>${outros.map(linha).join('')}` : ''}
-            <button type="button" class="px-op" onclick="asstAbrirBusca('cot', ${i})"><span><b>Buscar outro produto</b><small>Do mesmo fornecedor ou de qualquer outro</small></span><i>⌕</i></button>
-            <div class="px-sec">Não é nenhum destes?</div>
-            <div class="px-exc"><button type="button" onclick="asstAbrirBusca('trat', ${i}, 'trocado')">Veio produto trocado</button><button type="button" onclick="asstAbrirBusca('trat', ${i}, 'aceito')">Aceito como outro</button><button type="button" class="warn" onclick="asstAbrirBusca('trat', ${i}, 'devolver')">Será devolvido</button><button type="button" onclick="asstCompraDireta(${i})">Compra direta</button></div>`,
-        rodape: `<button type="button" class="onb-btn asst-secundario" onclick="asstPular()">Pular esta etapa</button>`
-    };
+    const linha = x => `<button type="button" class="px-op" onclick="asstEscolherCot(${i}, '${asstEsc(asstValor(ctx, x))}')"><span><b>${asstEsc(x.codProduto)} — ${asstEsc(x.nomeOficial || x.descricao || 'sem nome')} ${asstUn(x.embalagem)}</b>${asstDesc(x) ? `<small>${asstEsc(asstDesc(x))}</small>` : ''}<small>${asstEsc(asstSubCot(x))}</small></span><i>›</i></button>`;
+    const hero = heroIt ? `<button type="button" class="px-hero" onclick="asstEscolherCot(${i}, '${asstEsc(asstValor(ctx, heroIt))}')"><span class="tag">${r.aproximado ? 'Parecido pelo nome — confira' : 'Melhor palpite'}</span><b>${asstEsc(heroIt.codProduto)} — ${asstEsc(heroIt.nomeOficial || heroIt.descricao || 'sem nome')}</b>${asstDesc(heroIt) ? `<small>${asstEsc(asstDesc(heroIt))}</small>` : ''}<small>${asstEsc(asstSubCot(heroIt))}</small><div class="px-chips">${chips(heroIt)}</div><span class="px-conf">Sim, é este</span></button>` : '<p class="onb-peq" style="margin:0 2px 8px">Sem palpite automático pelo nome. Veja os itens do fornecedor ou busque.</p>';
+    return `${hero}
+        ${outros.length ? `<div class="px-sec">${ctx.doForn.length < ctx.todos.length ? 'Outros itens do mesmo fornecedor' : 'Outros itens do pedido'}</div>${outros.map(linha).join('')}` : ''}
+        <button type="button" class="px-op" onclick="asstAbrirBusca('cot', ${i})"><span><b>Buscar outro produto</b><small>Do mesmo fornecedor ou de qualquer outro</small></span><i>⌕</i></button>
+        <div class="px-sec">Não é nenhum destes?</div>
+        <div class="px-exc"><button type="button" onclick="asstAbrirBusca('trat', ${i}, 'trocado')">Veio produto trocado</button><button type="button" onclick="asstAbrirBusca('trat', ${i}, 'aceito')">Aceito como outro</button><button type="button" class="warn" onclick="asstAbrirBusca('trat', ${i}, 'devolver')">Será devolvido</button><button type="button" onclick="asstCompraDireta(${i})">Compra direta</button></div>`;
 }
+function asstDesfazerTrat(i) { desfazerTratamentoXml(asstSt(i).chave); asstEdit = null; }
+function asstSemCotacaoItem(i, v) { marcarItemSemCotacaoXml(asstSt(i).chave, v); asstEdit = null; }
 function asstEscolherCot(i, valor) {
     asstFecharBusca();
     const chave = asstSt(i).chave;
@@ -271,25 +319,20 @@ function asstEscolherCot(i, valor) {
 }
 function asstCompraDireta(i) { const chave = asstSt(i).chave; asstComGravacao(async () => marcarItemSemCotacaoXml(chave, true)); }
 
-// ---------- SP Data ----------
+// ---------- painel: SP Data ----------
 function asstNomeBaseSp(i) {
     const st = asstSt(i), it = itensXmlDetectados[i];
     const cod = st.associacao && st.associacao.codigoSmartCompras;
-    if (cod) for (const c of listaCotacoes) { const a = (c.itens || []).find(x => x.codProduto === cod); if (a) return a.nomeOficial || a.descricao || it.xProd; }
+    if (cod) { const r = asstAcharCot(cod); if (r) return r.a.nomeOficial || r.a.descricao || it.xProd; }
     return it.xProd;
 }
-function asstTelaSp(i) {
-    const atualP = asstSt(i).produtoSpData;
-    if (atualP) return { html: `${asstCab(i, 'sp')}<h2 class="px-q">Produto no SP Data</h2><div class="px-hero" style="cursor:default"><span class="tag">Associado</span><b>${asstEsc(atualP.codigo)} — ${asstEsc(atualP.nome)}</b><small>${asstEsc(atualP.unidade || '')}</small></div><div class="px-exc" style="margin:8px 0"><button type="button" onclick="asstAbrirBusca('sp', ${i})">Trocar</button></div>`, rodape: `<button type="button" class="onb-btn" onclick="asstAvancar()">Manter e continuar</button>` };
+function asstPainelSp(i) {
     const lista = (buscarSugestoesSpData(asstNomeBaseSp(i)) || []).slice(0, 4);
     const heroP = lista[0], outros = lista.slice(1);
-    const hero = heroP ? `<button type="button" class="px-hero" onclick="asstEscolherSp(${i}, '${asstEsc(heroP.codigo)}')"><span class="tag">Sugestão pelo nome</span><b>${asstEsc(heroP.codigo)} — ${asstEsc(heroP.nome)}</b><small>${asstEsc(heroP.unidade || '')}</small><span class="px-conf">Usar este código</span></button>` : '<p class="onb-peq" style="margin:0 2px 8px">Nenhuma sugestão automática. Busque pelo nome ou código.</p>';
-    return {
-        html: `${asstCab(i, 'sp')}<h2 class="px-q">Qual é o produto no SP Data?</h2>${hero}
-            ${outros.length ? `<div class="px-sec">Parecidos</div>${outros.map(p => `<button type="button" class="px-op" onclick="asstEscolherSp(${i}, '${asstEsc(p.codigo)}')"><span><b>${asstEsc(p.codigo)} — ${asstEsc(p.nome)}</b><small>${asstEsc(p.unidade || '')}</small></span><i>›</i></button>`).join('')}` : ''}
-            <button type="button" class="px-op" onclick="asstAbrirBusca('sp', ${i})"><span><b>Buscar no SP Data</b><small>Por nome ou código</small></span><i>⌕</i></button>`,
-        rodape: `<button type="button" class="onb-btn asst-secundario" onclick="asstPular()">Deixar para depois</button>`
-    };
+    const hero = heroP ? `<button type="button" class="px-hero" onclick="asstEscolherSp(${i}, '${asstEsc(heroP.codigo)}')"><span class="tag">Sugestão pelo nome</span><b>${asstEsc(heroP.codigo)} — ${asstEsc(heroP.nome)}</b><div class="px-chips">${heroP.unidade ? `<span class="px-chip u">${asstEsc(String(heroP.unidade).toUpperCase())}</span>` : ''}</div><span class="px-conf">Usar este código</span></button>` : '<p class="onb-peq" style="margin:0 2px 8px">Nenhuma sugestão automática. Busque pelo nome ou código.</p>';
+    return `${hero}
+        ${outros.length ? `<div class="px-sec">Parecidos</div>${outros.map(p => `<button type="button" class="px-op" onclick="asstEscolherSp(${i}, '${asstEsc(p.codigo)}')"><span><b>${asstEsc(p.codigo)} — ${asstEsc(p.nome)} ${asstUn(p.unidade)}</b></span><i>›</i></button>`).join('')}` : ''}
+        <button type="button" class="px-op" onclick="asstAbrirBusca('sp', ${i})"><span><b>Buscar no SP Data</b><small>Por nome ou código</small></span><i>⌕</i></button>`;
 }
 function asstEscolherSp(i, codigo) { asstFecharBusca(); const sc = asstSpCode(i); if (!sc) return; asstComGravacao(() => confirmarAssociacaoSpData(sc, codigo, { silencioso: true })); }
 
@@ -311,14 +354,14 @@ function asstListar() {
     let linhas = '';
     if (m.tipo === 'sp') {
         const base = q ? buscarSugestoesSpData(q) : buscarSugestoesSpData(asstNomeBaseSp(m.i));
-        linhas = (base || []).slice(0, 40).map(p => `<button type="button" class="px-op" onclick="asstEscolherSp(${m.i}, '${asstEsc(p.codigo)}')"><span><b>${asstEsc(p.codigo)} — ${asstEsc(p.nome)}</b><small>${asstEsc(p.unidade || '')}</small></span></button>`).join('');
+        linhas = (base || []).slice(0, 40).map(p => `<button type="button" class="px-op" onclick="asstEscolherSp(${m.i}, '${asstEsc(p.codigo)}')"><span><b>${asstEsc(p.codigo)} — ${asstEsc(p.nome)} ${asstUn(p.unidade)}</b></span></button>`).join('');
     } else {
         const ctx = asstCtx(), tk = q.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().split(/\s+/).filter(Boolean);
-        const base = (m.todos ? ctx.todos : ctx.doForn).filter(x => { const s = (x.codProduto + ' ' + (x.nomeOficial || x.descricao || '') + ' ' + asstNomeForn(x)).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); return tk.every(t => s.includes(t)); }).slice(0, 60);
+        const base = (m.todos ? ctx.todos : ctx.doForn).filter(x => { const s = (x.codProduto + ' ' + (x.nomeOficial || x.descricao || '') + ' ' + asstDesc(x) + ' ' + asstNomeForn(x)).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); return tk.every(t => s.includes(t)); }).slice(0, 60);
         linhas = base.map(x => {
             const usado = m.tipo === 'cot' && asstUsado(ctx, x, m.i);
             const acao = m.tipo === 'trat' ? `asstEscolherTrat(${m.i}, '${m.trat}', '${asstEsc(asstValor(ctx, x))}')` : `asstEscolherCot(${m.i}, '${asstEsc(asstValor(ctx, x))}')`;
-            return `<button type="button" class="px-op" onclick="${acao}"><span><b>${asstEsc(x.codProduto)} — ${asstEsc(x.nomeOficial || x.descricao || 'sem nome')}</b><small>${asstEsc([asstNomeForn(x), x.embalagem || '', x.quantidade ? 'Qtd ' + x.quantidade : ''].filter(Boolean).join(' · '))}${usado ? ' · já usado em outro item' : ''}</small></span></button>`;
+            return `<button type="button" class="px-op" onclick="${acao}"><span><b>${asstEsc(x.codProduto)} — ${asstEsc(x.nomeOficial || x.descricao || 'sem nome')} ${asstUn(x.embalagem)}</b>${asstDesc(x) ? `<small>${asstEsc(asstDesc(x))}</small>` : ''}<small>${asstEsc(asstSubCot(x))}${usado ? ' · já usado em outro item' : ''}</small></span></button>`;
         }).join('');
     }
     el.innerHTML = linhas || `<div class="px-vazio">Nada encontrado${m.tipo !== 'sp' && !m.todos ? '. Tente “Todos os fornecedores”.' : '.'}</div>`;
