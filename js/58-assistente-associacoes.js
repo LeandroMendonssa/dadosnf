@@ -3,7 +3,7 @@
 // produto trocado / aceito / devolvido / compra direta, SP Data), numa roupagem de uma pergunta por tela.
 // Nada é gravado por conta própria: tudo passa pelas funções da entrada (confirmarAssociacaoFornecedor, definirTratamentoXml,
 // marcarItemSemCotacaoXml, atualizarFatorXml, confirmarFatorXml, confirmarAssociacaoSpData).
-(window.ARQ_V = window.ARQ_V || {})['js/58-assistente-associacoes.js'] = '2.83.0';
+(window.ARQ_V = window.ARQ_V || {})['js/58-assistente-associacoes.js'] = '2.84.0';
 
 const ASST_ETAPAS = ['conv', 'cot', 'sp'];
 const ASST_ROTULO = { conv: 'Conversão', cot: 'Cotação', sp: 'SP Data' };
@@ -15,6 +15,7 @@ let asstPulou = new Set();            // "i:etapa" que o usuário pulou
 let asstTotalInicial = 0;
 let asstBusca = null;                 // { tipo:'cot'|'trat'|'sp', i, trat, todos }
 let asstFiltroPedido = '';
+let asstRevisao = false, asstVisto = new Set();   // modo revisão: percorre todas as etapas, mesmo as já resolvidas
 
 const asstEsc = s => (typeof onbEsc === 'function' ? onbEsc(s) : escRel(s));
 
@@ -27,6 +28,7 @@ function asstSpCode(i) {
 }
 function asstPrecisa(i, e) {
     const it = itensXmlDetectados[i]; if (!it) return false;
+    if (asstRevisao) { if (asstVisto.has(i + ':' + e)) return false; return e === 'sp' ? !!asstSpCode(i) : true; }
     if (asstPulou.has(i + ':' + e)) return false;
     const st = asstSt(i);
     if (e === 'conv') return !!it.suspeito;
@@ -45,7 +47,7 @@ function asstPrecisaPedido() { return !pedidoSelecionadoXml && !semCotacaoNfXml;
 // ---------- abrir / fechar ----------
 function abrirAssistenteAssociacoes() {
     if (!nfeInfoAtual || !itensXmlDetectados.length) { toast('Carregue uma NF primeiro.'); return; }
-    asstAtivo = true; asstPulou = new Set(); asstPilha = []; asstBusca = null; asstFiltroPedido = '';
+    asstAtivo = true; asstRevisao = false; asstVisto = new Set(); asstPulou = new Set(); asstPilha = []; asstBusca = null; asstFiltroPedido = '';
     filtroItensXml = 'todos';
     asstTotalInicial = Math.max(1, asstRestantes());
     asstFase = asstPrecisaPedido() ? 'pedido' : 'etapa';
@@ -70,6 +72,7 @@ function asstAposRender() { if (asstAtivo && !asstOcupado) asstRender(false); }
 
 // ---------- navegação ----------
 function asstAvancar() {
+    if (asstFase === 'etapa' && asstRevisao) asstVisto.add(asstPos.i + ':' + asstPos.e);
     asstPilha.push({ fase: asstFase, pos: { ...asstPos } });
     if (asstFase === 'pedido') {
         if (asstPrecisaPedido()) return;
@@ -90,6 +93,11 @@ function asstIrParaItem(i) {
     asstFecharBusca();
     asstPilha.push({ fase: asstFase, pos: { ...asstPos } });
     asstPos = { i, e: ASST_ETAPAS.find(e => asstPrecisa(i, e)) || 'cot' }; asstFase = 'etapa'; asstRender(true);
+}
+function asstIniciarRevisao() {
+    asstPilha.push({ fase: asstFase, pos: { ...asstPos } });
+    asstRevisao = true; asstVisto = new Set(); asstTotalInicial = Math.max(1, asstRestantes());
+    asstPos = { i: 0, e: 'conv' }; asstFase = 'etapa'; asstRender(true);
 }
 function asstPular() { asstPulou.add(asstPos.i + ':' + asstPos.e); asstAvancar(); }
 async function asstComGravacao(fn) {
@@ -208,7 +216,27 @@ function asstUsado(ctx, x, idx) {
 function asstNomeForn(x) { const f = (x._cotacao.fornecedores || []).find(f => mesmoCnpj(f.cnpj, x.cnpjFornecedor)); return f ? nomeExibicaoFornecedor(f.razaoSocial, f.cnpj) : (x.cnpjFornecedor || ''); }
 const asstNum = v => { const n = parseFloat(String(v == null ? '' : v).replace(/\./g, '').replace(',', '.')); return Number.isFinite(n) ? n : null; };
 
+function asstAtualCot(i) {
+    const it = itensXmlDetectados[i], st = asstSt(i), chave = st.chave;
+    const achar = (cod, ped) => { for (const c of listaCotacoes) { if (ped && c.pedido !== ped) continue; const a = (c.itens || []).find(x => x.codProduto === cod); if (a) return { a, c }; } return null; };
+    const card = (rot, tit, sub, botoes) => `<div class="px-hero" style="cursor:default"><span class="tag">${rot}</span><b>${asstEsc(tit)}</b><small>${asstEsc(sub || '')}</small></div><div class="px-exc" style="margin:8px 0">${botoes}</div>`;
+    if (it.tratamentoXml) {
+        const t = it.tratamentoXml, r = achar(t.codigo, t.pedido);
+        const rot = t.devolver ? 'Será devolvido' : t.tipo === 'trocado' ? 'Produto trocado' : 'Aceito como outro produto';
+        return card(rot, r ? `${t.codigo} — ${r.a.nomeOficial || r.a.descricao || ''}` : t.codigo, t.devolver || t.tipo === 'trocado' ? 'Era o item pedido na cotação' : 'Vale para este item só nesta NF', `<button type="button" onclick="asstDesfazerTrat(${i})">Desfazer</button>`);
+    }
+    if (it.semCotacao) return card('Compra direta', 'Sem cotação do SmartCompras', semCotacaoNfXml ? 'A NF inteira está marcada sem cotação.' : '', semCotacaoNfXml ? '' : `<button type="button" onclick="asstSemCotacaoItem(${i}, false)">Associar à cotação</button>`);
+    if (st.associacao && st.associacao.codigoSmartCompras) {
+        const r = achar(st.associacao.codigoSmartCompras, st.associacao.pedido);
+        return card('Associado', `${st.associacao.codigoSmartCompras} — ${r ? (r.a.nomeOficial || r.a.descricao || '') : 'item não encontrado na cotação'}`, r ? [r.a.embalagem || '', r.a.quantidade ? 'Qtd ' + r.a.quantidade : ''].filter(Boolean).join(' · ') : '', `<button type="button" onclick="asstAbrirBusca('cot', ${i})">Trocar</button>`);
+    }
+    return null;
+}
+function asstDesfazerTrat(i) { desfazerTratamentoXml(asstSt(i).chave); }
+function asstSemCotacaoItem(i, v) { marcarItemSemCotacaoXml(asstSt(i).chave, v); }
 function asstTelaCot(i) {
+    const atual = asstAtualCot(i);
+    if (atual) return { html: `${asstCab(i, 'cot')}<h2 class="px-q">Cotação deste item</h2>${atual}`, rodape: `<button type="button" class="onb-btn" onclick="asstAvancar()">Manter e continuar</button>` };
     const it = itensXmlDetectados[i], ctx = asstCtx(), chave = asstSt(i).chave;
     const livres = ctx.doForn.filter(x => !asstUsado(ctx, x, i));
     let r = { itens: [], aproximado: false };
@@ -251,6 +279,8 @@ function asstNomeBaseSp(i) {
     return it.xProd;
 }
 function asstTelaSp(i) {
+    const atualP = asstSt(i).produtoSpData;
+    if (atualP) return { html: `${asstCab(i, 'sp')}<h2 class="px-q">Produto no SP Data</h2><div class="px-hero" style="cursor:default"><span class="tag">Associado</span><b>${asstEsc(atualP.codigo)} — ${asstEsc(atualP.nome)}</b><small>${asstEsc(atualP.unidade || '')}</small></div><div class="px-exc" style="margin:8px 0"><button type="button" onclick="asstAbrirBusca('sp', ${i})">Trocar</button></div>`, rodape: `<button type="button" class="onb-btn" onclick="asstAvancar()">Manter e continuar</button>` };
     const lista = (buscarSugestoesSpData(asstNomeBaseSp(i)) || []).slice(0, 4);
     const heroP = lista[0], outros = lista.slice(1);
     const hero = heroP ? `<button type="button" class="px-hero" onclick="asstEscolherSp(${i}, '${asstEsc(heroP.codigo)}')"><span class="tag">Sugestão pelo nome</span><b>${asstEsc(heroP.codigo)} — ${asstEsc(heroP.nome)}</b><small>${asstEsc(heroP.unidade || '')}</small><span class="px-conf">Usar este código</span></button>` : '<p class="onb-peq" style="margin:0 2px 8px">Nenhuma sugestão automática. Busque pelo nome ou código.</p>';
@@ -295,25 +325,34 @@ function asstListar() {
 }
 function asstEscolherTrat(i, tipo, valor) { asstFecharBusca(); const chave = asstSt(i).chave; asstComGravacao(async () => definirTratamentoXml(chave, tipo, valor)); }
 
-// ---------- fim ----------
-function asstDivergencias() {
-    const linhas = [];
+// ---------- fim: resumo da conferência ----------
+function asstResumo() {
+    const r = { pedidos: cotacoesSelecionadasXml(), nfExtra: null, divs: [], faltas: [], alertas: [], totais: [], linhas: [] };
     try {
-        if (pedidoSelecionadoXml) {
-            const montada = montarNfProcessadaAtual({ soConfirmados: true });
-            const nfExtra = montada ? { id: montada.chave, ...montada.doc } : null;
-            const confirmados = itensXmlDetectados
-                .filter(item => !item.semCotacao && !item.suspeito)
-                .map(item => associacaoEfetivaXml(item) || (item.tratamentoXml && item.tratamentoXml.tipo === 'trocado' ? { codigoSmartCompras: item.tratamentoXml.codigo } : null))
-                .filter(Boolean).map(a => a.codigoSmartCompras);
-            cotacoesSelecionadasXml()
-                .flatMap(p => compararFontesPedido(p, { nfExtra }).map(item => ({ ...item, _pedido: p })))
-                .filter(item => confirmados.includes(item.codProduto) && item.estado === 'detectada')
-                .forEach(item => item.divergencias.filter(d => !d.aplicado).forEach(d => linhas.push(textoDivergenciaNatural(d))));
-        }
-    } catch (e) { console.error('Assistente: erro ao comparar', e); }
-    try { verificacoesNfXml().filter(x => x.nivel === 'atencao').forEach(x => linhas.push(x.texto)); } catch (e) { }
-    return [...new Set(linhas)];
+        const montada = montarNfProcessadaAtual({ soConfirmados: true });
+        r.nfExtra = montada ? { id: montada.chave, ...montada.doc } : null;
+        const confirmados = itensXmlDetectados
+            .filter(item => !item.semCotacao && !item.suspeito)
+            .map(item => associacaoEfetivaXml(item) || (item.tratamentoXml && item.tratamentoXml.tipo === 'trocado' ? { codigoSmartCompras: item.tratamentoXml.codigo } : null))
+            .filter(Boolean).map(a => a.codigoSmartCompras);
+        const comp = r.pedidos.flatMap(p => compararFontesPedido(p, { nfExtra: r.nfExtra }).map(x => ({ ...x, _pedido: p })));
+        r.divs = comp.filter(x => confirmados.includes(x.codProduto) && x.estado === 'detectada' && x.divergencias.some(d => d.tipo !== 'nao_faturado'));
+        r.faltas = comp.filter(x => x.estado === 'detectada' && x.divergencias.some(d => d.tipo === 'nao_faturado'));
+        // total geral da cotação (todos os itens deste fornecedor) × o que esta NF trouxe
+        r.pedidos.forEach(p => {
+            const cot = listaCotacoes.find(c => c.pedido === p); if (!cot || !r.nfExtra) return;
+            const cnpj = normalizarCnpj(r.nfExtra.cnpjFornecedor);
+            const totCot = (cot.itens || []).filter(x => !cnpj || normalizarCnpj(x.cnpjFornecedor) === cnpj).reduce((s, x) => { const pu = parseFloat(x.precoUnitario), q = Number(x.quantidade); return s + (Number.isFinite(pu) && Number.isFinite(q) ? pu * q : 0); }, 0);
+            const totNf = (r.nfExtra.itens || []).reduce((s, x) => s + ((Number(x.quantidade) * Number(x.valorUnitario)) || 0), 0);
+            if (totCot > 0) r.totais.push({ p, totCot, totNf });
+        });
+    } catch (e) { console.error('Assistente: erro ao montar resumo', e); }
+    try { r.alertas = verificacoesNfXml() || []; } catch (e) { }
+    r.divs.forEach(x => x.divergencias.filter(d => d.tipo !== 'nao_faturado' && !d.aplicado).forEach(d => r.linhas.push(textoDivergenciaNatural(d))));
+    r.faltas.forEach(x => x.divergencias.filter(d => d.tipo === 'nao_faturado').forEach(d => r.linhas.push(textoDivergenciaNatural(d))));
+    r.alertas.filter(a => a.nivel === 'atencao').forEach(a => r.linhas.push(a.texto));
+    r.linhas = [...new Set(r.linhas)];
+    return r;
 }
 function asstTextoCompartilhar(linhas) {
     const pedido = cotacoesSelecionadasXml().join(', ');
@@ -321,15 +360,39 @@ function asstTextoCompartilhar(linhas) {
 }
 function asstTelaFim() {
     const pend = itensXmlDetectados.filter(it => !statusItemXml(it).pronto).length;
-    const linhas = asstDivergencias();
-    window._asstTexto = linhas.length ? asstTextoCompartilhar(linhas) : '';
+    const r = asstResumo();
+    window._asstTexto = r.linhas.length ? asstTextoCompartilhar(r.linhas) : '';
+    window._asstResumo = r;
+    const fmt = v => 'R$ ' + formatarValorMonetarioBR(Math.abs(v));
+    const totaisHTML = r.totais.map(x => { const falta = x.totCot - x.totNf; return `<div class="px-card"><div class="px-card-t">Total da cotação × esta NF${r.totais.length > 1 ? ' · pedido ' + asstEsc(x.p) : ''}</div>
+        <div class="px-lin"><span>Cotação (itens deste fornecedor)</span><b>${fmt(x.totCot)}</b></div><div class="px-lin"><span>Esta NF</span><b>${fmt(x.totNf)}</b></div>
+        <div class="px-lin"><span>${falta > 0.5 ? 'Ainda falta faturar' : 'Diferença'}</span><b class="${Math.abs(falta) <= 0.5 ? 'ok' : 'aten'}">${fmt(falta)}</b></div></div>`; }).join('');
+    let cmpHTML = ''; try { cmpHTML = htmlTotalNfContraCotacao(r.pedidos, r.nfExtra); } catch (e) { }
+    const divHTML = r.divs.length ? `<div class="px-card"><div class="px-card-t">⚠ Divergências com a cotação e o ERP (${r.divs.length})</div>${r.divs.map(x => `<div class="px-it"><b>${asstEsc(x.nome)}</b>${x.divergencias.filter(d => d.tipo !== 'nao_faturado' && !d.aplicado).map(d => `<p>${asstEsc(textoDivergenciaNatural(d))}</p>`).join('')}</div>`).join('')}
+        <button type="button" class="px-link" onclick="asstGerarAuditoria('div')">Gerar auditoria das divergências</button></div>` : '';
+    const faltaHTML = r.faltas.length ? `<div class="px-card"><div class="px-card-t">Ainda não faturados (${r.faltas.length})</div>${r.faltas.map(x => `<div class="px-it"><b>${asstEsc(x.nome)}</b><p>Cotado: ${asstEsc(x.quantidadeCotada != null ? x.quantidadeCotada : (x.divergencias.find(d => d.tipo === 'nao_faturado') || {}).quantidadeCotada)}</p></div>`).join('')}
+        <p class="onb-peq" style="margin:6px 0 0">Pode ser entrega parcial: outra NF pode complementar.</p><button type="button" class="px-link" onclick="asstGerarAuditoria('faltas')">Gerar auditoria dos não faturados</button></div>` : '';
+    const atencao = r.alertas.filter(a => a.nivel === 'atencao'), info = r.alertas.filter(a => a.nivel !== 'atencao');
+    const alertasHTML = r.alertas.length ? `<div class="px-card"><div class="px-card-t">Alertas da entrada (${r.alertas.length})</div>${atencao.map(a => `<p>⚠ ${asstEsc(a.texto)}</p>`).join('')}${info.map(a => `<p style="color:var(--text-light)">ℹ ${asstEsc(a.texto)}</p>`).join('')}</div>` : '';
+    const tudoCerto = !r.divs.length && !r.faltas.length && !atencao.length && !pend;
     return {
         html: `<div class="px-prod"><small>NF ${asstEsc(nfeInfoAtual.nNF || '')}</small><b>${asstEsc(nfeInfoAtual.fornecedor || '')}</b></div>
-            <div class="px-etapa">Pronto</div><h1>${linhas.length ? 'Associações feitas, com divergências' : 'Associações feitas'}</h1>
-            <p class="onb-l">${pend ? `${pend} ${pend === 1 ? 'item ainda tem pendência' : 'itens ainda têm pendência'}; toque no contador no topo para voltar a eles. ` : 'Todos os itens estão prontos. '}A conferência de valores continua na tela da entrada.</p>
-            ${linhas.length ? `<div class="px-sec">Divergências encontradas — texto pronto</div><div class="px-texto">${asstEsc(window._asstTexto)}</div><button type="button" class="px-link" onclick="asstCompartilhar()">Compartilhar texto</button>` : ''}`,
+            <div class="px-etapa">Resumo da conferência</div><h1>${tudoCerto ? 'Tudo certo' : 'Confira o resumo'}</h1>
+            <p class="onb-l">${pend ? `${pend} ${pend === 1 ? 'item ainda tem pendência' : 'itens ainda têm pendência'}; toque no contador no topo para voltar a eles. ` : 'Todos os itens estão prontos. '}</p>
+            ${cmpHTML}${totaisHTML}${divHTML}${faltaHTML}${alertasHTML}
+            ${r.linhas.length ? `<div class="px-sec">Texto pronto para compartilhar</div><div class="px-texto">${asstEsc(window._asstTexto)}</div><button type="button" class="px-link" onclick="asstCompartilhar()">Compartilhar texto</button>` : ''}
+            <button type="button" class="px-link mut" onclick="asstIniciarRevisao()">Revisar item a item</button>`,
         rodape: `<button type="button" class="onb-btn" onclick="fecharAssistenteAssociacoes()">Concluir</button>`
     };
+}
+// Gera o rascunho de auditoria com as mesmas funções do botão "Gerar auditoria" da entrada normal.
+function asstGerarAuditoria(tipo) {
+    const r = window._asstResumo; if (!r) return;
+    const lista = (tipo === 'faltas' ? r.faltas : r.divs).map(x => ({ p: x._pedido, c: x.codProduto })).filter(x => x.c);
+    if (!lista.length) { toast('Nada para gerar.'); return; }
+    fecharAssistenteAssociacoes();
+    lista.forEach(x => { try { registrarDivergenciaDaComparacao(x.p, x.c); } catch (e) { console.error('Assistente: auditoria', e); } });
+    toast(`✓ ${lista.length} ${lista.length === 1 ? 'item' : 'itens'} no rascunho. Confira e salve.`);
 }
 async function asstCompartilhar() {
     const texto = window._asstTexto || ''; if (!texto) return;

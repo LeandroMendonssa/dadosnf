@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.83.0', nome: 'Assistente de entrada etapa por etapa', status: 'atual', data: '02/12/2026 às 00:50',
+        numero: '2.84.0', nome: 'Assistente: revisão item a item e resumo final com auditoria', status: 'atual', data: '02/12/2026 às 06:10',
+        novidades: ['Quando a NF já está toda associada, o assistente abre direto no resumo, com o botão "Revisar item a item" para percorrer as etapas de novo. Em cada etapa já resolvida mostra o que está associado, com "Manter e continuar" ou "Trocar".', 'Resumo final organizado: total da NF × cotação (só dos itens faturados), total da cotação × esta NF (quanto ainda falta faturar), divergências com a cotação e o ERP, produtos ainda não faturados e alertas da entrada.', 'Botões para gerar a auditoria na hora: das divergências e dos produtos não faturados (entregas parciais), usando o mesmo rascunho do botão "Gerar auditoria" da entrada normal. O texto para compartilhar continua disponível.'],
+        implementado: ['js/58: modo revisão, visão do que já está associado, resumo final e asstGerarAuditoria.', 'style.css: cartões do resumo.'],
+        arquivos: ['index.html', 'style.css', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/58-assistente-associacoes.js'],
+        mudou: ['Nada na entrada normal. As auditorias geradas são só rascunho: você confere e salva.'],
+        testar: ['Abrir o assistente numa NF já associada: deve cair no resumo e o botão "Revisar item a item" deve percorrer os itens.', 'Numa entrega parcial: conferir a seção "Ainda não faturados" e tocar em "Gerar auditoria dos não faturados".', 'Conferir os dois blocos de total (NF × cotação e cotação × NF).']
+    },
+    {
+        numero: '2.83.0', nome: 'Assistente de entrada etapa por etapa', status: 'concluida', data: '02/12/2026 às 00:50',
         novidades: ['O assistente de entrada foi refeito no layout aprovado: uma pergunta por tela, com o nome do produto sempre à vista. Etapas: pedido (com as observações do XML), conversão, cotação e SP Data.', 'Barra de progresso real (soma das etapas que faltam em todos os itens da nota), contador do item no topo e lista de itens para saltar, pensada para notas grandes.', 'Cotação com as mesmas regras da entrada normal: itens do mesmo fornecedor primeiro, já associados escondidos, busca em tela cheia com "Todos os fornecedores", produto trocado, aceito como outro, será devolvido e compra direta.', 'No final, botão Concluir para voltar à entrada, ✕ para sair a qualquer momento e, se houver divergência, texto pronto para compartilhar.'],
         implementado: ['js/58: assistente refeito (etapas por item, histórico de Voltar, busca em tela cheia).', 'style.css: classes do assistente.', 'js/10: apenas versão (o gancho da 2.82.0 continua).'],
         arquivos: ['index.html', 'style.css', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/58-assistente-associacoes.js'],
@@ -4359,4 +4367,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.83.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.84.0';
