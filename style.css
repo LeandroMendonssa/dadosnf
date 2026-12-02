@@ -1901,7 +1901,7 @@ body.keyboard-open .dock-selecao{opacity:0;pointer-events:none}
 .uso-lin i{position:absolute;left:0;bottom:0;height:2px;background:var(--accent-color);opacity:.5}
 
 /* 2.20.8 — versão do CSS (lida por js/43 para avisar se o arquivo ficou antigo) e aviso de arquivos desatualizados */
-:root { --css-versao: '2.83.0'; }
+:root { --css-versao: '2.84.0'; }
 #aviso-arquivos{position:fixed;left:var(--space-4);right:var(--space-4);top:calc(env(safe-area-inset-top,0px) + var(--space-3));z-index:10003;display:flex;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-4);border-radius:var(--r-lg);background:var(--bg-secondary);border:1.5px solid var(--danger);box-shadow:var(--shadow-lg);color:var(--text-dark)}
 #aviso-arquivos div{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--space-1);font-size:var(--fs-aux);text-align:left;overflow-wrap:anywhere}
 #aviso-arquivos b{color:var(--danger);font-size:var(--fs-md)}
@@ -2673,3 +2673,9 @@ input[type="date"].form-field::-webkit-date-and-time-value, input[type="time"].f
 .px-vazio{color:var(--text-light);text-align:center;padding:30px 10px;font-size:14px}
 .onb-step.px-sai{animation:pxSai .18s ease forwards}
 @keyframes pxSai{to{opacity:0;transform:translateX(-30px)}}
+/* 2.84.0: resumo final do assistente */
+.px-card{background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:16px;padding:14px 16px;margin:0 0 12px;box-shadow:var(--shadow-sm)}
+.px-card-t{font-size:12px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px}
+.px-lin{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:14px}.px-lin b.ok{color:var(--success-text)}.px-lin b.aten{color:var(--warning-text)}
+.px-it{padding:8px 0;border-top:1px solid var(--border-color);font-size:14px}.px-it:first-of-type{border-top:0}.px-it p,.px-card>p{margin:4px 0 0;font-size:13.5px;line-height:1.45}
+#asst-root .nf-total-card{margin:0 0 12px}
