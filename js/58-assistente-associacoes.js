@@ -1,9 +1,9 @@
-// 58-assistente-associacoes.js — Assistente de entrada de NF em tela cheia, um item por vez em formato de conversa (2.85.0)
+// 58-assistente-associacoes.js — Assistente de entrada de NF em tela cheia, um item por vez em formato de conversa (2.85.1)
 // Mesmas funcionalidades e gravações da entrada normal (fator, cotação com itens do fornecedor primeiro, já associados escondidos,
 // produto trocado / aceito / devolvido / compra direta, SP Data), numa roupagem de uma pergunta por tela.
 // Nada é gravado por conta própria: tudo passa pelas funções da entrada (confirmarAssociacaoFornecedor, definirTratamentoXml,
 // marcarItemSemCotacaoXml, atualizarFatorXml, confirmarFatorXml, confirmarAssociacaoSpData).
-(window.ARQ_V = window.ARQ_V || {})['js/58-assistente-associacoes.js'] = '2.85.0';
+(window.ARQ_V = window.ARQ_V || {})['js/58-assistente-associacoes.js'] = '2.85.1';
 
 const ASST_ETAPAS = ['conv', 'cot', 'sp'];
 const ASST_ROTULO = { conv: 'Conversão', cot: 'Cotação', sp: 'SP Data' };
@@ -227,26 +227,26 @@ function asstTelaItem(i) {
     const it = itensXmlDetectados[i];
     if (!it) return { html: '<p class="onb-l">Item não encontrado.</p>', rodape: `<button type="button" class="onb-btn" onclick="fecharAssistenteAssociacoes()">Voltar à entrada</button>` };
     const ativa = asstEtapaAtiva(i);
-    let fio = '';
+    let secoes = '';
     for (const e of ASST_ETAPAS) {
         if (!asstAplicavel(i, e) && e !== ativa) continue;
         if (e === ativa) {
             const p = e === 'conv' ? asstPainelConv(i) : e === 'cot' ? asstPainelCot(i) : asstPainelSp(i);
-            fio += `<div class="px-msg q px-ativo"><b>${ASST_ROTULO[e]}</b>${ASST_PERGUNTA[e]}</div><div class="px-painel">${p}</div>`;
+            secoes += `<section class="px-secao px-ativo"><div class="px-secao-t"><span>${ASST_ROTULO[e]}</span></div><h2 class="px-q">${ASST_PERGUNTA[e]}</h2>${p}</section>`;
         } else if (!asstPrecisa(i, e) || asstPulou.has(i + ':' + e)) {
             const resp = e === 'conv' ? asstRespostaConv(i) : e === 'cot' ? asstRespostaCot(i) : asstRespostaSp(i);
-            fio += `<div class="px-msg q"><b>${ASST_ROTULO[e]}</b>${ASST_PERGUNTA[e]}</div><div class="px-msg a">${resp}<button type="button" class="px-alt" onclick="asstEditar(${i}, '${e}')">Alterar</button></div>`;
+            secoes += `<section class="px-secao feita"><div class="px-secao-t"><span>${ASST_ROTULO[e]}</span><button type="button" class="px-alt" onclick="asstEditar(${i}, '${e}')">Alterar</button></div><div class="px-resp">✓ ${resp}</div></section>`;
         }
     }
     const prox = asstProximoItem(i);
     let rodape;
     if (!ativa) {
-        fio += `<div class="px-msg q px-fimitem">✓ Item ${i + 1} resolvido.${prox >= 0 ? ' Toque em Próximo item para continuar.' : ' Era o último: toque em Ver resumo.'}</div>`;
+        secoes += `<div class="px-fimitem">Item ${i + 1} resolvido.${prox >= 0 ? ' Toque em Próximo item para continuar.' : ' Era o último: toque em Ver resumo.'}</div>`;
         rodape = `<button type="button" class="onb-btn" onclick="asstAvancar()">${prox >= 0 ? 'Próximo item' : 'Ver resumo'}</button>`;
     } else if (ativa === 'conv') rodape = `<button type="button" class="onb-btn" onclick="asstConfirmarFator(${i})">Confirmar conversão</button>`;
     else if (asstEdit) rodape = `<button type="button" class="onb-btn asst-secundario" onclick="asstCancelarEdicao()">Cancelar alteração</button>`;
     else rodape = `<button type="button" class="onb-btn asst-secundario" onclick="asstPular()">${ativa === 'sp' ? 'Deixar para depois' : 'Pular esta etapa'}</button>`;
-    return { html: `${asstCab(i)}<div class="px-fio">${fio}</div>`, rodape };
+    return { html: `${asstCab(i)}${secoes}`, rodape };
 }
 const asstFmtFator = f => (f > 0 && f < 1 && Math.abs(1 / f - Math.round(1 / f)) < 1e-6) ? '1/' + Math.round(1 / f) : String(f);
 

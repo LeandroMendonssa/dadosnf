@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.85.0', nome: 'Assistente em formato de conversa, com descrição e unidade', status: 'atual', data: '02/12/2026 às 07:00',
+        numero: '2.85.1', nome: 'Assistente sem balões: um produto por tela, em seções', status: 'atual', data: '02/12/2026 às 07:20',
+        novidades: ['O formato de conversa (balões) foi retirado. Cada produto ocupa uma tela com as seções Conversão, Cotação e SP Data: a seção em andamento fica destacada, as já resolvidas ficam resumidas com "Alterar". Só "Próximo item" troca de produto.', 'Mantidos: pedido como primeira tela, descrição do SmartCompras e etiqueta de unidade.'],
+        implementado: ['js/58: asstTelaItem em seções; style.css: seções no lugar dos balões.'],
+        arquivos: ['index.html', 'style.css', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/58-assistente-associacoes.js'],
+        mudou: ['Só o visual do item no assistente.'],
+        testar: ['Abrir o assistente, resolver as seções de um item e conferir que só "Próximo item" muda de produto.']
+    },
+    {
+        numero: '2.85.0', nome: 'Assistente: um produto por tela, com descrição e unidade', status: 'concluida', data: '02/12/2026 às 07:00',
         novidades: ['Cada item agora é uma conversa na mesma tela: a pergunta de cada etapa e a sua resposta aparecem empilhadas (conversão, cotação, SP Data), com "Alterar" em cada resposta. Para mudar de item é preciso tocar em "Próximo item", então fica claro quando o item muda.', 'A descrição do produto no SmartCompras aparece quando ele é sugerido, listado, buscado ou já associado.', 'A unidade/embalagem do cadastro (ampola, frasco, tubo etc., vinda da cotação, e a unidade do SP Data) aparece como etiqueta ao lado do produto, para diferenciar apresentações quando o nome não especifica.', 'O pedido é sempre a primeira tela do assistente: confirma o reconhecido com um toque ou troca por outro.'],
         implementado: ['js/58: assistente reorganizado por item (fio de conversa, painel ativo, respostas com Alterar), pedido sempre primeiro, descrição e unidade.', 'style.css: balões, etiqueta de unidade.'],
         arquivos: ['index.html', 'style.css', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/58-assistente-associacoes.js'],
@@ -4375,4 +4383,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.85.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.85.1';
