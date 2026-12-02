@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.86.0', nome: 'Assistente otimizado para web (tela larga)', status: 'atual', data: '02/12/2026 às 10:30',
+        numero: '2.87.0', nome: 'Assistente: valor final, comparação NF × cotação e resumo só do fornecedor', status: 'atual', data: '02/12/2026 às 18:45',
+        novidades: ['No celular o assistente agora é igual ao da web: card do produto e lista de itens com andamento ficam acima das seções.', 'Na conversão aparece um quadro em destaque "O app vai considerar no final" com quantidade final, valor unitário final e total do item.', 'Na cotação (e depois de escolhida) aparece uma comparação clara entre XML (após conversão) e cotação: quantidade e valor unitário, com aviso de igual ou diferente e quanto falta.', 'Correção: no resumo final, "Ainda não faturados" mostra só os produtos do fornecedor desta NF, não do pedido inteiro.'],
+        implementado: ['js/58: asstFinais, asstCmpCot, filtro de faltas por fornecedor; style.css: quadro de valor final, comparação e lista de itens no celular.'],
+        arquivos: ['index.html', 'style.css', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/58-assistente-associacoes.js'],
+        mudou: ['Só o assistente de associações (a entrada normal não mudou).'],
+        testar: ['No celular: abrir o assistente e conferir a lista de itens abaixo do card do produto.', 'Na conversão: conferir o quadro "O app vai considerar no final" com um fator diferente de 1.', 'Na cotação: conferir a comparação de quantidade e valor entre XML e cotação.', 'Em NF de pedido com vários fornecedores: o resumo deve listar não faturados só do fornecedor da NF.']
+    },
+    {
+        numero: '2.86.0', nome: 'Assistente otimizado para web (tela larga)', status: 'concluida', data: '02/12/2026 às 10:30',
         novidades: ['No computador o assistente usa a largura da tela: o produto e a lista de itens da nota ficam fixos na lateral (com o andamento de cada item e salto direto), e as seções ocupam a coluna principal.', 'Listas de opções em duas colunas, botão de ação alinhado à direita no rodapé, efeito ao passar o mouse e tela de busca centralizada.', 'No celular nada muda (o contador do topo continua abrindo a lista de itens).'],
         implementado: ['style.css: layout responsivo a partir de 900px.', 'js/58: coluna lateral com a lista de itens e agrupamento das opções.'],
         arquivos: ['index.html', 'style.css', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/58-assistente-associacoes.js'],
@@ -4391,4 +4399,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.86.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.87.0';

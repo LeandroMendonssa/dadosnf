@@ -3,7 +3,7 @@
 // produto trocado / aceito / devolvido / compra direta, SP Data), numa roupagem de uma pergunta por tela.
 // Nada é gravado por conta própria: tudo passa pelas funções da entrada (confirmarAssociacaoFornecedor, definirTratamentoXml,
 // marcarItemSemCotacaoXml, atualizarFatorXml, confirmarFatorXml, confirmarAssociacaoSpData).
-(window.ARQ_V = window.ARQ_V || {})['js/58-assistente-associacoes.js'] = '2.86.0';
+(window.ARQ_V = window.ARQ_V || {})['js/58-assistente-associacoes.js'] = '2.87.0';
 
 const ASST_ETAPAS = ['conv', 'cot', 'sp'];
 const ASST_ROTULO = { conv: 'Conversão', cot: 'Cotação', sp: 'SP Data' };
@@ -214,7 +214,7 @@ function asstRespostaCot(i) {
         const r = asstAcharCot(st.associacao.codigoSmartCompras, st.associacao.pedido);
         if (!r) return `${asstEsc(st.associacao.codigoSmartCompras)} — item não encontrado na cotação`;
         const d = asstDesc(r.a);
-        return `${asstEsc(r.a.codProduto)} — ${asstEsc(r.a.nomeOficial || r.a.descricao || '')} ${asstUn(r.a.embalagem)}${d ? `<small>${asstEsc(d)}</small>` : ''}`;
+        return `${asstEsc(r.a.codProduto)} — ${asstEsc(r.a.nomeOficial || r.a.descricao || '')} ${asstUn(r.a.embalagem)}${d ? `<small>${asstEsc(d)}</small>` : ''}${asstCmpCot(i, r.a)}`;
     }
     return '—';
 }
@@ -248,7 +248,7 @@ function asstTelaItem(i) {
     else rodape = `<button type="button" class="onb-btn asst-secundario" onclick="asstPular()">${ativa === 'sp' ? 'Deixar para depois' : 'Pular esta etapa'}</button>`;
     return { html: `<div class="px-grade"><aside class="px-lado">${asstCab(i)}<div class="px-lado-lista">${asstLateralItens()}</div></aside><div class="px-col">${secoes}</div></div>`, rodape };
 }
-// Na tela larga a lista de itens fica sempre visível ao lado; no celular ela some (o contador do topo abre a mesma lista).
+// A lista de itens fica sempre visível: ao lado na tela larga, abaixo do card do produto no celular.
 function asstLateralItens() {
     return itensXmlDetectados.map((it, i) => {
         const falta = ASST_ETAPAS.filter(e => asstPrecisa(i, e)).length;
@@ -257,10 +257,33 @@ function asstLateralItens() {
 }
 const asstFmtFator = f => (f > 0 && f < 1 && Math.abs(1 / f - Math.round(1 / f)) < 1e-6) ? '1/' + Math.round(1 / f) : String(f);
 
+// ---------- valores finais e comparação NF × cotação ----------
+const asstMoeda = n => n == null || !Number.isFinite(n) ? '—' : 'R$ ' + n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+function asstFinais(it) {
+    const f = Number(it.fator) || 1, q = asstNum(it.qComOriginal), vu = Number(it.vUnComOriginal);
+    let un = it.uComEl && it.uComEl.textContent ? it.uComEl.textContent : '';
+    if (f !== 1) { const d = document.getElementById('xml-unidade-destino'); if (d && d.value) un = d.value; }
+    return { qtd: q != null ? q * f : null, vun: Number.isFinite(vu) ? vu / f : null, total: q != null && Number.isFinite(vu) ? q * vu : null, un };
+}
+function asstCmpCot(i, x) {
+    const fi = asstFinais(itensXmlDetectados[i]), qc = asstNum(x.quantidade), pc = parseFloat(x.precoUnitario);
+    const qOk = qc != null && fi.qtd != null && Math.abs(qc - fi.qtd) < 1e-6;
+    const pOk = Number.isFinite(pc) && fi.vun != null && Math.abs(pc - fi.vun) < 0.005;
+    const dq = qc != null && fi.qtd != null ? fi.qtd - qc : null;
+    const msgQ = qc == null || fi.qtd == null ? '' : qOk ? 'Quantidade igual' : dq < 0 ? `Faltam ${numeroLimpo(-dq)} para completar a cotação` : `A NF traz ${numeroLimpo(dq)} a mais que a cotação`;
+    const msgP = !Number.isFinite(pc) || fi.vun == null ? '' : pOk ? 'Valor unitário igual' : 'Valor unitário diferente';
+    return `<div class="px-cmp"><div class="px-cmp-l h"><span></span><span>XML (após conversão)</span><span>Cotação</span></div>
+        <div class="px-cmp-l"><span>Quantidade</span><b>${asstEsc(fi.qtd != null ? numeroLimpo(fi.qtd) : '—')} ${asstEsc(fi.un)}</b><b>${asstEsc(qc != null ? numeroLimpo(qc) : '—')}</b></div>
+        ${msgQ ? `<div class="px-cmp-s ${qOk ? 'ok' : 'aten'}">${qOk ? '✓' : '⚠'} ${asstEsc(msgQ)}</div>` : ''}
+        <div class="px-cmp-l"><span>Valor unitário</span><b>${asstMoeda(fi.vun)}</b><b>${asstMoeda(pc)}</b></div>
+        ${msgP ? `<div class="px-cmp-s ${pOk ? 'ok' : 'aten'}">${pOk ? '✓' : '⚠'} ${msgP}</div>` : ''}</div>`;
+}
+
 // ---------- painel: conversão ----------
 function asstPainelConv(i) {
     const it = itensXmlDetectados[i];
-    return `<div class="px-conv"><div><small>Na NF</small><b>${asstEsc(it.qComOriginal)}${it.uComEl && it.uComEl.textContent ? ' ' + asstEsc(it.uComEl.textContent) : ''}</b></div><span class="seta">× ${asstEsc(asstFmtFator(it.fator))} →</span><div><small>Resultado</small><b style="font-size:15px">${formatarPreviewXml(it)}</b></div></div>
+    return `<div class="px-conv"><div><small>Na NF</small><b>${asstEsc(it.qComOriginal)}${it.uComEl && it.uComEl.textContent ? ' ' + asstEsc(it.uComEl.textContent) : ''}</b></div><span class="seta">× ${asstEsc(asstFmtFator(it.fator))} →</span><div><small>Quantidade final</small><b>${asstEsc(asstFinais(it).qtd != null ? numeroLimpo(asstFinais(it).qtd) : '—')} ${asstEsc(asstFinais(it).un)}</b></div></div>
+        <div class="px-final"><div class="px-final-t">O app vai considerar no final</div><div class="px-final-g"><div><small>Quantidade</small><b>${asstEsc(asstFinais(it).qtd != null ? numeroLimpo(asstFinais(it).qtd) : '—')} ${asstEsc(asstFinais(it).un)}</b></div><div><small>Valor unitário</small><b>${asstMoeda(asstFinais(it).vun)}</b></div><div><small>Total do item</small><b>${asstMoeda(asstFinais(it).total)}</b></div></div></div>
         <p class="onb-peq" style="margin:12px 2px">${it.deFatorFixo ? 'Fator fixo deste produto.' : it.deExcecao ? 'Fator lembrado de uma entrada anterior.' : 'O fator multiplica a quantidade da NF. Para dividir, use 1/100 ou 0,01.'}</p>
         <div class="px-fator"><button type="button" onclick="asstFator(${i},-1)">−</button><input class="asst-fator-in" inputmode="decimal" value="${asstEsc(asstFmtFator(it.fator))}" onchange="asstFatorTexto(${i}, this.value)"><button type="button" onclick="asstFator(${i},1)">+</button></div>`;
 }
@@ -304,11 +327,10 @@ function asstPainelCot(i) {
         if (x.embalagem) out.push(`<span class="px-chip u">${asstEsc(String(x.embalagem).toUpperCase())}</span>`);
         if (cnpjEmLista(ctx.cnpjs, x.cnpjFornecedor) || mesmaRaizCnpj(nfeInfoAtual.cnpjEmit, x.cnpjFornecedor)) out.push('<span class="px-chip">Mesmo fornecedor</span>');
         const q = asstNum(x.quantidade);
-        if (q != null && qtdFinal != null) out.push(Math.abs(q - qtdFinal) < 1e-6 ? `<span class="px-chip">Qtd igual (${numeroLimpo(q)})</span>` : `<span class="px-chip w">Qtd cotada ${numeroLimpo(q)} × ${numeroLimpo(qtdFinal)} na NF</span>`);
         return out.join('');
     };
     const linha = x => `<button type="button" class="px-op" onclick="asstEscolherCot(${i}, '${asstEsc(asstValor(ctx, x))}')"><span><b>${asstEsc(x.codProduto)} — ${asstEsc(x.nomeOficial || x.descricao || 'sem nome')} ${asstUn(x.embalagem)}</b>${asstDesc(x) ? `<small>${asstEsc(asstDesc(x))}</small>` : ''}<small>${asstEsc(asstSubCot(x))}</small></span><i>›</i></button>`;
-    const hero = heroIt ? `<button type="button" class="px-hero" onclick="asstEscolherCot(${i}, '${asstEsc(asstValor(ctx, heroIt))}')"><span class="tag">${r.aproximado ? 'Parecido pelo nome — confira' : 'Melhor palpite'}</span><b>${asstEsc(heroIt.codProduto)} — ${asstEsc(heroIt.nomeOficial || heroIt.descricao || 'sem nome')}</b>${asstDesc(heroIt) ? `<small>${asstEsc(asstDesc(heroIt))}</small>` : ''}<small>${asstEsc(asstSubCot(heroIt))}</small><div class="px-chips">${chips(heroIt)}</div><span class="px-conf">Sim, é este</span></button>` : '<p class="onb-peq" style="margin:0 2px 8px">Sem palpite automático pelo nome. Veja os itens do fornecedor ou busque.</p>';
+    const hero = heroIt ? `<button type="button" class="px-hero" onclick="asstEscolherCot(${i}, '${asstEsc(asstValor(ctx, heroIt))}')"><span class="tag">${r.aproximado ? 'Parecido pelo nome — confira' : 'Melhor palpite'}</span><b>${asstEsc(heroIt.codProduto)} — ${asstEsc(heroIt.nomeOficial || heroIt.descricao || 'sem nome')}</b>${asstDesc(heroIt) ? `<small>${asstEsc(asstDesc(heroIt))}</small>` : ''}<small>${asstEsc(asstSubCot(heroIt))}</small><div class="px-chips">${chips(heroIt)}</div>${asstCmpCot(i, heroIt)}<span class="px-conf">Sim, é este</span></button>` : '<p class="onb-peq" style="margin:0 2px 8px">Sem palpite automático pelo nome. Veja os itens do fornecedor ou busque.</p>';
     return `${hero}
         ${outros.length ? `<div class="px-sec">${ctx.doForn.length < ctx.todos.length ? 'Outros itens do mesmo fornecedor' : 'Outros itens do pedido'}</div><div class="px-ops">${outros.map(linha).join('')}</div>` : ''}
         <button type="button" class="px-op" onclick="asstAbrirBusca('cot', ${i})"><span><b>Buscar outro produto</b><small>Do mesmo fornecedor ou de qualquer outro</small></span><i>⌕</i></button>
@@ -387,7 +409,11 @@ function asstResumo() {
             .filter(Boolean).map(a => a.codigoSmartCompras);
         const comp = r.pedidos.flatMap(p => compararFontesPedido(p, { nfExtra: r.nfExtra }).map(x => ({ ...x, _pedido: p })));
         r.divs = comp.filter(x => confirmados.includes(x.codProduto) && x.estado === 'detectada' && x.divergencias.some(d => d.tipo !== 'nao_faturado'));
-        r.faltas = comp.filter(x => x.estado === 'detectada' && x.divergencias.some(d => d.tipo === 'nao_faturado'));
+        const ctxF = asstCtx();
+        r.faltas = comp.filter(x => x.estado === 'detectada' && x.divergencias.some(d => d.tipo === 'nao_faturado')).filter(x => {
+            const cot = listaCotacoes.find(c => c.pedido === x._pedido), ic = cot && (cot.itens || []).find(o => o.codProduto === x.codProduto);
+            return !ic || cnpjEmLista(ctxF.cnpjs, ic.cnpjFornecedor) || mesmaRaizCnpj(nfeInfoAtual.cnpjEmit, ic.cnpjFornecedor);
+        });
         // total geral da cotação (todos os itens deste fornecedor) × o que esta NF trouxe
         r.pedidos.forEach(p => {
             const cot = listaCotacoes.find(c => c.pedido === p); if (!cot || !r.nfExtra) return;
