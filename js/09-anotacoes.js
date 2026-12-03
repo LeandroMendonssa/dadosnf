@@ -297,7 +297,7 @@ function renderBlocoDivergencia(d, oc, ocIdx, divIdx) {
         ${chips ? `<div class="cdv-ctx">${chips}</div>` : ''}
         <div class="cdv-texto">${linhasHTML}</div>
         ${historicoHTML}
-        <div class="cdv-rodape"><button type="button" class="central-status-toggle" onclick="toggleCentralStatusForm('${key}')">${formAberto ? 'Cancelar' : 'Alterar status'}</button></div>
+        <div class="cdv-rodape"><button type="button" class="central-status-toggle" onclick="toggleCentralStatusForm('${key}')">${formAberto ? 'Cancelar' : 'Alterar status'}</button><button type="button" class="central-status-toggle" style="color:var(--danger)" onclick="excluirDivergenciaCentral('${oc._anotacaoId}', ${ocIdx}, ${divIdx})">Excluir</button></div>
         ${statusFormHTML}
     </div>`;
 }
@@ -743,6 +743,30 @@ function toggleCentralStatusForm(key) {
     if (centralStatusFormAberto.has(key)) centralStatusFormAberto.delete(key);
     else centralStatusFormAberto.add(key);
     renderCentralPedidoCompleto(centralPedidoAtual);
+}
+
+// 2.88.0: exclui UMA auditoria (a divergência inteira, com todos os produtos dela). Se a ocorrência ficar sem divergências, ela sai junto.
+function excluirDivergenciaCentral(anotacaoId, ocIdx, divIdx) {
+    const nota = listaAnotacoes.find(a => a.id === anotacaoId);
+    const d = nota && (nota.ocorrencias || [])[ocIdx] && (nota.ocorrencias[ocIdx].divergencias || [])[divIdx];
+    if (!d) return;
+    const def = TIPOS_DIVERGENCIA_AUDITORIA[d.tipo], n = materiaisDaDivergencia(d).length;
+    showConfirmModal({
+        title: 'Excluir auditoria',
+        message: `Excluir "${def ? def.label : (d.tipo || 'esta divergência')}"${n > 1 ? ` com ${n} produtos` : ''}? Não dá para desfazer.`,
+        confirmText: 'Excluir auditoria',
+        confirmClass: 'danger',
+        onConfirm: async () => {
+            try {
+                const ocorrencias = JSON.parse(JSON.stringify(nota.ocorrencias || []));
+                ocorrencias[ocIdx].divergencias.splice(divIdx, 1);
+                if (!ocorrencias[ocIdx].divergencias.length) ocorrencias.splice(ocIdx, 1);
+                await anotacoesTextoCollection.doc(anotacaoId).update({ ocorrencias, atualizadoEm: new Date().toISOString() });
+                toast('🗑️ Auditoria excluída.');
+                if (centralPedidoAtual) renderCentralPedidoCompleto(centralPedidoAtual);
+            } catch (e) { console.error('Erro ao excluir divergência:', e); toast('✕ Erro ao excluir.'); }
+        }
+    });
 }
 
 async function confirmarAlteracaoStatusCentral(anotacaoId, ocIdx, divIdx) {
@@ -1236,4 +1260,4 @@ function inserirTabelaAnotacao(linhas, colunas) {
     fecharPopoversRte();
     agendarAutoSaveAnotacao();
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/09-anotacoes.js'] = '2.78.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/09-anotacoes.js'] = '2.88.0';

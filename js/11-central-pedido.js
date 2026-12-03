@@ -1153,7 +1153,7 @@ function renderComparacaoFornecedorHTML(pedido, cnpjFornecedor) {
 function registrarTodasDivergenciasDoFornecedor(pedido, cnpj) {
     const itens = compararFontesPedido(pedido, { nfExtra: nfExtraDaTela(pedido) }).filter(i => i.estado === 'detectada' && i.codProduto && normalizarCnpj(i.cnpjFornecedor) === normalizarCnpj(cnpj));
     if (!itens.length) return toast('Nenhuma ocorrência em aberto para este fornecedor.');
-    itens.forEach(i => registrarDivergenciaDaComparacao(pedido, i.codProduto));
+    registrarDivergenciasEmLote(pedido, itens.map(i => i.codProduto));
     toast(`✓ ${itens.length} ocorrência(s) no mesmo rascunho. Confira e salve.`);
 }
 // compacto = true: usado dentro da linha unificada do produto (o nome e o
@@ -1588,6 +1588,31 @@ function novaDivergenciaCentral(pedido, cnpj, codProduto) {
 }
 window.novaDivergenciaCentral = novaDivergenciaCentral;
 
+let audLote = null;
+// 2.88.0: várias divergências do mesmo pedido num rascunho só (Central do fornecedor e Assistente).
+function registrarDivergenciasEmLote(pedido, codigos) {
+    audLote = { pedido: String(pedido), aberto: false };
+    try { (codigos || []).forEach(c => registrarDivergenciaDaComparacao(pedido, c)); } finally { audLote = null; }
+}
+// 2.88.0: Nova Auditoria com UM card "Não faturado" já com todos os produtos (usado na Entrada de NF e no Assistente). Nunca grava sozinho.
+function gerarAuditoriaNaoFaturados(pedido, codigos, opc) {
+    opc = opc || {};
+    const cotacao = listaCotacoes.find(c => String(c.pedido) === String(pedido));
+    const itens = cotacao ? [...new Set(codigos || [])].map(cod => (cotacao.itens || []).find(x => x.codProduto === cod)).filter(Boolean) : [];
+    if (!itens.length) return toast('Nada para gerar.');
+    const forn = (cotacao.fornecedores || []).find(f => mesmoCnpj(f.cnpj, opc.cnpj || itens[0].cnpjFornecedor));
+    abrirNovaAuditoria();
+    document.getElementById('aud-pedido').value = String(pedido);
+    buscarCotacaoParaAuditoria();
+    if (forn) document.getElementById('aud-fornecedor').value = nomeExibicaoFornecedor(forn.razaoSocial, forn.cnpj);
+    if (opc.nfs && opc.nfs.length) document.getElementById('aud-nf').value = opc.nfs.join(', ');
+    divergenciasAuditoria.forEach(d => d.aberto = false);
+    const card = { id: ++contadorDivergenciaId, tipo: 'nao_faturado', aberto: true, materiais: [], observacao: '', campos: {} };
+    itens.forEach(it => card.materiais.push({ id: ++contadorMaterialId, campos: { produto: nomeConhecidoItemCotacao(it), quantidade: it.quantidade || '' }, ref: it.codProduto }));
+    divergenciasAuditoria.push(card);
+    renderDivergenciasAuditoria();
+    toast(`✓ ${itens.length} ${itens.length === 1 ? 'produto' : 'produtos'} não faturado(s) no rascunho. Confira e salve.`);
+}
 function registrarDivergenciaDaComparacao(pedido, codProduto) {
     const item = compararFontesPedido(pedido, { nfExtra: nfExtraDaTela(pedido) }).find(i => i.codProduto === codProduto);
     const cotacao = listaCotacoes.find(c => c.pedido === pedido);
@@ -1595,9 +1620,12 @@ function registrarDivergenciaDaComparacao(pedido, codProduto) {
     const fornecedor = (cotacao.fornecedores || []).find(f => mesmoCnpj(f.cnpj, item.cnpjFornecedor));
 
     const telaJaAberta = document.getElementById('screen-auditoria-nova').classList.contains('active');
-    const mesmoPedidoNoRascunho = telaJaAberta && document.getElementById('aud-pedido').value.trim() === pedido;
+    // 2.88.0: em lote a tela abre com animação e ainda não está "ativa" na chamada seguinte (o rascunho era recomeçado a cada item): o lote sabe que já abriu.
+    const emLote = !!(audLote && audLote.pedido === String(pedido) && audLote.aberto);
+    const mesmoPedidoNoRascunho = emLote || (telaJaAberta && document.getElementById('aud-pedido').value.trim() === pedido);
 
     if (!mesmoPedidoNoRascunho) {
+        if (audLote && audLote.pedido === String(pedido)) audLote.aberto = true;
         abrirNovaAuditoria();
         document.getElementById('aud-pedido').value = pedido;
         buscarCotacaoParaAuditoria();
@@ -1781,10 +1809,55 @@ async function executarSalvarEntradaNF() {
     if (nfeInfoAtual) await garantirFornecedorPorCnpjXml(nfeInfoAtual.cnpjEmit, nfeInfoAtual.fornecedor);
 
     const recursosAplicados = await aplicarRecursoPorCotacaoNf();
+    let resolvidasNaoFat = 0;
+    try { resolvidasNaoFat = await resolverNaoFaturadosPelaNf(); } catch (e) { console.error('Erro ao resolver não faturados:', e); }
     nfSalvaXml = true;
     renderAssociacaoCotacaoXml();
     try { const _m = montarNfProcessadaAtual(); if (window.nvNfSalva && _m) nvNfSalva({ id: _m.chave, nf: (nfeInfoAtual && nfeInfoAtual.nNF) || '', fornecedor: (nfeInfoAtual && nfeInfoAtual.fornecedor) || '', valor: (nfeInfoAtual && (nfeInfoAtual.vNF || nfeInfoAtual.valorTotal)) || '' }); } catch (e) { } // 2.70.0: confirmação
     toastRico({ titulo: `NF ${(nfeInfoAtual && nfeInfoAtual.nNF) || ''} salva`.replace('NF  salva', 'NF salva'), detalhe: recursosAplicados.length ? `Recurso gravado em ${recursosAplicados.length} item(ns) da cotação.` : ((nfeInfoAtual && nfeInfoAtual.fornecedor) || '') });
+}
+
+// 2.88.0: ao salvar a NF, auditorias "Não faturado" pendentes dos produtos que ESTA NF trouxe viram "Resolvida" (fica no histórico da divergência).
+// Faturado em quantidade menor: a pendência de não faturado fecha e a diferença aparece sozinha como divergência de quantidade na conferência.
+// Numa divergência com vários produtos, cada produto é marcado; ela só fecha quando todos chegaram.
+async function resolverNaoFaturadosPelaNf() {
+    const m = montarNfProcessadaAtual(); if (!m) return 0;
+    const doc = m.doc, nfNum = String(doc.nf || (nfeInfoAtual && nfeInfoAtual.nNF) || '');
+    const cods = new Set((doc.itens || []).map(i => i.codigoSmartCompras).filter(Boolean));
+    if (!cods.size) return 0;
+    const pedidos = new Set([doc.pedido, ...(doc.pedidos || []), ...(doc.itens || []).map(i => i.pedidoItem)].filter(Boolean).map(String));
+    let cnpjs = [doc.cnpjFornecedor];
+    try { const v = validarFornecedorSpData(doc.cnpjFornecedor); if (v.encontrado) cnpjs = [doc.cnpjFornecedor, ...v.cnpjsRelacionados]; } catch (e) { }
+    let total = 0;
+    for (const nota of listaAnotacoes) {
+        if (!nota.pedido || !pedidos.has(String(nota.pedido))) continue;
+        const cot = listaCotacoes.find(c => String(c.pedido) === String(nota.pedido));
+        const ocorrencias = JSON.parse(JSON.stringify(nota.ocorrencias || []));
+        let mudou = false;
+        ocorrencias.forEach(oc => {
+            if (oc.fornecedorCnpj && !cnpjEmLista(cnpjs, oc.fornecedorCnpj)) return;
+            (oc.divergencias || []).forEach(d => {
+                if (d.tipo !== 'nao_faturado' || (d.status || 'pendente') !== 'pendente') return;
+                const mats = materiaisDaDivergencia(d); if (!mats.length) return;
+                mats.forEach(mt => {
+                    if (mt.resolvidoPorNf) return;
+                    const cod = mt.ref || mt.codProduto;
+                    let achou = !!(cod && cods.has(cod));
+                    if (!achou && cot) { const it = (cot.itens || []).find(x => nomesProdutoCombinam(mt.produto || '', x.nomeOficial || x.descricao || '')); achou = !!(it && cods.has(it.codProduto)); }
+                    if (achou) { mt.resolvidoPorNf = nfNum || '?'; mudou = true; }
+                });
+                if (mats.every(mt => mt.resolvidoPorNf)) {
+                    d.status = 'resolvida';
+                    if (!d.historico) d.historico = [];
+                    d.historico.push({ tipo: 'resolucao', data: dataLocalISO(), observacao: `Faturado na NF ${nfNum}` });
+                    total++; mudou = true;
+                }
+            });
+        });
+        if (mudou) await anotacoesTextoCollection.doc(nota.id).update({ ocorrencias, atualizadoEm: new Date().toISOString() });
+    }
+    if (total) toast(`✓ ${total} ${total === 1 ? 'pendência de não faturado resolvida' : 'pendências de não faturado resolvidas'} por esta NF.`);
+    return total;
 }
 
 // Mostra, direto na Entrada de NF (sem trocar de tela), o resultado da
@@ -1902,4 +1975,4 @@ function marcarFalsoPositivoUnidade(codigoSpData) {
     if (!produto.ignorarDivergenciaUnidade) alternarIgnorarDivergenciaProdutoSpData(codigoSpData);
 }
 function multiPedidoAtivo() { return pedidosAdicionaisXml.length > 0; }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.78.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.88.0';

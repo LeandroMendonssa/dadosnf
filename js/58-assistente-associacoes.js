@@ -3,7 +3,7 @@
 // produto trocado / aceito / devolvido / compra direta, SP Data), numa roupagem de uma pergunta por tela.
 // Nada é gravado por conta própria: tudo passa pelas funções da entrada (confirmarAssociacaoFornecedor, definirTratamentoXml,
 // marcarItemSemCotacaoXml, atualizarFatorXml, confirmarFatorXml, confirmarAssociacaoSpData).
-(window.ARQ_V = window.ARQ_V || {})['js/58-assistente-associacoes.js'] = '2.87.0';
+(window.ARQ_V = window.ARQ_V || {})['js/58-assistente-associacoes.js'] = '2.88.0';
 
 const ASST_ETAPAS = ['conv', 'cot', 'sp'];
 const ASST_ROTULO = { conv: 'Conversão', cot: 'Cotação', sp: 'SP Data' };
@@ -140,7 +140,8 @@ function asstCab(i) {
     const it = itensXmlDetectados[i];
     const un = it.uComEl && it.uComEl.textContent ? ' ' + it.uComEl.textContent : '';
     const faltam = ASST_ETAPAS.filter(x => asstPrecisa(i, x)).length;
-    return `<div class="px-prod"><small>Item ${i + 1} de ${itensXmlDetectados.length}${faltam ? ` · ${faltam} ${faltam === 1 ? 'etapa' : 'etapas'} a resolver` : ' · resolvido'}</small><b>${asstEsc(it.xProd)}</b><span>Cód. fornecedor ${asstEsc(it.cProdNovo || it.cProd)} · ${asstEsc(it.qComOriginal)}${asstEsc(un)} na NF${it.ncm ? ' · NCM ' + asstEsc(it.ncm) : ''}</span></div>`;
+    const sp = asstSt(i).produtoSpData; // 2.88.0: código do SP Data sempre visível no card
+    return `<div class="px-prod"><small>Item ${i + 1} de ${itensXmlDetectados.length}${faltam ? ` · ${faltam} ${faltam === 1 ? 'etapa' : 'etapas'} a resolver` : ' · resolvido'}</small><b>${asstEsc(it.xProd)}</b><span>Cód. fornecedor ${asstEsc(it.cProdNovo || it.cProd)} · ${asstEsc(it.qComOriginal)}${asstEsc(un)} na NF${it.ncm ? ' · NCM ' + asstEsc(it.ncm) : ''}</span>${sp ? `<span class="px-spcod">SP Data <b>${asstEsc(sp.codigo)}</b></span>` : ''}</div>`;
 }
 
 // ---------- lista de itens ----------
@@ -252,7 +253,7 @@ function asstTelaItem(i) {
 function asstLateralItens() {
     return itensXmlDetectados.map((it, i) => {
         const falta = ASST_ETAPAS.filter(e => asstPrecisa(i, e)).length;
-        return `<button type="button" class="px-li${i === asstPos.i ? ' on' : ''}" onclick="asstIrParaItem(${i})"><i class="${falta ? '' : 'ok'}">${falta ? i + 1 : '✓'}</i><span>${asstEsc(it.xProd)}</span></button>`;
+        return `<button type="button" class="px-li${i === asstPos.i ? ' on' : ''}" onclick="asstIrParaItem(${i})"><i class="${falta ? '' : 'ok'}">${falta ? i + 1 : '✓'}</i><span>${asstEsc(it.xProd)}${asstSt(i).produtoSpData ? ' · SP ' + asstEsc(asstSt(i).produtoSpData.codigo) : ''}</span></button>`;
     }).join('');
 }
 const asstFmtFator = f => (f > 0 && f < 1 && Math.abs(1 / f - Math.round(1 / f)) < 1e-6) ? '1/' + Math.round(1 / f) : String(f);
@@ -466,9 +467,14 @@ function asstGerarAuditoria(tipo) {
     const r = window._asstResumo; if (!r) return;
     const lista = (tipo === 'faltas' ? r.faltas : r.divs).map(x => ({ p: x._pedido, c: x.codProduto })).filter(x => x.c);
     if (!lista.length) { toast('Nada para gerar.'); return; }
+    const pedido = lista[0].p, codigos = lista.filter(x => x.p === pedido).map(x => x.c);
     fecharAssistenteAssociacoes();
-    lista.forEach(x => { try { registrarDivergenciaDaComparacao(x.p, x.c); } catch (e) { console.error('Assistente: auditoria', e); } });
-    toast(`✓ ${lista.length} ${lista.length === 1 ? 'item' : 'itens'} no rascunho. Confira e salve.`);
+    try {
+        if (tipo === 'faltas') gerarAuditoriaNaoFaturados(pedido, codigos, { nfs: nfeInfoAtual && nfeInfoAtual.nNF ? [nfeInfoAtual.nNF] : [] });
+        else registrarDivergenciasEmLote(pedido, codigos);
+    } catch (e) { console.error('Assistente: auditoria', e); }
+    if (tipo !== 'faltas') toast(`✓ ${codigos.length} ${codigos.length === 1 ? 'item' : 'itens'} no rascunho. Confira e salve.`);
+    if (lista.some(x => x.p !== pedido)) toast('Havia itens de outro pedido: gerei só o pedido ' + pedido + '. Repita para os demais.');
 }
 async function asstCompartilhar() {
     const texto = window._asstTexto || ''; if (!texto) return;

@@ -372,6 +372,12 @@ function formatarQuantidadeXml(numero) {
     return numero.toFixed(4).replace(/0+$/, '').replace(/\.$/, '').replace('.', ',');
 }
 
+let naoFaturadosXmlAtual = [];
+// 2.88.0: gera a auditoria de todos os produtos da cotação que esta NF não trouxe (a lista que aparece no topo). Só prepara o rascunho.
+function gerarAuditoriaNaoFaturadosXml(i) {
+    const g = naoFaturadosXmlAtual[i]; if (!g || !g.codigos || !g.codigos.length) return toast('Nada para gerar.');
+    gerarAuditoriaNaoFaturados(g.pedido, g.codigos, { cnpj: g.cnpj, nfs: nfeInfoAtual && nfeInfoAtual.nNF ? [nfeInfoAtual.nNF] : [] });
+}
 function formatarPreviewXml(item) {
     const qtdFinal = item.fator === 1 ? item.qComOriginal : (item.qComOriginal * item.fator);
     const qtdFinalFmt = formatarQuantidadeXml(qtdFinal);
@@ -579,7 +585,7 @@ function calcularResumoPendenciasXml() {
             return it ? (it.nomeOficial || it.descricao || cod) : cod;
         });
         if (codigosAusentes.length > 0) {
-            naoFaturados.push({ pedido: pedidoAlerta, nomes: nomesAusentes });
+            naoFaturados.push({ pedido: pedidoAlerta, nomes: nomesAusentes, codigos: codigosAusentes, cnpj: (itensCotacaoDesteFornecedor[0] || {}).cnpjFornecedor || '' });
         }
 
         // Valor total cotado × faturado pra este fornecedor dentro do pedido —
@@ -747,11 +753,13 @@ function renderResumoPendenciasXml() {
     const elInfo = document.getElementById('xml-informativos-nf');
     if (elInfo) {
         // Fase 36: itens da cotação deste fornecedor que ainda não vieram em NF nenhuma — em lista, com os nomes.
-        const naoFatHTML = (resumo.naoFaturados || []).map(g => `
+        naoFaturadosXmlAtual = resumo.naoFaturados || [];
+        const naoFatHTML = (resumo.naoFaturados || []).map((g, gi) => `
             <div class="xml-nao-faturado">
                 <div class="xml-nao-faturado-titulo">${g.nomes.length} item(ns) da cotação${(resumo.naoFaturados.length > 1) ? ' ' + escRel(g.pedido) : ''} ainda não faturado(s)</div>
                 ${g.nomes.map(n => `<div class="xml-nao-faturado-item">${escRel(n)}</div>`).join('')}
                 <div class="xml-nao-faturado-nota">Podem vir numa NF seguinte — não é um problema desta NF.</div>
+                <button type="button" class="actions-button" style="width:100%;margin-top:10px" onclick="gerarAuditoriaNaoFaturadosXml(${gi})">Gerar auditoria dos não faturados</button>
             </div>`).join('');
         const infoHTML = resumo.informativos.length ? `<div class="xml-estado-lista txt-aux">${resumo.informativos.map(p => '• ' + p).join('<br>')}</div>` : '';
         if (naoFatHTML || infoHTML) {
@@ -1615,4 +1623,4 @@ window.definirModoEntrada = definirModoEntrada;
         return orig.call(this, id, t);
     };
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.87.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.88.0';

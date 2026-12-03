@@ -435,6 +435,13 @@ const TIPOS_DIVERGENCIA_AUDITORIA = {
         { key: 'quantidadeFaturada', label: 'Quantidade Faturada' },
         { key: 'unidade', label: 'Unidade', placeholder: 'frascos' }
     ]},
+    // 2.88.0: faturou e cotou certo, mas no físico veio a mais ou a menos.
+    'quantidade_fisica': { label: 'Quantidade física diferente da NF (faturado e cotado certo)', multiMaterial: true, campos: [
+        { key: 'produto', label: 'Produto', maiusculo: true },
+        { key: 'quantidadeNf', label: 'Quantidade faturada (NF)' },
+        { key: 'quantidadeFisica', label: 'Quantidade recebida (físico)' },
+        { key: 'unidade', label: 'Unidade', placeholder: 'frascos' }
+    ]},
     'avariado': { label: 'Material avariado', multiMaterial: true, campos: [
         { key: 'produto', label: 'Produto', maiusculo: true },
         { key: 'quantidade', label: 'Quantidade' },
@@ -658,4 +665,4 @@ function garantirDatalistSpDataAuditoria() {
 function audListaFocar(el) { el.dataset.anterior = el.value; el.dataset.tocou = ''; el.value = ''; }
 function audListaSair(el) { if (!el.dataset.tocou && el.dataset.anterior !== undefined && !el.value) el.value = el.dataset.anterior; delete el.dataset.anterior; }
 // leandromendonssa
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/12-recurso-lote-rastro.js'] = '2.79.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/12-recurso-lote-rastro.js'] = '2.88.0';

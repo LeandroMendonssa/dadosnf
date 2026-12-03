@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.87.1', nome: 'Histórico do SmartCompras agora atualiza a quantidade da cotação', status: 'atual', data: '03/12/2026 às 11:50',
+        numero: '2.88.0', nome: 'Auditorias em lote, não faturados resolvidos pela NF, quantidade física e exclusão', status: 'atual', data: '03/12/2026 às 19:10',
+        novidades: ['Correção: "Gerar auditorias" do fornecedor (Central do pedido) e do Assistente agora colocam TODAS as divergências no mesmo rascunho (antes só ficava uma).', 'Entrada de NF: no bloco dos não faturados, novo botão "Gerar auditoria dos não faturados" — monta uma auditoria só com todos os produtos que esta NF não trouxe.', 'Ao salvar a NF, as auditorias "Não faturado" pendentes dos produtos que ela trouxe viram "Resolvida" sozinhas (com "Faturado na NF tal" no histórico). Se vier quantidade menor, a pendência fecha e a diferença aparece como divergência de quantidade.', 'Novo tipo de divergência: "Quantidade física diferente da NF" — para o que foi faturado e cotado certo, mas veio a mais ou a menos no físico (com texto padrão editável).', 'Novo botão "Excluir" em cada divergência da Central do pedido (exclui a auditoria inteira, com todos os produtos dela, após confirmar).', 'Assistente: o código do SP Data aparece no card do produto e na lista de itens.'],
+        implementado: ['js/11: registrarDivergenciasEmLote, gerarAuditoriaNaoFaturados, resolverNaoFaturadosPelaNf; js/10: botão no bloco de não faturados; js/12, js/01, js/16: tipo quantidade_fisica; js/09: excluirDivergenciaCentral; js/58: código SP Data.'],
+        arquivos: ['index.html', 'style.css', 'js/01-nucleo-config-estado.js', 'js/09-anotacoes.js', 'js/10-entrada-nf-xml.js', 'js/11-central-pedido.js', 'js/12-recurso-lote-rastro.js', 'js/14-historico-mudancas.js', 'js/16-spdata-textos.js', 'js/30-navegacao.js', 'js/58-assistente-associacoes.js'],
+        mudou: ['Gerar várias auditorias de uma vez; salvar a NF agora grava a resolução dos não faturados; novo tipo e novo botão Excluir.'],
+        testar: ['Central do pedido, fornecedor com 2+ divergências: tocar em "Gerar uma auditoria..." e conferir que todas entram no rascunho.', 'Entrada de NF com itens não faturados: tocar em "Gerar auditoria dos não faturados".', 'Com um "Não faturado" pendente de um produto, dar entrada de uma NF com esse produto e salvar: a auditoria deve ficar Resolvida.', 'Nova Auditoria: escolher o tipo "Quantidade física diferente da NF" e gerar o texto.', 'Central do pedido: excluir uma auditoria de teste.']
+    },
+    {
+        numero: '2.87.1', nome: 'Histórico do SmartCompras agora atualiza a quantidade da cotação', status: 'concluida', data: '03/12/2026 às 11:50',
         novidades: ['Ao salvar o histórico de um pedido pelo favorito, as mudanças de quantidade também são aplicadas na cotação (antes só ficavam no histórico e a divergência continuava na entrada).', 'O item é achado pelo nome; a mudança só vale se o "De" bater com a quantidade que a cotação tem. O aviso mostra quantos itens foram atualizados e quais nomes não foram achados.', 'A entrada de NF aberta (inclusive em outra aba) reconfere sozinha quando a cotação muda.'],
         implementado: ['js/59: smartHistAplicarNaCotacao (1 leitura + 1 gravação por pedido, só se algo mudar); js/05: reconferência da entrada quando a cotação muda.'],
         arquivos: ['index.html', 'style.css', 'js/05-listeners-dados.js', 'js/14-historico-mudancas.js', 'js/59-historico-smartcompras.js'],
@@ -4407,4 +4415,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.87.1';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.88.0';

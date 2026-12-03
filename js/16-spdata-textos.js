@@ -427,6 +427,10 @@ function aplicarModeloAuditoria(tpl, campos, ctx) {
         const df = diferencaValoresAud(vals);
         if (df) { vals.diferencaUnitaria = df.unitaria; vals.sentidoDiferenca = df.sentido; if (df.total) { vals.diferencaTotal = df.total; vals.totalCotado = df.totalCotado; vals.totalFaturado = df.totalFaturado; } }
     }
+    if (vals.quantidadeNf != null && vals.quantidadeFisica != null && vals.diferencaQuantidade == null) {
+        const a = numeroDeTextoBR(vals.quantidadeNf), b = numeroDeTextoBR(vals.quantidadeFisica);
+        if (a != null && b != null && Math.abs(a - b) > 1e-9) { vals.diferencaQuantidade = String(parseFloat(Math.abs(b - a).toFixed(4))).replace('.', ','); vals.sentidoQuantidade = b > a ? 'a mais' : 'a menos'; }
+    }
     const valor = k => {
         let v = vals[k]; v = (v == null ? '' : String(v)).trim();
         return v && CAMPOS_MAIUSCULOS_MODELO.includes(k) ? upAud(v) : v;
@@ -737,4 +741,5 @@ async function salvarAuditoriaComoAnotacao() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/16-spdata-textos.js'] = '2.25.3';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/16-spdata-textos.js'] = '2.88.0';
+// leandromendonssa
