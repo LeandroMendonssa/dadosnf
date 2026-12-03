@@ -1,4 +1,4 @@
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/59-historico-smartcompras.js'] = '2.57.8';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/59-historico-smartcompras.js'] = '2.87.1';
 // 2.57.0: histórico de alterações do SmartCompras.
 // Um marcador (bookmarklet) é tocado na página "Histórico de Pedidos" do SmartCompras, já logado.
 // Ele manda o texto do diálogo para o app pelo endereço (#smartHist=...). O app lê, organiza e salva por pedido.
@@ -102,6 +102,39 @@ function smartHistMostrarImportacao(dados) {
     smartHistModal(smartHistRenderLista(pedido, entradas, rodape));
 }
 
+// 2.87.1: depois de salvar o histórico, as mudanças de QUANTIDADE também são aplicadas na cotação do pedido.
+// Segurança: o item é achado pelo nome (nome oficial ou descrição) e a mudança só vale se o "De" bater com a quantidade que a cotação tem agora.
+// As mudanças de um mesmo item são aplicadas da mais antiga para a mais nova. Uma leitura e (se mudar algo) uma gravação por pedido.
+// leandromendonssa
+function smartHistNorm(t) { return String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim(); }
+function smartHistNum(v) { const n = parseFloat(String(v == null ? '' : v).replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); return Number.isFinite(n) ? n : null; }
+async function smartHistAplicarNaCotacao(pedido, entradas) {
+    const ref = firestore.collection('cotacoes').doc(String(pedido));
+    const doc = await ref.get();
+    if (!doc.exists) return { ok: false, motivo: 'sem-cotacao' };
+    const itens = (doc.data().itens || []).map(x => ({ ...x }));
+    const cronologico = [...entradas].sort((a, b) => (a.dataIso + a.hora).localeCompare(b.dataIso + b.hora));
+    const porNome = {};
+    cronologico.forEach(e => (e.mudancas || []).forEach(m => { const k = smartHistNorm(m.nome); if (k) (porNome[k] = porNome[k] || []).push(m); }));
+    const alterados = [], naoAchados = [];
+    Object.keys(porNome).forEach(k => {
+        const alvo = itens.filter(it => smartHistNorm(it.nomeOficial) === k || smartHistNorm(it.descricao) === k);
+        if (!alvo.length) { naoAchados.push(porNome[k][0].nome); return; }
+        alvo.forEach(it => {
+            const atual = smartHistNum(it.quantidade); if (atual == null) return;
+            let val = atual;
+            porNome[k].forEach(m => { const de = smartHistNum(m.de), para = smartHistNum(m.para); if (de != null && para != null && Math.abs(val - de) < 1e-6) val = para; });
+            if (Math.abs(val - atual) < 1e-6) return;
+            const pu = parseFloat(it.precoUnitario), pt = parseFloat(it.precoTotal);
+            if (Number.isFinite(pu) && Number.isFinite(pt) && Math.abs(pt - atual * pu) < 0.02) { const novo = val * pu; it.precoTotal = typeof it.precoTotal === 'string' ? novo.toFixed(2) : Number(novo.toFixed(2)); }
+            it.quantidade = typeof it.quantidade === 'string' ? String(val).replace('.', ',') : val;
+            alterados.push(it.nomeOficial || it.descricao || it.codProduto);
+        });
+    });
+    if (alterados.length) await ref.set({ itens, quantidadesAtualizadasEm: new Date().toISOString() }, { merge: true });
+    return { ok: true, alterados, naoAchados };
+}
+
 async function smartHistSalvar(pedido) {
     const entradas = window.__smartHistPendenteEntradas || [];
     if (!pedido || !entradas.length) return toast('Nada para salvar.');
@@ -115,7 +148,14 @@ async function smartHistSalvar(pedido) {
             atualizadoPor: (firebase.auth().currentUser && firebase.auth().currentUser.email) || ''
         });
         window.__smartHistPendenteEntradas = null;
-        toast('✓ Histórico do pedido ' + pedido + ' salvo.');
+        let msg = '✓ Histórico do pedido ' + pedido + ' salvo.';
+        try {
+            const r = await smartHistAplicarNaCotacao(pedido, entradas);
+            if (r.ok) msg += r.alterados.length ? ' Quantidade atualizada na cotação em ' + r.alterados.length + ' item(ns).' : ' Cotação já estava com as quantidades certas.';
+            if (r.ok && r.naoAchados.length) msg += ' Não achei na cotação: ' + r.naoAchados.slice(0, 3).join('; ') + (r.naoAchados.length > 3 ? '…' : '') + '.';
+            if (!r.ok) msg += ' Esse pedido ainda não tem cotação no app.';
+        } catch (e2) { console.error('Histórico SmartCompras: erro ao atualizar a cotação', e2); msg += ' Mas não consegui atualizar a cotação.'; }
+        toast(msg);
         smartHistFechar();
         // Na janela aberta pelo favorito, fecha sozinha depois de salvar.
         if (window.SMART_HIST_NEUTRO) setTimeout(() => { window.close(); toast('Pode fechar esta janela.'); }, 1500);

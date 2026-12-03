@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.87.0', nome: 'Assistente: valor final, comparação NF × cotação e resumo só do fornecedor', status: 'atual', data: '02/12/2026 às 18:45',
+        numero: '2.87.1', nome: 'Histórico do SmartCompras agora atualiza a quantidade da cotação', status: 'atual', data: '03/12/2026 às 11:50',
+        novidades: ['Ao salvar o histórico de um pedido pelo favorito, as mudanças de quantidade também são aplicadas na cotação (antes só ficavam no histórico e a divergência continuava na entrada).', 'O item é achado pelo nome; a mudança só vale se o "De" bater com a quantidade que a cotação tem. O aviso mostra quantos itens foram atualizados e quais nomes não foram achados.', 'A entrada de NF aberta (inclusive em outra aba) reconfere sozinha quando a cotação muda.'],
+        implementado: ['js/59: smartHistAplicarNaCotacao (1 leitura + 1 gravação por pedido, só se algo mudar); js/05: reconferência da entrada quando a cotação muda.'],
+        arquivos: ['index.html', 'style.css', 'js/05-listeners-dados.js', 'js/14-historico-mudancas.js', 'js/59-historico-smartcompras.js'],
+        mudou: ['Só quem usa o favorito do histórico do SmartCompras: a cotação passa a receber a quantidade nova.'],
+        testar: ['Num pedido com divergência de quantidade já corrigida no SmartCompras, tocar no favorito e salvar o histórico: o aviso deve dizer quantos itens foram atualizados.', 'Abrir a cotação do pedido e conferir a quantidade nova.', 'Com a NF aberta na entrada (outra aba), salvar o histórico e ver as "Divergências desta NF" se ajustarem sozinhas.']
+    },
+    {
+        numero: '2.87.0', nome: 'Assistente: valor final, comparação NF × cotação e resumo só do fornecedor', status: 'concluida', data: '02/12/2026 às 18:45',
         novidades: ['No celular o assistente agora é igual ao da web: card do produto e lista de itens com andamento ficam acima das seções.', 'Na conversão aparece um quadro em destaque "O app vai considerar no final" com quantidade final, valor unitário final e total do item.', 'Na cotação (e depois de escolhida) aparece uma comparação clara entre XML (após conversão) e cotação: quantidade e valor unitário, com aviso de igual ou diferente e quanto falta.', 'Correção: no resumo final, "Ainda não faturados" mostra só os produtos do fornecedor desta NF, não do pedido inteiro.'],
         implementado: ['js/58: asstFinais, asstCmpCot, filtro de faltas por fornecedor; style.css: quadro de valor final, comparação e lista de itens no celular.'],
         arquivos: ['index.html', 'style.css', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/58-assistente-associacoes.js'],
@@ -4399,4 +4407,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.87.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.87.1';
