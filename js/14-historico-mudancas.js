@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.88.0', nome: 'Auditorias em lote, não faturados resolvidos pela NF, quantidade física e exclusão', status: 'atual', data: '03/12/2026 às 19:10',
+        numero: '2.89.0', nome: 'Novos pedidos finalizados do SmartCompras', status: 'atual', data: '03/12/2026 às 22:40',
+        novidades: ['Novo favorito "Novos finalizados" (Ajustes → SmartCompras): na lista Pedidos > Finalizados do SmartCompras, ele manda os pedidos para o app.', 'Tela nova no visual do assistente: mostra os pedidos que ainda não têm cotação, do mais recente para o mais antigo pela data de finalização (não pelo número), com categorias, comprador e datas.', 'Botão "Adicionar cotação do pedido" abre direto o seletor do XML e a tela de Cotações. Quando a cotação chega, a tela volta com os próximos.', 'Dá para ignorar um pedido que não precisa de cotação (e voltar a mostrar depois).'],
+        implementado: ['js/60-novos-finalizados.js (novo); js/05: gancho quando as cotações mudam; index.html: favorito em Ajustes; style.css: tela.'],
+        arquivos: ['index.html', 'style.css', 'js/05-listeners-dados.js', 'js/14-historico-mudancas.js', 'js/60-novos-finalizados.js'],
+        mudou: ['Nada do que já existia: é uma tela e um favorito novos. Não grava nada sozinho.'],
+        testar: ['Ajustes → SmartCompras: copiar o código do favorito novo e criar o favorito no iPhone.', 'No SmartCompras, abrir Pedidos > Finalizados e tocar no favorito.', 'Conferir a lista (novos primeiro, mais recente no topo) e tocar em "Adicionar cotação".', 'Escolher o XML e ver a tela voltar com os próximos pedidos.']
+    },
+    {
+        numero: '2.88.0', nome: 'Auditorias em lote, não faturados resolvidos pela NF, quantidade física e exclusão', status: 'concluida', data: '03/12/2026 às 19:10',
         novidades: ['Correção: "Gerar auditorias" do fornecedor (Central do pedido) e do Assistente agora colocam TODAS as divergências no mesmo rascunho (antes só ficava uma).', 'Entrada de NF: no bloco dos não faturados, novo botão "Gerar auditoria dos não faturados" — monta uma auditoria só com todos os produtos que esta NF não trouxe.', 'Ao salvar a NF, as auditorias "Não faturado" pendentes dos produtos que ela trouxe viram "Resolvida" sozinhas (com "Faturado na NF tal" no histórico). Se vier quantidade menor, a pendência fecha e a diferença aparece como divergência de quantidade.', 'Novo tipo de divergência: "Quantidade física diferente da NF" — para o que foi faturado e cotado certo, mas veio a mais ou a menos no físico (com texto padrão editável).', 'Novo botão "Excluir" em cada divergência da Central do pedido (exclui a auditoria inteira, com todos os produtos dela, após confirmar).', 'Assistente: o código do SP Data aparece no card do produto e na lista de itens.'],
         implementado: ['js/11: registrarDivergenciasEmLote, gerarAuditoriaNaoFaturados, resolverNaoFaturadosPelaNf; js/10: botão no bloco de não faturados; js/12, js/01, js/16: tipo quantidade_fisica; js/09: excluirDivergenciaCentral; js/58: código SP Data.'],
         arquivos: ['index.html', 'style.css', 'js/01-nucleo-config-estado.js', 'js/09-anotacoes.js', 'js/10-entrada-nf-xml.js', 'js/11-central-pedido.js', 'js/12-recurso-lote-rastro.js', 'js/14-historico-mudancas.js', 'js/16-spdata-textos.js', 'js/30-navegacao.js', 'js/58-assistente-associacoes.js'],
@@ -4415,4 +4423,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.88.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.89.0';
