@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.89.1', nome: 'Novos finalizados na página leve e tela larga', status: 'atual', data: '04/12/2026 às 09:10',
+        numero: '2.89.2', nome: 'Dock centralizada e pendências avulsas com a NF', status: 'atual', data: '04/12/2026 às 20:55',
+        novidades: ['Dock: com poucos ícones (ou zoom pequeno) ela fica centralizada; com muitos, continua rolando a partir do início.', 'Resumo de pendências: removido o "aberta há x dias" das pendências avulsas.', 'Cotação pendente: o resumo sempre mostra "N.F. número"; se não foi informada, aparece "N.F. não informada". No cadastro, o campo virou "N.F. sem cotação" (com *).'],
+        implementado: ['style.css (dock); js/47 (texto do resumo); js/12 (rótulo do campo).'],
+        arquivos: ['index.html', 'style.css', 'js/12-recurso-lote-rastro.js', 'js/14-historico-mudancas.js', 'js/47-resumo-pendencias.js'],
+        mudou: ['Só a dock e o texto das pendências avulsas (resumo e relatório de notas pendentes).'],
+        testar: ['Abrir o app com a dock de 5 a 6 ícones e conferir o centro.', 'Gerar o Resumo de pendências com avulsas ligadas: sem dias, com N.F.', 'Auditoria → Cotação pendente: preencher a N.F. e ver no resumo.']
+    },
+    {
+        numero: '2.89.1', nome: 'Novos finalizados na página leve e tela larga', status: 'concluida', data: '04/12/2026 às 09:10',
         novidades: ['O favorito "Novos finalizados" agora abre a página leve (importar.html), como o do histórico: no computador numa janelinha, no celular na mesma aba. O app inteiro não é mais carregado só para ver a lista.', 'A conferência de quais pedidos já têm cotação lê só os pedidos ainda desconhecidos (um get por pedido) e lembra os já encontrados: nas próximas vezes quase não lê nada.', 'O app inteiro só abre quando você toca em "Adicionar cotação": ele vai direto ao pedido e mostra um botão para escolher o XML.', 'Tela larga: duas colunas (pedido em destaque à esquerda, demais em grade à direita); no celular continua uma coluna.'],
         implementado: ['js/60 (modo página leve, #addCotacao, memória local); importar.html carrega o js/60; style.css: layout em duas colunas.'],
         arquivos: ['index.html', 'importar.html', 'style.css', 'js/14-historico-mudancas.js', 'js/60-novos-finalizados.js'],
@@ -4431,4 +4439,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.89.1';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.89.2';

@@ -420,7 +420,7 @@ const TIPOS_DIVERGENCIA_AUDITORIA = {
         { key: 'quantidade', label: 'Quantidade (opcional)' }
     ]},
     'cotacao_pendente': { label: 'Cotação pendente (falta cotação)', multiMaterial: true, avulsa: true, campos: [
-        { key: 'nfRef', label: 'N.F. (opcional)' },
+        { key: 'nfRef', label: 'N.F. sem cotação', obrigatorio: true },
         { key: 'produto', label: 'Produto (opcional)', maiusculo: true }
     ]},
     'produto_diferente': { label: 'Produto diferente do pedido', multiMaterial: true, campos: [
@@ -665,4 +665,4 @@ function garantirDatalistSpDataAuditoria() {
 function audListaFocar(el) { el.dataset.anterior = el.value; el.dataset.tocou = ''; el.value = ''; }
 function audListaSair(el) { if (!el.dataset.tocou && el.dataset.anterior !== undefined && !el.value) el.value = el.dataset.anterior; delete el.dataset.anterior; }
 // leandromendonssa
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/12-recurso-lote-rastro.js'] = '2.88.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/12-recurso-lote-rastro.js'] = '2.89.2';

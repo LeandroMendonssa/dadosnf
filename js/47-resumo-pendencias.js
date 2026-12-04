@@ -103,12 +103,12 @@ function pendenciasAvulsasResumo() {
     (typeof listaAnotacoes !== 'undefined' ? listaAnotacoes : []).forEach(a => (a.ocorrencias || []).forEach(oc => (oc.divergencias || []).forEach(d => {
         if (!divAvulsa(d) || (d.status || 'pendente') !== 'pendente') return;
         const forn = maiusculoResumo((() => { try { return nomeExibicaoFornecedor(oc.fornecedor, oc.fornecedorCnpj) || oc.fornecedor; } catch (e) { return oc.fornecedor; } })() || 'FORNECEDOR NÃO IDENTIFICADO');
-        const dias = diasEmAbertoPend(d, oc), mats = materiaisDaDivergencia(d), alvo = d.tipo === 'nf_pendente' ? g.nf : g.cot;
+        const dias = '', mats = materiaisDaDivergencia(d), alvo = d.tipo === 'nf_pendente' ? g.nf : g.cot;
         const itens = mats.length ? mats : [{}];
         itens.forEach(m => {
             const partes = d.tipo === 'nf_pendente'
                 ? [maiusculoResumo(m.produto || ''), m.quantidade ? 'quantidade ' + m.quantidade : '']
-                : [m.nfRef ? 'N.F. ' + m.nfRef : '', maiusculoResumo(m.produto || '')];
+                : ['N.F. ' + (String(m.nfRef || '').trim() || 'não informada'), maiusculoResumo(m.produto || '')];   // leandromendonssa: sempre mostra qual NF está sem cotação
             const txt = (partes.filter(Boolean).join(d.tipo === 'nf_pendente' ? ', ' : ' — ') || (d.tipo === 'nf_pendente' ? 'NF pendente' : 'cotação pendente')) + (dias ? ' — ' + dias : '');
             if (!alvo.has(forn)) alvo.set(forn, []); alvo.get(forn).push(txt); total++;
         });
@@ -424,4 +424,4 @@ async function baixarRelRapido(formato) {
     } catch (err) { console.error('Relatório rápido:', err); toast('✕ Erro ao gerar o arquivo.'); }
 }
 window.abrirRelRapido = abrirRelRapido; window.relRapidoAtualizar = relRapidoAtualizar; window.copiarRelRapido = copiarRelRapido; window.baixarRelRapido = baixarRelRapido;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/47-resumo-pendencias.js'] = '2.76.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/47-resumo-pendencias.js'] = '2.89.2';
