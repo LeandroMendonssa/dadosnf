@@ -1,4 +1,4 @@
-// 2.89.0 — Novos pedidos finalizados (SmartCompras)
+// 2.89.1 — Novos pedidos finalizados (SmartCompras). Abre na página leve (importar.html), como o histórico; o app inteiro só abre para adicionar a cotação.
 // Um favorito no SmartCompras lê a lista Pedidos > Finalizados (número, categorias, comprador, início e fim) e manda para o app pelo endereço
 // (#smartFin=...). O app compara com as cotações que já existem, mostra do mais recente para o mais antigo (pela data de FINALIZAÇÃO, não pelo
 // número) e leva direto para adicionar a cotação do pedido novo. Nada é gravado aqui: a cotação entra pelo mesmo caminho de sempre (XML).
@@ -10,6 +10,9 @@ const FIN_IGNORADOS = 'finIgnorados';
     if (h.indexOf('#smartFin=') === 0) {
         try { sessionStorage.setItem('smartFinPendente', decodeURIComponent(escape(atob(h.slice(10))))); }
         catch (e) { console.error('Novos finalizados: link inválido', e); }
+        history.replaceState(null, '', location.pathname + location.search);
+    } else if (h.indexOf('#addCotacao=') === 0) {
+        try { sessionStorage.setItem('smartFinAdd', h.slice(12).replace(/\D/g, '')); } catch (e) { }
         history.replaceState(null, '', location.pathname + location.search);
     }
 })();
@@ -30,7 +33,11 @@ function smartFinBookmarklet() {
         };
     }).filter(function (x) { return x.pedido; });
     var b = btoa(unescape(encodeURIComponent(JSON.stringify({ lista: lista }))));
-    location.href = 'https://leandromendonssa.github.io/dadosnf/#smartFin=' + b;
+    var url = 'https://leandromendonssa.github.io/dadosnf/importar.html#smartFin=' + b;
+    if (window.__finCelular) { location.href = url; return; }
+    var W = 1100, H = 780, x = (window.screenX || 0) + Math.max(0, ((window.outerWidth || W) - W) / 2), y = (window.screenY || 0) + Math.max(0, ((window.outerHeight || H) - H) / 2);
+    var w = window.open(url, 'dadosnfImportar', 'width=' + W + ',height=' + H + ',left=' + Math.round(x) + ',top=' + Math.round(y));
+    if (!w) alert('O navegador bloqueou a janela. Permita pop-ups para este site.');
 }
 function finCopiarFavorito() {
     const campo = document.getElementById('fin-favorito-celular'); if (!campo) return;
@@ -41,7 +48,7 @@ function finCopiarFavorito() {
 }
 (function finPreparaFavorito() {
     const a = document.getElementById('fin-favorito-link'); if (a && typeof smartHistCodigo === 'function') a.setAttribute('href', smartHistCodigo(smartFinBookmarklet));
-    const c = document.getElementById('fin-favorito-celular'); if (c && typeof smartHistCodigo === 'function') c.value = smartHistCodigo(smartFinBookmarklet);
+    const c = document.getElementById('fin-favorito-celular'); if (c && typeof smartHistCodigo === 'function') c.value = 'javascript:window.__finCelular=1;' + smartHistCodigo(smartFinBookmarklet).slice(11);
 })();
 
 // ---------- dados ----------
@@ -54,7 +61,27 @@ function finQuando(t) {
 }
 function finDataCurta(t) { const m = /(\d{2}\/\d{2})\/\d{4}(?:\s+(\d{2}:\d{2}))?/.exec(t || ''); return m ? m[1] + (m[2] ? ' às ' + m[2] : '') : (t || ''); }
 function finIgnorados() { try { return new Set(JSON.parse(localStorage.getItem(FIN_IGNORADOS) || '[]')); } catch (e) { return new Set(); } }
-function finTemCotacao(p) { return (typeof listaCotacoes !== 'undefined' ? listaCotacoes : []).some(c => String(c.pedido) === String(p)); }
+// Pedidos que já têm cotação. No app vem da lista de cotações; na página leve (popup) vem de uma lembrança local + conferência pontual no servidor
+// (um get por pedido ainda desconhecido; o que já foi achado nunca é lido de novo).
+function finConhecidos() { try { return new Set(JSON.parse(localStorage.getItem('finConhecidos') || '[]')); } catch (e) { return new Set(); } }
+function finGuardarConhecidos(set) { try { localStorage.setItem('finConhecidos', JSON.stringify([...set].slice(-400))); } catch (e) { } }
+function finTemCotacao(p) {
+    if (typeof listaCotacoes !== 'undefined' && !window.SMART_HIST_NEUTRO) return listaCotacoes.some(c => String(c.pedido) === String(p));
+    return finConhecidos().has(String(p));
+}
+async function finVerificarServidor() {
+    const conh = finConhecidos(), ign = finIgnorados();
+    const faltam = (finDados.lista || []).map(x => String(x.pedido)).filter(p => !conh.has(p) && !ign.has(p));
+    if (!faltam.length) return true;
+    const ok = await smartHistPreparaSalvar();
+    if (!ok) return false;
+    try {
+        const docs = await Promise.all(faltam.map(p => firestore.collection('cotacoes').doc(p).get()));
+        docs.forEach((d, i) => { if (d.exists) conh.add(faltam[i]); });
+        finGuardarConhecidos(conh);
+        return true;
+    } catch (e) { console.error('Novos finalizados: erro ao conferir', e); toast('Não consegui conferir as cotações.'); return false; }
+}
 function finSeparar() {
     const lista = [...(finDados && finDados.lista || [])].sort((a, b) => (finTs(b.fim) - finTs(a.fim)) || (Number(b.pedido) - Number(a.pedido)));
     const ign = finIgnorados();
@@ -69,14 +96,19 @@ function finProcessarPendentes() {
     let dados; try { dados = JSON.parse(pend); } catch (e) { return toast('✕ Não consegui ler a lista recebida.'); }
     finAbrir(dados);
 }
-function finAbrir(dados) {
+async function finAbrir(dados) {
     if (dados) finDados = dados;
     if (!finDados || !(finDados.lista || []).length) return toast('Nenhum pedido recebido.');
     finMostrarJa = false;
+    if (window.SMART_HIST_NEUTRO) { finMensagem('Conferindo os pedidos…'); await finVerificarServidor(); finDesenhar(true); return; }
     if (typeof garantirDadosDaTela === 'function') garantirDadosDaTela('screen-cotacoes');
     let tent = 0;
     const esperar = () => { if ((typeof listaCotacoes !== 'undefined' && listaCotacoes.length) || ++tent > 20) finDesenhar(true); else setTimeout(esperar, 300); };
     esperar();
+}
+function finMensagem(t) {
+    const root = finRaiz(); root.style.display = 'block'; finAtivo = true;
+    document.getElementById('fin-main').innerHTML = `<div class="onb-top"><span class="fin-titulo">Pedidos finalizados</span></div><div class="onb-stage"><div class="onb-step"><p class="fin-lead">${finEsc(t)}</p></div></div>`;
 }
 function finRaiz() {
     let root = document.getElementById('fin-root');
@@ -93,17 +125,19 @@ function finDesenhar(animar) {
             ${hero ? '' : `<div class="fin-acoes"><button type="button" class="onb-btn onb-peq" onclick="finAdicionar('${finEsc(x.pedido)}')">Adicionar cotação</button><button type="button" class="fin-link" onclick="finIgnorar('${finEsc(x.pedido)}')">Ignorar</button></div>`}
         </div>`;
     const primeiro = novos[0], outros = novos.slice(1);
-    const corpo = `<h1 class="fin-h1">${novos.length ? (novos.length === 1 ? '1 pedido novo finalizado' : novos.length + ' pedidos novos finalizados') : 'Tudo em dia'}</h1>
-        <p class="fin-lead">${novos.length ? 'Do mais recente para o mais antigo, pela data em que o pedido foi finalizado (não pelo número).' : 'Todos os pedidos finalizados que li já têm cotação no app.'}</p>
-        ${primeiro ? card(primeiro, true) : ''}
-        ${outros.length ? `<div class="fin-sec">Outros novos</div>${outros.map(x => card(x, false)).join('')}` : ''}
-        ${ja.length ? `<button type="button" class="fin-link fin-ja" onclick="finMostrarJa=!finMostrarJa;finDesenhar(false)">${finMostrarJa ? 'Esconder' : 'Ver'} os ${ja.length} que já estão no app</button>${finMostrarJa ? ja.map(x => `<div class="fin-linha"><b>#${finEsc(x.pedido)}</b><span>${finEsc(x.categorias)}</span><em>${finEsc(finDataCurta(x.fim))}</em></div>`).join('') : ''}` : ''}
+    const heroBtns = primeiro ? `<div class="fin-hero-btns"><button type="button" class="onb-btn" onclick="finAdicionar('${finEsc(primeiro.pedido)}')">Adicionar cotação do pedido #${finEsc(primeiro.pedido)}</button><button type="button" class="onb-l fin-sec-btn" onclick="finIgnorar('${finEsc(primeiro.pedido)}')">Ignorar este pedido</button></div>` : '';
+    const lado = `<h1 class="fin-h1">${novos.length ? (novos.length === 1 ? '1 pedido novo finalizado' : novos.length + ' pedidos novos finalizados') : 'Tudo em dia'}</h1>
+        <p class="fin-lead">${novos.length ? 'Do mais recente para o mais antigo, pela data em que o pedido foi finalizado (não pelo número).' : 'Todos os pedidos finalizados que li já têm cotação.'}</p>
+        ${primeiro ? card(primeiro, true) + heroBtns : ''}`;
+    const col = `${outros.length ? `<div class="fin-sec">Outros novos</div><div class="fin-cards">${outros.map(x => card(x, false)).join('')}</div>` : ''}
+        ${ja.length ? `<button type="button" class="fin-link fin-ja" onclick="finMostrarJa=!finMostrarJa;finDesenhar(false)">${finMostrarJa ? 'Esconder' : 'Ver'} os ${ja.length} que já têm cotação</button>${finMostrarJa ? `<div class="fin-jalista">${ja.map(x => `<div class="fin-linha"><b>#${finEsc(x.pedido)}</b><span>${finEsc(x.categorias)}</span><em>${finEsc(finDataCurta(x.fim))}</em></div>`).join('')}</div>` : ''}` : ''}
         ${ign.length ? `<button type="button" class="fin-link fin-ja" onclick="finRestaurarIgnorados()">Voltar a mostrar ${ign.length} ignorado${ign.length > 1 ? 's' : ''}</button>` : ''}`;
     const rodape = primeiro
         ? `<button type="button" class="onb-btn" onclick="finAdicionar('${finEsc(primeiro.pedido)}')">Adicionar cotação do pedido #${finEsc(primeiro.pedido)}</button><button type="button" class="onb-l fin-sec-btn" onclick="finIgnorar('${finEsc(primeiro.pedido)}')">Ignorar este pedido</button>`
         : `<button type="button" class="onb-btn" onclick="finFechar()">Fechar</button>`;
-    main.innerHTML = `<div class="onb-top"><span class="fin-titulo">Pedidos finalizados</span><button type="button" class="asst-x" onclick="finFechar()" aria-label="Sair">✕</button></div>
-        <div class="onb-stage"><div class="onb-step" ${animar ? '' : 'style="animation:none"'}>${corpo}</div></div><div class="onb-foot">${rodape}</div>`;
+    const fecha = window.SMART_HIST_NEUTRO ? 'window.close()' : 'finFechar()';
+    main.innerHTML = `<div class="onb-top"><span class="fin-titulo">Pedidos finalizados</span><button type="button" class="asst-x" onclick="${fecha}" aria-label="Sair">✕</button></div>
+        <div class="onb-stage"><div class="onb-step" ${animar ? '' : 'style="animation:none"'}><div class="fin-grade"><aside class="fin-lado">${lado}</aside><div class="fin-col">${col}</div></div></div></div><div class="onb-foot fin-rodape">${rodape}</div>`;
 }
 function finFechar() { finAtivo = false; const r = document.getElementById('fin-root'); if (r) r.style.display = 'none'; document.body.classList.remove('onb-aberto'); }
 function finIgnorar(p) { const s = finIgnorados(); s.add(String(p)); try { localStorage.setItem(FIN_IGNORADOS, JSON.stringify([...s])); } catch (e) { } finDesenhar(false); }
@@ -111,10 +145,25 @@ function finRestaurarIgnorados() { try { localStorage.removeItem(FIN_IGNORADOS);
 // Leva direto para adicionar a cotação: abre o seletor do XML (no mesmo toque, como o botão da tela de Cotações) e já deixa a tela de Cotações atrás.
 function finAdicionar(p) {
     finEsperando = String(p);
+    if (window.SMART_HIST_NEUTRO) {
+        // Importar a cotação é feito pelo app (leitura do XML). Só aqui o app inteiro é aberto, já no pedido escolhido.
+        const url = 'https://leandromendonssa.github.io/dadosnf/#addCotacao=' + encodeURIComponent(p);
+        const w = window.open(url, 'dadosnfApp');
+        if (!w) location.href = url;
+        toast('Abrindo o app no pedido #' + p);
+        return;
+    }
     const input = document.getElementById('cotacao-xml-file-input'); if (input) input.click();
     finFechar();
     switchToScreen('screen-cotacoes', 'Cotações');
     toast('Escolha o XML do pedido #' + p);
+}
+// No app: chegou do popup pedindo para adicionar a cotação de um pedido. O seletor de arquivo só abre com um toque, então há um botão.
+function finMostrarAdd(p) {
+    const root = finRaiz(); root.style.display = 'block'; finAtivo = true; document.body.classList.add('onb-aberto');
+    document.getElementById('fin-main').innerHTML = `<div class="onb-top"><span class="fin-titulo">Adicionar cotação</span><button type="button" class="asst-x" onclick="finFechar()" aria-label="Sair">✕</button></div>
+        <div class="onb-stage"><div class="onb-step"><div class="fin-centro"><div class="fin-card fin-hero"><div class="fin-num">#${finEsc(p)}</div><div class="fin-cat">Escolha o arquivo XML deste pedido para criar a cotação.</div></div></div></div></div>
+        <div class="onb-foot"><button type="button" class="onb-btn" onclick="finAdicionar('${finEsc(p)}')">Escolher o XML do pedido #${finEsc(p)}</button></div>`;
 }
 // Chamado quando as cotações mudam: se a que estava esperando chegou, volta para a lista (com os próximos).
 function finAposCotacoes() {
@@ -124,8 +173,18 @@ function finAposCotacoes() {
     if (finDados) setTimeout(() => finDesenhar(true), 600);
 }
 
-if (!window.SMART_HIST_NEUTRO && window.firebase) {
-    firebase.auth().onAuthStateChanged(u => { if (u) setTimeout(finProcessarPendentes, 1800); });
-    window.addEventListener('hashchange', () => { if ((location.hash || '').indexOf('#smartFin=') === 0) { try { sessionStorage.setItem('smartFinPendente', decodeURIComponent(escape(atob(location.hash.slice(10))))); } catch (e) { } history.replaceState(null, '', location.pathname + location.search); finProcessarPendentes(); } });
+function finAdicionarPendente() {
+    let p = null; try { p = sessionStorage.getItem('smartFinAdd'); sessionStorage.removeItem('smartFinAdd'); } catch (e) { }
+    if (p) { finEsperando = p; if (typeof switchToScreen === 'function') switchToScreen('screen-cotacoes', 'Cotações'); finMostrarAdd(p); }
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/60-novos-finalizados.js'] = '2.89.0';
+function finReceberNovoHash() {
+    const h = location.hash || '';
+    if (h.indexOf('#smartFin=') === 0) { try { sessionStorage.setItem('smartFinPendente', decodeURIComponent(escape(atob(h.slice(10))))); } catch (e) { } history.replaceState(null, '', location.pathname + location.search); finProcessarPendentes(); }
+}
+window.addEventListener('hashchange', finReceberNovoHash);
+if (!window.SMART_HIST_NEUTRO && window.firebase) {
+    firebase.auth().onAuthStateChanged(u => { if (u) setTimeout(() => { finProcessarPendentes(); finAdicionarPendente(); }, 1800); });
+}
+// Na página leve: ao voltar para esta janela depois de adicionar a cotação no app, confere de novo só o que faltava.
+window.addEventListener('focus', () => { if (window.SMART_HIST_NEUTRO && finEsperando && finDados) { finEsperando = null; finVerificarServidor().then(() => finDesenhar(false)); } });
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/60-novos-finalizados.js'] = '2.89.1';

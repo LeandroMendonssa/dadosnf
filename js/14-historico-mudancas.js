@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.89.0', nome: 'Novos pedidos finalizados do SmartCompras', status: 'atual', data: '03/12/2026 às 22:40',
+        numero: '2.89.1', nome: 'Novos finalizados na página leve e tela larga', status: 'atual', data: '04/12/2026 às 09:10',
+        novidades: ['O favorito "Novos finalizados" agora abre a página leve (importar.html), como o do histórico: no computador numa janelinha, no celular na mesma aba. O app inteiro não é mais carregado só para ver a lista.', 'A conferência de quais pedidos já têm cotação lê só os pedidos ainda desconhecidos (um get por pedido) e lembra os já encontrados: nas próximas vezes quase não lê nada.', 'O app inteiro só abre quando você toca em "Adicionar cotação": ele vai direto ao pedido e mostra um botão para escolher o XML.', 'Tela larga: duas colunas (pedido em destaque à esquerda, demais em grade à direita); no celular continua uma coluna.'],
+        implementado: ['js/60 (modo página leve, #addCotacao, memória local); importar.html carrega o js/60; style.css: layout em duas colunas.'],
+        arquivos: ['index.html', 'importar.html', 'style.css', 'js/14-historico-mudancas.js', 'js/60-novos-finalizados.js'],
+        mudou: ['Só o favorito e a tela de novos finalizados. Nada do que já existia.'],
+        testar: ['Copiar de novo o código do favorito (Ajustes → SmartCompras): o código mudou.', 'Tocar no favorito na lista Finalizados: abre a página leve com a lista.', 'No computador, alargar a janela e conferir as duas colunas.', 'Tocar em "Adicionar cotação": o app abre no pedido com o botão de escolher o XML.']
+    },
+    {
+        numero: '2.89.0', nome: 'Novos pedidos finalizados do SmartCompras', status: 'concluida', data: '03/12/2026 às 22:40',
         novidades: ['Novo favorito "Novos finalizados" (Ajustes → SmartCompras): na lista Pedidos > Finalizados do SmartCompras, ele manda os pedidos para o app.', 'Tela nova no visual do assistente: mostra os pedidos que ainda não têm cotação, do mais recente para o mais antigo pela data de finalização (não pelo número), com categorias, comprador e datas.', 'Botão "Adicionar cotação do pedido" abre direto o seletor do XML e a tela de Cotações. Quando a cotação chega, a tela volta com os próximos.', 'Dá para ignorar um pedido que não precisa de cotação (e voltar a mostrar depois).'],
         implementado: ['js/60-novos-finalizados.js (novo); js/05: gancho quando as cotações mudam; index.html: favorito em Ajustes; style.css: tela.'],
         arquivos: ['index.html', 'style.css', 'js/05-listeners-dados.js', 'js/14-historico-mudancas.js', 'js/60-novos-finalizados.js'],
@@ -4423,4 +4431,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.89.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.89.1';
