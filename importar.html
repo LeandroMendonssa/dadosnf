@@ -50,6 +50,7 @@
 
   .imp-toast { position: fixed; left: 16px; right: 16px; bottom: calc(24px + env(safe-area-inset-bottom)); background: var(--text-dark, #111); color: var(--bg-primary, #fff); padding: 13px 16px; border-radius: 14px; display: none; text-align: center; z-index: 3000; font-size: 14.5px; box-shadow: 0 10px 28px rgba(0,0,0,.25); }
 </style>
+<!-- leandromendonssa -->
 </head>
 <body>
 <div class="imp-app">
@@ -98,6 +99,7 @@
 </script>
 
 <script src="js/59-historico-smartcompras.js"></script>
+<script src="js/60-novos-finalizados.js"></script>
 
 <script>
   // Mostra a conferência no lugar da tela de espera (em vez do janelão do app).
@@ -167,6 +169,7 @@
 
   // Se o favorito já deixou um histórico pendente antes de a página terminar de carregar, mostra agora.
   smartHistProcessarPendentes();
+  if (typeof finProcessarPendentes === 'function') finProcessarPendentes();
 </script>
 </body>
 </html>
