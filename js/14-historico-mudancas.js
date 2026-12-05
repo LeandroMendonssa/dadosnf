@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.89.2', nome: 'Dock centralizada e pendências avulsas com a NF', status: 'atual', data: '04/12/2026 às 20:55',
+        numero: '2.90.0', nome: 'Criar a cotação direto na janelinha dos novos finalizados', status: 'atual', data: '04/12/2026 às 21:15',
+        novidades: ['Na janelinha dos novos pedidos finalizados, "Adicionar cotação" agora pede o XML ali mesmo (botão ou arrastar o arquivo), mostra um resumo e cria a cotação, sem abrir o app e sem tirar você do SmartCompras.', 'Confere se o XML é do pedido escolhido e se o pedido já tem cotação (nesse caso não altera nada). Depois de criar, o próximo pedido novo vira o destaque.', 'Cria também a anotação do pedido, como o app faz; o cabeçalho usa a razão social dos fornecedores porque os apelidos só existem no app.'],
+        implementado: ['js/61-cotacao-leve.js (novo); js/60 (botão chama o novo fluxo); importar.html carrega o js/61.'],
+        arquivos: ['index.html', 'importar.html', 'style.css', 'js/14-historico-mudancas.js', 'js/60-novos-finalizados.js', 'js/61-cotacao-leve.js'],
+        mudou: ['Só a janelinha dos novos finalizados. O app e a importação de XML da tela Cotações não foram tocados.'],
+        testar: ['Na janelinha, tocar em Adicionar cotação e escolher o XML do pedido: conferir o resumo e criar.', 'Escolher um XML de outro pedido: deve avisar.', 'Abrir o app e ver a cotação nova em Cotações (definir a Origem) e a anotação do pedido.', 'Lembrete: o app pode ter versão em cache; os arquivos novos só valem depois de subir tudo no GitHub.']
+    },
+    {
+        numero: '2.89.2', nome: 'Dock centralizada e pendências avulsas com a NF', status: 'concluida', data: '04/12/2026 às 20:55',
         novidades: ['Dock: com poucos ícones (ou zoom pequeno) ela fica centralizada; com muitos, continua rolando a partir do início.', 'Resumo de pendências: removido o "aberta há x dias" das pendências avulsas.', 'Cotação pendente: o resumo sempre mostra "N.F. número"; se não foi informada, aparece "N.F. não informada". No cadastro, o campo virou "N.F. sem cotação" (com *).'],
         implementado: ['style.css (dock); js/47 (texto do resumo); js/12 (rótulo do campo).'],
         arquivos: ['index.html', 'style.css', 'js/12-recurso-lote-rastro.js', 'js/14-historico-mudancas.js', 'js/47-resumo-pendencias.js'],
@@ -4439,4 +4447,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.89.2';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.90.0';

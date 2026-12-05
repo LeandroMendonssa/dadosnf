@@ -144,15 +144,7 @@ function finIgnorar(p) { const s = finIgnorados(); s.add(String(p)); try { local
 function finRestaurarIgnorados() { try { localStorage.removeItem(FIN_IGNORADOS); } catch (e) { } finDesenhar(false); }
 // Leva direto para adicionar a cotação: abre o seletor do XML (no mesmo toque, como o botão da tela de Cotações) e já deixa a tela de Cotações atrás.
 function finAdicionar(p) {
-    finEsperando = String(p);
-    if (window.SMART_HIST_NEUTRO) {
-        // Importar a cotação é feito pelo app (leitura do XML). Só aqui o app inteiro é aberto, já no pedido escolhido.
-        const url = 'https://leandromendonssa.github.io/dadosnf/#addCotacao=' + encodeURIComponent(p);
-        const w = window.open(url, 'dadosnfApp');
-        if (!w) location.href = url;
-        toast('Abrindo o app no pedido #' + p);
-        return;
-    }
+    if (window.SMART_HIST_NEUTRO) { flEscolher(String(p)); return; }   // 2.90.0: a cotação é criada aqui mesmo, sem abrir o app
     const input = document.getElementById('cotacao-xml-file-input'); if (input) input.click();
     finFechar();
     switchToScreen('screen-cotacoes', 'Cotações');
@@ -187,4 +179,4 @@ if (!window.SMART_HIST_NEUTRO && window.firebase) {
 }
 // Na página leve: ao voltar para esta janela depois de adicionar a cotação no app, confere de novo só o que faltava.
 window.addEventListener('focus', () => { if (window.SMART_HIST_NEUTRO && finEsperando && finDados) { finEsperando = null; finVerificarServidor().then(() => finDesenhar(false)); } });
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/60-novos-finalizados.js'] = '2.89.1';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/60-novos-finalizados.js'] = '2.90.0';
