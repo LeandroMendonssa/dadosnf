@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.90.0', nome: 'Criar a cotação direto na janelinha dos novos finalizados', status: 'atual', data: '04/12/2026 às 21:15',
+        numero: '2.90.1', nome: 'Verificador de arquivos sem falso alarme', status: 'atual', data: '05/12/2026 às 06:40',
+        novidades: ['O aviso "faltam arquivos da atualização" agora só confere os arquivos que o index.html realmente carrega. Arquivos de páginas leves (como o js/61, usado só no importar.html) não geram mais alarme falso, hoje nem em qualquer página leve futura.'],
+        implementado: ['js/43: função arqConferivel usada no aviso, na lista de versões e na contagem do resumo.'],
+        arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/43-verificar-arquivos.js'],
+        mudou: ['Só o verificador de arquivos. Nada do funcionamento do app.'],
+        testar: ['Abrir o Histórico de mudanças: o quadro de versões deve mostrar tudo em dia, sem o js/61.', 'Para conferir que o verificador continua útil: ele ainda avisa se um arquivo que o index carrega ficar desatualizado.']
+    },
+    {
+        numero: '2.90.0', nome: 'Criar a cotação direto na janelinha dos novos finalizados', status: 'concluida', data: '04/12/2026 às 21:15',
         novidades: ['Na janelinha dos novos pedidos finalizados, "Adicionar cotação" agora pede o XML ali mesmo (botão ou arrastar o arquivo), mostra um resumo e cria a cotação, sem abrir o app e sem tirar você do SmartCompras.', 'Confere se o XML é do pedido escolhido e se o pedido já tem cotação (nesse caso não altera nada). Depois de criar, o próximo pedido novo vira o destaque.', 'Cria também a anotação do pedido, como o app faz; o cabeçalho usa a razão social dos fornecedores porque os apelidos só existem no app.'],
         implementado: ['js/61-cotacao-leve.js (novo); js/60 (botão chama o novo fluxo); importar.html carrega o js/61.'],
         arquivos: ['index.html', 'importar.html', 'style.css', 'js/14-historico-mudancas.js', 'js/60-novos-finalizados.js', 'js/61-cotacao-leve.js'],
@@ -4447,4 +4455,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.90.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.90.1';

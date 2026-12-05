@@ -5,6 +5,12 @@
 // Só há aviso quando o index.html e este arquivo estão no lugar. Vale para atualizações a partir da 2.20.8.
 function arqVerNum(v) { const p = String(v || '0').split('.').map(n => parseInt(n, 10) || 0); return p[0] * 1e6 + (p[1] || 0) * 1e3 + (p[2] || 0); }
 // 2.73.21: o campo "arquivos" às vezes traz anotação ("js/67-x.js (novo)"): só o nome do arquivo conta.
+// 2.90.1 (leandromendonssa): só se confere o que ESTE index.html carrega. Arquivo de página leve (ex.: js/61 só no importar.html) não gera falso alarme.
+function arqConferivel(a) {
+    if (a === 'index.html' || a === 'style.css') return true;
+    if (!/^js\//.test(a)) return false;
+    try { return [].some.call(document.scripts, sc => String(sc.getAttribute('src') || '').split('?')[0] === a); } catch (e) { return true; }
+}
 function arqNome(a) { return String(a || '').replace(/\s*\(.*\)\s*$/, '').trim(); }
 function arqVerificar() {
     const esperado = {};   // arquivo → maior versão que o citou
@@ -14,7 +20,7 @@ function arqVerificar() {
     try { tem['style.css'] = (getComputedStyle(document.documentElement).getPropertyValue('--css-versao') || '').replace(/['"\s]/g, '') || '0'; } catch (e) { tem['style.css'] = '0'; }
     const problemas = [];
     Object.entries(esperado).forEach(([arq, ver]) => {
-        if (!/^js\//.test(arq) && arq !== 'index.html' && arq !== 'style.css') return;   // sw.js e a pasta avisos não dá para conferir daqui
+        if (!arqConferivel(arq)) return;   // sw.js e a pasta avisos não dá para conferir daqui
         const atual = /\.js$/.test(arq) ? (reg[arq] || '0') : (tem[arq] || '0');
         if (arqVerNum(atual) < arqVerNum(ver)) problemas.push({ arq, atual, ver });
     });
@@ -31,7 +37,7 @@ function arqMostrarAviso(problemas) {
     _arqAvisoMostrado = true; try { localStorage.setItem('arqAvisoVisto', sig); } catch (e) { }
     // 2.24.6: resumo geral primeiro (quantos arquivos faltam do total da última atualização); a lista fica em "Ver arquivos"
     const fases = (typeof HISTORICO_FASES !== 'undefined' ? HISTORICO_FASES : []), ult = fases[0] || {};
-    const total = (ult.arquivos || []).map(arqNome).filter(a => /^js\//.test(a) || a === 'index.html' || a === 'style.css').length;
+    const total = (ult.arquivos || []).map(arqNome).filter(arqConferivel).length;
     const faltam = problemas.length, alvo = problemas.reduce((m, p) => arqVerNum(p.ver) > arqVerNum(m) ? p.ver : m, '0');
     const resumo = total && faltam <= total ? `Faltam ${faltam} de ${total} arquivos da versão ${escRel(ult.numero || alvo)}.` : `${faltam} arquivo(s) estão antigos ou não carregaram (versão ${escRel(alvo)}).`;
     const b = document.createElement('div'); b.id = 'aviso-arquivos'; b.setAttribute('role', 'alert');
@@ -53,7 +59,7 @@ window.addEventListener('error', e => {
 // Lista com a versão que cada arquivo carregou (aparece no topo do Histórico de Mudanças)
 function arqRelatorio() {
     const esperado = {};
-    (typeof HISTORICO_FASES !== 'undefined' ? HISTORICO_FASES : []).forEach(f => (f.arquivos || []).map(arqNome).forEach(a => { if (!/^js\//.test(a) && a !== 'index.html' && a !== 'style.css') return; if (!esperado[a] || arqVerNum(f.numero) > arqVerNum(esperado[a])) esperado[a] = f.numero; }));
+    (typeof HISTORICO_FASES !== 'undefined' ? HISTORICO_FASES : []).forEach(f => (f.arquivos || []).map(arqNome).forEach(a => { if (!arqConferivel(a)) return; if (!esperado[a] || arqVerNum(f.numero) > arqVerNum(esperado[a])) esperado[a] = f.numero; }));
     const reg = window.ARQ_V || {};
     const meta = document.querySelector('meta[name="app-versao"]');
     const css = (getComputedStyle(document.documentElement).getPropertyValue('--css-versao') || '').replace(/['"\s]/g, '');
@@ -75,4 +81,4 @@ function arqDesenharVersoes() {
     const orig = switchToScreen;
     switchToScreen = function (id, t) { const r = orig.apply(this, arguments); if (id === 'screen-historico-mudancas') setTimeout(arqDesenharVersoes, 50); return r; };
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/43-verificar-arquivos.js'] = '2.73.21';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/43-verificar-arquivos.js'] = '2.90.1';
