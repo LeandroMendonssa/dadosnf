@@ -1901,7 +1901,7 @@ body.keyboard-open .dock-selecao{opacity:0;pointer-events:none}
 .uso-lin i{position:absolute;left:0;bottom:0;height:2px;background:var(--accent-color);opacity:.5}
 
 /* 2.20.8 — versão do CSS (lida por js/43 para avisar se o arquivo ficou antigo) e aviso de arquivos desatualizados */
-:root { --css-versao: '2.91.0'; }
+:root { --css-versao: '2.91.1'; }
 #aviso-arquivos{position:fixed;left:var(--space-4);right:var(--space-4);top:calc(env(safe-area-inset-top,0px) + var(--space-3));z-index:10003;display:flex;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-4);border-radius:var(--r-lg);background:var(--bg-secondary);border:1.5px solid var(--danger);box-shadow:var(--shadow-lg);color:var(--text-dark)}
 #aviso-arquivos div{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--space-1);font-size:var(--fs-aux);text-align:left;overflow-wrap:anywhere}
 #aviso-arquivos b{color:var(--danger);font-size:var(--fs-md)}
@@ -2796,3 +2796,11 @@ input[type="date"].form-field::-webkit-date-and-time-value, input[type="time"].f
   .tab-bar::before{ margin-right:auto; }
   .tab-bar::after{ margin-left:auto; }
 }
+
+/* 2.91.1: bloco "Buscar XML pela chave" dentro da Entrada de NF */
+.busca-xml-box{margin:0 0 12px;border:1px solid var(--border-color);border-radius:var(--radius);padding:0 14px;background:var(--bg-secondary)}
+.busca-xml-box > summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:12px 0;font-weight:600;font-size:var(--fs-body);color:var(--text-dark)}
+.busca-xml-box > summary::-webkit-details-marker{display:none}
+.busca-xml-box > summary::after{content:'\203A';margin-left:auto;font-size:20px;color:var(--text-light);transition:transform .2s ease}
+.busca-xml-box[open] > summary::after{transform:rotate(90deg)}
+.busca-xml-box[open]{padding-bottom:14px}
