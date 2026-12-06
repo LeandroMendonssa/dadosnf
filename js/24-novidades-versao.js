@@ -16,6 +16,7 @@ const ACOES_NOVIDADE = {
     'uso-firebase': () => { switchToScreen('screen-uso-firebase', 'Uso do Firebase'); prepararUsoFirebase(); },
     'agenda': () => { switchToScreen('screen-agenda', 'Agenda de trabalho'); prepararAgenda(); },
     'equipamentos': () => switchToScreen('screen-equipamentos', 'Equipamentos'),
+    'busca-xml': () => switchToScreen('screen-busca-xml', 'Buscar XML pela chave'),
     'aprovacoes': () => switchToScreen('screen-aprovacoes', 'Aprovações de Acesso'),
     'ajuda': () => abrirAjuda(),
     'pedido': arg => abrirCentralPedido(String(arg)),
@@ -73,4 +74,4 @@ function agendarNovidadesVersao() {
     setTimeout(tentar, 2000);
 }
 auth.onAuthStateChanged(user => { if (user) agendarNovidadesVersao(); });
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/24-novidades-versao.js'] = '2.55.5';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/24-novidades-versao.js'] = '2.91.0';

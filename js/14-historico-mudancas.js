@@ -12,7 +12,16 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.90.1', nome: 'Verificador de arquivos sem falso alarme', status: 'atual', data: '05/12/2026 às 06:40',
+        numero: '2.91.0', nome: 'Buscar XML pela chave de acesso', status: 'atual', data: '06/12/2026 às 19:34',
+        novidades: ['Tela nova "Buscar XML pela chave": digite a chave de acesso de 44 dígitos do DANFE ou leia o código de barras com a câmera; o app valida a chave, mostra os dados da nota (número, série, UF, data, CNPJ) e abre a busca gratuita no site Meu Danfe.', 'O celular vira leitor da versão web: a chave lida no celular aparece no computador em instantes, como as anotações, e basta tocar em "Usar esta chave" (sem parear, sem QR).', 'Depois de baixar o XML no site, o botão "Importar o XML baixado" abre a Entrada de NF que você já usa. Tudo grátis, sem certificado digital e sem API paga.'],
+        implementado: ['js/72-buscar-xml-chave.js (novo); js/01: tela no menu e coleção leiturasChave; js/05: assinatura em tempo real; js/10: importador já existente reaproveitado; js/24: atalho nas novidades.'],
+        arquivos: ['index.html', 'style.css', 'js/01-nucleo-config-estado.js', 'js/05-listeners-dados.js', 'js/14-historico-mudancas.js', 'js/24-novidades-versao.js', 'js/70-testes-automaticos.js', 'js/72-buscar-xml-chave.js'],
+        mudou: ['Só a tela nova e a leitura em tempo real. Nada do que já existia foi alterado no funcionamento.'],
+        testar: ['Abrir a tela em Mais: digitar uma chave e conferir os dados decodificados da nota.', 'Tocar em "Ler código de barras" e apontar para o DANFE: a chave deve cair no campo.', 'Tocar em "Pesquisar no Meu Danfe": conferir que a chave foi copiada e o site abriu.', 'Ler um código no celular e ver a chave aparecer no computador para usar.', 'Baixar o XML no site e tocar em "Importar o XML baixado": deve abrir a Entrada de NF.'],
+        testarLinks: [{ rotulo: 'Buscar XML pela chave', acao: 'busca-xml' }]
+    },
+    {
+        numero: '2.90.1', nome: 'Verificador de arquivos sem falso alarme', status: 'concluida', data: '05/12/2026 às 06:40',
         novidades: ['O aviso "faltam arquivos da atualização" agora só confere os arquivos que o index.html realmente carrega. Arquivos de páginas leves (como o js/61, usado só no importar.html) não geram mais alarme falso, hoje nem em qualquer página leve futura.'],
         implementado: ['js/43: função arqConferivel usada no aviso, na lista de versões e na contagem do resumo.'],
         arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/43-verificar-arquivos.js'],
@@ -4455,4 +4464,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.90.1';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.91.0';

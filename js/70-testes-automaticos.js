@@ -24,6 +24,14 @@ teste('Versões e arquivos', 'Entradas recentes do histórico completas', () => 
 });
 teste('Versões e arquivos', 'Números de versão em ordem decrescente', () => { for (let i = 1; i < Math.min(HISTORICO_FASES.length, 12); i++) _ok(arqVerNum(HISTORICO_FASES[i - 1].numero) > arqVerNum(HISTORICO_FASES[i].numero), `${HISTORICO_FASES[i - 1].numero} antes de ${HISTORICO_FASES[i].numero}`); });
 
+// ---- Buscar XML pela chave
+const CHAVE_TESTE_BUSCA_XML = '35261212345678000195550010000123451000012347';
+teste('Buscar XML pela chave', 'Chave válida passa no DV', () => { _ok(validarChaveAcesso(CHAVE_TESTE_BUSCA_XML).ok, 'chave válida rejeitada'); });
+teste('Buscar XML pela chave', 'DV errado é rejeitado', () => { const errada = CHAVE_TESTE_BUSCA_XML.slice(0, 43) + (CHAVE_TESTE_BUSCA_XML[43] === '9' ? '8' : '9'); _ok(!validarChaveAcesso(errada).ok, 'DV errado passou'); });
+teste('Buscar XML pela chave', 'Chave com 43 dígitos é rejeitada', () => { _ok(!validarChaveAcesso(CHAVE_TESTE_BUSCA_XML.slice(0, 43)).ok, '43 dígitos passou'); });
+teste('Buscar XML pela chave', 'Chave com letra fora do CNPJ é rejeitada', () => { const c = CHAVE_TESTE_BUSCA_XML.slice(0, 30) + 'X' + CHAVE_TESTE_BUSCA_XML.slice(31); _ok(!validarChaveAcesso(c).ok, 'letra fora do CNPJ passou'); });
+teste('Buscar XML pela chave', 'Decodificação da chave', () => { const d = decodificarChave(CHAVE_TESTE_BUSCA_XML); _ok(d.cnpjEmit === '12345678000195', 'CNPJ ' + d.cnpjEmit); _ok(d.numero === '12345', 'número ' + d.numero); _ok(d.serie === '001', 'série ' + d.serie); _ok(d.uf === 'SP', 'UF ' + d.uf); _ok(d.modelo === '55', 'modelo ' + d.modelo); _ok(d.emissao === '12/2026', 'emissão ' + d.emissao); });
+
 // ---- Funções essenciais
 teste('Funções essenciais', 'Funções principais existem', () => {
     const f = ['listaFornecedoresUnificada', 'montarControleNfs', 'formatValorBR', 'numeroFlexivel', 'formatarCnpjExibicao', 'buildSaidaText', 'confirmarVinculoErpComPedido', 'vincularEntidadesFornecedor', 'logoRes', 'entidadeForn', 'showConfirmModal', 'toast', 'entregarArquivoRelCot'];
@@ -98,4 +106,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.73.29';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.91.0';
