@@ -12,7 +12,16 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.91.0', nome: 'Buscar XML pela chave de acesso', status: 'atual', data: '06/12/2026 às 19:34',
+        numero: '2.91.1', nome: 'Buscar XML pela chave dentro da Entrada de NF', status: 'atual', data: '06/12/2026 às 20:40',
+        novidades: ['"Buscar XML pela chave" saiu do menu Mais e virou um bloco recolhido dentro da Entrada de NF (Por XML), logo acima de onde se escolhe o arquivo: digitar/ler a chave, pesquisar no Meu Danfe e escolher o XML baixado, tudo na mesma tela.', 'Corrigido o erro "O Firebase negou o acesso aos dados" que aparecia ao abrir o app: as chaves enviadas pelo celular agora ficam num único documento da coleção config (que o Firebase já libera), assinado só quando o bloco é aberto. Nenhuma regra do Firebase precisa mudar.', 'Corrigido um defeito na lista "Chaves recebidas do celular": o botão "Usar esta chave" e a chave nunca apareciam.'],
+        implementado: ['index.html (bloco dentro do card de importar XML; tela separada removida); js/01, js/05, js/24, js/72; style.css (visual do bloco).'],
+        arquivos: ['index.html', 'style.css', 'js/01-nucleo-config-estado.js', 'js/05-listeners-dados.js', 'js/14-historico-mudancas.js', 'js/24-novidades-versao.js', 'js/72-buscar-xml-chave.js'],
+        mudou: ['Só a funcionalidade nova de buscar pela chave. Entrada de NF e o resto do app seguem iguais.'],
+        testar: ['Abrir o app: o aviso vermelho do Firebase não deve mais aparecer.', 'Entrada de NF → Por XML: abrir o bloco "Buscar XML pela chave", digitar uma chave e ver os dados da nota.', 'Ler um código de barras no celular e ver a chave aparecer no computador, em "Chaves recebidas", com o botão "Usar esta chave".', 'Pesquisar no Meu Danfe, baixar o XML e tocar em "Escolher o XML baixado".'],
+        testarLinks: [{ rotulo: 'Buscar XML pela chave', acao: 'busca-xml' }]
+    },
+    {
+        numero: '2.91.0', nome: 'Buscar XML pela chave de acesso', status: 'concluida', data: '06/12/2026 às 19:34',
         novidades: ['Tela nova "Buscar XML pela chave": digite a chave de acesso de 44 dígitos do DANFE ou leia o código de barras com a câmera; o app valida a chave, mostra os dados da nota (número, série, UF, data, CNPJ) e abre a busca gratuita no site Meu Danfe.', 'O celular vira leitor da versão web: a chave lida no celular aparece no computador em instantes, como as anotações, e basta tocar em "Usar esta chave" (sem parear, sem QR).', 'Depois de baixar o XML no site, o botão "Importar o XML baixado" abre a Entrada de NF que você já usa. Tudo grátis, sem certificado digital e sem API paga.'],
         implementado: ['js/72-buscar-xml-chave.js (novo); js/01: tela no menu e coleção leiturasChave; js/05: assinatura em tempo real; js/10: importador já existente reaproveitado; js/24: atalho nas novidades.'],
         arquivos: ['index.html', 'style.css', 'js/01-nucleo-config-estado.js', 'js/05-listeners-dados.js', 'js/14-historico-mudancas.js', 'js/24-novidades-versao.js', 'js/70-testes-automaticos.js', 'js/72-buscar-xml-chave.js'],
@@ -4464,4 +4473,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.91.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.91.1';

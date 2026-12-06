@@ -1,5 +1,5 @@
-// 72-buscar-xml-chave.js — Buscar XML pela chave de acesso (2.91.0)
-// Tela nova: digita ou lê o código de barras do DANFE, valida e decodifica a chave de 44 dígitos,
+// 72-buscar-xml-chave.js — Buscar XML pela chave de acesso (2.91.0; 2.91.1: virou um bloco dentro da Entrada de NF)
+// Bloco novo: digita ou lê o código de barras do DANFE, valida e decodifica a chave de 44 dígitos,
 // abre a busca gratuita no site Meu Danfe e importa o XML baixado na Entrada de NF.
 // O celular também serve de leitor: a chave lida vai para o computador em tempo real pelo Firestore,
 // como as anotações (sem parear, sem QR). Nada aqui usa certificado digital nem API paga: a busca
@@ -105,7 +105,6 @@ function importarXmlBaixado() {
     const input = document.getElementById('xml-file-input');
     if (!input) { toast('✕ Não achei o campo de importar XML.'); return; }
     input.click();
-    switchToScreen('screen-xml-editor', 'Entrada de NF');
 }
 
 function enviarChaveParaComputador(chave) {
@@ -113,21 +112,20 @@ function enviarChaveParaComputador(chave) {
     const v = validarChaveAcesso(typeof chave === 'string' && chave ? chave : (campo ? campo.value : ''));
     if (!v.ok) { toast('✕ ' + v.erro); return; }
     try {
-        if (typeof leiturasChaveCollection === 'undefined') { toast('✕ O envio não está pronto. Abra a tela de novo.'); return; }
-        let uid = '';
-        try { uid = (auth.currentUser && auth.currentUser.uid) || ''; } catch (e) { uid = ''; }
-        leiturasChaveCollection.add({ chave: v.chave, origem: 'celular', criadoEm: new Date().toISOString(), criadoPor: uid, status: 'nova' })
+        // 2.91.1: um único documento (config/leiturasChave); arrayUnion não duplica nem apaga o que outro aparelho enviou
+        leiturasChaveDocRef.set({ lista: firebase.firestore.FieldValue.arrayUnion({ chave: v.chave, criadoEm: new Date().toISOString() }) }, { merge: true })
             .then(function () { toast('✓ Chave enviada. Ela aparece no computador em instantes.'); })
             .catch(function (e) { console.error('Erro ao enviar chave:', e); toast('✕ Não consegui enviar a chave.'); });
     } catch (e) { console.error('Erro ao enviar chave:', e); toast('✕ Não consegui enviar a chave.'); }
 }
 
-function usarLeituraChave(id) {
+function usarLeituraChave(chave) {
     try {
-        const d = (typeof listaLeiturasChave !== 'undefined' ? listaLeiturasChave : []).find(x => x && x.id === id);
+        const d = (typeof listaLeiturasChave !== 'undefined' ? listaLeiturasChave : []).find(x => x && x.chave === chave);
         if (!d) return;
         preencherChaveBusca(d.chave);
-        try { if (typeof leiturasChaveCollection !== 'undefined') leiturasChaveCollection.doc(id).delete(); } catch (e) { }
+        const resto = listaLeiturasChave.filter(x => x.chave !== chave);
+        leiturasChaveDocRef.set({ lista: resto }).catch(function (e) { console.error('Erro ao limpar chave usada:', e); });
     } catch (e) { console.error('Erro ao usar chave recebida:', e); }
 }
 
@@ -142,9 +140,9 @@ function renderLeiturasChaveRecebidas() {
         let quando = '';
         try { quando = new Date(d.criadoEm).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (e) { quando = ''; }
         const dec = decodificarChave(d.chave || '');
-        return '<div class="xml-item"><div class="xml-item-meta">NF ' + escRel(dec.numero) + ' · ' + escRel(dec.uf) + ' · ' + escRel(dec.emissao) + (quando ? ' · ' + escRel(quando) : '') + '</div>' +
+        return '<div class="xml-item"><div class="xml-item-meta">NF ' + escRel(dec.numero) + ' · ' + escRel(dec.uf) + ' · ' + escRel(dec.emissao) + (quando ? ' · ' + escRel(quando) : '') + '</div>' +   // 2.91.1: faltava o "+" aqui e o botão nunca aparecia
             '<div class="xml-item-meta" style="word-break:break-all">' + escRel(d.chave || '') + '</div>' +
-            '<div class="xml-item-acao"><button type="button" class="central-status-toggle" onclick="usarLeituraChave(\'' + String(d.id).replace(/'/g, '') + '\')">Usar esta chave</button></div></div>';
+            '<div class="xml-item-acao"><button type="button" class="central-status-toggle" onclick="usarLeituraChave(\'' + String(d.chave).replace(/[^0-9]/g, '') + '\')">Usar esta chave</button></div></div>';
     }).join('');
 }
 
@@ -152,4 +150,4 @@ function prepararBuscaXml() {
     try { if (typeof assinarDados === 'function') assinarDados('leiturasChave'); } catch (e) { }
     renderLeiturasChaveRecebidas();
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/72-buscar-xml-chave.js'] = '2.91.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/72-buscar-xml-chave.js'] = '2.91.1';

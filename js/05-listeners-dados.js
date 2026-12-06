@@ -337,11 +337,10 @@ const ASSINATURAS_DADOS = {
         }, error => erroFirebase("Erro ao carregar anotações:", error));
     },
     leiturasChave: () => {
-        // 2.91.0: chaves lidas no celular aparecem no computador em tempo real, como as anotações. Sem orderBy: a ordem é feita aqui.
-        return leiturasChaveCollection.onSnapshot(snapshot => {
-            listaLeiturasChave = snapshot.docs.map(doc => ({id:doc.id, ...doc.data()}))
-                .filter(d => d.status === 'nova')
-                .sort((x, y) => String(y.criadoEm || '').localeCompare(String(x.criadoEm || '')));
+        // 2.91.1: documento único config/leiturasChave { lista:[{chave, criadoEm}] }; só é assinado quando o bloco "Buscar XML pela chave" é aberto
+        return leiturasChaveDocRef.onSnapshot(doc => {
+            const l = (doc.exists && Array.isArray(doc.data().lista)) ? doc.data().lista : [];
+            listaLeiturasChave = l.filter(d => d && d.chave).sort((x, y) => String(y.criadoEm || '').localeCompare(String(x.criadoEm || '')));
             if (document.getElementById('busca-xml-recebidas')) renderLeiturasChaveRecebidas();
         }, error => erroFirebase("Erro ao carregar chaves recebidas:", error));
     }
@@ -370,7 +369,7 @@ function lerCacheFornecedores() {
 }
 function salvarCacheFornecedores(lista) { try { localStorage.setItem(FORN_CACHE_CHAVE, JSON.stringify({ uid: uidAtualCache(), em: Date.now(), lista })); } catch (e) { } }
 const DADOS_ESSENCIAIS = ['notas', 'historico'];
-const DADOS_SEGUNDO_PLANO = ['cotacoes', 'nfsProcessadas', 'entradasErp', 'associacoesSpData', 'associacoesFornecedor', 'relatorioGanhadores', 'anotacoes', 'leiturasChave', 'xmlExcecoes']; // 2.19.3: produtosSpData saiu daqui (carrega por tela)
+const DADOS_SEGUNDO_PLANO = ['cotacoes', 'nfsProcessadas', 'entradasErp', 'associacoesSpData', 'associacoesFornecedor', 'relatorioGanhadores', 'anotacoes', 'xmlExcecoes']; // 2.19.3: produtosSpData saiu daqui (carrega por tela)
 const DADOS_TODOS_TELAS = ['cotacoes', 'nfsProcessadas', 'entradasErp', 'associacoesSpData', 'associacoesFornecedor', 'produtosSpData', 'relatorioGanhadores', 'anotacoes', 'xmlExcecoes', 'fornecedoresSpData'];
 // Quais coleções cada tela precisa. Telas que não aparecem aqui usam só o que já sobe na abertura.
 const DADOS_POR_TELA = {
@@ -391,7 +390,6 @@ const DADOS_POR_TELA = {
     'screen-auditoria-central': ['cotacoes', 'nfsProcessadas', 'entradasErp', 'associacoesSpData', 'produtosSpData', 'associacoesFornecedor', 'relatorioGanhadores', 'anotacoes'],
     'screen-anotacoes': ['anotacoes'],
     'screen-anotacoes-editor': ['anotacoes'],
-    'screen-busca-xml': ['leiturasChave'],
     'screen-import': ['fornecedoresSpData', 'entradasErp', 'nfsProcessadas', 'cotacoes', 'associacoesSpData', 'associacoesFornecedor', 'produtosSpData'],
     'screen-unir-forn': ['fornecedoresSpData'],   // 2.73.30: as telas novas do Modo Desenvolvedor também carregam o que usam (antes podiam mostrar dados antigos)
     'screen-saude-cad': ['fornecedoresSpData', 'nfsProcessadas', 'entradasErp', 'associacoesFornecedor'],
@@ -668,4 +666,4 @@ function historicoBannerHTML() {
     if (historicoCarregando) return `<div class="acao-legado"><div class="ctl-card" style="margin:0"><div class="uso-barra" style="margin:4px 0 8px"><i style="width:40%;opacity:.5"></i></div><div class="xml-item-meta">Carregando as notas arquivadas…</div></div></div>`;
     return `<div class="acao-legado"><div class="ctl-card" style="margin:0"><div class="xml-item-meta">Mostrando as notas arquivadas dos últimos ${HISTORICO_JANELA_MESES} meses. As mais antigas ficam no servidor e são buscadas quando precisar.</div><div class="xml-item-acao"><button type="button" class="central-status-toggle" onclick="historicoCarregarTudo()">Carregar todas as arquivadas</button></div></div></div>`;
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/05-listeners-dados.js'] = '2.91.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/05-listeners-dados.js'] = '2.91.1';
