@@ -193,10 +193,11 @@ async function agendaSalvarAvisos() {
 }
 function agendaPrefsHTML() {
     const at = agendaAvisosAtuais(), definido = !!(prefsAvisos && prefsAvisos.definido);
-    const resumo = AGENDA_AVISOS.filter(([k]) => at[k]).map(([, t]) => t).join(', ') || 'nenhum';
+    const agFix = (id, neutro) => (typeof LING !== 'undefined' ? LING.fixa(id, neutro) : neutro);
+    const resumo = AGENDA_AVISOS.filter(([k]) => at[k]).map(([k, t]) => agFix('ag-av-' + k, t)).join(', ') || 'nenhum';
     if (!agendaPrefsAberto) return `<div class="ctl-card ag-bloco" id="ag-prefs"><div class="xml-item-meta"><b>Avisos que você quer receber</b><br>${definido ? escRel(resumo) : 'Você ainda não escolheu.'}</div><div class="xml-item-acao"><button type="button" class="central-status-toggle" onclick="agendaAlternarPrefs()">${definido ? 'Mudar' : 'Escolher'}</button></div></div>`;
     return `<div class="ctl-card ag-bloco" id="ag-prefs"><div class="xml-item-meta"><b>Quais avisos você quer receber?</b><br>Isso vale para as notificações no iPhone. A Central de notificações do app continua mostrando tudo.</div>
-        <div class="ag-checks ag-avisos">${AGENDA_AVISOS.map(([k, t, d]) => `<label><input type="checkbox" id="ag-av-${k}"${at[k] ? ' checked' : ''}><span><b>${t}</b><small>${d}</small></span></label>`).join('')}</div>
+        <div class="ag-checks ag-avisos">${AGENDA_AVISOS.map(([k, t, d]) => `<label><input type="checkbox" id="ag-av-${k}"${at[k] ? ' checked' : ''}><span><b>${agFix('ag-av-' + k, t)}</b><small>${agFix('ag-av-' + k + '-d', d)}</small></span></label>`).join('')}</div>
         <div class="xml-item-acao"><button type="button" class="central-status-toggle" onclick="agendaSalvarAvisos()">Salvar escolha</button>${definido ? '<button type="button" class="central-status-toggle" onclick="agendaAlternarPrefs()">Cancelar</button>' : ''}</div></div>`;
 }
 
@@ -237,4 +238,4 @@ function agendaGruposAtencao() {
     if (vesp.length) g.push({ nivel: 'media', id: 'agenda-amanha', titulo: 'Amanhã na agenda', dica: 'Começa amanhã.', linhas: vesp.map(linha) });
     return g;
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/40-agenda-trabalho.js'] = '2.54.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/40-agenda-trabalho.js'] = '2.92.0';

@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.91.1', nome: 'Buscar XML pela chave dentro da Entrada de NF', status: 'atual', data: '06/12/2026 às 20:40',
+        numero: '2.92.0', nome: 'Modo Leandro completo: todos os avisos falam no seu jeito', status: 'atual', data: '06/12/2026 às 23:26',
+        novidades: ['Modo Leandro agora cobre quase todos os avisos do app: erros, sucessos, instruções e estados passam a sair reformulados no seu jeito, e não só os 34 de antes.', 'A escolha de avisos da agenda e o diagnóstico de notificações também falam no Modo Leandro, com os rótulos e as dicas reescritos.', 'Avisos com dado próprio (número do pedido, chave, nome) continuam neutros, para não perder informação.'],
+        implementado: ['js/62: 176 regras novas de toast, moldura genérica para sucesso curto e 30 textos de painéis e diagnóstico; js/40: rótulos da agenda por LING.fixa; js/41: diagnóstico de push por LING.t; js/70: 12 testes do Modo Leandro.'],
+        arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/40-agenda-trabalho.js', 'js/41-notificacoes-push.js', 'js/62-linguagem.js', 'js/70-testes-automaticos.js'],
+        mudou: ['Só a linguagem dos avisos no Modo Leandro. No Modo Normal tudo continua igual, e relatórios, PDFs e Word não mudam.'],
+        testar: ['Ajustes → Modo Desenvolvedor → Linguagem do aplicativo: ligue o Modo Leandro e use o app normalmente — os avisos devem sair no seu jeito.', 'Modo Desenvolvedor → Testes automáticos: rode o grupo "Modo Leandro" e confira os 12 testes.', 'Volte ao Modo Normal e confira que os avisos voltam ao texto de sempre.']
+    },
+    {
+        numero: '2.91.1', nome: 'Buscar XML pela chave dentro da Entrada de NF', status: 'concluida', data: '06/12/2026 às 20:40',
         novidades: ['"Buscar XML pela chave" saiu do menu Mais e virou um bloco recolhido dentro da Entrada de NF (Por XML), logo acima de onde se escolhe o arquivo: digitar/ler a chave, pesquisar no Meu Danfe e escolher o XML baixado, tudo na mesma tela.', 'Corrigido o erro "O Firebase negou o acesso aos dados" que aparecia ao abrir o app: as chaves enviadas pelo celular agora ficam num único documento da coleção config (que o Firebase já libera), assinado só quando o bloco é aberto. Nenhuma regra do Firebase precisa mudar.', 'Corrigido um defeito na lista "Chaves recebidas do celular": o botão "Usar esta chave" e a chave nunca apareciam.'],
         implementado: ['index.html (bloco dentro do card de importar XML; tela separada removida); js/01, js/05, js/24, js/72; style.css (visual do bloco).'],
         arquivos: ['index.html', 'style.css', 'js/01-nucleo-config-estado.js', 'js/05-listeners-dados.js', 'js/14-historico-mudancas.js', 'js/24-novidades-versao.js', 'js/72-buscar-xml-chave.js'],
@@ -4473,4 +4481,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.91.1';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.92.0';

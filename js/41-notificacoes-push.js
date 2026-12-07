@@ -114,7 +114,8 @@ async function pushDiagnostico() {
 function pushDiagHTML() {
     if (!pushDiag) return '';
     const ic = { ok: '✓', aviso: '!', erro: '✕' };
-    return `<div class="push-diag">${pushDiag.itens.map(i => `<div class="uso-lin"><span>${escRel(i.txt)}${i.dica ? `<small class="push-dica">${escRel(i.dica)}</small>` : ''}</span><b class="push-ic ${i.ok}">${ic[i.ok]}</b></div>`).join('')}${pushDiag.rodando ? '<div class="xml-item-meta">Verificando…</div>' : ''}</div>`;
+    const lg = x => (typeof LING !== 'undefined' ? LING.t : y => y)(x);   // 2.92.0: diagnóstico também fala no Modo Leandro
+    return `<div class="push-diag">${pushDiag.itens.map(i => `<div class="uso-lin"><span>${escRel(lg(i.txt))}${i.dica ? `<small class="push-dica">${escRel(lg(i.dica))}</small>` : ''}</span><b class="push-ic ${i.ok}">${ic[i.ok]}</b></div>`).join('')}${pushDiag.rodando ? '<div class="xml-item-meta">Verificando…</div>' : ''}</div>`;
 }
 
 function pushCartaoHTML() {
@@ -134,4 +135,4 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.addEventListener('message', ev => { if (ev.data && ev.data.abrir) pushAbrirDestino(ev.data.abrir); });
     window.addEventListener('load', () => { pushRegistrarSW().then(pushAtualizarEstado); const q = new URLSearchParams(location.search).get('abrir'); if (q) { try { history.replaceState(null, '', location.pathname); } catch (e) { /* segue */ } setTimeout(() => pushAbrirDestino(q), 2500); } });
 } else window.addEventListener('load', pushAtualizarEstado);
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/41-notificacoes-push.js'] = '2.67.1';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/41-notificacoes-push.js'] = '2.92.0';

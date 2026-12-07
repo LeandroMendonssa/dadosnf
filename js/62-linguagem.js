@@ -18,7 +18,7 @@ const LING = (function () {
             'Salvar era o único trabalho dele e ele deu um jeito de falhar. Tenta de novo.',
             'Não salvou. O sistema decidiu que hoje não era dia. Tenta de novo.',
             'Não salvou. E o pior é que ninguém ficou surpreso.'] },
-        { id: 'erro-excluir', re: /^(Erro ao excluir|Não foi possível excluir|Não foi possível remover)\.?$/, s: [
+        { id: 'erro-excluir', re: /^(Erro ao excluir|Falha ao excluir|Não foi possível excluir|Não foi possível remover)\.?$/, s: [
             'Não apagou. Até sumir com as coisas aqui dá trabalho.',
             'Excluir deu erro. Nem pra apagar o sistema ajuda.',
             'Não consegui apagar. Aqui nada sai sem resistência.'] },
@@ -36,15 +36,15 @@ const LING = (function () {
         { id: 'pdf-lib', re: /biblioteca de PDF ainda não carregou/, s: [
             'A parte de PDF ainda tá acordando. Dá um minutinho e tenta de novo.',
             'O PDF ainda não levantou da cama. Espera um instante e tenta de novo.'] },
-        { id: 'excluida', re: /^(🗑️\s*)?(Anotação|Nota|Cotação) excluída!?\.?$/, pre: '🗑️ ', s: [
+        { id: 'excluida', re: /^(🗑️\s*)?(Anotação|Nota|Cotação|Auditoria) excluída!?\.?$/, pre: '🗑️ ', s: [
             'Já era.', 'Apagada. Menos uma pra se preocupar.', 'Sumiu. Ninguém sentirá falta.', 'Excluída, sem choro nem vela.'] },
-        { id: 'copiado', re: /^(Copiado|Resposta copiada)\b/, s: [
+        { id: 'copiado', re: /^((Copiado|Resposta copiada)|((Relatório|Texto|Lista|Código|Conferência|Resumo|Resultado|Divergências) copiad[oa]s?))\b/, s: [
             'Copiou. Agora é só colar e torcer.', 'Copiado. Pode colar onde quiser.', 'Tá na área de transferência. Pelo menos isso.'] },
         { id: 'colado', re: /^Texto colado!?$/, s: [
             'Colou. Vamos ver o que vem por aí.', 'Texto colado. Agora vem a parte divertida.', 'Colado. Vamos ver no que isso dá.'] },
-        { id: 'gerado', re: /^(Arquivo gerado|PDF gerado)\.?$/, s: [
+        { id: 'gerado', re: /^(Arquivo gerado|PDF gerado|PDF pronto)\.? ?✓?$/, s: [
             'Arquivo pronto. Nem demorou tanto.', 'Gerou. Hoje o sistema tá colaborando.', 'Pronto, saiu. Pode conferir.'] },
-        { id: 'nada-para', re: /^Nada para (salvar|copiar|compartilhar)\.?$/, s: [
+        { id: 'nada-para', re: /^Nada (?:para|pra) (salvar|copiar|compartilhar|gerar|exportar|arquivar|ordenar)\.?$/, s: [
             'Não tem nada pra $1. Dá pra fazer muita coisa, mas milagre não.',
             'Nada pra $1. Quer que eu invente?'] },
         { id: 'nf-nao-encontrada', re: /^NF não encontrada\.?$/, s: [
@@ -61,7 +61,720 @@ const LING = (function () {
         { id: 'sem-pendencias', re: /^Não há pendências para exportar\.?$/, s: [
             'Nenhuma pendência pra exportar. Será verdade? Aproveita.', 'Zero pendências. Anota a data que é raro.'] },
         { id: 'nf-no-pedido', re: /^A NF já está nesse pedido\.?$/, s: [
-            'Essa NF já tá nesse pedido. Duas vezes não adianta.', 'Já tá aqui dentro. Não precisa insistir.'] }
+            'Essa NF já tá nesse pedido. Duas vezes não adianta.', 'Já tá aqui dentro. Não precisa insistir.'] },
+        // 2.92.0 — Batch A: avisos de push, busca de XML e agenda (regras específicas, antes das genéricas).
+        { id: 'push-ativadas', re: /^Notificações ativadas neste aparelho\.?$/, s: [
+            'Avisos ligados. Se o iPhone deixar, chega tudo aí.',
+            'Notificação ativada. Agora é só esperar o apito.',
+            'Ligado. O iPhone que se vire pra avisar.'] },
+        { id: 'push-desligadas', re: /^Notificações desligadas neste aparelho\.?$/, s: [
+            'Avisos desligados. Silêncio total a partir de agora.',
+            'Desligado. Ninguém mais te acorda com aviso.',
+            'Notificação desligada. Paz e silêncio.'] },
+        { id: 'push-teste', re: /^Teste enviado\. A notificação deve chegar em instantes\.?$/, s: [
+            'Teste a caminho. Fica de olho no iPhone.',
+            'Mandei o teste. Se apitar, funcionou.',
+            'O teste já foi. Se não chegar, o problema não é aqui.'] },
+        { id: 'push-nao-ativar', re: /^Não consegui ativar as notificações\.?$/, s: [
+            'Não consegui ligar os avisos. O iPhone que barrou.',
+            'Ativar não foi. Confere a permissão lá nos Ajustes.',
+            'Falhou na hora de ligar. Tenta de novo depois.'] },
+        { id: 'push-nao-desligar', re: /^Não consegui desligar\.?$/, s: [
+            'O desligar não foi. Ele insiste em avisar.',
+            'Desligar não foi. Tenta de novo.',
+            'Não deu pra desligar. Deixa pra depois.'] },
+        { id: 'push-permissao', re: /^Permissão negada\. Libere em Ajustes do iPhone → Notificações\.?$/, s: [
+            'Permissão negada. Libera lá nos Ajustes do iPhone, em Notificações.',
+            'O iPhone não deixou. Ajustes → Notificações, e libera aí.',
+            'Sem permissão, sem aviso. Libera nos Ajustes do iPhone.'] },
+        { id: 'push-sem-servico', re: /^Não consegui falar com o serviço de avisos \(o Worker já foi instalado\?\)\.?$/, s: [
+            'Não consegui falar com o serviço de avisos. Confere se o Worker tá no ar.',
+            'O serviço de avisos não respondeu. Pode ser o Worker desligado.',
+            'Sem contato com o serviço de avisos. Vê se o Worker foi instalado.'] },
+        { id: 'xml-chave-copiada', re: /^Chave copiada\. Abrindo o Meu Danfe…$/, s: [
+            'Chave na área de transferência. Abrindo o Meu Danfe pra você.',
+            'Copiei a chave. O Meu Danfe tá abrindo.',
+            'Tá copiada a chave. Abrindo o Meu Danfe.'] },
+        { id: 'xml-chave-enviada', re: /^Chave enviada\. Ela aparece no computador em instantes\.?$/, s: [
+            'Mandei a chave. Ela chega no computador em instantes.',
+            'Chave a caminho do computador. Só esperar um pouco.',
+            'A chave já foi. Aparece no computador em instantes.'] },
+        { id: 'xml-sem-enviar', re: /^Não consegui enviar a chave\.?$/, s: [
+            'Não consegui mandar a chave. Tenta de novo.',
+            'A chave não foi. Confere a conexão e tenta outra vez.',
+            'Enviar a chave falhou. Tenta de novo.'] },
+        { id: 'xml-sem-leitor', re: /^O leitor não está disponível agora\. Digite a chave\.?$/, s: [
+            'O leitor não tá disponível agora. Digita a chave na mão.',
+            'Leitor fora do ar. Vai ter que digitar a chave.',
+            'Sem leitor por enquanto. Digita a chave.'] },
+        { id: 'xml-toque-copiar', re: /^Toque na chave abaixo para copiar\.?$/, s: [
+            'Toca na chave aí embaixo pra copiar.',
+            'Toca na chave pra copiar. Simples assim.',
+            'A chave tá aí embaixo. Toca nela pra copiar.'] },
+        { id: 'xml-sem-campo', re: /^Não achei o campo de importar XML\.?$/, s: [
+            'Não achei o campo de importar o XML. Procura aí que eu já olhei.',
+            'Campo de importar XML sumiu. Confere a tela.',
+            'Não encontrei onde importar o XML.'] },
+        { id: 'agenda-lembrete-salvo', re: /^Lembrete salvo\.?$/, s: [
+            'Lembrete guardado. Não some mais.',
+            'Salvei o lembrete. Agora é só não esquecer.',
+            'Tá anotado. O lembrete não some mais.'] },
+        { id: 'agenda-lembrete-excluido', re: /^Lembrete excluído\.?$/, s: [
+            'Lembrete apagado. Menos um.',
+            'Excluí o lembrete. Já era.',
+            'Lembrete fora. Ninguém sentirá falta.'] },
+        { id: 'agenda-escolha-salva', re: /^Escolha salva\.?$/, s: [
+            'Escolha guardada. Tá valendo.',
+            'Salvei a escolha. Pode seguir.',
+            'Tá guardado o que você escolheu. Segue o jogo.'] },
+        { id: 'agenda-registrado', re: /^Registrado\.?$/, s: [
+            'Anotado. Tá no caderno.',
+            'Registrei. Tá guardado.',
+            'Tá registrado. Pode seguir.'] },
+        { id: 'agenda-voltou-pendente', re: /^Voltou para pendente\.?$/, s: [
+            'Voltou pra pendente. De novo na fila.',
+            'De volta pra pendente. A fila agradece.',
+            'Voltou pra lista de pendente. Não escapou.'] },
+        { id: 'agenda-data-final', re: /^A data final não pode ser antes da inicial\.?$/, s: [
+            'Data final antes da inicial não dá. Confere as datas.',
+            'Final antes do começo? Nem o relógio aceita.',
+            'A inicial vem primeiro. Confere as datas aí.'] },
+        { id: 'agenda-sem-data', re: /^Escolha a data\.?$/, s: [
+            'Falta escolher a data. Sem ela não anda.',
+            'Escolhe a data aí. Eu não adivinho.',
+            'Sem data não tem lembrete. Escolhe uma.'] },
+        { id: 'agenda-sem-hora', re: /^Informe a hora da reunião\.?$/, s: [
+            'Falta a hora da reunião. Que horas é?',
+            'Informa a hora da reunião. Sem hora não marca.',
+            'Que horas é a reunião? Preciso saber.'] },
+        { id: 'agenda-sem-calendario', re: /^Não consegui carregar o calendário\.?$/, s: [
+            'O calendário não carregou. Tenta de novo.',
+            'Não consegui abrir o calendário. Deve tá de folga.',
+            'Calendário fora do ar. Tenta outra vez.'] },
+        { id: 'agenda-calendario-ok', re: /^O calendário já está carregado\.?$/, s: [
+            'O calendário já tá carregado. Pode usar.',
+            'Calendário pronto. Já carregou.',
+            'Já carregou o calendário. Vai em frente.'] },
+        // 2.92.0 — Batch B: específicas que precisam vir antes das genéricas (têm detalhe próprio).
+        { id: 'erro-salvar-art', re: /^Erro ao salvar (a NF|a nota|o destino|o histórico do ERP|o recurso fixo|o recurso)\.?( Tente (novamente|de novo)\.)?$/, s: [
+            'Não salvou $1. O sistema resolveu fazer greve sozinho. Tenta de novo.',
+            'Deu erro ao salvar $1. Na hora H ele sempre arruma uma desculpa. Tenta outra vez.',
+            'Salvar $1 era o único trabalho dele e ele deu um jeito de falhar. Tenta de novo.'] },
+        { id: 'erro-salvar-anotacao', re: /^Erro ao salvar anotação\.?$/, s: [
+            'Não salvou a anotação. O sistema resolveu fazer greve sozinho. Tenta de novo.',
+            'A anotação não salvou. Tenta de novo, que desistir não é opção.',
+            'Salvar a anotação deu erro. Claro que ia ser logo agora.'] },
+        { id: 'erro-processar-relatorio', re: /^Erro ao processar o relatório\. Veja o console para detalhes\.?$/, s: [
+            'Não consegui processar o relatório. Os detalhes estão no console, se tiver paciência.',
+            'Processar o relatório deu erro. Vê o console pra saber o que foi.',
+            'O relatório não processou. O console sabe o motivo.'] },
+        { id: 'nao-consegui-salvar-firebase', re: /^Não consegui salvar\. Confira o acesso e as regras do Firestore\.?$/, s: [
+            'Não salvou. Confere o acesso e as regras do Firestore, que o problema tá por lá.',
+            'Salvar falhou. Dá uma olhada no acesso e nas regras do Firestore.',
+            'Não foi salvar. O Firestore que barrou — confere o acesso e as regras.'] },
+        { id: 'nao-interpretar', re: /^Não consegui interpretar esse texto\. Confira se é o relatório de fornecedores ganhadores\.?$/, s: [
+            'Não consegui entender esse texto. Confere se é o relatório de fornecedores ganhadores.',
+            'Esse texto não fez sentido pra mim. Vê se é o relatório de fornecedores ganhadores.',
+            'Não interpretei o texto. Confere se colou o relatório certo.'] },
+        { id: 'nao-foi-colar', re: /^Não foi possível colar\. Verifique a permissão de área de transferência\.?$/, s: [
+            'Não consegui colar. Confere a permissão da área de transferência.',
+            'Colar não foi. Vê se a permissão da área de transferência tá liberada.',
+            'Não deu pra colar. A permissão da área de transferência que barrou.'] },
+        { id: 'nao-foi-salvar-firebase', re: /^Não foi possível salvar \(permissão do Firebase\?\)\.?$/, s: [
+            'Não salvou. Pode ser permissão do Firebase — confere lá.',
+            'Salvar não foi. Checa a permissão do Firebase.',
+            'Não deu pra salvar. O Firebase que barrou, provavelmente.'] },
+        // 2.92.0 — Batch B: genéricas com captura do verbo.
+        { id: 'nao-consegui', re: /^Não consegui ([a-zà-úç]+?)(?:\s|$|\.|!)/, s: [
+            'Tentei $1 e não foi. O sistema resolveu não colaborar.',
+            'Não deu pra $1. Tenta de novo, que desistir não é opção.',
+            'Falhou na hora de $1. Mais uma pro caderninho.'] },
+        { id: 'nao-consegui-so', re: /^Não consegui\.?( Tente (novamente|de novo)\.)?$/, s: [
+            'Não deu. Tenta de novo.',
+            'Falhou. E ninguém ficou surpreso.',
+            'Não foi. Tenta outra vez.'] },
+        { id: 'erro-ao', re: /^Erro ao ([a-zà-úç]+?)(?:\s|$|\.|!)/, s: [
+            'Deu erro ao $1. Na hora H ele sempre arruma uma desculpa. Tenta de novo.',
+            'Não deu pra $1. O sistema resolveu não colaborar.',
+            'Falhou na hora de $1. Mais uma pro caderninho.'] },
+        { id: 'nao-foi-possivel', re: /^Não foi possível ([a-zà-úç]+?)(?:\s|$|\.|!)/, s: [
+            'Não deu pra $1. O sistema resolveu não colaborar.',
+            'Impossível $1 agora. Tenta de novo depois.',
+            'Não rolou $1. Tenta outra vez.'] },
+        // 2.92.0 — Batch B: nada / não há / nenhum.
+        { id: 'nada-arquivar', re: /^Nada para arquivar — só restam notas pendentes\.?$/, s: [
+            'Nada pra arquivar. Só sobraram as pendentes, e essas não arquivam.',
+            'Arquivar o quê? Só tem pendente por aqui.',
+            'Só tem pendente. Não tem nada pra arquivar.'] },
+        { id: 'nada-gerar-saida', re: /^Nada para gerar — a saída de texto está vazia\.?$/, s: [
+            'Gerar o quê? A saída de texto tá vazia.',
+            'Nada pra gerar — a saída tá vazia.',
+            'A saída de texto tá vazia. Nada pra gerar.'] },
+        { id: 'nada-exportar-filtro', re: /^Nada para exportar com esse filtro\.?$/, s: [
+            'Com esse filtro não tem nada pra exportar. Tenta outro.',
+            'Nada pra exportar. O filtro tá caprichado demais.',
+            'Esse filtro não deixou nada pra exportar. Afrouxa ele.'] },
+        { id: 'nada-salvar-relatorio', re: /^Nada pra salvar — processe um relatório primeiro\.?$/, s: [
+            'Salvar o quê? Processa um relatório antes.',
+            'Nada pra salvar por enquanto. Processa um relatório primeiro.',
+            'Sem relatório processado não tem o que salvar.'] },
+        { id: 'nada-alterar', re: /^Nada a alterar neste pedido\.?$/, s: [
+            'Nada pra alterar nesse pedido. Tá tudo no lugar.',
+            'Nesse pedido não tem nada pra alterar.',
+            'Nada a alterar. O pedido tá como tá.'] },
+        { id: 'nada-alterado', re: /^Nada foi alterado\.?$/, s: [
+            'Nada mudou. Tá tudo igual.',
+            'Nada alterado. Ficou como estava.',
+            'Não mudou nada. Tá tudo igual.'] },
+        { id: 'nada-aprender', re: /^Nada novo para aprender: o que bate já está associado\.?$/, s: [
+            'Já sei tudo que tinha pra aprender. O resto já tá associado.',
+            'Nada novo. O que bate já tá associado.',
+            'Não aprendi nada novo. O que bate já tá associado.'] },
+        { id: 'sem-duplicidade', re: /^Não há (mais )?duplicidade detectada nesta NF\.?$/, s: [
+            'Sem duplicidade nessa NF. Pode seguir.',
+            'Nenhuma duplicidade detectada. Tá limpo.',
+            'Nada duplicado por aqui. Segue o jogo.'] },
+        { id: 'nenhum-defasado', re: /^Nenhum item defasado: tudo já está atualizado\.?$/, s: [
+            'Tudo atualizado. Nenhum item defasado por aqui.',
+            'Zero item defasado. Tudo em dia.',
+            'Nenhum defasado. Tá tudo em dia, pode acreditar.'] },
+        { id: 'nenhuma-nota-importar', re: /^Nenhuma nota marcada para importar\.( Se é só pra salvar os dados do ERP, use "Alimentar Histórico do ERP" acima\.)?$/, s: [
+            'Nada marcado pra importar. Pra salvar só os dados do ERP, usa o "Alimentar Histórico do ERP".',
+            'Nenhuma nota marcada. Se for só salvar os dados do ERP, o botão é o "Alimentar Histórico do ERP".',
+            'Sem nota marcada pra importar. O "Alimentar Histórico do ERP" resolve se for só salvar os dados.'] },
+        { id: 'nenhuma-sugestao', re: /^Nenhuma sugestão bate em tudo \(valor, datas e itens\): confira as demais uma a uma\.?$/, s: [
+            'Nenhuma sugestão fechou em tudo. Vai ter que conferir uma por uma.',
+            'Nenhuma bateu em tudo. Confere as demais na mão, uma a uma.',
+            'Nenhuma sugestão serviu pra tudo. Confere uma a uma.'] },
+        { id: 'nenhum-reconhecido', re: /^Nenhum (fornecedor\/item|produto) reconhecido nesse texto\.?$/, s: [
+            'Não reconheci nenhum $1 nesse texto. Confere o formato.',
+            'Nada de $1 reconhecido nesse texto. Vê se é o arquivo certo.',
+            'Nenhum $1 nesse texto. O formato pode estar errado.'] },
+        { id: 'nenhum', re: /^Nenhum(a)? ([a-zà-úç ]+?)(?:\.|!|$)/, s: [
+            'Nada por aqui. Procurei e não achei.',
+            'Zero. Nem sinal disso.',
+            'Não achei nada. Ou não existe, ou tá se escondendo.'] },
+        // 2.92.0 — Batch B: instruções (Selecione / Escolha / Informe / Preencha).
+        { id: 'selecione-copie', re: /^Selecione e copie (manualmente|o texto)\.?$/, s: [
+            'Seleciona e copia na mão. O automático não quis.',
+            'Copia manual: seleciona o texto e copia.',
+            'Seleciona aí e copia. Vai ter que ser na mão.'] },
+        { id: 'selecione-arquivo', re: /^Selecione um arquivo \.txt do relatório\.?$/, s: [
+            'Falta escolher o arquivo .txt do relatório.',
+            'Seleciona o arquivo .txt do relatório aí.',
+            'Preciso do arquivo .txt do relatório. Seleciona ele.'] },
+        { id: 'selecionei-texto', re: /^Selecionei o texto: toque em Copiar no menu do iPhone\.?$/, s: [
+            'Texto selecionado. Toca em Copiar no menu do iPhone.',
+            'Texto selecionado. Copia aí no menu do iPhone.',
+            'Tá selecionado. Toca em Copiar no menu do iPhone.'] },
+        { id: 'selecione', re: /^Selecione ([a-zà-úç ]+?)(?:\.|!|$)/, s: [
+            'Falta selecionar $1. Eu não adivinho.',
+            'Seleciona $1 aí. Sem isso não anda.',
+            'Preciso que você selecione $1.'] },
+        { id: 'escolha', re: /^Escolha ([a-zà-úç ]+?)(?:\.|!|$)/, s: [
+            'Falta escolher $1. Eu não adivinho.',
+            'Escolhe $1 aí. Sem isso não anda.',
+            'Preciso que você escolha $1.'] },
+        { id: 'informe-fator', re: /^Informe um fator maior que zero(?: \(ex\.: 1, 10, 0,5\))?\.?$/, s: [
+            'Falta o fator. Tem que ser maior que zero.',
+            'Informa um fator maior que zero aí.',
+            'O fator tem que ser maior que zero. Pode ser 1, 10 ou 0,5.'] },
+        { id: 'informe', re: /^Informe ([a-zà-úç ]+?)(?:\.|!|$)/, s: [
+            'Falta informar $1. Sem isso não anda.',
+            'Informa $1 aí. Eu não adivinho.',
+            'Preciso de $1. Informa aí.'] },
+        { id: 'preencha-lote', re: /^Preencha Lote e Validade em todos os materiais avariados\.?$/, s: [
+            'Falta Lote e Validade nos materiais avariados. Preenche aí.',
+            'Lote e Validade faltando nos avariados. Preenche pra registrar.',
+            'Os avariados precisam de Lote e Validade. Preenche aí.'] },
+        { id: 'preencha-fornecedor', re: /^Preencha ao menos o Fornecedor, ou registre uma observação livre\.?$/, s: [
+            'Falta o Fornecedor. Ou registra uma observação livre.',
+            'Sem Fornecedor não registra. Ou então uma observação livre.',
+            'Ou o Fornecedor, ou uma observação livre. Escolhe um.'] },
+        { id: 'preencha-fornecedor-div', re: /^Preencha o Fornecedor pra registrar uma divergência\.?$/, s: [
+            'Falta o Fornecedor pra registrar a divergência.',
+            'Preenche o Fornecedor. Sem ele não registra divergência.',
+            'Pra registrar a divergência, falta o Fornecedor.'] },
+        { id: 'preencha', re: /^Preencha ([a-zà-úç ]+?)(?:\.|!|$)/, s: [
+            'Falta preencher $1. Sem isso não anda.',
+            'Preenche $1 aí. Eu não adivinho.',
+            'Preciso de $1 preenchido.'] },
+        // 2.92.0 — Batch C: sucesso com segunda frase ou detalhe (antes das genéricas de verbo).
+        { id: 'ok-logo-salva', re: /^Logo salva\. Ajuste o enquadramento logo abaixo, se precisar\.?$/, s: [
+            'Salvei a logo. Ajusta o enquadramento aí embaixo, se precisar.',
+            'Logo guardada. Dá uma olhada no enquadramento aí embaixo.',
+            'A logo tá salva. Ajusta o enquadramento logo abaixo.'] },
+        { id: 'ok-ocorrencia-excluida', re: /^Ocorrência excluída\. Dá pra restaurar em "Excluídas"\.?$/, s: [
+            'Excluí a ocorrência. Tá em "Excluídas", dá pra voltar.',
+            'Ocorrência fora. Se precisar, tá em "Excluídas".',
+            'Apaguei a ocorrência. Restaura em "Excluídas" se mudar de ideia.'] },
+        { id: 'ok-vinculado-nada', re: /^Vinculado\. Nada foi apagado\.?$/, s: [
+            'Liguei os dois. Nada sumiu no processo.',
+            'Tá vinculado. Tudo intacto.',
+            'Vinculei. Pode conferir que nada sumiu.'] },
+        { id: 'ok-vinculados-mesmo', re: /^Vinculados como o mesmo fornecedor\. Nenhum CNPJ foi apagado ou movido\.?$/, s: [
+            'Juntei como o mesmo fornecedor. CNPJ nenhum foi apagado nem movido.',
+            'Vinculados. Os CNPJs continuam todos no lugar.',
+            'Tá tudo vinculado como o mesmo fornecedor. Nada sumiu.'] },
+        { id: 'ok-unidos', re: /^Unidos\. Nenhum cadastro foi apagado\.?$/, s: [
+            'Juntei os dois. Cadastro nenhum sumiu.',
+            'Unidos. Tudo intacto.',
+            'Tá unido. Pode conferir que nada sumiu.'] },
+        { id: 'ok-desvinculado', re: /^Fornecedor desvinculado\. Nenhum CNPJ foi apagado\.?$/, s: [
+            'Desvinculei o fornecedor. Os CNPJs continuam todos lá.',
+            'Fornecedor solto. Nenhum CNPJ sumiu.',
+            'Desvinculado. CNPJ nenhum foi apagado.'] },
+        { id: 'ok-decisao', re: /^Decisão registrada\. Ela é gravada junto com a NF ao salvar\.?$/, s: [
+            'Registrei a decisão. Ela vai junto com a NF quando salvar.',
+            'Decisão anotada. Salva junto com a NF.',
+            'Tá registrada a decisão. Ela grava junto com a NF.'] },
+        { id: 'ok-foto', re: /^Foto de segurança gerada\. Guarde o arquivo\.?$/, s: [
+            'Gerei a foto de segurança. Guarda o arquivo.',
+            'Foto gerada. Guarda o arquivo num lugar seguro.',
+            'A foto de segurança tá pronta. Guarda o arquivo.'] },
+        { id: 'ok-tratamento', re: /^Tratamento desfeito: o item voltou a ficar sem associação\.?$/, s: [
+            'Desfiz o tratamento. O item tá sem associação de novo.',
+            'O item tá solto de novo. Sem associação.',
+            'Tratamento desfeito. Volta tudo como era.'] },
+        { id: 'ok-nf-financeiro', re: /^NF enviada ao financeiro — está em Arquivadas\.?$/, s: [
+            'NF enviada pro financeiro. Já tá em Arquivadas.',
+            'Mandei a NF pro financeiro. Tá em Arquivadas.',
+            'NF no financeiro. Arquivada.'] },
+        { id: 'ok-nf-nao-vai', re: /^NF marcada como "Não vai ao financeiro" — está em Arquivadas, com a etiqueta Direta\.?$/, s: [
+            'Marquei a NF como "Não vai ao financeiro". Arquivada, com a etiqueta Direta.',
+            'NF arquivada como Direta. Não vai pro financeiro.',
+            'Tá marcada como "Não vai ao financeiro". Arquivada com a etiqueta Direta.'] },
+        { id: 'ok-nf-direta', re: /^NF marcada como compra direta\.?$/, s: [
+            'Marquei como compra direta. Pode seguir.',
+            'Compra direta marcada na NF.',
+            'Tá como compra direta. Resolvido.'] },
+        { id: 'ok-nf-volta', re: /^NF de volta para "Em aberto"\.?$/, s: [
+            'A NF voltou pra "Em aberto". De volta ao jogo.',
+            'NF de volta. Tá em aberto outra vez.',
+            'Voltou pra "Em aberto". Tá na fila de novo.'] },
+        { id: 'ok-nf-desarquivada', re: /^NF desarquivada — importe o relatório de novo e marque a NF pra levá-la de volta ao Repasse de NF\.?$/, s: [
+            'Desarquivei a NF. Agora importa o relatório de novo e marca ela pro Repasse de NF.',
+            'NF fora do arquivo. Importa o relatório de novo e leva ela de volta pro Repasse.',
+            'Tá desarquivada. Importa o relatório de novo e marca a NF pro Repasse de NF.'] },
+        { id: 'ok-nota-arquivada', re: /^Nota arquivada\.?$/, s: [
+            'Arquivei a nota. Tá guardada.',
+            'Nota no arquivo. Uma a menos.',
+            'Arquivada. Pode seguir.'] },
+        { id: 'ok-nota-editada', re: /^Nota editada!?$/, s: [
+            'Editei a nota. Pode seguir.',
+            'A nota tá editada. Segue o jogo.',
+            'Edição feita. Tá valendo.'] },
+        { id: 'ok-pronto-logo', re: /^Pronto\. Só ficou a logo escolhida\.?$/, s: [
+            'Feito. Só a logo escolhida ficou.',
+            'Pronto. Só sobrou a logo escolhida.',
+            'Só a logo escolhida ficou. O resto foi embora.'] },
+        { id: 'ok-dados-padrao', re: /^Dados padrão aplicados\.?$/, s: [
+            'Apliquei os dados padrão. Pode seguir.',
+            'Dados padrão no lugar. Pronto.',
+            'Tá aplicado o padrão. Segue o jogo.'] },
+        { id: 'ok-aparelho', re: /^Aparelho removido da lista\.?$/, s: [
+            'Tirei o aparelho da lista. Já era.',
+            'Aparelho fora da lista. Menos um.',
+            'Removi o aparelho da lista. Pronto.'] },
+        { id: 'ok-cotacao-removida', re: /^Cotação removida da NF\.?$/, s: [
+            'Tirei a cotação da NF. Pronto.',
+            'Cotação fora da NF. Resolvido.',
+            'Removi a cotação da NF. Pode seguir.'] },
+        { id: 'ok-conta-excluida', re: /^Conta excluída da lista\.?$/, s: [
+            'Tirei a conta da lista. Já era.',
+            'Conta fora da lista. Menos uma.',
+            'Removi a conta da lista. Pronto.'] },
+        { id: 'ok-auditoria-anotacao', re: /^Auditoria salva como anotação!?$/, s: [
+            'Salvei a auditoria como anotação. Pode seguir.',
+            'Auditoria virou anotação. Tá salva.',
+            'Virou anotação. Tá guardada.'] },
+        { id: 'ok-campos', re: /^Campos preenchidos com a nota do histórico\. Confira antes de salvar\.?$/, s: [
+            'Preenchi os campos com a nota do histórico. Confere antes de salvar.',
+            'Campos prontos, com os dados do histórico. Confere antes de salvar.',
+            'Os campos já vieram com a nota do histórico. Confere antes de salvar.'] },
+        { id: 'ok-lista-reordenada', re: /^Lista reordenada por Recurso!?$/, s: [
+            'Reordenei por Recurso. Pode conferir.',
+            'Lista na ordem de Recurso. Pronto.',
+            'Tá reordenada por Recurso. Dá uma olhada.'] },
+        { id: 'ok-cadastrado-proximo', re: /^Cadastrado ✓ · próximo\.?$/, s: [
+            'Cadastrado. Próximo!',
+            'Cadastrado. Bora pro próximo.',
+            'Cadastrado. Já pode ir pro próximo.'] },
+        // 2.92.0 — Batch C: sucesso por verbo (sem dígitos nem "#" no meio: texto com dado próprio fica neutro).
+        { id: 'ok-salvo-so', re: /^(Salvo|Salva)( ✓)?\.?$/, s: [
+            'Tá salvo. Uma a menos.',
+            'Guardado. Pode seguir.',
+            'Salvei. Tá no lugar.'] },
+        { id: 'ok-salvo', re: /^[A-ZÀ-Ú][^.#\d]{2,40} (salvo|salva|salvos|salvas)[.!]? ?✓?$/, s: [
+            'Guardado. Tá no lugar.',
+            'Salvei. Pode seguir.',
+            'Tá salvo. Uma a menos.'] },
+        { id: 'ok-atualizado', re: /^[A-ZÀ-Ú][^.#\d]{2,40} (atualizado|atualizada|atualizados|atualizadas)[.!]? ?✓?$/, s: [
+            'Atualizei. Tá em dia.',
+            'Atualizado. Pode conferir.',
+            'Tá atualizado. Uma a menos.'] },
+        { id: 'ok-excluido', re: /^[A-ZÀ-Ú][^.#\d]{2,40} (excluído|excluída|excluídos|excluídas|removido|removida|removidos|removidas)[.!]? ?✓?$/, s: [
+            'Já era. Menos uma pra se preocupar.',
+            'Apagado. Sumiu.',
+            'Removido. Ninguém sentirá falta.'] },
+        { id: 'ok-criado', re: /^[A-ZÀ-Ú][^.#\d]{2,40} (criado|criada|criados|criadas|cadastrado|cadastrada|cadastrados|cadastradas|adicionado|adicionada|adicionados|adicionadas)[.!]? ?✓?$/, s: [
+            'Criado. Tá no sistema.',
+            'Cadastrei. Pode seguir.',
+            'Tá criado. Uma a menos.'] },
+        { id: 'ok-vinculado', re: /^[A-ZÀ-Ú][^.#\d]{2,40} (vinculado|vinculada|vinculados|vinculadas|desvinculado|desvinculada|desvinculados|desvinculadas)[.!]? ?✓?$/, s: [
+            'Vinculado. Tá ligado.',
+            'Liguei. Pode seguir.',
+            'Tá vinculado. Uma a menos.'] },
+        { id: 'ok-confirmado', re: /^[A-ZÀ-Ú][^.#\d]{2,40} (confirmado|confirmada|confirmados|confirmadas|registrado|registrada|registrados|registradas)[.!]? ?✓?$/, s: [
+            'Confirmado. Tá valendo.',
+            'Registrei. Pode seguir.',
+            'Tá confirmado. Uma a menos.'] },
+        { id: 'ok-baixado', re: /^[A-ZÀ-Ú][^.#\d]{2,40} (baixado|baixada|baixados|baixadas)[.!]? ?✓?$/, s: [
+            'Baixado. Tá no aparelho.',
+            'Baixei. Pode conferir.',
+            'Tá baixado. Procura aí nos arquivos.'] },
+        { id: 'ok-enviado', re: /^[A-ZÀ-Ú][^.#\d]{2,40} (enviado|enviada|enviados|enviadas)[.!]? ?✓?$/, s: [
+            'Enviado. Já foi.',
+            'Mandei. Pode conferir.',
+            'Tá enviado. Segue o jogo.'] },
+        { id: 'ok-restaurado', re: /^[A-ZÀ-Ú][^.#\d]{2,40} (restaurado|restaurada|restaurados|restauradas)[.!]? ?✓?$/, s: [
+            'Restaurado. Voltou como era.',
+            'Restaurei. Tá de volta.',
+            'De volta ao normal. Pode seguir.'] },
+        { id: 'ok-alterado', re: /^[A-ZÀ-Ú][^.#\d]{2,40} (alterado|alterada|alterados|alteradas)[.!]? ?✓?$/, s: [
+            'Alterado. Tá valendo.',
+            'Mudei. Pode conferir.',
+            'Tá alterado. Segue o jogo.'] },
+        { id: 'ok-limpo', re: /^[A-ZÀ-Ú][^.#\d]{2,40} (limpo|limpa|limpos|limpas)[.!]? ?✓?$/, s: [
+            'Limpo. Tá zerado.',
+            'Limpei. Pode seguir.',
+            'Tá limpo. Uma a menos.'] },
+        { id: 'ok-gerado', re: /^[A-ZÀ-Ú][^.#\d]{2,40} (gerado|gerada|gerados|geradas)[.!]? ?✓?$/, s: [
+            'Gerado. Pode conferir.',
+            'Gerei. Tá pronto.',
+            'Tá gerado. Segue o jogo.'] },
+        { id: 'ok-desfeito', re: /^[A-ZÀ-Ú][^.#\d]{2,40} (desfeito|desfeita|desfeitos|desfeitas)[.!]? ?✓?$/, s: [
+            'Desfeito. Voltou como era.',
+            'Desfiz. Tá como antes.',
+            'Desfeito. Ninguém sentirá falta.'] },
+        // 2.92.0 — Batch D: afirmações e estados específicos.
+        { id: 'nf-precisa-pedido', re: /^A NF precisa ficar com ao menos um pedido \(use "Mover esta NF"\)\.?$/, s: [
+            'Não dá pra deixar a NF sem pedido. Usa o "Mover esta NF".',
+            'A NF tem que ficar com um pedido. Move ela com o "Mover esta NF".',
+            'Sem pedido a NF não fica. Usa o "Mover esta NF".'] },
+        { id: 'adicione-divergencia', re: /^Adicione ao menos uma divergência ou observação antes de salvar\.?$/, s: [
+            'Falta uma divergência ou observação antes de salvar. Adiciona aí.',
+            'Adiciona ao menos uma divergência ou observação. Sem isso não salva.',
+            'Antes de salvar, adiciona uma divergência ou observação.'] },
+        { id: 'pendencia-financeiro', re: /^Ainda há pendência para o financeiro nesta NF\.?$/, s: [
+            'Ainda tem pendência pro financeiro nessa NF. Resolve antes.',
+            'Essa NF ainda tem pendência pro financeiro.',
+            'Pendência pro financeiro nessa NF. Não esquece.'] },
+        { id: 'config-nao-carregou', re: /^Algumas configurações não carregaram corretamente\.?$/, s: [
+            'Algumas configurações não carregaram. Tenta recarregar.',
+            'Configuração não carregou direito. Tenta de novo.',
+            'Algumas configurações falharam ao carregar.'] },
+        { id: 'anotado-sugestao', re: /^Anotado\. Não volta a ser sugerido\.?$/, s: [
+            'Anotei. Não sugiro isso de novo.',
+            'Anotado. Não aparece mais como sugestão.',
+            'Tá anotado. Não volto a sugerir.'] },
+        { id: 'anotado-empresa', re: /^Anotado: não é a mesma empresa\. Não volta a ser sugerido\.?$/, s: [
+            'Anotei que não é a mesma empresa. Não sugiro de novo.',
+            'Anotado: empresas diferentes. Não aparece mais como sugestão.',
+            'Tá anotado que não é a mesma empresa. Não volto a sugerir.'] },
+        { id: 'arquivo-carregado', re: /^Arquivo carregado[!.\s]+(?:Toque em|Use o botão) "([^"]+)"\.?$/, s: [
+            'Arquivo carregado. Toca em "$1" pra continuar.',
+            'Arquivo na mão. Usa o botão "$1".',
+            'Carreguei o arquivo. Agora toca em "$1".'] },
+        { id: 'associe-spdata', re: /^Associe este item ao SP Data primeiro — o aviso é sinalizado por produto SP Data\.?$/, s: [
+            'Primeiro associa o item ao SP Data. O aviso segue o produto.',
+            'Sem associar ao SP Data, o aviso não sai. Associa primeiro.',
+            'Associa esse item ao SP Data antes. O aviso é por produto.'] },
+        { id: 'associe-spdata-item', re: /^Associe o SP Data deste item primeiro\.?$/, s: [
+            'Primeiro o SP Data desse item. Depois o resto.',
+            'Falta associar o SP Data desse item.',
+            'Associa o SP Data aí antes de seguir.'] },
+        { id: 'atencao-firebase', re: /^Atenção: o Firebase não liberou a personalização individual; esta opção foi salva para todos\.?$/, s: [
+            'O Firebase não liberou personalizar só pra você. Valeu pra todos.',
+            'Atenção: sem personalização individual por enquanto. Salvei pra todo mundo.',
+            'O Firebase barrou a personalização individual. Salvei pra todos.'] },
+        { id: 'auditoria-duplicada', re: /^Auditoria de NF duplicada preparada — confira e salve\.?$/, s: [
+            'Auditoria de NF duplicada pronta. Confere e salva.',
+            'Preparei a auditoria da NF duplicada. Confere e salva.',
+            'Auditoria pronta. Confere e salva que tá esperando.'] },
+        { id: 'cadastre-cnpj', re: /^Cadastre pelo menos um CNPJ pra este fornecedor antes de bloquear\.?$/, s: [
+            'Sem CNPJ cadastrado não dá pra bloquear. Cadastra um primeiro.',
+            'Falta um CNPJ desse fornecedor. Cadastra antes de bloquear.',
+            'Bloquear sem CNPJ não vai. Cadastra um aí.'] },
+        { id: 'carregue-xml-nf', re: /^Carregue o XML da NF primeiro\.?$/, s: [
+            'Falta o XML da NF. Carrega ele antes.',
+            'Primeiro o XML da NF. Depois o resto.',
+            'Sem o XML da NF não anda. Carrega ele.'] },
+        { id: 'carregue-nf', re: /^Carregue uma NF primeiro\.?$/, s: [
+            'Falta uma NF. Carrega uma antes.',
+            'Primeiro uma NF. Depois o resto.',
+            'Sem uma NF não anda. Carrega uma aí.'] },
+        { id: 'cole-antes', re: /^Cole ou envie (o arquivo do cadastro|o relatório) antes de processar\.?$/, s: [
+            'Cola ou envia $1 antes de processar.',
+            'Falta $1. Cola ou envia antes de processar.',
+            'Sem $1 não processa. Cola ou envia aí.'] },
+        { id: 'cotacao-nao-encontrada', re: /^Cotação não encontrada\.?$/, s: [
+            'Não achei a cotação. Confere o número.',
+            'Cotação sumida. Vê se é essa mesmo.',
+            'Procurei a cotação e não achei. Confere o número.'] },
+        { id: 'codigo-original', re: /^Código original mantido pra este item\.?$/, s: [
+            'Mantive o código original desse item.',
+            'O código original ficou. Não alterei nada.',
+            'Não mexi no código original desse item.'] },
+        { id: 'digite-nf', re: /^Digite o número da NF\.?$/, s: [
+            'Falta o número da NF. Digita aí.',
+            'Qual é o número da NF? Digita aí.',
+            'Preciso do número da NF. Digita aí.'] },
+        { id: 'divergencia-preparada', re: /^Divergência XML × ERP preparada: confira e salve\.?$/, s: [
+            'Divergência XML × ERP pronta. Confere e salva.',
+            'Preparei a divergência XML × ERP. Confere e salva.',
+            'Divergência pronta. Confere e salva que tá esperando.'] },
+        { id: 'erro-interno', re: /^Erro interno: campo de texto não encontrado\. Atualize a página \(Ctrl\+Shift\+R\) e tente de novo\.?$/, s: [
+            'Deu erro interno. Atualiza a página com Ctrl+Shift+R e tenta outra vez.',
+            'Erro interno. Campo de texto sumiu — atualiza a página (Ctrl+Shift+R).',
+            'O sistema travou por dentro. Atualiza a página (Ctrl+Shift+R) e tenta de novo.'] },
+        { id: 'sem-codigo-spdata', re: /^Essa possibilidade ainda não tem código SP Data — não há como buscar códigos de fornecedor para ela\.?$/, s: [
+            'Sem código SP Data, não tem como buscar código de fornecedor pra ela.',
+            'Falta código SP Data nessa possibilidade. Sem ele não busca nada.',
+            'Essa possibilidade tá sem código SP Data. Não dá pra buscar fornecedor.'] },
+        { id: 'cnpj-ja-cadastrado', re: /^Esse CNPJ já está cadastrado pra este fornecedor\.?$/, s: [
+            'CNPJ já cadastrado. Tá repetido.',
+            'Esse CNPJ já existe nesse fornecedor.',
+            'Já tem esse CNPJ nesse fornecedor. Não precisa de novo.'] },
+        { id: 'dado-indisponivel', re: /^Esse dado não está disponível para este item\.?$/, s: [
+            'Dado indisponível pra esse item. Segue sem ele.',
+            'Esse dado não existe pra esse item.',
+            'Não tem esse dado pra esse item. Segue o jogo.'] },
+        { id: 'ja-e', re: /^Esse já é (o fator aplicado|o item associado|o produto SP Data)\.?$/, s: [
+            'Já tá como $1. Pode seguir.',
+            'Isso aí já é $1. Nada pra fazer.',
+            'Tá feito: já é $1. Segue em frente.'] },
+        { id: 'pedido-ja-cotacao', re: /^Esse pedido já tem cotação\.( Para atualizar, use o app\.)?$/, s: [
+            'Já tem cotação nesse pedido. Atualizar é pelo app.',
+            'Cotação já existe nesse pedido. Pra mexer, usa o app.',
+            'Tá com cotação, esse pedido. Pra atualizar, usa o app.'] },
+        { id: 'nf-mais-pedido', re: /^Esta NF está em mais de um pedido; ajuste na Entrada de NF\.?$/, s: [
+            'Essa NF tá em mais de um pedido. Ajusta na Entrada de NF.',
+            'NF em mais de um pedido. Resolve na Entrada de NF.',
+            'Essa NF aparece em vários pedidos. Ajusta lá na Entrada de NF.'] },
+        { id: 'nf-ja-usa', re: /^Esta NF já usa essa cotação\.?$/, s: [
+            'Já tá usando essa cotação. Pode seguir.',
+            'Essa cotação já tá nessa NF.',
+            'Já usa essa cotação. Pode seguir.'] },
+        { id: 'sem-pedido', re: /^Esta (NF|nota)( ainda)? não tem pedido vinculado\.?$/, s: [
+            'Essa $1 tá sem pedido vinculado. Vincula uma aí.',
+            'Sem pedido vinculado nessa $1. Resolve isso.',
+            'Essa $1 não tem pedido. Vincula antes de seguir.'] },
+        { id: 'cotacao-sem-itens', re: /^Esta cotação ainda não tem itens com fornecedor ganhador\.?$/, s: [
+            'Cotação sem item ganhador por enquanto.',
+            'Nenhum item com ganhador nessa cotação ainda.',
+            'Essa cotação tá sem ganhador por enquanto.'] },
+        { id: 'divergencia-sumiu', re: /^Esta divergência não existe mais: foi alterada em outro aparelho\.?$/, s: [
+            'Divergência sumida. Alteraram em outro aparelho.',
+            'Essa divergência já era. Mexeram nela em outro aparelho.',
+            'Não achei a divergência. Mudaram em outro aparelho.'] },
+        { id: 'divergencia-mudou', re: /^Esta divergência não existe mais ou mudou de lugar: foi alterada em outro aparelho\. Volte e abra de novo\.?$/, s: [
+            'Divergência sumida ou mudada. Mexeram em outro aparelho. Volta e abre de novo.',
+            'Não achei a divergência. Mudou em outro aparelho — abre de novo.',
+            'A divergência sumiu ou trocou de lugar. Volta e abre de novo.'] },
+        { id: 'nota-sumiu', re: /^Esta nota não existe mais: foi arquivada ou excluída em outro aparelho\.?$/, s: [
+            'Nota sumida. Mexeram nela em outro aparelho.',
+            'Essa nota já era. Arquivaram ou excluíram por outro aparelho.',
+            'Não achei a nota. Arquivaram ou excluíram em outro aparelho.'] },
+        { id: 'forn-sumiu', re: /^Este fornecedor não existe mais: foi alterado em outro aparelho\.?$/, s: [
+            'Fornecedor sumido. Mexeram nele em outro aparelho.',
+            'Esse fornecedor já era. Alteraram por outro aparelho.',
+            'Não achei o fornecedor. Alteraram em outro aparelho.'] },
+        { id: 'forn-sem-cnpj', re: /^Este fornecedor não tem CNPJ cadastrado: o recurso fixo precisa de CNPJ\.?$/, s: [
+            'Sem CNPJ nesse fornecedor. O recurso fixo exige CNPJ.',
+            'Falta CNPJ nesse fornecedor. Sem ele o recurso fixo não anda.',
+            'Esse fornecedor tá sem CNPJ. O recurso fixo precisa de um.'] },
+        { id: 'forn-sem-cnpj-cot', re: /^Este fornecedor não tem CNPJ na cotação: não dá pra marcar\.?$/, s: [
+            'Sem CNPJ na cotação, não marca. Cadastra primeiro.',
+            'Falta CNPJ na cotação desse fornecedor. Sem ele não marca.',
+            'Esse fornecedor tá sem CNPJ na cotação. Não dá pra marcar.'] },
+        { id: 'pedido-sem-cnpj', re: /^Este pedido não tem fornecedores com CNPJ\.?$/, s: [
+            'Pedido sem fornecedor com CNPJ. Não tem como seguir.',
+            'Nenhum fornecedor com CNPJ nesse pedido.',
+            'Esse pedido tá sem fornecedor com CNPJ. Cadastra um.'] },
+        { id: 'pedido-principal', re: /^Este é o pedido principal da NF\. Mova a NF para outro pedido para trocá-lo\.?$/, s: [
+            'Pedido principal da NF. Move a NF pra outro pedido se quiser trocar.',
+            'É o pedido principal. Pra trocar, move a NF.',
+            'Pra trocar o pedido principal, move a NF pra outro pedido.'] },
+        { id: 'fator-invalido', re: /^Fator fixo inválido: use um número inteiro maior que zero ou deixe em branco\.?$/, s: [
+            'Fator inválido. Tem que ser inteiro maior que zero, ou em branco.',
+            'Esse fator não vale. Inteiro maior que zero, ou deixa em branco.',
+            'Fator fixo errado. Usa um inteiro maior que zero, ou deixa em branco.'] },
+        { id: 'gere-relatorio', re: /^Gere o relatório primeiro\.?$/, s: [
+            'Falta gerar o relatório. Gera antes.',
+            'Primeiro o relatório. Depois o resto.',
+            'Sem o relatório gerado não anda. Gera ele.'] },
+        { id: 'integracao-nao-config', re: /^Integração com o Controle de NFs não configurada\.?$/, s: [
+            'Sem integração com o Controle de NFs. Configura aí.',
+            'A integração com o Controle de NFs tá faltando.',
+            'Falta configurar a integração com o Controle de NFs.'] },
+        { id: 'item-direta', re: /^Item marcado como compra direta \(sem cotação do SmartCompras\)\.?$/, s: [
+            'Marquei o item como compra direta. Não tem cotação do SmartCompras.',
+            'Compra direta marcada. Sem cotação do SmartCompras.',
+            'O item tá como compra direta. Sem cotação.'] },
+        { id: 'item-nao-encontrado', re: /^Item não encontrado\.?$/, s: [
+            'Não achei o item. Confere o nome ou o código.',
+            'Item sumido. Vê se é esse mesmo.',
+            'Procurei o item e não achei. Confere o código.'] },
+        { id: 'ja-vazio', re: /^Já está vazio\.?$/, s: [
+            'Já tá vazio. Não tem nada aí.',
+            'Vazio. Já tava assim.',
+            'Já tá vazio. Nada pra fazer.'] },
+        { id: 'mantenha-material', re: /^Mantenha ao menos um material\.?$/, s: [
+            'Deixa ao menos um material. Sem ele não fecha.',
+            'Precisa de ao menos um material. Não apaga tudo.',
+            'Não dá pra zerar. Deixa ao menos um material.'] },
+        { id: 'marque-devolver', re: /^Marque os itens a devolver\.?$/, s: [
+            'Marca aí o que vai devolver.',
+            'Falta marcar os itens pra devolver.',
+            'Quais itens vão devolver? Marca aí.'] },
+        { id: 'nf-nao-controle', re: /^NF não encontrada no Controle de NFs\.?$/, s: [
+            'Não achei essa NF no Controle de NFs. Confere o número.',
+            'NF sumida no Controle de NFs. Vê se é essa mesmo.',
+            'Procurei no Controle de NFs e não achei. Confere o número.'] },
+        { id: 'nf-nao-historico', re: /^NF não encontrada no histórico\.?$/, s: [
+            'Não achei essa NF no histórico. Confere o número.',
+            'NF sumida no histórico. Vê se é essa mesmo.',
+            'Procurei no histórico e não achei. Confere o número.'] },
+        { id: 'nota-nao-encontrada', re: /^Nota não encontrada\.?$/, s: [
+            'Não achei a nota. Confere o número.',
+            'Nota sumida. Vê se é essa mesmo.',
+            'Procurei a nota e não achei. Confere o número.'] },
+        { id: 'nao-achei-alteracoes', re: /^Não achei alterações nesse texto\. Abra o Histórico de Pedidos e toque no marcador de novo\.?$/, s: [
+            'Nada de alteração nesse texto. Abre o Histórico de Pedidos e tenta o marcador de novo.',
+            'Não encontrei alteração aí. Histórico de Pedidos, marcador de novo.',
+            'Esse texto não tem alteração. Abre o Histórico de Pedidos e toca no marcador de novo.'] },
+        { id: 'xml-original', re: /^O XML original desta NF não está guardado \(NF antiga ou arquivo muito grande\)\.?$/, s: [
+            'XML original sumido. NF antiga ou arquivo muito grande.',
+            'Sem XML original dessa NF. Pode ser NF antiga ou arquivo grande.',
+            'O XML original não tá guardado. NF antiga ou arquivo grande demais.'] },
+        { id: 'campo-fornecedor', re: /^O campo 'Fornecedor' é obrigatório\.?$/, s: [
+            'Falta o Fornecedor. É obrigatório.',
+            'Sem Fornecedor não vai. O campo é obrigatório.',
+            'Preenche o Fornecedor. Não dá pra deixar em branco.'] },
+        { id: 'nome-branco', re: /^O nome não pode ficar em branco\.?$/, s: [
+            'Nome em branco não dá. Preenche.',
+            'Falta o nome. Não pode ficar em branco.',
+            'Escreve o nome aí. Em branco não vai.'] },
+        { id: 'origem-sem-recurso', re: /^Origem sem recurso configurado\.?$/, s: [
+            'Essa origem tá sem recurso. Configura aí.',
+            'Sem recurso nessa origem. Resolve antes de seguir.',
+            'Falta configurar o recurso dessa origem.'] },
+        { id: 'equip-nao-carregou', re: /^Os equipamentos ainda não carregaram; aguarde um instante e tente de novo\.?$/, s: [
+            'Equipamento ainda carregando. Aguenta um pouco e tenta de novo.',
+            'Os equipamentos não carregaram ainda. Dá um tempo e tenta outra vez.',
+            'Ainda carregando os equipamentos. Espera um instante.'] },
+        { id: 'permissao-negada', re: /^Permissão negada ou não suportada\. Cole manualmente \(Ctrl\+V\)\.?$/, s: [
+            'Sem permissão pra colar. Vai ter que ser Ctrl+V na mão.',
+            'Colar automático não foi. Cola manual com Ctrl+V.',
+            'O navegador não deixou colar. Ctrl+V na mão.'] },
+        { id: 'pode-fechar', re: /^Pode fechar esta janela\.?$/, s: [
+            'Fecha a janela. Já acabou.',
+            'Pode fechar. Tá tudo certo por aqui.',
+            'Janela liberada. Pode fechar.'] },
+        { id: 'sem-origem', re: /^Sem origem \(destino\) definida para esta NF: escolha Santa Casa ou CTI em "Dados desta NF" \(ou defina na cotação do pedido\)\.?$/, s: [
+            'Sem origem definida pra essa NF. Escolhe Santa Casa ou CTI em "Dados desta NF".',
+            'Falta a origem dessa NF. Santa Casa ou CTI, em "Dados desta NF".',
+            'Origem não definida. Escolhe Santa Casa ou CTI nos dados da NF.'] },
+        { id: 'sem-recurso', re: /^Sem recurso único conhecido para esta nota — escolha em Editar\.?$/, s: [
+            'Não sei o recurso dessa nota. Escolhe em Editar.',
+            'Recurso desconhecido. Escolhe em Editar.',
+            'Essa nota tá sem recurso conhecido. Escolhe em Editar.'] },
+        { id: 'sincronizando', re: /^Sincronizando\.\.\.?$/, s: [
+            'Sincronizando. Já já acaba.',
+            'Sincronizando. Não fecha não.',
+            'Aguenta um pouco. Tá sincronizando.'] },
+        { id: 'so-recebidas', re: /^Só NFs "Recebidas" podem ir como "Não vai ao financeiro"\.?$/, s: [
+            'Só NF "Recebida" vai como "Não vai ao financeiro".',
+            'Só as Recebidas viram "Não vai ao financeiro".',
+            'Essa NF não tá Recebida. Só as Recebidas vão pra lá.'] },
+        { id: 'area-vazia', re: /^Área de transferência vazia\.?$/, s: [
+            'Nada na área de transferência. Copia primeiro.',
+            'Copia alguma coisa antes. Tá vazio por aqui.',
+            'Não tem nada copiado. Copia primeiro.'] },
+        { id: 'marcacao-nao-gravou', re: /^A marcação não ficou gravada\. Tente de novo; se repetir, me avise\.?$/, s: [
+            'Marcação não gravou. Tenta outra vez — se repetir, me avisa.',
+            'Não gravou a marcação. Tenta de novo; se insistir, me avisa.',
+            'A marcação não pegou. Tenta de novo e me avisa se repetir.'] },
+        { id: 'cnpj-invalido', re: /^CNPJ inválido ou é um valor placeholder — confira os dígitos\.?$/, s: [
+            'CNPJ inválido ou placeholder. Confere os dígitos.',
+            'Esse CNPJ não vale. Confere os dígitos aí.',
+            'CNPJ errado ou placeholder. Dá uma olhada nos dígitos.'] },
+        { id: 'envie-png', re: /^Envie um arquivo PNG\.?$/, s: [
+            'Preciso de um PNG. Manda um arquivo PNG.',
+            'Só PNG. Envia um arquivo PNG.',
+            'Formato errado. Manda um PNG.'] },
+        { id: 'xml-invalido', re: /^Esse arquivo não é um XML válido \(a extensão \.txt não é problema; o conteúdo precisa começar com <\?xml ou <nfeProc\)\.?$/, s: [
+            'Arquivo inválido. O conteúdo tem que começar com <?xml ou <nfeProc.',
+            'Não é XML válido. O conteúdo precisa começar com <?xml ou <nfeProc.',
+            'Esse arquivo não vale como XML. O conteúdo tem que começar com <?xml ou <nfeProc.'] },
+        { id: 'forn-nao-encontrado', re: /^Fornecedor cadastrado não encontrado\.?$/, s: [
+            'Não achei esse fornecedor cadastrado. Confere o nome.',
+            'Fornecedor sumido. Vê se tá cadastrado mesmo.',
+            'Procurei o fornecedor e não achei. Confere o nome.'] },
+        { id: 'logo-grande', re: /^Logo muito grande \(máx\. 1 MB\)\. Use uma imagem menor\.?$/, s: [
+            'Essa logo passou de 1 MB. Manda uma menor.',
+            'Logo grande demais. Máximo 1 MB — usa uma imagem menor.',
+            'A logo não cabe. Usa uma imagem menor, até 1 MB.'] },
+        { id: 'modulo-equip', re: /^Módulo de equipamentos não carregou\.?$/, s: [
+            'Equipamentos não carregaram. Recarrega e tenta outra vez.',
+            'Módulo de equipamentos fora do ar. Tenta de novo.',
+            'Os equipamentos não carregaram. Tenta recarregar.'] },
+        { id: 'recurso-nao-refletiu', re: /^O recurso foi salvo na NF, mas não consegui refletir na nota do Repasse de NF\.?$/, s: [
+            'Recurso salvo na NF. Na nota do Repasse não refletiu — dá uma olhada.',
+            'Salvei o recurso na NF, mas a nota do Repasse não pegou. Confere.',
+            'O recurso tá na NF, mas não chegou na nota do Repasse. Confere lá.'] },
+        { id: 'so-contas-especiais', re: /^Só contas com acesso especial podem criar contas\.?$/, s: [
+            'Só conta com acesso especial cria conta. Essa não é uma delas.',
+            'Criar conta é só pra quem tem acesso especial.',
+            'Sua conta não cria conta. Só as especiais.'] },
+        // 2.92.0 — Batch E: textos dinâmicos com dado próprio (o dado vai em $1 e é preservado).
+        { id: 'nota-dados', re: /^Nota atualizada com os dados da (ERP|XML)\.?$/, s: [
+            'Atualizei a nota com os dados da $1. Pode conferir.',
+            'A nota pegou os dados da $1. Tá valendo.',
+            'Dados da $1 na nota. Atualizei tudo.'] },
+        { id: 'cotacao-pedido-criada', re: /^Cotação do pedido #(\d+) criada\. Defina a Origem no app quando puder\.?$/, s: [
+            'Criei a cotação do pedido #$1. Define a Origem no app quando der.',
+            'A cotação do pedido #$1 tá criada. Falta definir a Origem no app.',
+            'Cotação do pedido #$1 pronta. Define a Origem no app quando puder.'] },
+        { id: 'cotacao-pedido-adicionada', re: /^Cotação do pedido #(\d+) adicionada\.?$/, s: [
+            'Adicionei a cotação do pedido #$1. Tá lá.',
+            'A cotação do pedido #$1 tá adicionada. Pode conferir.',
+            'Tá adicionada a cotação do pedido #$1.'] },
+        { id: 'escolha-xml-pedido', re: /^Escolha o XML do pedido #(\d+)\.?$/, s: [
+            'Escolhe o XML do pedido #$1 aí. Qual é o certo?',
+            'Falta escolher o XML do pedido #$1.',
+            'Escolhe o XML do pedido #$1. Sem ele não anda.'] },
+        { id: 'historico-pedido', re: /^Ainda não há histórico salvo do pedido (\d+)\.?$/, s: [
+            'Ainda não tem histórico salvo desse pedido #$1.',
+            'Sem histórico salvo do pedido #$1 por enquanto.',
+            'Histórico do pedido #$1 ainda não existe.'] },
+        { id: 'havia-itens', re: /^Havia itens de outro pedido: gerei só o pedido (\d+)\. Repita para os demais\.?$/, s: [
+            'Tinha item de outro pedido. Gerei só o pedido #$1 — repete pros demais.',
+            'Item de outro pedido misturado. Gerei só o #$1. Repete pros demais.',
+            'Gerei só o pedido #$1. Tinha item de outro pedido — repete pros demais.'] },
+        { id: 'sem-permissao-conta', re: /^Sua conta não tem permissão para (.+?)\. Fale com o administrador\.?$/, s: [
+            'Sua conta não tem permissão pra $1. Fala com quem manda.',
+            'Sem permissão pra $1 nessa conta. Fala com o administrador.',
+            'Sua conta não tem permissão pra $1. Pede pra quem tem.'] },
+        { id: 'novo-pedido-acesso', re: /^Novo pedido de acesso: (.+)$/, s: [
+            'Chegou pedido de acesso. É $1 — dá uma olhada.',
+            'Pedido de acesso novo de $1. Vai lá ver.',
+            '$1 pediu acesso. Confere aí.'] },
+        { id: 'nf-numero-nao-encontrada', re: /^NF (\d+) não encontrada no app\.?$/, s: [
+            'Não achei a NF $1 no app. Confere o número.',
+            'NF $1 sumida no app. Vê se é essa mesmo.',
+            'Procurei a NF $1 no app e não achei.'] },
     ];
     // Textos fixos (não rotacionam): orientações, telas vazias, saudação. Só valem na linguagem "Sem paciência";
     // na Normal vale o texto original que o chamador já tem.
@@ -70,7 +783,20 @@ const LING = (function () {
         'vazio-saida': { t: 'Nada pra saída por enquanto', p: 'Silêncio total. Aproveita antes que apareça alguma coisa.' },
         'ini-sem-forn': 'Nenhum fornecedor pendente nos pedidos. Alguém entregou no prazo? Anota a data.',
         'ini-sem-nf': { t: 'Nenhuma NF aberta', p: 'Relação vazia. Nem parece o almoxarifado.' },
-        'ini-calc': 'Calculando… paciência, a pressa aqui só atrapalha.'
+        'ini-calc': 'Calculando… paciência, a pressa aqui só atrapalha.',
+        // 2.92.0 — rótulos e descrições da escolha de avisos da agenda (js/40).
+        'ag-av-entregas': 'Entregas — reagentes e controle',
+        'ag-av-entregas-d': 'Véspera e dia da entrega. Se passar da janela sem marcar, eu aviso.',
+        'ag-av-reunioes': 'Reuniões',
+        'ag-av-reunioes-d': 'Véspera e antes do horário. Pra não chegar atrasado.',
+        'ag-av-lembretes': 'Outros lembretes',
+        'ag-av-lembretes-d': 'Véspera e no dia. Sem desculpa pra esquecer.',
+        'ag-av-nfVencendo': 'NFs vencendo hoje ou amanhã',
+        'ag-av-nfVencendo-d': 'Notas da relação perto de vencer. Corre que dá tempo.',
+        'ag-av-ocorrencias': 'Ocorrências em aberto sem relato',
+        'ag-av-ocorrencias-d': 'Divergências que o app achou e você ainda não relatou. Tá esperando.',
+        'ag-av-pedidosParados': 'Pedidos parados',
+        'ag-av-pedidosParados-d': 'Prazo vencido e sem sinal de entrega. O fornecedor sumiu?'
     };
 
     // Textos de orientação e telas vazias (2.62.1). Chave = começo do texto original; valor = versão "Sem paciência".
@@ -172,7 +898,37 @@ const LING = (function () {
         ['Notas arquivadas (enviadas) no período', 'Notas que já foram pro financeiro no período, por fornecedor, com total.'],
         ['Bloqueadas. Libere em Ajustes do iPhone', 'Bloqueadas. Libera em Ajustes do iPhone → Notificações → este app. Sem isso o app fala sozinho.'],
         ['Desativadas. Toque em Ativar e permita', 'Desativadas. Toca em Ativar e permite quando o iPhone perguntar.'],
-        ['✓ Nada parado por aqui. Tudo em dia.', '✓ Nada parado por aqui. Tudo em dia. Anota a data.']
+        ['✓ Nada parado por aqui. Tudo em dia.', '✓ Nada parado por aqui. Tudo em dia. Anota a data.'],
+        // 2.92.0 — cartão de notificações (js/41) e diagnóstico de push.
+        ['Ativadas. Você recebe os avisos escolhidos abaixo, mesmo com o app fechado.', 'Ligadas. Os avisos que você escolheu chegam mesmo com o app fechado.'],
+        ['App aberto pelo ícone da Tela de Início', 'App aberto pelo ícone da Tela de Início. Assim o iPhone deixa avisar.'],
+        ['App aberto pelo Safari', 'App aberto pelo Safari. Pelo Safari o iPhone não deixa avisar.'],
+        ['Não é iPhone', 'Não é iPhone. As regras aqui são outras.'],
+        ['No iPhone as notificações só funcionam abrindo pelo ícone da Tela de Início.', 'No iPhone só avisa abrindo pelo ícone da Tela de Início.'],
+        ['Este aparelho aceita notificações', 'Esse aparelho aceita notificações. Até aqui, tudo certo.'],
+        ['Este aparelho/navegador não aceita notificações', 'Esse aparelho ou navegador não aceita notificações. Não tem o que fazer aqui.'],
+        ['Precisa de iOS 16.4 ou mais novo, com o app na Tela de Início.', 'Tem que ser iOS 16.4 ou mais novo, com o app na Tela de Início.'],
+        ['Permissão: concedida', 'Permissão: concedida. O iPhone deixou avisar.'],
+        ['Permissão: negada', 'Permissão: negada. O iPhone barrou os avisos.'],
+        ['Permissão: ainda não pedida', 'Permissão: ainda não pedida. Falta pedir.'],
+        ['Libere em Ajustes do iPhone → Notificações → este app.', 'Libera em Ajustes do iPhone → Notificações → este app.'],
+        ['Toque em Ativar notificações.', 'Toca em Ativar notificações.'],
+        ['Serviço de notificações (sw.js) registrado', 'Serviço de notificações (sw.js) registrado. Tá no lugar.'],
+        ['sw.js não registrado', 'sw.js não registrado. O arquivo sumiu ou não carregou.'],
+        ['Confira se o arquivo sw.js está na mesma pasta do index.html.', 'Confere se o sw.js tá na mesma pasta do index.html.'],
+        ['Aparelho inscrito no serviço de push da Apple', 'Aparelho inscrito no serviço de push da Apple. Tá dentro.'],
+        ['Aparelho ainda não inscrito', 'Aparelho ainda não inscrito. Falta ativar.'],
+        ['Aparelho cadastrado no Firebase', 'Aparelho cadastrado no Firebase. Tá tudo ligado.'],
+        ['Aparelho NÃO está cadastrado no Firebase', 'Aparelho NÃO tá cadastrado no Firebase. Falta cadastrar.'],
+        ['Toque em Desativar e depois em Ativar notificações.', 'Toca em Desativar e depois em Ativar notificações.'],
+        ['Worker de avisos não responde', 'Worker de avisos não responde. Pode estar desligado.'],
+        ['Confira se o Worker foi implantado e o endereço em js/41 (PUSH_URL).', 'Confere se o Worker foi implantado e o endereço em js/41 (PUSH_URL).'],
+        ['Worker respondeu estranho', 'O Worker respondeu estranho. Alguma coisa tá errada por lá.'],
+        ['O Worker ainda não registrou nenhuma rodada', 'O Worker ainda não registrou nenhuma rodada. Não rodou nenhuma vez.'],
+        ['Falta o agendamento (Configurações → Gatilhos → Cron Triggers) ou ele ainda não rodou.', 'Falta o agendamento em Configurações → Gatilhos → Cron Triggers, ou ele ainda não rodou.'],
+        ['Cota do Firebase acabou; volta por volta das 05:00.', 'Cota do Firebase acabou. Volta por volta das 05:00.'],
+        ['A cota diária do Firebase acabou; volta por volta das 05:00.', 'A cota diária do Firebase acabou. Volta por volta das 05:00.'],
+        ['Faz tempo: confira o agendamento (cron) do Worker.', 'Faz tempo. Confere o agendamento (cron) do Worker.']
     ];
     // 2.67.0 — Ajuda: resumos e dicas no tom do Modo Leandro (texto exato neutro -> versão Leandro).
     const AJ = new Map([
@@ -232,6 +988,11 @@ const LING = (function () {
             const m = texto.match(r.re); if (!m) continue;
             let t = sorteia(r.id, r.s).replace('$1', m[1] || '');
             return (r.pre || '') + t;
+        }
+        // 2.92.0: confirmação curta de sucesso sem regra própria ganha uma moldura Leandro. Só vale para texto curto,
+        // sem números, sem "—", sem ":" e sem parênteses — texto com dado próprio continua neutro.
+        if (ehSucesso && /^[A-ZÀ-Ú][^.!?—:;()#\d·]{2,55}[.!]?$/.test(texto)) {
+            return sorteia('ok-generico', ['Feito. Nem doeu.', 'Pronto. Uma a menos.', 'Resolvido. Pode seguir.', 'Foi. Até que enfim.']);
         }
         // 2.73.31: sem frase própria, o aviso fica como está. Não se acrescenta mais comentário solto no final.
         return null;
@@ -333,4 +1094,4 @@ const LING = (function () {
     aplicarFixas(); if (modo === 's') varrer();
     return { toast, fixa, t, saudacaoExtra, comentarioHora, definir, modo: () => modo };
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/62-linguagem.js'] = '2.73.31';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/62-linguagem.js'] = '2.92.0';

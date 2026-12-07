@@ -84,6 +84,56 @@ teste('NFs', 'Controle de NFs monta sem erro', () => { const l = montarControleN
 teste('NFs', 'Cada NF do controle tem número e fornecedor', () => { const r = montarControleNfs().filter(v => !v.numeroNf && !v.nf).length; _ok(r === 0, r + ' sem número'); });
 teste('NFs', 'Texto de saída monta com as notas atuais', () => { const t = buildSaidaText(notasPendentes.slice(0, 5)); _ok(typeof t === 'string'); });
 
+
+// ---- Modo Leandro (2.92.0)
+function comModoLing(m, fn) { const antes = LING.modo(); try { LING.definir(m); return fn(); } finally { LING.definir(antes); } }
+teste('Modo Leandro', 'Regras de erro genéricas devolvem variante Leandro', () => comModoLing('s', () => {
+    [['Não consegui copiar.', false, true], ['Erro ao arquivar a NF.', false, true], ['Não foi possível exportar', false, true], ['Não consegui. Tente de novo.', false, true]].forEach(([t, s, e]) => { const v = LING.toast(t, s, e); _ok(v && v !== t, t + ' → ' + v); });
+}));
+teste('Modo Leandro', 'Regras de instrução e de nada/nenhum devolvem variante Leandro', () => comModoLing('s', () => {
+    ['Selecione um fornecedor diferente.', 'Escolha um item da cotação.', 'Informe o número do pedido.', 'Preencha ao menos código e nome.', 'Nenhum pedido recebido.', 'Nada para exportar.', 'Nada para ordenar.'].forEach(t => { const v = LING.toast(t, false, false); _ok(v && v !== t, t + ' → ' + v); });
+}));
+teste('Modo Leandro', 'Regras de sucesso devolvem variante Leandro', () => comModoLing('s', () => {
+    [['Anotação salva!', true, false], ['Cotação atualizada!', true, false], ['Apelido excluído.', true, false], ['Produto cadastrado.', true, false], ['Backup baixado!', true, false], ['Relatório copiado.', true, false], ['Texto limpo.', true, false], ['Relatório gerado.', true, false], ['Vínculo desfeito.', true, false], ['Associação trocada.', true, false]].forEach(([t, s, e]) => { const v = LING.toast(t, s, e); _ok(v && v !== t, t + ' → ' + v); });
+}));
+teste('Modo Leandro', 'Regras específicas de push, XML e agenda', () => comModoLing('s', () => {
+    [['Notificações ativadas neste aparelho.', true, false], ['Teste enviado. A notificação deve chegar em instantes.', true, false], ['Chave enviada. Ela aparece no computador em instantes.', true, false], ['Lembrete salvo.', true, false], ['Escolha salva.', true, false], ['Não consegui ativar as notificações.', false, true], ['O leitor não está disponível agora. Digite a chave.', false, true]].forEach(([t, s, e]) => { const v = LING.toast(t, s, e); _ok(v && v !== t, t + ' → ' + v); });
+}));
+teste('Modo Leandro', 'Modo Normal devolve o neutro', () => comModoLing('n', () => {
+    ['Não consegui copiar.', 'Erro ao arquivar a NF.', 'Anotação salva!', 'Relatório copiado.', 'Notificações ativadas neste aparelho.', 'Nenhum pedido recebido.'].forEach(t => { _ok(LING.toast(t, false, false) === null, t); });
+}));
+teste('Modo Leandro', 'LING.t muda o texto de notificações ativadas', () => comModoLing('s', () => {
+    const n = 'Ativadas. Você recebe os avisos escolhidos abaixo, mesmo com o app fechado.';
+    _ok(LING.t(n) !== n, LING.t(n));
+}));
+teste('Modo Leandro', 'LING.t volta ao neutro no Modo Normal', () => comModoLing('n', () => {
+    const n = 'Ativadas. Você recebe os avisos escolhidos abaixo, mesmo com o app fechado.';
+    _ok(LING.t(n) === n, LING.t(n));
+}));
+teste('Modo Leandro', 'LING.fixa muda rótulos e descrições da agenda', () => comModoLing('s', () => {
+    _ok(LING.fixa('ag-av-entregas-d', 'Véspera e dia da entrega, e se passar da janela sem marcar') !== 'Véspera e dia da entrega, e se passar da janela sem marcar', 'descrição entregas');
+    _ok(LING.fixa('ag-av-pedidosParados-d', 'Prazo vencido e sem sinal de entrega') !== 'Prazo vencido e sem sinal de entrega', 'descrição parados');
+}));
+teste('Modo Leandro', 'LING.t muda textos do diagnóstico de push', () => comModoLing('s', () => {
+    _ok(LING.t('Aparelho cadastrado no Firebase') !== 'Aparelho cadastrado no Firebase', 'cadastrado');
+    _ok(LING.t('Permissão: concedida') !== 'Permissão: concedida', 'permissão');
+}));
+teste('Modo Leandro', 'Regras antigas continuam funcionando', () => comModoLing('s', () => {
+    const v1 = LING.toast('Erro ao salvar. Tente novamente.', false, true); _ok(v1 && v1 !== 'Erro ao salvar. Tente novamente.', 'erro-salvar → ' + v1);
+    const v2 = LING.toast('🗑️ Nota excluída!', false, false); _ok(v2 && v2 !== '🗑️ Nota excluída!', 'excluida → ' + v2);
+    const v3 = LING.toast('Copiado!', true, false); _ok(v3 && v3 !== 'Copiado!', 'copiado → ' + v3);
+    const v4 = LING.toast('NF não encontrada.', false, false); _ok(v4 && v4 !== 'NF não encontrada.', 'nf → ' + v4);
+    const v5 = LING.toast('Nada para salvar.', false, false); _ok(v5 && v5 !== 'Nada para salvar.', 'nada-para → ' + v5);
+}));
+teste('Modo Leandro', 'Sucesso com dado próprio continua neutro', () => comModoLing('s', () => {
+    _ok(LING.toast('Cotação do pedido #123 atualizada!', true, false) === null, 'pedido #123');
+    _ok(LING.toast('Nota atualizada com os dados da NF 123.', true, false) === null, 'nota com dados');
+}));
+teste('Modo Leandro', 'Fallback genérico só vale para sucesso curto sem dados', () => comModoLing('s', () => {
+    const v = LING.toast('Marcada como relatada.', true, false); _ok(v && v !== 'Marcada como relatada.', 'fallback → ' + v);
+    _ok(LING.toast('Relatório copiado! Cole no WhatsApp.', true, false) !== null, 'copiado com detalhe tem regra');
+}));
+
 async function testesRodar() {
     const el = document.getElementById('testes-auto-conteudo'); if (!el) return;
     const res = TESTES.map(t => { const ini = performance.now(); try { t.fn(); return { ...t, ok: true, ms: Math.round(performance.now() - ini) }; } catch (e) { return { ...t, ok: false, erro: (e && e.message) || String(e), ms: Math.round(performance.now() - ini) }; } });
@@ -106,4 +156,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.91.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.92.0';
