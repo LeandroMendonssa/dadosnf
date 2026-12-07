@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.95.2', nome: 'Verificador igual ao histórico + ícones nos favoritos', status: 'atual', data: '07/12/2026 às 11:15',
+        numero: '2.96.0', nome: 'Fatores da NF não se perdem + aviso quando a cotação muda', status: 'atual', data: '07/12/2026 às 17:40',
+        novidades: ['Os fatores de conversão que você digita na Entrada de NF agora ficam guardados no próprio aparelho enquanto a NF não é salva. Se você recarregar o mesmo XML (por exemplo, depois de atualizar a cotação), eles voltam sozinhos, com um aviso. Não usa o Firebase e some quando a NF é salva ou depois de 14 dias.', 'Com a Entrada de NF aberta, quando a cotação escolhida é atualizada (inclusive pelo favorito do histórico), aparece o aviso "Cotação atualizada — itens reconferidos". Antes a tela atualizava em silêncio e parecia que nada tinha mudado.', 'A janelinha do histórico, depois de salvar, demora um pouco mais para fechar (4 s), para dar tempo de ler quantos itens da cotação mudaram.'],
+        implementado: ['js/10: rascunho dos fatores em localStorage (fatRascGravar/Restaurar/Limpar) e aviso de cotação atualizada; js/11: limpa o rascunho ao salvar a NF; js/59: tempo de fechamento da janelinha.'],
+        arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/10-entrada-nf-xml.js', 'js/11-central-pedido.js', 'js/59-historico-smartcompras.js'],
+        mudou: ['Só a Entrada de NF (fatores lembrados e aviso) e o tempo da janelinha do histórico. A conferência e o que é gravado na NF não mudaram.'],
+        testar: ['Entrada de NF: carregar um XML, digitar um fator num item, recarregar o mesmo XML: o fator deve voltar com um aviso.', 'Com a NF aberta, salvar o histórico do pedido pelo favorito: deve aparecer "Cotação atualizada — itens reconferidos" e a quantidade nova na lista de itens da cotação.', 'Salvar a NF e recarregar o XML: o rascunho não deve mais voltar.']
+    },
+    {
+        numero: '2.95.2', nome: 'Verificador igual ao histórico + ícones nos favoritos', status: 'concluida', data: '07/12/2026 às 11:15',
         novidades: ['O verificador de cotações agora abre e parece com o histórico: mesma janelinha pequena, mesma coluna estreita com os cartões brancos e a mesma barra de ação embaixo. Nada de grade larga.', 'Os favoritos agora têm ícone próprio: cotação e histórico, cada um com o seu. Para o ícone aparecer, arraste o botão a partir da página do favorito, indicada em Ajustes → SmartCompras.', 'A tela de "Tudo em dia" virou um herói centralizado, com ícone e título grande, como a tela de espera do histórico.'],
         implementado: ['js/60: popup dos finalizados com a mesma abertura do histórico, até 560x720; tela refeita no visual do histórico, coluna de 520px com barra de ação fixa; style.css: estilos fin no padrão imp; favorito-cotacao.html e favorito-historico.html: páginas para arrastar o favorito com ícone; icones/fav-cotacao.svg e icones/fav-historico.svg: ícones novos; js/73 e atualizar.html: novas páginas liberadas no atualizador; js/70: testes novos.'],
         arquivos: ['index.html', 'style.css', 'atualizar.html', 'favorito-cotacao.html', 'favorito-historico.html', 'icones/fav-cotacao.svg', 'icones/fav-historico.svg', 'js/14-historico-mudancas.js', 'js/60-novos-finalizados.js', 'js/70-testes-automaticos.js', 'js/73-atualizar-zip.js'],
@@ -4540,4 +4548,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.95.2';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.0';

@@ -1,4 +1,4 @@
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/59-historico-smartcompras.js'] = '2.95.1';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/59-historico-smartcompras.js'] = '2.96.0';
 // 2.57.0: histórico de alterações do SmartCompras.
 // Um marcador (bookmarklet) é tocado na página "Histórico de Pedidos" do SmartCompras, já logado.
 // Ele manda o texto do diálogo para o app pelo endereço (#smartHist=...). O app lê, organiza e salva por pedido.
@@ -158,7 +158,7 @@ async function smartHistSalvar(pedido) {
         toast(msg);
         smartHistFechar();
         // Na janela aberta pelo favorito, fecha sozinha depois de salvar.
-        if (window.SMART_HIST_NEUTRO) setTimeout(() => { window.close(); toast('Pode fechar esta janela.'); }, 1500);
+        if (window.SMART_HIST_NEUTRO) setTimeout(() => { window.close(); toast('Pode fechar esta janela.'); }, 4000);
     } catch (e) {
         console.error('Erro ao salvar histórico SmartCompras:', e);
         toast('✕ Não consegui salvar. Confira o acesso e as regras do Firestore.');
@@ -220,11 +220,9 @@ function smartHistBookmarklet() {
     var m = (document.body.innerText || document.body.textContent || '').match(/N[º°]\s*Pedido\s*(\d+)/i);
     var json = JSON.stringify({ pedido: m ? m[1] : '', texto: t });
     var b = btoa(unescape(encodeURIComponent(json)));
-    var aw = (window.screen && window.screen.availWidth) || 560, ah = (window.screen && window.screen.availHeight) || 720;
-    var W = Math.min(560, Math.max(320, Math.floor(aw * 0.92))), H = Math.min(720, Math.max(420, Math.floor(ah * 0.90)));
-    var x = Math.max(0, (window.screenX || 0) + Math.max(0, ((window.outerWidth || W) - W) / 2));
-    var y = Math.max(0, (window.screenY || 0) + Math.max(0, ((window.outerHeight || H) - H) / 2));
-    if (x + W > aw) x = Math.max(0, aw - W); if (y + H > ah) y = Math.max(0, ah - H);
+    var W = 560, H = 720;
+    var x = (window.screenX || 0) + Math.max(0, ((window.outerWidth || W) - W) / 2);
+    var y = (window.screenY || 0) + Math.max(0, ((window.outerHeight || H) - H) / 2);
     var w = window.open('https://leandromendonssa.github.io/dadosnf/importar.html#smartHist=' + b, 'dadosnfImportar', 'width=' + W + ',height=' + H + ',left=' + Math.round(x) + ',top=' + Math.round(y));
     if (!w) alert('O navegador bloqueou a janela. Permita pop-ups para este site.');
 }

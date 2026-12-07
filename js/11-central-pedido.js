@@ -493,6 +493,7 @@ async function salvarNfProcessada() {
     const montada = montarNfProcessadaAtual();
     if (!montada) return;
     await nfsProcessadasCollection.doc(montada.chave).set(montada.doc);
+    if (typeof fatRascLimpar === 'function') fatRascLimpar(); // 2.96.0: NF salva, o rascunho dos fatores não é mais preciso
 }
 
 // ===================================================================
@@ -1975,4 +1976,4 @@ function marcarFalsoPositivoUnidade(codigoSpData) {
     if (!produto.ignorarDivergenciaUnidade) alternarIgnorarDivergenciaProdutoSpData(codigoSpData);
 }
 function multiPedidoAtivo() { return pedidosAdicionaisXml.length > 0; }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.88.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.0';

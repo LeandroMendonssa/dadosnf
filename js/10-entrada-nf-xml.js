@@ -290,6 +290,8 @@ function processarXmlTexto(texto) {
     // (sem esconder a opção de ver todos, que fica sempre disponível no
     // controle), senão mostra todos — não faz sentido abrir já filtrado
     // numa NF sem nenhuma pendência.
+    const fatoresVoltaram = fatRascRestaurar();
+    if (fatoresVoltaram) toast('✓ ' + fatoresVoltaram + ' fator(es) que você já tinha digitado nesta NF voltaram.');
     filtroItensXml = itensXmlDetectados.some(item => !statusItemXml(item).pronto) ? 'pendencias' : 'todos';
     mostrarOutrosFornecedoresXml = false;
     mostrarJaAssociadosXml = false;
@@ -802,6 +804,34 @@ function alternarItemXmlAberto(idx) {
     });
 }
 
+// 2.96.0: rascunho dos fatores digitados nesta NF, guardado só neste aparelho (localStorage, zero leituras do Firebase).
+// Se você recarregar o mesmo XML antes de salvar a NF (ex.: depois de atualizar a cotação), os fatores voltam sozinhos. Sai ao salvar a NF; expira em 14 dias.
+// leandromendonssa
+const FAT_RASC = 'fatoresRascunhoXml';
+function fatRascChave() { return nfeInfoAtual && nfeInfoAtual.nNF ? [nfeInfoAtual.cnpjEmit, nfeInfoAtual.serie || '', nfeInfoAtual.nNF].join('_') : ''; }
+function fatRascLer() { try { return JSON.parse(localStorage.getItem(FAT_RASC) || '{}') || {}; } catch (e) { return {}; } }
+function fatRascGravar(idx) {
+    try {
+        const k = fatRascChave(), it = itensXmlDetectados[idx]; if (!k || !it) return;
+        const todos = fatRascLer(), agora = Date.now();
+        Object.keys(todos).forEach(c => { if (!todos[c] || agora - (todos[c].t || 0) > 14 * 864e5) delete todos[c]; });
+        const nf = todos[k] || { itens: {} }; nf.t = agora; nf.itens[String(it.cProd)] = it.fator; todos[k] = nf;
+        const chaves = Object.keys(todos).sort((a, b) => todos[b].t - todos[a].t); chaves.slice(30).forEach(c => delete todos[c]);
+        localStorage.setItem(FAT_RASC, JSON.stringify(todos));
+    } catch (e) { }
+}
+function fatRascRestaurar() {
+    const k = fatRascChave(); if (!k) return 0;
+    const nf = fatRascLer()[k]; if (!nf || !nf.itens) return 0;
+    let n = 0;
+    itensXmlDetectados.forEach(it => {
+        const f = Number(nf.itens[String(it.cProd)]); if (!(f > 0)) return;
+        it.fator = f; it.suspeito = false; it.conferido = true; it.deExcecao = false; it.deFatorFixo = false; it.fatorFixoTratado = true; n++;
+    });
+    return n;
+}
+function fatRascLimpar() { try { const t = fatRascLer(), k = fatRascChave(); if (k && t[k]) { delete t[k]; localStorage.setItem(FAT_RASC, JSON.stringify(t)); } } catch (e) { } }
+
 function atualizarFatorXml(idx, valor) {
     // 2.24.4: aceita fração (1/100) ou decimal (0,01) para o caso inverso: cotado por caixa, NF por unidade (a quantidade é DIVIDIDA)
     let fator = 1; const t = String(valor || '').trim().replace(',', '.');
@@ -814,6 +844,7 @@ function atualizarFatorXml(idx, valor) {
     itensXmlDetectados[idx].deExcecao = false;
     itensXmlDetectados[idx].deFatorFixo = false;
     itensXmlDetectados[idx].fatorFixoTratado = true;
+    fatRascGravar(idx);
     renderTabelaItensXml();
 }
 // "Alterado" e "conferido" são conceitos diferentes: antes, um item suspeito
@@ -825,6 +856,7 @@ function confirmarFatorXml(idx) {
     itensXmlDetectados[idx].fatorFixoTratado = true;
     itensXmlDetectados[idx].suspeito = false;
     itensXmlDetectados[idx].conferido = true;
+    fatRascGravar(idx);
     renderTabelaItensXml();
 }
 function atualizarCProdXml(idx, valor) {
@@ -1188,6 +1220,8 @@ function renderAssociacaoCotacaoXml() {
     seletorPedido.disabled = semCotacaoNfXml;
 
     const cotacaoAtual = listaCotacoes.find(c => c.pedido === pedidoSelecionadoXml);
+    // 2.96.0: avisa quando a cotação escolhida muda com a tela aberta (os itens já foram reconferidos com ela).
+    if (cotacaoAtual) { window.__cotVistaXml = window.__cotVistaXml || {}; const vistoAntes = window.__cotVistaXml[cotacaoAtual.pedido], agoraCot = cotacaoAtual.atualizadoEm || ''; if (vistoAntes !== undefined && vistoAntes !== agoraCot) toast('✓ Cotação ' + cotacaoAtual.pedido + ' atualizada — itens reconferidos.'); window.__cotVistaXml[cotacaoAtual.pedido] = agoraCot; }
     const cotacoesAdicionaisObjs = pedidosAdicionaisXml.map(p => listaCotacoes.find(c => c.pedido === p)).filter(Boolean);
     const multiPedido = cotacoesAdicionaisObjs.length > 0;
 
@@ -1623,4 +1657,4 @@ window.definirModoEntrada = definirModoEntrada;
         return orig.call(this, id, t);
     };
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.88.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.0';
