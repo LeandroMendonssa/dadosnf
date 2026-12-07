@@ -112,7 +112,7 @@
   var pendente = null; // { itens:[...], apagar:[...], base:{...} }
 
   // Só estes caminhos podem ser enviados ou apagados por aqui (nada de .github, scripts de fora etc.).
-  var PERMITIDO = /^(index\.html|importar\.html|lotes\.html|atualizar\.html|sw\.js|manifest\.webmanifest|favicon\.png|(?:style|novo-visual)[\w-]*\.css|js\/[\w.-]+\.js|icones\/[\w.-]+\.(?:png|svg|jpg|jpeg|webp|ico))$/;
+  var PERMITIDO = /^(index\.html|importar\.html|lotes\.html|atualizar\.html|favorito-(cotacao|historico)\.html|sw\.js|manifest\.webmanifest|favicon\.png|(?:style|novo-visual)[\w-]*\.css|js\/[\w.-]+\.js|icones\/[\w.-]+\.(?:png|svg|jpg|jpeg|webp|ico))$/;
 
   // Apagar é um pouco mais amplo (sobras como js/09-anotacoes.pdf), mas só dentro de js/ e icones/ ou arquivos já permitidos na raiz.
   var PERMITIDO_APAGAR = /^(?:js|icones)\/[\w.-]+$/;

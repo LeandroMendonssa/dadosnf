@@ -12,7 +12,16 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.95.1', nome: 'Verificador responsivo (popup adaptativo)', status: 'atual', data: '07/12/2026 às 10:15',
+        numero: '2.95.2', nome: 'Verificador igual ao histórico + ícones nos favoritos', status: 'atual', data: '07/12/2026 às 11:15',
+        novidades: ['O verificador de cotações agora abre e parece com o histórico: mesma janelinha pequena, mesma coluna estreita com os cartões brancos e a mesma barra de ação embaixo. Nada de grade larga.', 'Os favoritos agora têm ícone próprio: cotação e histórico, cada um com o seu. Para o ícone aparecer, arraste o botão a partir da página do favorito, indicada em Ajustes → SmartCompras.', 'A tela de "Tudo em dia" virou um herói centralizado, com ícone e título grande, como a tela de espera do histórico.'],
+        implementado: ['js/60: popup dos finalizados com a mesma abertura do histórico, até 560x720; tela refeita no visual do histórico, coluna de 520px com barra de ação fixa; style.css: estilos fin no padrão imp; favorito-cotacao.html e favorito-historico.html: páginas para arrastar o favorito com ícone; icones/fav-cotacao.svg e icones/fav-historico.svg: ícones novos; js/73 e atualizar.html: novas páginas liberadas no atualizador; js/70: testes novos.'],
+        arquivos: ['index.html', 'style.css', 'atualizar.html', 'favorito-cotacao.html', 'favorito-historico.html', 'icones/fav-cotacao.svg', 'icones/fav-historico.svg', 'js/14-historico-mudancas.js', 'js/60-novos-finalizados.js', 'js/70-testes-automaticos.js', 'js/73-atualizar-zip.js'],
+        mudou: ['Só a abertura e o visual da tela de finalizados, os ícones dos favoritos e a liberação das páginas novas no atualizador. O que o verificador lê e como a cotação é adicionada não mudou.'],
+        testar: ['Ajustes → SmartCompras: apagar os dois favoritos antigos e arrastar de novo a partir das páginas de ícone; depois, em Pedidos > Finalizados, tocar no favorito e conferir a janelinha pequena igual à do histórico.', 'Modo Desenvolvedor → Testes automáticos: rodar o grupo "Verificador igual ao histórico".'],
+        testarLinks: [{ rotulo: 'Copiar de novo os favoritos', acao: 'smartcompras' }]
+    },
+    {
+        numero: '2.95.1', nome: 'Verificador responsivo (popup adaptativo)', status: 'concluida', data: '07/12/2026 às 10:15',
         novidades: ['O verificador de cotações não tem mais tamanho fixo: a janelinha agora se adapta ao tamanho da tela, então não abre cortada. Em tela pequena ela encolhe; em tela grande, cresce até um limite.', 'A tela de finalizados também ficou fluida: as colunas e os cartões se ajustam à largura da janela, e quando não há pedido novo o "Tudo em dia" fica numa coluna só, centralizada, em vez de espalhado numa tela larga e vazia.', 'A tela de Ajustes → SmartCompras agora deixa claro qual é qual: o botão é para arrastar no computador (abre a janelinha) e o código é para copiar no iPhone (abre na mesma aba).'],
         implementado: ['js/60: popup dos finalizados com tamanho adaptado à tela, até 1200x860; js/59: popup do histórico com o mesmo cálculo, sem passar de 560x720; style.css: colunas e cartões fluidos com auto-fit e margem com clamp; js/60: tela vazia centralizada; index.html: rótulos claros nas duas formas de instalar o favorito; js/24: atalho para a tela do SmartCompras; js/70: testes do verificador responsivo.'],
         arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/24-novidades-versao.js', 'js/59-historico-smartcompras.js', 'js/60-novos-finalizados.js', 'js/70-testes-automaticos.js'],
@@ -4531,4 +4540,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.95.1';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.95.2';

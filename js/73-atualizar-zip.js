@@ -58,7 +58,7 @@ function atzCopiarRegra() {
 }
 
 /* ---------- Zip → GitHub (um commit só). Mesma lógica da atualizar.html, que fica como página de emergência. ---------- */
-const ATZ_PERMITIDO = /^(index\.html|importar\.html|lotes\.html|atualizar\.html|sw\.js|manifest\.webmanifest|favicon\.png|(?:style|novo-visual)[\w-]*\.css|js\/[\w.-]+\.js|icones\/[\w.-]+\.(?:png|svg|jpg|jpeg|webp|ico))$/;
+const ATZ_PERMITIDO = /^(index\.html|importar\.html|lotes\.html|atualizar\.html|favorito-(cotacao|historico)\.html|sw\.js|manifest\.webmanifest|favicon\.png|(?:style|novo-visual)[\w-]*\.css|js\/[\w.-]+\.js|icones\/[\w.-]+\.(?:png|svg|jpg|jpeg|webp|ico))$/;
 const ATZ_APAGAR = /^(?:js|icones)\/[\w.-]+$/;
 function atzEsc(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 function atzErro(id, t) { const e = document.getElementById(id); if (!e) return; e.textContent = t || ''; e.style.display = t ? 'block' : 'none'; }
@@ -198,4 +198,4 @@ function atzSubir() {
         .catch(e => { atzErro('atz-erro-subir', atzTraduz(e)); btn.disabled = false; rot.textContent = ' Tentar de novo'; document.getElementById('atz-prog').style.display = 'none'; });
 }
 function atzAbrirCommit() { if (atzUltimoCommit) window.open(atzUltimoCommit, '_blank'); }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/73-atualizar-zip.js'] = '2.94.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/73-atualizar-zip.js'] = '2.95.2';

@@ -35,9 +35,10 @@ function smartFinBookmarklet() {
     var b = btoa(unescape(encodeURIComponent(JSON.stringify({ lista: lista }))));
     var url = 'https://leandromendonssa.github.io/dadosnf/importar.html#smartFin=' + b;
     if (window.__finCelular) { location.href = url; return; }
-    var aw = (window.screen && window.screen.availWidth) || 1200, ah = (window.screen && window.screen.availHeight) || 860;
-    var W = Math.min(1200, Math.max(560, Math.floor(aw * 0.92))), H = Math.min(860, Math.max(560, Math.floor(ah * 0.90)));
-    var x = Math.max(0, (window.screenX || 0) + Math.max(0, ((window.outerWidth || W) - W) / 2)), y = Math.max(0, (window.screenY || 0) + Math.max(0, ((window.outerHeight || H) - H) / 2));
+    var aw = (window.screen && window.screen.availWidth) || 560, ah = (window.screen && window.screen.availHeight) || 720;
+    var W = Math.min(560, Math.max(320, Math.floor(aw * 0.92))), H = Math.min(720, Math.max(420, Math.floor(ah * 0.90)));
+    var x = Math.max(0, (window.screenX || 0) + Math.max(0, ((window.outerWidth || W) - W) / 2));
+    var y = Math.max(0, (window.screenY || 0) + Math.max(0, ((window.outerHeight || H) - H) / 2));
     if (x + W > aw) x = Math.max(0, aw - W); if (y + H > ah) y = Math.max(0, ah - H);
     var w = window.open(url, 'dadosnfImportar', 'width=' + W + ',height=' + H + ',left=' + Math.round(x) + ',top=' + Math.round(y));
     if (!w) alert('O navegador bloqueou a janela. Permita pop-ups para este site.');
@@ -109,9 +110,11 @@ async function finAbrir(dados) {
     const esperar = () => { if ((typeof listaCotacoes !== 'undefined' && listaCotacoes.length) || ++tent > 20) finDesenhar(true); else setTimeout(esperar, 300); };
     esperar();
 }
+// 2.95.2: a tela de finalizados usa o visual do histórico (importar.html, .imp-*): coluna estreita, marca com ícone, cartões brancos e barra de ação fixa.
+const FIN_ICONE_ETIQUETA = '<svg viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.2"/></svg>';
 function finMensagem(t) {
     const root = finRaiz(); root.style.display = 'block'; finAtivo = true;
-    document.getElementById('fin-main').innerHTML = `<div class="onb-top"><span class="fin-titulo">Pedidos finalizados</span></div><div class="onb-stage"><div class="onb-step"><p class="fin-lead">${finEsc(t)}</p></div></div>`;
+    document.getElementById('fin-main').innerHTML = `<div class="fin-topo"><div class="fin-mark">${FIN_ICONE_ETIQUETA}</div><div class="fin-topo-txt"><b>Pedidos finalizados</b><span>Verificador de cotações</span></div></div><div class="fin-corpo"><p class="fin-lead">${finEsc(t)}</p></div>`;
 }
 function finRaiz() {
     let root = document.getElementById('fin-root');
@@ -128,23 +131,24 @@ function finDesenhar(animar) {
             ${hero ? '' : `<div class="fin-acoes"><button type="button" class="onb-btn onb-peq" onclick="finAdicionar('${finEsc(x.pedido)}')">Adicionar cotação</button><button type="button" class="fin-link" onclick="finIgnorar('${finEsc(x.pedido)}')">Ignorar</button></div>`}
         </div>`;
     const primeiro = novos[0], outros = novos.slice(1);
-    const heroBtns = primeiro ? `<div class="fin-hero-btns"><button type="button" class="onb-btn" onclick="finAdicionar('${finEsc(primeiro.pedido)}')">Adicionar cotação do pedido #${finEsc(primeiro.pedido)}</button><button type="button" class="onb-l fin-sec-btn" onclick="finIgnorar('${finEsc(primeiro.pedido)}')">Ignorar este pedido</button></div>` : '';
-    const lado = `<h1 class="fin-h1">${novos.length ? (novos.length === 1 ? '1 pedido novo finalizado' : novos.length + ' pedidos novos finalizados') : 'Tudo em dia'}</h1>
-        <p class="fin-lead">${novos.length ? 'Do mais recente para o mais antigo, pela data em que o pedido foi finalizado (não pelo número).' : 'Todos os pedidos finalizados que li já têm cotação.'}</p>
-        ${primeiro ? card(primeiro, true) + heroBtns : ''}`;
-    const col = `${outros.length ? `<div class="fin-sec">Outros novos</div><div class="fin-cards">${outros.map(x => card(x, false)).join('')}</div>` : ''}
-        ${ja.length ? `<button type="button" class="fin-link fin-ja" onclick="finMostrarJa=!finMostrarJa;finDesenhar(false)">${finMostrarJa ? 'Esconder' : 'Ver'} os ${ja.length} que já têm cotação</button>${finMostrarJa ? `<div class="fin-jalista">${ja.map(x => `<div class="fin-linha"><b>#${finEsc(x.pedido)}</b><span>${finEsc(x.categorias)}</span><em>${finEsc(finDataCurta(x.fim))}</em></div>`).join('')}</div>` : ''}` : ''}
+    const listaJa = `${ja.length ? `<button type="button" class="fin-link fin-ja" onclick="finMostrarJa=!finMostrarJa;finDesenhar(false)">${finMostrarJa ? 'Esconder' : 'Ver'} os ${ja.length} que já têm cotação</button>${finMostrarJa ? `<div class="fin-jalista">${ja.map(x => `<div class="fin-linha"><b>#${finEsc(x.pedido)}</b><span>${finEsc(x.categorias)}</span><em>${finEsc(finDataCurta(x.fim))}</em></div>`).join('')}</div>` : ''}` : ''}
         ${ign.length ? `<button type="button" class="fin-link fin-ja" onclick="finRestaurarIgnorados()">Voltar a mostrar ${ign.length} ignorado${ign.length > 1 ? 's' : ''}</button>` : ''}`;
-    const rodape = primeiro
-        ? `<button type="button" class="onb-btn" onclick="finAdicionar('${finEsc(primeiro.pedido)}')">Adicionar cotação do pedido #${finEsc(primeiro.pedido)}</button><button type="button" class="onb-l fin-sec-btn" onclick="finIgnorar('${finEsc(primeiro.pedido)}')">Ignorar este pedido</button>`
-        : `<button type="button" class="onb-btn" onclick="finFechar()">Fechar</button>`;
-    const fecha = window.SMART_HIST_NEUTRO ? 'window.close()' : 'finFechar()';
-    // 2.95.1: sem pedido novo, nada de duas colunas — "Tudo em dia" fica numa coluna só, centralizada, com os que já têm cotação abaixo.
     const corpo = primeiro
-        ? `<div class="fin-grade"><aside class="fin-lado">${lado}</aside><div class="fin-col">${col}</div></div>`
-        : `<div class="fin-centro">${lado}${col}</div>`;
-    main.innerHTML = `<div class="onb-top"><span class="fin-titulo">Pedidos finalizados</span><button type="button" class="asst-x" onclick="${fecha}" aria-label="Sair">✕</button></div>
-        <div class="onb-stage"><div class="onb-step" ${animar ? '' : 'style="animation:none"'}>${corpo}</div></div><div class="onb-foot fin-rodape">${rodape}</div>`;
+        ? `<h1 class="fin-h1">${novos.length === 1 ? '1 pedido novo finalizado' : novos.length + ' pedidos novos finalizados'}</h1>
+        <p class="fin-lead">Do mais recente para o mais antigo, pela data em que o pedido foi finalizado (não pelo número).</p>
+        ${card(primeiro, true)}
+        ${outros.length ? `<div class="fin-sec">Outros novos</div><div class="fin-cards">${outros.map(x => card(x, false)).join('')}</div>` : ''}
+        ${listaJa}`
+        : `<div class="fin-vazio"><div class="fin-hero-icone"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></div>
+        <h1 class="fin-h1">Tudo em dia</h1>
+        <p class="fin-lead">Todos os pedidos finalizados que li já têm cotação.</p></div>
+        ${listaJa}`;
+    const barra = primeiro
+        ? `<button type="button" class="fin-chip" onclick="finAdicionar('${finEsc(primeiro.pedido)}')">Adicionar cotação do pedido #${finEsc(primeiro.pedido)}</button><button type="button" class="fin-sec-btn" onclick="finIgnorar('${finEsc(primeiro.pedido)}')">Ignorar este pedido</button>`
+        : `<button type="button" class="fin-chip" onclick="finFechar()">Fechar</button>`;
+    const fecha = window.SMART_HIST_NEUTRO ? 'window.close()' : 'finFechar()';
+    main.innerHTML = `<div class="fin-topo"><div class="fin-mark">${FIN_ICONE_ETIQUETA}</div><div class="fin-topo-txt"><b>Pedidos finalizados</b><span>Verificador de cotações</span></div><button type="button" class="asst-x" onclick="${fecha}" aria-label="Sair">✕</button></div>
+        <div class="fin-corpo">${corpo}</div><div class="fin-barra">${barra}</div>`;
 }
 function finFechar() { finAtivo = false; const r = document.getElementById('fin-root'); if (r) r.style.display = 'none'; document.body.classList.remove('onb-aberto'); }
 function finIgnorar(p) { const s = finIgnorados(); s.add(String(p)); try { localStorage.setItem(FIN_IGNORADOS, JSON.stringify([...s])); } catch (e) { } finDesenhar(false); }
@@ -160,9 +164,9 @@ function finAdicionar(p) {
 // No app: chegou do popup pedindo para adicionar a cotação de um pedido. O seletor de arquivo só abre com um toque, então há um botão.
 function finMostrarAdd(p) {
     const root = finRaiz(); root.style.display = 'block'; finAtivo = true; document.body.classList.add('onb-aberto');
-    document.getElementById('fin-main').innerHTML = `<div class="onb-top"><span class="fin-titulo">Adicionar cotação</span><button type="button" class="asst-x" onclick="finFechar()" aria-label="Sair">✕</button></div>
-        <div class="onb-stage"><div class="onb-step"><div class="fin-centro"><div class="fin-card fin-hero"><div class="fin-num">#${finEsc(p)}</div><div class="fin-cat">Escolha o arquivo XML deste pedido para criar a cotação.</div></div></div></div></div>
-        <div class="onb-foot"><button type="button" class="onb-btn" onclick="finAdicionar('${finEsc(p)}')">Escolher o XML do pedido #${finEsc(p)}</button></div>`;
+    document.getElementById('fin-main').innerHTML = `<div class="fin-topo"><div class="fin-mark">${FIN_ICONE_ETIQUETA}</div><div class="fin-topo-txt"><b>Adicionar cotação</b><span>Pedido #${finEsc(p)}</span></div><button type="button" class="asst-x" onclick="finFechar()" aria-label="Sair">✕</button></div>
+        <div class="fin-corpo"><div class="fin-card fin-hero"><div class="fin-num">#${finEsc(p)}</div><div class="fin-cat">Escolha o arquivo XML deste pedido para criar a cotação.</div></div></div>
+        <div class="fin-barra"><button type="button" class="fin-chip" onclick="finAdicionar('${finEsc(p)}')">Escolher o XML do pedido #${finEsc(p)}</button></div>`;
 }
 // Chamado quando as cotações mudam: se a que estava esperando chegou, volta para a lista (com os próximos).
 function finAposCotacoes() {
@@ -186,4 +190,4 @@ if (!window.SMART_HIST_NEUTRO && window.firebase) {
 }
 // Na página leve: ao voltar para esta janela depois de adicionar a cotação no app, confere de novo só o que faltava.
 window.addEventListener('focus', () => { if (window.SMART_HIST_NEUTRO && finEsperando && finDados) { finEsperando = null; finVerificarServidor().then(() => finDesenhar(false)); } });
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/60-novos-finalizados.js'] = '2.95.1';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/60-novos-finalizados.js'] = '2.95.2';

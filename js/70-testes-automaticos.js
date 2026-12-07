@@ -62,8 +62,8 @@ teste('Leitor de código de barras', 'Interface pública intacta (scan e scanTo)
 teste('Verificador responsivo', 'Popup dos finalizados usa o tamanho da tela, não fixo', () => {
     const src = smartFinBookmarklet.toString();
     _ok(src.includes('availWidth') && src.includes('availHeight'), 'sem availWidth/availHeight');
-    _ok(src.includes('1200') && src.includes('860'), 'sem teto 1200x860');
-    _ok(!/W = 1100/.test(src) && !/H = 780/.test(src), 'ainda com tamanho fixo 1100x780');
+    _ok(src.includes('Math.min(560') && src.includes('Math.min(720'), 'sem teto 560x720');
+    _ok(!/W = 1100/.test(src) && !/H = 780/.test(src) && !/Math\.min\(1200/.test(src), 'ainda com tamanho antigo');
     _ok(src.includes("window.open(url, 'dadosnfImportar'"), 'sem window.open');
     _ok(src.includes('O navegador bloqueou a janela'), 'sem aviso de bloqueio');
     _ok(src.includes('__finCelular'), 'sem caminho do iPhone');
@@ -81,15 +81,15 @@ teste('Verificador responsivo', 'Janela nunca sai da tela', () => {
         _ok(src.includes('Math.max(0,'), fn.name + ': sem travar em zero');
     });
 });
-teste('Verificador responsivo', 'Grade e cartões se ajustam à largura', () => {
+teste('Verificador responsivo', 'Tela de finalizados é coluna estreita, sem grade larga', () => {
     const textos = [];
     const andar = rs => { for (const r of rs) { try { textos.push(r.cssText || ''); if (r.cssRules) andar(r.cssRules); } catch (e) { } } };
     try { for (const folha of document.styleSheets) andar(folha.cssRules || []); } catch (e) { }
     const tudo = textos.join('\n');
-    _ok(/\.fin-cards[^}]*auto-fit/.test(tudo), 'fin-cards sem auto-fit');
-    _ok(/\.fin-jalista[^}]*auto-fit/.test(tudo), 'fin-jalista sem auto-fit');
-    _ok(/\.fin-grade[^}]*minmax\(300px,\s*380px\)/.test(tudo), 'fin-grade sem coluna fluida');
-    _ok(/#fin-main \.onb-step[^}]*clamp\(20px,\s*4vw,\s*40px\)/.test(tudo), 'onb-step sem clamp');
+    _ok(/#fin-main\s*\{[^}]*max-width:\s*520px/.test(tudo), '#fin-main sem 520px');
+    _ok(!/\.fin-grade/.test(tudo), 'fin-grade ainda existe');
+    _ok(/\.fin-barra\s*\{[^}]*position:\s*fixed/.test(tudo), 'fin-barra sem position fixed');
+    _ok(/\.fin-chip\s*\{[^}]*max-width:\s*476px/.test(tudo), 'fin-chip sem 476px');
 });
 teste('Verificador responsivo', 'Tela vazia fica numa coluna só, centralizada', () => {
     const dadosAntes = finDados, cotAntes = listaCotacoes;
@@ -98,11 +98,80 @@ teste('Verificador responsivo', 'Tela vazia fica numa coluna só, centralizada',
         finDados = { lista: [{ pedido: '123', categorias: 'Teste', fim: '07/12/2026 10:00', inicio: '07/12/2026 09:00', usuario: 'Teste' }] };
         finDesenhar(false);
         const html = document.getElementById('fin-main').innerHTML;
-        _ok(html.includes('fin-centro'), 'sem fin-centro');
+        _ok(html.includes('fin-vazio'), 'sem fin-vazio');
+        _ok(html.includes('fin-hero-icone'), 'sem fin-hero-icone');
         _ok(!html.includes('fin-grade'), 'ainda com fin-grade');
+        _ok(!html.includes('onb-top'), 'ainda com onb-top');
         _ok(html.includes('Tudo em dia'), 'sem "Tudo em dia"');
         _ok(html.includes('Ver os 1 que já têm cotação'), 'sem botão dos que já têm cotação');
     } finally { finDados = dadosAntes; listaCotacoes = cotAntes; finFechar(); }
+});
+
+// ---- Verificador igual ao histórico (2.95.2)
+teste('Verificador igual ao histórico', 'Abertura da janela idêntica à do histórico', () => {
+    const bloco = fn => { const m = fn.toString().match(/var aw =[\s\S]*?if \(x \+ W > aw\)[^\n]*/); return m ? m[0] : ''; };
+    const a = bloco(smartFinBookmarklet), b = bloco(smartHistBookmarklet);
+    _ok(a.length > 50, 'bloco dos finalizados não achado');
+    _ok(a === b, 'aberturas diferentes');
+    _ok(smartFinBookmarklet.toString().includes("window.open(url, 'dadosnfImportar'"), 'sem window.open');
+    _ok(smartHistBookmarklet.toString().includes("'dadosnfImportar'"), 'histórico sem o mesmo nome de janela');
+});
+teste('Verificador igual ao histórico', 'Tela de finalizados no visual do histórico', () => {
+    const dadosAntes = finDados, cotAntes = listaCotacoes;
+    try {
+        listaCotacoes = [];
+        finDados = { lista: [
+            { pedido: '101', categorias: 'Cat A', fim: '07/12/2026 10:00', inicio: '06/12/2026 09:00', usuario: 'Fulano' },
+            { pedido: '102', categorias: 'Cat B', fim: '06/12/2026 10:00', inicio: '05/12/2026 09:00', usuario: 'Beltrano' }
+        ] };
+        finDesenhar(false);
+        const html = document.getElementById('fin-main').innerHTML;
+        _ok(html.includes('fin-topo'), 'sem fin-topo');
+        _ok(html.includes('fin-mark'), 'sem fin-mark');
+        _ok(html.includes('fin-corpo'), 'sem fin-corpo');
+        _ok(html.includes('fin-barra'), 'sem fin-barra');
+        _ok(html.includes('fin-chip'), 'sem fin-chip');
+        _ok(!html.includes('fin-grade'), 'ainda com fin-grade');
+        _ok(!html.includes('onb-top') && !html.includes('onb-stage') && !html.includes('onb-foot') && !html.includes('fin-rodape'), 'ainda com chrome do assistente');
+        _ok(html.includes('2 pedidos novos finalizados'), 'sem título dos novos');
+        _ok(html.includes('Adicionar cotação do pedido #101'), 'sem ação principal na barra');
+        _ok(html.includes('Outros novos'), 'sem seção dos outros');
+    } finally { finDados = dadosAntes; listaCotacoes = cotAntes; finFechar(); }
+});
+teste('Verificador igual ao histórico', 'Adicionar cotação e Ignorar continuam lá', () => {
+    const dadosAntes = finDados, cotAntes = listaCotacoes;
+    try {
+        listaCotacoes = [{ pedido: '999' }];
+        finDados = { lista: [
+            { pedido: '101', categorias: 'Cat A', fim: '07/12/2026 10:00', inicio: '06/12/2026 09:00', usuario: 'Fulano' },
+            { pedido: '102', categorias: 'Cat B', fim: '06/12/2026 10:00', inicio: '05/12/2026 09:00', usuario: 'Beltrano' },
+            { pedido: '999', categorias: 'Cat C', fim: '05/12/2026 10:00', inicio: '04/12/2026 09:00', usuario: 'Ciclano' }
+        ] };
+        finDesenhar(false);
+        const html = document.getElementById('fin-main').innerHTML;
+        _ok(html.includes("finAdicionar('102')"), 'sem Adicionar cotação no cartão');
+        _ok(html.includes("finIgnorar('102')"), 'sem Ignorar no cartão');
+        _ok(html.includes("finIgnorar('101')"), 'sem Ignorar na barra');
+        _ok(html.includes('Ver os 1 que já têm cotação'), 'sem botão dos que já têm cotação');
+    } finally { finDados = dadosAntes; listaCotacoes = cotAntes; finFechar(); }
+});
+teste('Verificador igual ao histórico', 'Tela vazia é um herói centralizado', () => {
+    const dadosAntes = finDados, cotAntes = listaCotacoes;
+    try {
+        listaCotacoes = [{ pedido: '123' }];
+        finDados = { lista: [{ pedido: '123', categorias: 'Teste', fim: '07/12/2026 10:00', inicio: '07/12/2026 09:00', usuario: 'Teste' }] };
+        finDesenhar(false);
+        const html = document.getElementById('fin-main').innerHTML;
+        _ok(html.includes('fin-vazio'), 'sem fin-vazio');
+        _ok(html.includes('fin-hero-icone'), 'sem fin-hero-icone');
+        _ok(html.includes('Tudo em dia'), 'sem "Tudo em dia"');
+        _ok(html.includes('fin-chip') && html.includes('Fechar'), 'sem botão Fechar na barra');
+    } finally { finDados = dadosAntes; listaCotacoes = cotAntes; finFechar(); }
+});
+teste('Verificador igual ao histórico', 'Páginas de ícone ligadas em Ajustes', () => {
+    const links = [].slice.call(document.querySelectorAll('a[href^="favorito-"]')).map(a => a.getAttribute('href'));
+    _ok(links.includes('favorito-cotacao.html'), 'sem link da página de cotação: ' + links.join(','));
+    _ok(links.includes('favorito-historico.html'), 'sem link da página de histórico: ' + links.join(','));
 });
 
 // ---- Funções essenciais
@@ -229,4 +298,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.95.1';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.95.2';
