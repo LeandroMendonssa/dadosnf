@@ -49,8 +49,9 @@
   <!-- 1. Token -->
   <section class="at-card" id="sec-token">
     <h2>1. Conectar ao GitHub</h2>
-    <div id="token-form">
-      <p>Na primeira vez, crie um token só para o repositório do app:</p>
+    <p id="token-auto" hidden>Procurando o token da conta mestre…</p>
+    <div id="token-form" hidden>
+      <p>Esta página tenta buscar sozinha o token guardado pela conta mestre (em Ajustes → Modo Desenvolvedor → Atualizar pelo zip). Se não achar, cole um token aqui. Para criar um, no GitHub:</p>
       <ol>
         <li>GitHub → foto do perfil → <b>Settings</b> → <b>Developer settings</b> → <b>Personal access tokens</b> → <b>Fine-grained tokens</b> → <b>Generate new token</b>.</li>
         <li>Em <b>Repository access</b>, escolha <b>Only select repositories</b> e marque só o dadosnf.</li>
@@ -66,6 +67,7 @@
       <button class="at-btn" id="btn-token" type="button">Guardar e testar</button>
       <p class="at-erro" id="tk-erro" hidden></p>
     </div>
+    <p class="at-erro" id="auto-erro" hidden></p>
     <div id="token-ok" hidden>
       <p id="token-resumo"></p>
       <button class="at-link" id="btn-esquecer" type="button">Esquecer token neste aparelho</button>
@@ -106,7 +108,7 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var LS = 'atualizarGithub';
-  var cfg = lerCfg();
+  var cfg = lerCfg(); var viaMestre = false;
   var pendente = null; // { itens:[...], apagar:[...], base:{...} }
 
   // Só estes caminhos podem ser enviados ou apagados por aqui (nada de .github, scripts de fora etc.).
@@ -146,8 +148,10 @@
   /* ---------- Token ---------- */
   function mostrarToken() {
     var ok = !!(cfg.token && cfg.repo);
+    $('token-auto').hidden = true;
     $('token-form').hidden = ok; $('token-ok').hidden = !ok; $('sec-zip').hidden = !ok;
-    if (ok) $('token-resumo').textContent = 'Conectado a ' + cfg.repo + ' (ramo ' + (cfg.branch || 'main') + '). O token está guardado só neste aparelho.';
+    $('btn-esquecer').hidden = viaMestre;
+    if (ok) $('token-resumo').textContent = 'Conectado a ' + cfg.repo + ' (ramo ' + (cfg.branch || 'main') + '). ' + (viaMestre ? 'Token da conta mestre, carregado só nesta visita: não fica guardado neste aparelho.' : 'O token está guardado só neste aparelho.');
   }
   $('btn-token').onclick = function () {
     var tk = $('tk').value.trim(), repo = $('tk-repo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/$/, ''), br = $('tk-branch').value.trim() || 'main';
@@ -163,6 +167,28 @@
       .then(function () { $('btn-token').disabled = false; $('btn-token').textContent = 'Guardar e testar'; });
   };
   $('btn-esquecer').onclick = function () { gravarCfg({}); reiniciar(); mostrarToken(); };
+
+  /* ---------- Token da conta mestre (Firebase, só na hora; a sessão é a mesma do app) ---------- */
+  var FB_CONFIG = { apiKey: "AIzaSyBbJnhZuL5f9v7KYjJRa1uGY9g17JXkYlo", authDomain: "dadosnf-38b2f.firebaseapp.com", projectId: "dadosnf-38b2f", storageBucket: "dadosnf-38b2f.firebasestorage.app", messagingSenderId: "103044936313", appId: "1:103044936313:web:e0f1ad680cd31445a1daa8" };
+  var FB_SCRIPTS = ['https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js', 'https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js', 'https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js'];
+  var MESTRES = ['aseleandro@gmail.com', 'leandromendoncadesign@gmail.com'];
+  function carregarScripts(lista) {
+    return lista.reduce(function (p, src) { return p.then(function () { return new Promise(function (ok, err) { var s = document.createElement('script'); s.src = src; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = err; document.head.appendChild(s); }); }); }, Promise.resolve());
+  }
+  function buscarTokenMestre() {
+    $('token-auto').hidden = false;
+    return carregarScripts(FB_SCRIPTS).then(function () {
+      if (!firebase.apps.length) firebase.initializeApp(FB_CONFIG);
+      return new Promise(function (res) { var feito = false, un = firebase.auth().onAuthStateChanged(function (u) { if (feito) return; feito = true; if (typeof un === 'function') un(); res(u); }); });
+    }).then(function (u) {
+      if (!u) throw new Error('Entre no app com a conta mestre neste aparelho e abra esta página de novo.');
+      if (MESTRES.indexOf(String(u.email || '').toLowerCase()) < 0) throw new Error('Só a conta mestre pode usar o token guardado.');
+      return firebase.firestore().collection('segredosMestre').doc('githubAtualizacao').get();
+    }).then(function (d) {
+      if (!d.exists || !d.data().token) throw new Error('Nenhum token guardado ainda. Em Ajustes → Modo Desenvolvedor → Atualizar pelo zip, guarde o token (uma vez só).');
+      var x = d.data(); cfg = { token: x.token, repo: x.repo || 'LeandroMendonssa/dadosnf', branch: x.branch || 'main' }; viaMestre = true;
+    });
+  }
 
   /* ---------- Zip (leitor próprio; sem biblioteca) ---------- */
   function u16(d, o) { return d.getUint16(o, true); }
@@ -317,7 +343,12 @@
   $('btn-novo').onclick = reiniciar;
 
   if (cfg.repo) { $('tk-repo').value = cfg.repo; $('tk-branch').value = cfg.branch || 'main'; }
-  mostrarToken();
+  if (cfg.token && cfg.repo) mostrarToken();
+  else buscarTokenMestre().then(mostrarToken, function (e) {
+    var perm = e && (e.code === 'permission-denied' || /permission/i.test(e.message || ''));
+    $('token-auto').hidden = true; $('token-form').hidden = false;
+    msgErro('auto-erro', perm ? 'O Firebase ainda não liberou a leitura do token. Falta publicar a regra (o app mostra o texto em Modo Desenvolvedor → Atualizar pelo zip). Por enquanto, cole um token abaixo.' : ((e && e.message) || 'Não consegui buscar o token.') + ' Se preferir, cole um token abaixo.');
+  });
 })();
 </script>
 </body>

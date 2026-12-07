@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.93.0', nome: 'Página para atualizar o app pelo zip', status: 'atual', data: '07/12/2026 às 06:40',
+        numero: '2.93.1', nome: 'Token do GitHub guardado no Firebase (só conta mestre)', status: 'atual', data: '07/12/2026 às 07:10',
+        novidades: ['Modo Desenvolvedor → Atualizar pelo zip (só conta mestre): você guarda o token do GitHub uma vez só e ele vale para todos os seus aparelhos. Ele fica no Firebase (coleção segredosMestre), nunca no código nem no repositório.', 'A página atualizar.html busca o token sozinha (com a sessão do app) e não o grava no aparelho. Se não achar, ainda aceita um token colado na hora.', 'A tela mostra a regra do Firebase para publicar uma vez, com botão de copiar, que limita a leitura à conta mestre.'],
+        implementado: ['js/73 (novo); index.html (tela e item do Modo Desenvolvedor); js/01 (navegação); atualizar.html (busca o token).'],
+        arquivos: ['index.html', 'style.css', 'atualizar.html', 'js/01-nucleo-config-estado.js', 'js/14-historico-mudancas.js', 'js/73-atualizar-zip.js'],
+        mudou: ['Só o Modo Desenvolvedor ganhou um item novo, visível para a conta mestre. O resto do app segue igual.'],
+        testar: ['Publicar a regra do Firebase (texto na própria tela) uma vez.', 'Modo Desenvolvedor → Atualizar pelo zip: colar o token e guardar.', 'Abrir atualizar.html em outro aparelho já logado: o token deve aparecer carregado sozinho.', 'Com a conta de teste: o item não aparece e a regra bloqueia a leitura.']
+    },
+    {
+        numero: '2.93.0', nome: 'Página para atualizar o app pelo zip', status: 'concluida', data: '07/12/2026 às 06:40',
         novidades: ['Nova página atualizar.html: você escolhe o zip da atualização, ela descompacta no próprio navegador, mostra o que é novo, alterado, igual e o que será apagado, e sobe tudo para o GitHub em um commit só, com a mensagem sugerida pelo histórico do zip.', 'Não carrega o app nem o Firebase. O token do GitHub fica guardado só no aparelho (com botão "Esquecer token").', 'Zip com pasta de topo (ex.: dadosnf-main/) é aceito. Só entram arquivos do app; o resto é ignorado. Um apagar.txt dentro do zip, com um caminho por linha, apaga arquivos de js/ e icones/.'],
         implementado: ['atualizar.html (novo, independente do app).'],
         arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'atualizar.html'],
@@ -4497,4 +4505,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.93.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.93.1';

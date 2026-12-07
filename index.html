@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="author" content="Leandro Mendonça">
-    <meta name="app-versao" content="2.93.0">
+    <meta name="app-versao" content="2.93.1">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Minhas Notas</title>
     <meta name="mobile-web-app-capable" content="yes">
@@ -256,11 +256,30 @@
                     <li><a data-screen="screen-saude-cad" data-title="Saúde dos cadastros" onclick="saudeCadastrosRender()"><i class="icon fa-solid fa-heart-pulse" style="background-color: #34c759;"></i> Saúde dos cadastros <i class="fa-solid fa-chevron-right"></i></a></li>
                     <li><a data-screen="screen-testes-auto" data-title="Testes automáticos" onclick="testesRender()"><i class="icon fa-solid fa-vial-circle-check" style="background-color: #ff9500;"></i> Testes automáticos <i class="fa-solid fa-chevron-right"></i></a></li>
                     <li><a data-screen="screen-unir-forn" data-title="Unir fornecedores" onclick="ufAbrir()"><i class="icon fa-solid fa-code-merge" style="background-color: #5856d6;"></i> Unir fornecedores (matriz e filial) <i class="fa-solid fa-chevron-right"></i></a></li>
+                    <li class="so-mestre"><a data-screen="screen-atualizar-zip" data-title="Atualizar pelo zip" onclick="atzRender()"><i class="icon fa-solid fa-cloud-arrow-up" style="background-color: #0a84ff;"></i> Atualizar pelo zip <i class="fa-solid fa-chevron-right"></i></a></li>
                     <li><a data-screen="screen-danfe-fonte" data-title="Fonte do PDF da NF" onclick="danfeFonteRender()"><i class="icon fa-solid fa-font" style="background-color: #ff9500;"></i> Fonte do PDF da NF <i class="fa-solid fa-chevron-right"></i></a></li>
                 </ul>
                 <ul class="settings-list-group">
                     <li><a data-screen="screen-ling" data-title="Linguagem do aplicativo"><i class="icon fa-solid fa-comment-dots" style="background-color: #ff453a;"></i> Linguagem do aplicativo <i class="fa-solid fa-chevron-right"></i></a></li>
                 </ul>
+            </div>
+            <div class="app-screen" id="screen-atualizar-zip">
+                <div class="card">
+                    <p class="desc-tela">Guarda <b>uma vez só</b> o token do GitHub para a página <b>atualizar.html</b>. Ele fica no Firebase (não no código) e só a conta mestre consegue ler. A página busca o token sozinha em qualquer aparelho em que você estiver logado.</p>
+                    <div id="atz-estado" style="margin:10px 0;font-size:14px;"></div>
+                    <div class="campo"><label for="atz-token">Token do GitHub (Contents: Read and write, só no dadosnf)</label><input type="password" id="atz-token" class="form-field" autocomplete="off" autocapitalize="off" placeholder="github_pat_…"></div>
+                    <div class="campo"><label for="atz-repo">Repositório (dono/nome)</label><input type="text" id="atz-repo" class="form-field" autocomplete="off" autocapitalize="off" value="LeandroMendonssa/dadosnf"></div>
+                    <div class="campo"><label for="atz-branch">Ramo</label><input type="text" id="atz-branch" class="form-field" autocomplete="off" autocapitalize="off" value="main"></div>
+                    <button class="actions-button is-primary" onclick="atzGuardar()"><span class="icon-wrapper"><i class="fa-solid fa-floppy-disk"></i></span> Guardar token</button>
+                    <button class="actions-button is-neutral" style="margin-top:10px" onclick="atzAbrirPagina()"><span class="icon-wrapper"><i class="fa-solid fa-arrow-up-right-from-square"></i></span> Abrir a página de atualizar</button>
+                    <button class="actions-button is-neutral" style="margin-top:10px" onclick="atzApagar()"><span class="icon-wrapper"><i class="fa-solid fa-trash"></i></span> Apagar o token guardado</button>
+                    <div id="atz-msg" style="margin-top:12px;font-size:13px;color:var(--text-light);text-align:center;"></div>
+                </div>
+                <div class="card mt-4">
+                    <p class="desc-tela"><b>Regra do Firebase (publicar uma vez):</b> no Console do Firebase → Firestore → Regras, adicione dentro de <code>match /databases/{database}/documents {</code> o bloco abaixo e publique.</p>
+                    <textarea id="atz-regra" class="form-field" readonly rows="7" onclick="this.select()" style="font-family:monospace;font-size:12px;"></textarea>
+                    <button class="actions-button is-neutral" style="margin-top:10px" onclick="atzCopiarRegra()"><span class="icon-wrapper"><i class="fa-solid fa-copy"></i></span> Copiar a regra</button>
+                </div>
             </div>
             <div class="app-screen" id="screen-saude-cad"><div id="saude-cad-conteudo"></div></div>
             <div class="app-screen" id="screen-testes-auto"><div id="testes-auto-conteudo"></div></div>
@@ -1234,6 +1253,7 @@
   <script src="js/70-testes-automaticos.js"></script>
   <script src="js/71-divergencias-cards.js"></script>
   <script src="js/72-buscar-xml-chave.js"></script>
+    <script src="js/73-atualizar-zip.js"></script>
   <script src="js/43-verificar-arquivos.js"></script>
   <script src="js/58-assistente-associacoes.js"></script>
 
