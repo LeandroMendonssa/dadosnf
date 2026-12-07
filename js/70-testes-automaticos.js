@@ -32,6 +32,32 @@ teste('Buscar XML pela chave', 'Chave com 43 dígitos é rejeitada', () => { _ok
 teste('Buscar XML pela chave', 'Chave com letra fora do CNPJ é rejeitada', () => { const c = CHAVE_TESTE_BUSCA_XML.slice(0, 30) + 'X' + CHAVE_TESTE_BUSCA_XML.slice(31); _ok(!validarChaveAcesso(c).ok, 'letra fora do CNPJ passou'); });
 teste('Buscar XML pela chave', 'Decodificação da chave', () => { const d = decodificarChave(CHAVE_TESTE_BUSCA_XML); _ok(d.cnpjEmit === '12345678000195', 'CNPJ ' + d.cnpjEmit); _ok(d.numero === '12345', 'número ' + d.numero); _ok(d.serie === '001', 'série ' + d.serie); _ok(d.uf === 'SP', 'UF ' + d.uf); _ok(d.modelo === '55', 'modelo ' + d.modelo); _ok(d.emissao === '12/2026', 'emissão ' + d.emissao); });
 
+// ---- Leitor de código de barras (2.95.0)
+teste('Leitor de código de barras', 'Motor é zxing-wasm 3.1.8 via CDN', () => {
+    const info = EQP.leitor();
+    _ok(info.motor === 'zxing-wasm' && info.versao === '3.1.8', info.motor + ' ' + info.versao);
+    _ok(info.urls[0] === 'https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.8/dist/iife/reader/index.js', info.urls[0]);
+    _ok(info.urls[1] === 'https://unpkg.com/zxing-wasm@3.1.8/dist/iife/reader/index.js', info.urls[1]);
+    _ok(!info.urls.join(' ').includes('@zxing/library'), 'ainda usa ZXing JS puro');
+});
+teste('Leitor de código de barras', 'Loop ao vivo só tem códigos 1D, Code 128 em primeiro', () => {
+    const f = EQP.leitor().formatosAoVivo;
+    _ok(f[0] === 'Code128', 'primeiro é ' + f[0]);
+    _ok(!f.includes('QRCode') && !f.includes('DataMatrix') && !f.includes('PDF417') && !f.includes('Aztec'), '2D no loop ao vivo: ' + f.join(','));
+    _ok(f.length <= 10, f.length + ' formatos');
+});
+teste('Leitor de código de barras', 'Foto tenta o conjunto amplo, com 2D', () => {
+    const f = EQP.leitor().formatosFoto;
+    _ok(f.includes('Code128') && f.includes('QRCode') && f.includes('DataMatrix') && f.includes('PDF417'), f.join(','));
+});
+teste('Leitor de código de barras', 'Câmera pedida em 1280x720, não Full HD', () => {
+    const c = EQP.leitor().camera;
+    _ok(c.largura === 1280 && c.altura === 720, c.largura + 'x' + c.altura);
+});
+teste('Leitor de código de barras', 'Interface pública intacta (scan e scanTo)', () => {
+    _ok(typeof EQP.scan === 'function' && typeof EQP.scanTo === 'function', 'scan/scanTo');
+});
+
 // ---- Funções essenciais
 teste('Funções essenciais', 'Funções principais existem', () => {
     const f = ['listaFornecedoresUnificada', 'montarControleNfs', 'formatValorBR', 'numeroFlexivel', 'formatarCnpjExibicao', 'buildSaidaText', 'confirmarVinculoErpComPedido', 'vincularEntidadesFornecedor', 'logoRes', 'entidadeForn', 'showConfirmModal', 'toast', 'entregarArquivoRelCot'];
@@ -156,4 +182,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.92.1';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.95.0';

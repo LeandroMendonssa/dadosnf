@@ -12,7 +12,16 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.94.0', nome: 'Atualizar pelo zip dentro do app (submenu com botão de voltar)', status: 'atual', data: '07/12/2026 às 07:40',
+        numero: '2.95.0', nome: 'Leitor de código de barras rápido (ZXing WebAssembly)', status: 'atual', data: '07/12/2026 às 07:45',
+        novidades: ['O leitor de código de barras agora usa o ZXing em WebAssembly (zxing-wasm), o mesmo motor de antes mas compilado para rodar perto da velocidade nativa — no iPhone, onde o navegador não tem leitor próprio, a leitura fica bem mais rápida.', 'O leitor agora procura primeiro o Code 128 (o código da DANFE) e só os códigos de barras 1D no vídeo ao vivo; a câmera passou a ser pedida em 1280x720, que é o suficiente para ler e pesa bem menos. A foto como alternativa continua tentando os outros formatos.'],
+        implementado: ['js/26: ZXing JS puro trocado por zxing-wasm 3.1.8 (IIFE via CDN, com reserva no unpkg); loop ao vivo só com 1D e Code 128 em primeiro; câmera 1280x720; js/70: testes do leitor.'],
+        arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/26-equipamentos.js', 'js/70-testes-automaticos.js'],
+        mudou: ['Só o leitor de código de barras (câmera e foto). O resto do app segue igual; a validação da chave continua a mesma.'],
+        testar: ['Entrada de NF → Por XML → Ler código de barras: apontar para o DANFE e conferir que a chave cai no campo mais rápido.', 'Modo Desenvolvedor → Testes automáticos: rodar o grupo "Leitor de código de barras".'],
+        testarLinks: [{ rotulo: 'Ler código de barras', acao: 'busca-xml' }]
+    },
+    {
+        numero: '2.94.0', nome: 'Atualizar pelo zip dentro do app (submenu com botão de voltar)', status: 'concluida', data: '07/12/2026 às 07:40',
         novidades: ['A tela "Atualizar pelo zip" agora abre dentro do app, como submenu do Modo Desenvolvedor, com botão de voltar. Você escolhe o zip, confere o que é novo/alterado/igual/apagar, edita a mensagem e sobe tudo em um commit só, sem sair do aplicativo.'],
         implementado: ['js/73 (motor de zip e GitHub dentro do app); index.html (tela com cartões padrão); style.css (.atz-*).'],
         arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/73-atualizar-zip.js'],
@@ -4513,4 +4522,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.94.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.95.0';

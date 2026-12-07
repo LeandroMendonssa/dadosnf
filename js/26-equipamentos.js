@@ -308,40 +308,55 @@ async function runExport(){
  }catch(x){if(x&&x.code=="declined")return;toast("Não foi possível exportar"+(x&&x.message?": "+x.message:""));return}
  if(ok){if($("#x_n")&&$("#x_n").checked){d.mark();save()}md2Close()}
 }
-/* câmera / código de barras (2.5.2: leitor próprio sobre o ZXing: alta resolução, recortes, código invertido, lanterna e foto como alternativa) */
+/* câmera / código de barras (2.95.0: leitor próprio sobre o ZXing em WebAssembly — zxing-wasm 3.1.8, IIFE via CDN. O ZXing em JavaScript puro era lento demais no iPhone, onde o navegador não tem leitor nativo; o motor é o mesmo ZXing, compilado para WASM, e lê o mesmo código bem mais rápido. Recortes, código invertido, lanterna e foto como alternativa. A decodificação roda na thread principal com a guarda `ocupado`: cada tentativa leva ~1-25 ms no WASM, então não trava a tela. Um Worker via CDN foi avaliado e descartado — o ganho seria desprezível e o carregamento do WASM dentro de Worker é mais frágil no Safari.) */
 function stopScan(){if(SS){clearInterval(SS.t);clearTimeout(SS.h);try{SS.r&&SS.r.reset()}catch(e){}SS.s&&SS.s.getTracks().forEach(t=>t.stop());SS=null}}
 function scanTo(id){scan(v=>{$("#"+id).value=v;LASTCAM=id;chk()})}
-const ZXURLS=["https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js","https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"];
-function loadZX(){return new Promise((ok,no)=>{if(window.ZXing)return ok();let i=0;const tenta=()=>{if(i>=ZXURLS.length)return no(new Error("biblioteca"));const e=document.createElement("script");e.src=ZXURLS[i++];e.onload=()=>window.ZXing?ok():tenta();e.onerror=()=>{e.remove();tenta()};document.head.appendChild(e)};tenta()})}
-const ehIOS=()=>/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-let ZXR=null;
-function zxReader(){if(ZXR)return ZXR;const Z=window.ZXing,B=Z.BarcodeFormat,h=new Map();
- h.set(Z.DecodeHintType.POSSIBLE_FORMATS,[B.CODE_128,B.CODE_39,B.CODE_93,B.EAN_13,B.EAN_8,B.UPC_A,B.UPC_E,B.ITF,B.CODABAR,B.QR_CODE,B.DATA_MATRIX,B.PDF_417,B.AZTEC]);
- h.set(Z.DecodeHintType.TRY_HARDER,true);const r=new Z.MultiFormatReader();r.setHints(h);ZXR=r;return r}
-function zxDecode(canvas,inv){const Z=window.ZXing;try{let src=new Z.HTMLCanvasElementLuminanceSource(canvas);if(inv)src=src.invert();const r=zxReader().decode(new Z.BinaryBitmap(new Z.HybridBinarizer(src)));return r&&r.getText?r.getText():null}catch(e){return null}}
-function zxFrame(v,cv,passo){const w=v.videoWidth,h=v.videoHeight;if(!w||!h)return null;
+// --- Leitor WASM (zxing-wasm) ---
+const WASM_VER='3.1.8';
+// Build IIFE (script comum, global ZXingWASM) do pacote "reader" — só decodificação, sem o gerador. O .wasm (~950 KB) vem do jsDelivr por padrão; se o script vier do unpkg, o .wasm vem do unpkg também (ver loadWasm).
+const WASMURLS=['https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.8/dist/iife/reader/index.js','https://unpkg.com/zxing-wasm@3.1.8/dist/iife/reader/index.js'];
+// Formatos do loop ao vivo: só os 1D que o app usa, Code 128 em primeiro (a chave da DANFE é Code 128; patrimônio/série dos equipamentos também são 1D). Sem os 2D — custam tempo em todo quadro e não aparecem aqui.
+const FORMATOS_AO_VIVO=['Code128','Code39','Code93','EAN13','EAN8','UPCA','UPCE','ITF','Codabar'];
+// Foto como alternativa: conjunto amplo (os 1D + QR, DataMatrix, PDF417, Aztec).
+const FORMATOS_FOTO=['Code128','Code39','Code93','EAN13','EAN8','UPCA','UPCE','ITF','Codabar','QRCode','DataMatrix','PDF417','Aztec'];
+// Câmera pedida em 1280x720: o suficiente para ler Code 128 e bem mais leve que Full HD.
+const CAM_CONSTRAINTS={video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false};
+let wasmOrigem=null; // 'jsdelivr' | 'unpkg' — de onde o script do leitor veio
+function loadWasm(){return new Promise((ok,no)=>{if(window.ZXingWASM&&ZXingWASM.readBarcodes)return ok();let i=0;const tenta=()=>{if(i>=WASMURLS.length)return no(new Error('biblioteca'));const url=WASMURLS[i++],e=document.createElement('script');e.src=url;e.onload=()=>{if(!(window.ZXingWASM&&ZXingWASM.readBarcodes))return tenta();wasmOrigem=url.indexOf('unpkg.com')>=0?'unpkg':'jsdelivr';if(wasmOrigem==='unpkg'&&ZXingWASM.prepareZXingModule){try{ZXingWASM.prepareZXingModule({overrides:{locateFile:path=>'https://unpkg.com/zxing-wasm@'+WASM_VER+'/dist/reader/'+path}})}catch(err){}}ok()};e.onerror=()=>{e.remove();tenta()};document.head.appendChild(e)};tenta()})}
+const ehIOS=()=>/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+// Lê um ImageData com o WASM. `tentarMais` (foto) liga tryHarder/tryRotate/tryInvert; no vídeo ao vivo fica tudo desligado para ser rápido — o giro e a inversão já têm tentativa própria abaixo. Devolve o texto ou null.
+async function wasmLer(imgData,formatos,tentarMais){try{const r=await ZXingWASM.readBarcodes(imgData,{formats:formatos,tryHarder:!!tentarMais,tryRotate:!!tentarMais,tryInvert:!!tentarMais,maxNumberOfSymbols:1});return(r&&r.length&&r[0].text)?String(r[0].text):null}catch(e){return null}}
+// Inverte os pixels (código branco no fundo preto). O WASM não lê 1D invertido nem com tryInvert (testado na 3.1.8: só 2D invertido lê) — por isso a inversão manual continua, como no ZXing JS de antes; só custa uma segunda tentativa quando a primeira não achou nada. Devolve {data,width,height}, que o readBarcodes aceita como ImageData.
+function inverterImageData(imgData){const d=new Uint8ClampedArray(imgData.data);for(let i=0;i<d.length;i+=4){d[i]=255-d[i];d[i+1]=255-d[i+1];d[i+2]=255-d[i+2];d[i+3]=255}return{data:d,width:imgData.width,height:imgData.height}}
+// Um quadro do vídeo: desenha (inteiro nos passos pares, recorte central nos ímpares — mais pixels por barra) e tenta ler; se não achar, tenta com os pixels invertidos.
+async function wasmQuadro(v,cv,passo){const w=v.videoWidth,h=v.videoHeight;if(!w||!h)return null;
  let sx=0,sy=0,sw=w,sh=h;if(passo%2===1){sw=Math.round(w*.7);sh=Math.round(h*.5);sx=Math.round((w-sw)/2);sy=Math.round((h-sh)/2)} // quadros ímpares: recorte central, mais pixels por barra
- const tw=Math.min(sw,1280),th=Math.round(sh*tw/sw);cv.width=tw;cv.height=th;cv.getContext("2d",{willReadFrequently:true}).drawImage(v,sx,sy,sw,sh,0,0,tw,th);
- return zxDecode(cv)||zxDecode(cv,true)}
-function zxImagem(img){const W=img.naturalWidth||img.width,H=img.naturalHeight||img.height;if(!W||!H)return null;const esc=Math.min(1,1800/Math.max(W,H)),cv=document.createElement("canvas"),cx=cv.getContext("2d",{willReadFrequently:true});
- for(const rot of [0,90]){const w=Math.round(W*esc),h=Math.round(H*esc);
-  for(const crop of [0,1]){let sw=w,sh=h,sx=0,sy=0;if(crop){sw=Math.round(w*.8);sh=Math.round(h*.5);sx=Math.round((w-sw)/2);sy=Math.round((h-sh)/2)}
-   const tmp=document.createElement("canvas");tmp.width=w;tmp.height=h;tmp.getContext("2d").drawImage(img,0,0,w,h);
-   cv.width=rot?sh:sw;cv.height=rot?sw:sh;cx.setTransform(1,0,0,1,0,0);if(rot)cx.setTransform(0,1,-1,0,sh,0);cx.drawImage(tmp,sx,sy,sw,sh,0,0,sw,sh);cx.setTransform(1,0,0,1,0,0);
-   const t=zxDecode(cv)||zxDecode(cv,true);if(t)return t}}
+ const tw=Math.min(sw,1280),th=Math.round(sh*tw/sw);cv.width=tw;cv.height=th;const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(v,sx,sy,sw,sh,0,0,tw,th);
+ const img=cx.getImageData(0,0,tw,th);
+ return(await wasmLer(img,FORMATOS_AO_VIVO,false))||(await wasmLer(inverterImageData(img),FORMATOS_AO_VIVO,false))}
+// Uma foto: tenta inteiro e recorte central, normal e invertido (o giro fica com o WASM: tryRotate).
+async function wasmImagem(img){const W=img.naturalWidth||img.width,H=img.naturalHeight||img.height;if(!W||!H)return null;const esc=Math.min(1,1800/Math.max(W,H)),w=Math.round(W*esc),h=Math.round(H*esc);
+ const tmp=document.createElement('canvas');tmp.width=w;tmp.height=h;tmp.getContext('2d').drawImage(img,0,0,w,h);
+ const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+ for(const crop of [0,1]){let sw=w,sh=h,sx=0,sy=0;if(crop){sw=Math.round(w*.8);sh=Math.round(h*.5);sx=Math.round((w-sw)/2);sy=Math.round((h-sh)/2)}
+  cv.width=sw;cv.height=sh;cx.drawImage(tmp,sx,sy,sw,sh,0,0,sw,sh);
+  const dado=cx.getImageData(0,0,sw,sh);
+  const t=(await wasmLer(dado,FORMATOS_FOTO,true))||(await wasmLer(inverterImageData(dado),FORMATOS_FOTO,true));if(t)return t}
  return null}
+// Config do leitor, para os testes automáticos (js/70) e diagnóstico.
+function leitorInfo(){return{motor:'zxing-wasm',versao:WASM_VER,urls:WASMURLS.slice(),formatosAoVivo:FORMATOS_AO_VIVO.slice(),formatosFoto:FORMATOS_FOTO.slice(),camera:{largura:CAM_CONSTRAINTS.video.width.ideal,altura:CAM_CONSTRAINTS.video.height.ideal},origem:wasmOrigem}}
 async function scan(cb){
  md2Open(`<h2>Ler código de barras</h2><div style="position:relative"><video id="vid" playsinline muted autoplay style="width:100%;aspect-ratio:4/3;object-fit:cover;background:#000;border-radius:12px;display:block"></video><div style="position:absolute;left:10%;right:10%;top:28%;bottom:28%;border:2px solid rgba(255,255,255,.9);border-radius:10px;box-shadow:0 0 0 999px rgba(0,0,0,.28);pointer-events:none"></div></div><div id="se" class="aux" style="margin:8px 0">Aponte a câmera para o código e mantenha-o dentro do quadro…</div><div class="row" style="margin-bottom:8px"><label class="btn n" style="cursor:pointer">📷 Tirar foto do código<input id="foto" type="file" accept="image/*" capture="environment" style="display:none"></label><button id="lant" class="btn n" style="display:none">🔦 Lanterna</button></div><div class="campo"><label>Ou digite / bipe com o leitor</label><input id="man" placeholder="Código" onkeydown="if(event.key=='Enter')EQP.fin(this.value)"></div><div class="row"><button class="btn n" onclick="EQP.md2Close()">Cancelar</button></div>`);
  SS={};const st=t=>{const e=$("#se");if(e)e.textContent=t};
  const done=v=>{try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}md2Close();if(v)cb(String(v).trim())};fin=done;
  const meu=SS; // se a janela fechar e abrir de novo, não mexe na leitura nova
  $("#foto").addEventListener("change",async ev=>{const f=ev.target.files&&ev.target.files[0];if(!f)return;st("Lendo a foto…");
-  try{await loadZX()}catch(e){st("Não consegui carregar a biblioteca de leitura (sem internet?). Digite o código abaixo.");return}
+  try{await loadWasm()}catch(e){st("Não consegui carregar a biblioteca de leitura (sem internet?). Digite o código abaixo.");return}
   const url=URL.createObjectURL(f),img=new Image();
-  img.onload=()=>{const t=zxImagem(img);URL.revokeObjectURL(url);if(t)done(t);else st("Não consegui ler essa foto. Tente de novo mais perto, com boa luz e o código reto; ou digite abaixo.")};
+  img.onload=async()=>{const t=await wasmImagem(img);URL.revokeObjectURL(url);if(t)done(t);else st("Não consegui ler essa foto. Tente de novo mais perto, com boa luz e o código reto; ou digite abaixo.")};
   img.onerror=()=>{URL.revokeObjectURL(url);st("Não consegui abrir a foto. Digite o código abaixo.")};img.src=url});
  try{const v=$("#vid");
-  const pedir=async()=>{try{return await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}},audio:false})}catch(e){if(e&&(e.name==="NotAllowedError"||e.name==="SecurityError"))throw e;return await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false})}};
+  const pedir=async()=>{try{return await navigator.mediaDevices.getUserMedia(CAM_CONSTRAINTS)}catch(e){if(e&&(e.name==="NotAllowedError"||e.name==="SecurityError"))throw e;return await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false})}};
   const stream=await pedir();if(SS!==meu){stream.getTracks().forEach(t=>t.stop());return}SS.s=stream;
   v.srcObject=stream;await v.play();
   try{const tr=stream.getVideoTracks()[0],cap=tr.getCapabilities?tr.getCapabilities():{};
@@ -351,8 +366,8 @@ async function scan(cb){
   let nativo=null;
   if(!ehIOS()&&"BarcodeDetector" in window){try{nativo=new BarcodeDetector();const f=BarcodeDetector.getSupportedFormats?await BarcodeDetector.getSupportedFormats():[1];if(!f.length)nativo=null}catch(e){nativo=null}}
   if(nativo){SS.t=setInterval(async()=>{try{const r=await nativo.detect(v);if(r.length)done(r[0].rawValue)}catch(e){}},200)}
-  else{await loadZX();if(SS!==meu)return;const cv=document.createElement("canvas");let passo=0,ocupado=false;
-   SS.t=setInterval(()=>{if(ocupado||v.readyState<2)return;ocupado=true;try{const t=zxFrame(v,cv,passo++);if(t)done(t)}catch(e){}ocupado=false},140)}
+  else{await loadWasm();if(SS!==meu)return;const cv=document.createElement("canvas");let passo=0,ocupado=false;
+   SS.t=setInterval(async()=>{if(ocupado||v.readyState<2)return;ocupado=true;try{const t=await wasmQuadro(v,cv,passo++);if(t)done(t)}catch(e){}finally{ocupado=false}},140)}
  }catch(e){const nome=e&&e.name||"erro";
   st(nome==="NotAllowedError"?"A câmera foi bloqueada. Permita o acesso à câmera nos Ajustes do navegador, ou use “Tirar foto do código” / digite o código abaixo.":nome==="Error"&&/biblioteca/.test(e.message||"")?"Não consegui carregar a biblioteca de leitura (sem internet?). Use “Tirar foto do código” ou digite o código abaixo.":"Câmera indisponível aqui ("+nome+"). Use “Tirar foto do código” ou digite o código abaixo.");
   const m=$("#man");if(m)m.focus()}
@@ -402,6 +417,7 @@ def("saveItem",()=>saveItem);
 def("saveSetor",()=>saveSetor);
 def("scan",()=>scan);
 def("scanTo",()=>scanTo);
+def("leitor",()=>leitorInfo);
 def("sug",()=>sug);
 def("tab",()=>tab,v=>{tab=v});
 def("xInfo",()=>xInfo);
@@ -416,4 +432,4 @@ EQP.novoDaNF=nf=>{if(!R.screen)return;tab="eq";render();openItem(0);nf=nf||{};$(
 EQP.loadDemo=()=>{seed();seedCfg();save();if(R.screen)render()};
 
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/26-equipamentos.js'] = '2.61.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/26-equipamentos.js'] = '2.95.0';
