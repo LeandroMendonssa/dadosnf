@@ -1,4 +1,7 @@
-// 49-danfe.js — Gera o DANFE (PDF no padrão da Sefaz) direto do XML ORIGINAL da NF-e (2.26.0).
+// 49-danfe.js — Gera o DANFE (PDF no padrão da Sefaz) direto do XML ORIGINAL da NF-e (2.41.0).
+// Layout pelo dhEmi (NT 2026.010): até 30/11/2026 sai o modelo antigo; a partir de 01/12/2026 sai o
+// modelo novo (CRT, 3 blocos de totais, IBS/CBS/IS por item). Sem IBSCBS numa nota de dez/2026,
+// IBS/CBS saem zerados; campo sem correspondência no XML fica em branco (não se inventa dado).
 // Usa o texto do XML exatamente como foi carregado (xmlTextoAtual): quantidades, unidades e valores saem como o fornecedor emitiu,
 // sem o fator de conversão do app. O PDF é escrito aqui mesmo (fonte Times padrão, sem biblioteca externa). Não grava nada no Firebase.
 (function () {
@@ -105,19 +108,34 @@ function lerNFe(texto) {
   const itens = [...inf.querySelectorAll('det')].map(det => {
     const p = det.querySelector('prod'), icms = det.querySelector('imposto ICMS'), ipi = det.querySelector('imposto IPI');
     const ic = icms && icms.firstElementChild;
+    // Reforma Tributária (grupo UB): pode não existir em nota antiga — fica '' e o desenho decide (novo: zerado; antigo: ignorado)
+    const ibs = det.querySelector('imposto IBSCBS'), g = ibs && ibs.querySelector('gIBSCBS');
+    const isEl = det.querySelector('imposto IS') || (g && g.querySelector('gIS'));
     return { cod: q(p, 'cProd'), nome: q(p, 'xProd'), ncm: q(p, 'NCM'), cfop: q(p, 'CFOP'), un: q(p, 'uCom'), qtd: q(p, 'qCom'), vun: q(p, 'vUnCom'), vtot: q(p, 'vProd'), vdesc: q(p, 'vDesc'),
       cst: ic ? (q(ic, 'orig') + '/' + (q(ic, 'CST') || q(ic, 'CSOSN'))) : '', bc: ic ? q(ic, 'vBC') : '', vicms: ic ? q(ic, 'vICMS') : '', picms: ic ? q(ic, 'pICMS') : '',
-      vipi: ipi ? q(ipi, 'vIPI') : '', pipi: ipi ? q(ipi, 'pIPI') : '', adic: q(det, 'infAdProd'),
+      vipi: ipi ? q(ipi, 'vIPI') : '', pipi: ipi ? q(ipi, 'pIPI') : '', bcIPI: ipi ? q(ipi, 'vBC') : '', adic: q(det, 'infAdProd'),
+      cClassTrib: ibs ? q(ibs, 'cClassTrib') : '', ibsCST: ibs ? q(ibs, 'CST') : '',
+      bcIBS: g ? q(g, 'vBC') : '', vIBS: g ? q(g, 'vIBS') : '',
+      pCBS: g ? q(g, 'gCBS pCBS') : '', vCBS: g ? q(g, 'gCBS vCBS') : '',
+      pIBSUF: g ? q(g, 'gIBSUF pIBSUF') : '', vIBSUF: g ? q(g, 'gIBSUF vIBSUF') : '',
+      pIBSMun: g ? q(g, 'gIBSMun pIBSMun') : '', vIBSMun: g ? q(g, 'gIBSMun vIBSMun') : '',
+      vIS: isEl ? (q(isEl, 'vIS') || q(isEl, 'vISST') || '') : '',
+      qtrib: q(p, 'qTrib'), utrib: q(p, 'uTrib'),
       rastros: [...p.querySelectorAll('rastro')].map(r => ({ lote: q(r, 'nLote'), qtd: q(r, 'qLote'), fab: q(r, 'dFab'), val: q(r, 'dVal') })) };
   });
+  const ibsTot = inf.querySelector('total IBSCBSTot');
+  const totIBS = ibsTot ? { bc: q(ibsTot, 'vBCIBSCBS'), cbs: q(ibsTot, 'gCBS vCBS'), ibsUF: q(ibsTot, 'gIBS gIBSUF vIBSUF'), ibsMun: q(ibsTot, 'gIBS gIBSMun vIBSMun'), ibs: q(ibsTot, 'gIBS vIBS'),
+    is: q(ibsTot, 'vIS') || q(ibsTot, 'gIS vIS') || '', ibsMono: q(ibsTot, 'gIBS vIBSMono') || '', cbsMono: q(ibsTot, 'gCBS vCBSMono') || '' } : null;
   return {
     chave, nNF: ide ? q(ide, 'nNF') : '', serie: ide ? q(ide, 'serie') : '', tpNF: ide ? q(ide, 'tpNF') : '1', natOp: ide ? q(ide, 'natOp') : '', dhEmi: dts, dhSai: sai,
-    emit: Object.assign(loc(emit.querySelector('enderEmit') ? emit : emit) || {}, { nome: q(emit, 'xNome'), doc: q(emit, 'CNPJ') || q(emit, 'CPF'), ie: q(emit, 'IE'), iest: q(emit, 'IEST'), im: q(emit, 'IM'),
+    emit: Object.assign(loc(emit.querySelector('enderEmit') ? emit : emit) || {}, { nome: q(emit, 'xNome'), doc: q(emit, 'CNPJ') || q(emit, 'CPF'), ie: q(emit, 'IE'), iest: q(emit, 'IEST'), im: q(emit, 'IM'), crt: q(emit, 'CRT'),
       lgr: q(emit, 'enderEmit xLgr'), nro: q(emit, 'enderEmit nro'), cpl: q(emit, 'enderEmit xCpl'), bairro: q(emit, 'enderEmit xBairro'), mun: q(emit, 'enderEmit xMun'), uf: q(emit, 'enderEmit UF'), cep: q(emit, 'enderEmit CEP'), fone: q(emit, 'enderEmit fone') }),
     dest: dest ? { nome: q(dest, 'xNome'), doc: q(dest, 'CNPJ') || q(dest, 'CPF'), ie: q(dest, 'IE'), lgr: q(dest, 'enderDest xLgr'), nro: q(dest, 'enderDest nro'), cpl: q(dest, 'enderDest xCpl'), bairro: q(dest, 'enderDest xBairro'), mun: q(dest, 'enderDest xMun'), uf: q(dest, 'enderDest UF'), cep: q(dest, 'enderDest CEP'), fone: q(dest, 'enderDest fone') } : {},
     entrega: loc(inf.querySelector('entrega')) || loc(inf.querySelector('retirada')), entregaTitulo: inf.querySelector('entrega') ? 'INFORMAÇÕES DO LOCAL DE ENTREGA' : 'INFORMAÇÕES DO LOCAL DE RETIRADA',
     dups: [...inf.querySelectorAll('cobr dup')].map(d => ({ n: q(d, 'nDup'), v: q(d, 'dVenc'), valor: q(d, 'vDup') })),
-    tot: { bc: T('vBC'), icms: T('vICMS'), bcst: T('vBCST'), st: T('vST'), imp: T('vII'), remet: T('vICMSUFRemet'), fcp: T('vFCPUFDest'), pis: T('vPIS'), prod: T('vProd'), frete: T('vFrete'), seg: T('vSeg'), desc: T('vDesc'), outro: T('vOutro'), ipi: T('vIPI'), dest: T('vICMSUFDest'), trib: T('vTotTrib'), cofins: T('vCOFINS'), nf: T('vNF') },
+    tot: { bc: T('vBC'), icms: T('vICMS'), bcst: T('vBCST'), st: T('vST'), imp: T('vII'), remet: T('vICMSUFRemet'), fcp: T('vFCPUFDest'), fcpTot: T('vFCP'), fcpst: T('vFCPST'), fcpstret: T('vFCPSTRet'), pis: T('vPIS'), prod: T('vProd'), frete: T('vFrete'), seg: T('vSeg'), desc: T('vDesc'), outro: T('vOutro'), ipi: T('vIPI'), dest: T('vICMSUFDest'), trib: T('vTotTrib'), cofins: T('vCOFINS'), nf: T('vNF'),
+      bcMono: T('qBCMono'), vICMSMono: T('vICMSMono'), bcMonoRet: T('qBCMonoRet'), vICMSMonoRet: T('vICMSMonoRet') },
+    totIBS,
     transp: { mod: tr ? q(tr, 'modFrete') : '9', nome: trp ? q(trp, 'xNome') : '', doc: trp ? (q(trp, 'CNPJ') || q(trp, 'CPF')) : '', ie: trp ? q(trp, 'IE') : '', end: trp ? q(trp, 'xEnder') : '', mun: trp ? q(trp, 'xMun') : '', uf: trp ? q(trp, 'UF') : '',
       placa: vei ? q(vei, 'placa') : '', ufv: vei ? q(vei, 'UF') : '', antt: vei ? q(vei, 'RNTC') : '', qvol: vol ? q(vol, 'qVol') : '', esp: vol ? q(vol, 'esp') : '', marca: vol ? q(vol, 'marca') : '', nvol: vol ? q(vol, 'nVol') : '', pesoB: vol ? q(vol, 'pesoB') : '', pesoL: vol ? q(vol, 'pesoL') : '' },
     itens, infCpl: q(inf, 'infAdic infCpl'), infFisco: q(inf, 'infAdic infAdFisco'), nProt: prot ? q(prot, 'nProt') : '', dhRecbto: prot ? q(prot, 'dhRecbto') : ''
@@ -132,6 +150,14 @@ const cnpj = s => { s = String(s || '').replace(/\D/g, ''); return s.length === 
 const cep = s => { s = String(s || '').replace(/\D/g, ''); return s.length === 8 ? s.slice(0, 5) + '-' + s.slice(5) : s; };
 const nf9 = s => { s = String(s || '').padStart(9, '0'); return s.replace(/(\d{3})(\d{3})(\d{3})/, '$1.$2.$3'); };
 const MODFRETE = { '0': '0-Por conta do Emit', '1': '1-Por conta do Dest', '2': '2-Por conta de Terceiros', '3': '3-Próprio Rem', '4': '4-Próprio Dest', '9': '9-Sem Frete' };
+/* NT 2026.010: o layout é definido pela data de emissão, não pela data da impressão.
+   Até 30/11/2026 = antigo (mesmo reimprimindo depois); a partir de 01/12/2026 = novo.
+   Sem data no XML, não inventa: fica no antigo. */
+function layoutNovo(d) { const m = String((d && d.dhEmi) || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return !!m && (m[1] + '-' + m[2] + '-' + m[3]) >= '2026-12-01'; }
+const CRT_TXT = { '1': '1 - SIMPLES NACIONAL', '2': '2 - SIMPLES NACIONAL - EXCESSO DE SUBLIMITE', '3': '3 - REGIME NORMAL', '4': '4 - MEI' };
+/* No modelo novo, IBS/CBS sem cálculo saem zerados; campo sem correspondência no XML fica em branco. */
+const zeroNovo = v => { const n = parseFloat(v); return isNaN(n) ? '0,00' : num(v, 2); };
+const pctNovo = v => { const n = parseFloat(v); return isNaN(n) ? '0,00' : num(v, 2); };
 
 /* ============ Desenho do DANFE (A4, medidas em mm, iguais ao PDF de exemplo) ============ */
 function wrap(str, maxW, st, size) {
@@ -150,6 +176,12 @@ function wrap(str, maxW, st, size) {
   return out;
 }
 function desenharDanfe(d, S, opt) {
+  const NOVO = layoutNovo(d);           // NT 2026.010, pela data de emissão
+  const DY = NOVO ? 7 : 0;              // linha extra do CRT no cabeçalho
+  const TIBS = d.totIBS || {};
+  const temMono = ['bcMono', 'vICMSMono', 'bcMonoRet', 'vICMSMonoRet'].some(k => parseFloat(d.tot[k]) > 0);
+  const temMonoIBS = parseFloat(TIBS.ibsMono) > 0 || parseFloat(TIBS.cbsMono) > 0;
+  const ALT_TOTAIS_NOVO = 10.53 + 17.53 + (temMono ? 7 : 0) + 10.53 + (temMonoIBS ? 7 : 0); // 3 blocos; antigo = 17,53
   const L = 2, R = 208, TXT = (s, x, y, st, size) => S.text(s, x, y, st || 'R', size || 8);
   const gray = (g, w, dash) => S.stroke(g, w, dash);
   const thin = () => gray(0, 0.1, null);
@@ -213,23 +245,36 @@ function desenharDanfe(d, S, opt) {
     campo(54, y0 + 39, 106, y0 + 46, 'INSCRIÇÃO MUNICIPAL', e.im);
     campo(106, y0 + 39, 158, y0 + 46, 'INSCRIÇÃO ESTADUAL DO SUBST. TRIBUT.', e.iest);
     campo(158, y0 + 39, R, y0 + 46, 'CNPJ / CPF', cnpj(e.doc));
+    if (NOVO) {
+      // NT 2026.010: CRT do emitente; o Tipo de Regime de Apuração fica em branco até nova NT (sem dado no XML, não se inventa)
+      campo(L, y0 + 46, 106, y0 + 53, 'CÓDIGO DO REGIME TRIBUTÁRIO', e.crt ? (CRT_TXT[e.crt] || e.crt) : '');
+      campo(106, y0 + 46, R, y0 + 53, 'TIPO DE REGIME DE APURAÇÃO DO IBS E DA CBS', '');
+      return y0 + 53;
+    }
     return y0 + 46;
   }
 
   /* ---- paginação dos itens ---- */
   const LH = 2.47, rowH = n => n * LH + 1.0;
   const COLS = [2, 21, 73, 85, 95, 103, 109, 125, 137, 149, 159, 171, 183, 193, 201, 208];
+  const COLSN = [2, 73, 85, 101, 119, 133, 155, 181, 208]; // novo: descrição, CST/CFOP, QTD/UN, VLR UNIT, VLR TOTAL, BASES, ALÍQUOTAS, VALOR TRIBUTOS
   const itens = d.itens.map(it => {
     const adic = opt.nLiteral ? it.adic.replace(/\\n/g, '\n') : it.adic;
     // lote/validade estruturados (<rastro>), como o DANFE oficial: "Lote: X Qtde: N Fab: dd/mm/aaaa Val: dd/mm/aaaa" (valores como vieram no XML)
     const rast = (it.rastros || []).filter(r => r.lote).map(r => 'Lote:\u00A0' + r.lote + (r.qtd ? ' Qtde:\u00A0' + num(r.qtd, 3) : '') + (r.fab ? ' Fab:\u00A0' + mdate(r.fab) : '') + (r.val ? ' Val:\u00A0' + mdate(r.val) : ''));   // espaço fixo: o rótulo não se separa do valor na quebra de linha
-    const linhas = wrap(it.nome, 51, 'R', 7).concat(adic ? wrap(adic, 51, 'R', 7) : [], ...rast.map(s => wrap(s, 51, 'R', 7)));
-    return { it, linhas, h: rowH(Math.max(1, linhas.length)) };
+    if (!NOVO) {
+      const linhas = wrap(it.nome, 51, 'R', 7).concat(adic ? wrap(adic, 51, 'R', 7) : [], ...rast.map(s => wrap(s, 51, 'R', 7)));
+      return { it, linhas, h: rowH(Math.max(1, linhas.length)) };
+    }
+    const ncmLinha = (it.ncm || it.cClassTrib) ? ('[NCM ' + (it.ncm || '') + ']' + (it.cClassTrib ? ' [cClassTrib ' + it.cClassTrib + ']' : '')) : '';
+    const linhas = wrap(it.nome, 68, 'R', 7).concat(adic ? wrap(adic, 68, 'R', 7) : [], ...rast.map(s => wrap(s, 68, 'R', 7)), ncmLinha ? [ncmLinha] : []);
+    // pilhas de tributos do modelo novo têm 3 linhas; a linha do item nunca é menor que isso
+    return { it, linhas, h: rowH(Math.max(3, linhas.length)) };
   });
-  const FIRST_TOP = 183, BOT_FULL = 272, BOT_CONT = 289.5, ADIC_Y = 278;
+  const FIRST_TOP = NOVO ? 183 + DY + (ALT_TOTAIS_NOVO - 17.53) : 183, BOT_FULL = 272, BOT_CONT = 289.5, ADIC_Y = 278;
   const total = itens.reduce((s, r) => s + r.h, 0);
   // páginas seguintes começam logo abaixo do cabeçalho (2+46 = 48 + título): recalcula o topo da tabela e refaz a divisão com o espaço real
-  const TOP_CONT = 2 + 46 + 6 + 5;   // cabeçalho, título da seção e linha de títulos das colunas
+  const TOP_CONT = 2 + (NOVO ? 53 : 46) + 6 + 5;   // cabeçalho, título da seção e linha de títulos das colunas
   const pg = []; { let atual = []; let y = FIRST_TOP; let bot = (FIRST_TOP + total > BOT_FULL) ? BOT_CONT : BOT_FULL; let primeira = true;
     itens.forEach(r => { if (y + r.h > bot && atual.length) { pg.push(atual); atual = []; y = TOP_CONT; bot = BOT_CONT; primeira = false; } atual.push(r); y += r.h; });
     pg.push(atual);
@@ -247,6 +292,7 @@ function desenharDanfe(d, S, opt) {
     gray(0.588, 0.1, [1, 2]); COLS.slice(1, -1).forEach(x => S.line(x, yT, x, yB));
   }
   function linhasItens(rows, y) {
+    if (NOVO) return linhasItensNovo(rows, y);
     rows.forEach((r, idx) => {
       gray(0.431, 0.1, [2, 0.575]); S.line(L, y, 207.28, y);
       const it = r.it, t1 = y + LH;
@@ -257,6 +303,33 @@ function desenharDanfe(d, S, opt) {
       const dir = (s, i) => direita(s, COLS[i + 1], t1, 'R', 7);
       dir(num(it.qtd, 4), 6); dir(num(it.vun, 4), 7); dir(num(it.vtot, 2), 8); dir(num(it.vdesc || 0, 2), 9); dir(num(it.bc, 2), 10); dir(num(it.vicms, 2), 11); dir(it.vipi ? num(it.vipi, 2) : '', 12);
       centro(it.picms ? num(it.picms, 2) : '', COLS[13], COLS[14], t1, 'R', 7); centro(it.pipi ? num(it.pipi, 2) : '', COLS[14], COLS[15], t1, 'R', 7);
+      y += r.h;
+    });
+    thin();
+  }
+  function cabecalhoTabelaNovo(yT, yB) {
+    box(L, yT, R, yB);
+    const nomes = ['DESCRIÇÃO DO PRODUTO / SERVIÇO', 'CST / CFOP', 'QTD / UN', 'VLR UNIT', 'VLR TOTAL', 'BASES DE CÁLCULO', 'ALÍQUOTAS', 'VALOR DOS TRIBUTOS'];
+    nomes.forEach((n, i) => centro(n, COLSN[i], COLSN[i + 1], yT + 3.06, 'R', 6));
+    thin(); S.line(L, yT + 5, R, yT + 5);
+    gray(0.588, 0.1, [1, 2]); COLSN.slice(1, -1).forEach(x => S.line(x, yT, x, yB));
+  }
+  function linhasItensNovo(rows, y) {
+    rows.forEach(r => {
+      gray(0.431, 0.1, [2, 0.575]); S.line(L, y, 207.28, y);
+      const it = r.it, t1 = y + LH;
+      r.linhas.forEach((s, i) => TXT(s, 2.5, t1 + i * LH, 'R', 7));
+      centro('CST: ' + (it.ibsCST || it.cst.split('/')[1] || ''), COLSN[1], COLSN[2], t1, 'R', 6);
+      centro('CFOP: ' + it.cfop, COLSN[1], COLSN[2], t1 + LH, 'R', 6);
+      centro(num(it.qtd, 4), COLSN[2], COLSN[3], t1, 'R', 6.5);
+      centro(it.un, COLSN[2], COLSN[3], t1 + LH, 'R', 6.5);
+      direita(num(it.vun, 4), COLSN[3], t1, 'R', 6.5); direita(num(it.vtot, 2), COLSN[4], t1, 'R', 6.5);
+      const bases = ['ICMS: ' + num(it.bc, 2), 'IBS/CBS: ' + zeroNovo(it.bcIBS), 'IPI: ' + num(it.bcIPI, 2)];
+      const aliq = ['ICMS: ' + num(it.picms, 2) + '% / CBS: ' + pctNovo(it.pCBS) + '%', 'IBS UF: ' + pctNovo(it.pIBSUF) + '% / IPI: ' + num(it.pipi, 2) + '%', 'IBS MUN: ' + pctNovo(it.pIBSMun) + '%'];
+      const vals = ['ICMS: ' + num(it.vicms, 2) + ' / CBS: ' + zeroNovo(it.vCBS), 'IBS UF: ' + zeroNovo(it.vIBSUF) + ' / IPI: ' + num(it.vipi, 2), 'IBS MUN: ' + zeroNovo(it.vIBSMun) + (it.vIS ? ' / IS: ' + num(it.vIS, 2) : '')];
+      bases.forEach((s, i) => TXT(s, COLSN[5] + 0.5, t1 + i * LH, 'R', 6.5));
+      aliq.forEach((s, i) => TXT(s, COLSN[6] + 0.5, t1 + i * LH, 'R', 6));
+      vals.forEach((s, i) => TXT(s, COLSN[7] + 0.5, t1 + i * LH, 'R', 6.5));
       y += r.h;
     });
     thin();
@@ -284,18 +357,18 @@ function desenharDanfe(d, S, opt) {
   gray(0.431, 0.1, [2, 0.575]); S.line(L, 21, 207.43, 21); thin();
   blocoEmitente(23, 1, NP);
 
-  titulo('DESTINATÁRIO / REMETENTE', 72.47);
-  campo(L, 73, 128, 80, 'NOME / RAZÃO SOCIAL', ds.nome, 'l'); campo(128, 73, 175, 80, 'CNPJ / CPF', cnpj(ds.doc)); campo(175, 73, R, 80, 'DATA DA EMISSÃO', mdate(d.dhEmi));
-  campo(L, 80, 99, 87, 'ENDEREÇO', endLinha(ds), 'l'); campo(99, 80, 142, 87, 'BAIRRO / DISTRITO', ds.bairro); campo(142, 80, 175, 87, 'CEP', cep(ds.cep)); campo(175, 80, R, 87, 'DATA DA SAÍDA/ENTRADA', mdate(d.dhSai));
-  campo(L, 87, 99, 94, 'MUNICÍPIO', ds.mun, 'l'); campo(99, 87, 107, 94, 'UF', ds.uf); campo(107, 87, 141, 94, 'FONE / FAX', ds.fone); campo(141, 87, 175, 94, 'INSCRIÇÃO ESTADUAL', ds.ie); campo(175, 87, R, 94, 'HORA DA SAÍDA/ENTRADA', mtime(d.dhSai || d.dhEmi));
+  titulo('DESTINATÁRIO / REMETENTE', 72.47 + DY);
+  campo(L, 73 + DY, 128, 80 + DY, 'NOME / RAZÃO SOCIAL', ds.nome, 'l'); campo(128, 73 + DY, 175, 80 + DY, 'CNPJ / CPF', cnpj(ds.doc)); campo(175, 73 + DY, R, 80 + DY, 'DATA DA EMISSÃO', mdate(d.dhEmi));
+  campo(L, 80 + DY, 99, 87 + DY, 'ENDEREÇO', endLinha(ds), 'l'); campo(99, 80 + DY, 142, 87 + DY, 'BAIRRO / DISTRITO', ds.bairro); campo(142, 80 + DY, 175, 87 + DY, 'CEP', cep(ds.cep)); campo(175, 80 + DY, R, 87 + DY, 'DATA DA SAÍDA/ENTRADA', mdate(d.dhSai));
+  campo(L, 87 + DY, 99, 94 + DY, 'MUNICÍPIO', ds.mun, 'l'); campo(99, 87 + DY, 107, 94 + DY, 'UF', ds.uf); campo(107, 87 + DY, 141, 94 + DY, 'FONE / FAX', ds.fone); campo(141, 87 + DY, 175, 94 + DY, 'INSCRIÇÃO ESTADUAL', ds.ie); campo(175, 87 + DY, R, 94 + DY, 'HORA DA SAÍDA/ENTRADA', mtime(d.dhSai || d.dhEmi));
   if (d.entrega) {
     const en = d.entrega;
-    titulo(d.entregaTitulo, 97.47);
-    campo(L, 98, 128, 105, 'NOME / RAZÃO SOCIAL', en.nome || ds.nome, 'l'); campo(128, 98, 175, 105, 'CNPJ / CPF', cnpj(en.doc)); campo(175, 98, R, 105, 'INSCRIÇÃO ESTADUAL', en.ie);
-    campo(L, 105, 108, 112, 'ENDEREÇO', endLinha(en), 'l'); campo(108, 105, 177, 112, 'BAIRRO / DISTRITO', en.bairro); campo(177, 105, R, 112, 'CEP', cep(en.cep));
-    campo(L, 112, 168, 119, 'MUNICÍPIO', en.mun, 'l'); campo(168, 112, 176, 119, 'UF', en.uf); campo(176, 112, R, 119, 'FONE / FAX', en.fone);
+    titulo(d.entregaTitulo, 97.47 + DY);
+    campo(L, 98 + DY, 128, 105 + DY, 'NOME / RAZÃO SOCIAL', en.nome || ds.nome, 'l'); campo(128, 98 + DY, 175, 105 + DY, 'CNPJ / CPF', cnpj(en.doc)); campo(175, 98 + DY, R, 105 + DY, 'INSCRIÇÃO ESTADUAL', en.ie);
+    campo(L, 105 + DY, 108, 112 + DY, 'ENDEREÇO', endLinha(en), 'l'); campo(108, 105 + DY, 177, 112 + DY, 'BAIRRO / DISTRITO', en.bairro); campo(177, 105 + DY, R, 112 + DY, 'CEP', cep(en.cep));
+    campo(L, 112 + DY, 168, 119 + DY, 'MUNICÍPIO', en.mun, 'l'); campo(168, 112 + DY, 176, 119 + DY, 'UF', en.uf); campo(176, 112 + DY, R, 119 + DY, 'FONE / FAX', en.fone);
   }
-  let y = d.entrega ? 122.47 : 97.47;
+  let y = (d.entrega ? 122.47 : 97.47) + DY;
   if (d.dups.length) {
     titulo('FATURA / DUPLICATA', y); const y0 = y + 0.53;
     d.dups.slice(0, 14).forEach((du, i) => {
@@ -306,13 +379,38 @@ function desenharDanfe(d, S, opt) {
     });
     y = y0 + Math.ceil(Math.min(d.dups.length, 14) / 7) * 9 + 3.0 - 1.0 + 0.0;
   }
-  // cálculo do imposto
-  titulo('CÁLCULO DO IMPOSTO', y); const yc = y + 0.53;
-  const calc = [
-    [['BASE DE CÁLC. DO ICMS', d.tot.bc, 5], ['VALOR DO ICMS', d.tot.icms], ['BASE DE CÁLC. ICMS S.T.', d.tot.bcst, 5], ['VALOR DO ICMS SUBST.', d.tot.st, 5], ['V. IMP. IMPORTAÇÃO', d.tot.imp], ['V. ICMS UF REMET.', d.tot.remet], ['V. FCP UF DEST.', d.tot.fcp], ['VALOR DO PIS', d.tot.pis], ['V. TOTAL PRODUTOS', d.tot.prod]],
-    [['VALOR DO FRETE', d.tot.frete], ['VALOR DO SEGURO', d.tot.seg], ['DESCONTO', d.tot.desc], ['OUTRAS DESPESAS', d.tot.outro], ['VALOR TOTAL IPI', d.tot.ipi], ['V. ICMS UF DEST.', d.tot.dest], ['V. TOT. TRIB.', d.tot.trib], ['VALOR DA COFINS', d.tot.cofins], ['V. TOTAL DA NOTA', d.tot.nf]]];
-  calc.forEach((linha, li) => linha.forEach((c, i) => { const x0 = L + i * 22.889, x1 = L + (i + 1) * 22.889; campo(x0, yc + li * 7, x1, yc + li * 7 + 7, c[0], num(c[1] || 0, 2), 'r', 'B', 10, c[2] || 6); }));
-  y = yc + 14 + 3.0;
+  if (NOVO) {
+    // NT 2026.010: 3 blocos de totais, sem PIS/COFINS no DANFE (seguem no XML até 31/12/2026)
+    const linhaTot = (yy, lista, larg) => lista.forEach((c, i) => { const x0 = L + i * larg, x1 = L + (i + 1) * larg; campo(x0, yy, x1, yy + 7, c[0], c[1], 'r', 'B', 10, c[2] || 6); });
+    titulo('TOTAL DOS PRODUTOS E TOTAL DA NOTA', y); let yc2 = y + 0.53;
+    linhaTot(yc2, [['VALOR TOTAL DOS PRODUTOS', num(d.tot.prod || 0, 2)], ['VALOR DO FRETE', num(d.tot.frete || 0, 2)], ['VALOR DO SEGURO', num(d.tot.seg || 0, 2)], ['DESCONTO', num(d.tot.desc || 0, 2)], ['OUTRAS DESPESAS', num(d.tot.outro || 0, 2)], ['VALOR TOTAL DA NOTA', num(d.tot.nf || 0, 2)]], 206 / 6);
+    y = yc2 + 7 + 3.0;
+    titulo('TOTAL DO ICMS / IPI', y); yc2 = y + 0.53;
+    linhaTot(yc2, [['BASE DE CÁLCULO DE ICMS', num(d.tot.bc || 0, 2)], ['VALOR DO ICMS', num(d.tot.icms || 0, 2)], ['BASE DE CÁLCULO DO ICMS ST', num(d.tot.bcst || 0, 2)], ['VALOR DO ICMS SUBSTITUIÇÃO', num(d.tot.st || 0, 2)], ['VALOR DO IPI', num(d.tot.ipi || 0, 2)]], 206 / 5);
+    linhaTot(yc2 + 7, [['VALOR DO FCP', num(d.tot.fcpTot || 0, 2)], ['VALOR DO FCP RETIDO POR ST', num(d.tot.fcpstret || 0, 2)], ['VALOR DO DIFAL NA UF DE DESTINO', num(d.tot.dest || 0, 2)], ['VALOR DO FCP NA UF DE DESTINO', num(d.tot.fcp || 0, 2)]], 206 / 4);
+    y = yc2 + 14 + 3.0;
+    if (temMono) {
+      titulo('TOTAL DO ICMS MONOFÁSICO', y); yc2 = y + 0.53;
+      linhaTot(yc2, [['BC DO ICMS MONOFÁSICO', num(d.tot.bcMono || 0, 2)], ['VALOR DO ICMS MONOFÁSICO', num(d.tot.vICMSMono || 0, 2)], ['BC DO ICMS MONOFÁSICO POR RETENÇÃO', num(d.tot.bcMonoRet || 0, 2)], ['VALOR DO ICMS MONOFÁSICO POR RETENÇÃO', num(d.tot.vICMSMonoRet || 0, 2)]], 206 / 4);
+      y = yc2 + 7 + 3.0;
+    }
+    titulo('TOTAL DO IBS/CBS/IS', y); yc2 = y + 0.53;
+    linhaTot(yc2, [['VALOR DA CBS', zeroNovo(TIBS.cbs)], ['VALOR DO IBS UF', zeroNovo(TIBS.ibsUF)], ['VALOR DO IBS MUNICÍPIO', zeroNovo(TIBS.ibsMun)], ['VALOR DO IMPOSTO SELETIVO', zeroNovo(TIBS.is)]], 206 / 4);
+    y = yc2 + 7 + 3.0;
+    if (temMonoIBS) {
+      titulo('TOTAL DO IBS/CBS MONOFÁSICO', y); yc2 = y + 0.53;
+      linhaTot(yc2, [['VALOR DO IBS MONOFÁSICO', zeroNovo(TIBS.ibsMono)], ['VALOR DA CBS MONOFÁSICA', zeroNovo(TIBS.cbsMono)]], 206 / 2);
+      y = yc2 + 7 + 3.0;
+    }
+  } else {
+    // cálculo do imposto (modelo antigo, inalterado)
+    titulo('CÁLCULO DO IMPOSTO', y); const yc = y + 0.53;
+    const calc = [
+      [['BASE DE CÁLC. DO ICMS', d.tot.bc, 5], ['VALOR DO ICMS', d.tot.icms], ['BASE DE CÁLC. ICMS S.T.', d.tot.bcst, 5], ['VALOR DO ICMS SUBST.', d.tot.st, 5], ['V. IMP. IMPORTAÇÃO', d.tot.imp], ['V. ICMS UF REMET.', d.tot.remet], ['V. FCP UF DEST.', d.tot.fcp], ['VALOR DO PIS', d.tot.pis], ['V. TOTAL PRODUTOS', d.tot.prod]],
+      [['VALOR DO FRETE', d.tot.frete], ['VALOR DO SEGURO', d.tot.seg], ['DESCONTO', d.tot.desc], ['OUTRAS DESPESAS', d.tot.outro], ['VALOR TOTAL IPI', d.tot.ipi], ['V. ICMS UF DEST.', d.tot.dest], ['V. TOT. TRIB.', d.tot.trib], ['VALOR DA COFINS', d.tot.cofins], ['V. TOTAL DA NOTA', d.tot.nf]]];
+    calc.forEach((linha, li) => linha.forEach((c, i) => { const x0 = L + i * 22.889, x1 = L + (i + 1) * 22.889; campo(x0, yc + li * 7, x1, yc + li * 7 + 7, c[0], num(c[1] || 0, 2), 'r', 'B', 10, c[2] || 6); }));
+    y = yc + 14 + 3.0;
+  }
   // transportador
   const t = d.transp; titulo('TRANSPORTADOR / VOLUMES TRANSPORTADOS', y); const yt = y + 0.53;
   campo(L, yt, 61.74, yt + 7, 'NOME / RAZÃO SOCIAL', t.nome, 'l', 'B', 6);
@@ -325,7 +423,7 @@ function desenharDanfe(d, S, opt) {
   titulo('DADOS DOS PRODUTOS / SERVIÇOS', y);
   const topoTab = y + 0.53;
   const fim1 = NP === 1 ? BOT_FULL : BOT_CONT;
-  cabecalhoTabela(topoTab, fim1);
+  if (NOVO) cabecalhoTabelaNovo(topoTab, fim1); else cabecalhoTabela(topoTab, fim1);
   linhasItens(pg[0], topoTab + 5);
   if (NP === 1) adicionais();
   rodape();
@@ -336,7 +434,7 @@ function desenharDanfe(d, S, opt) {
     const yb = blocoEmitente(2, p + 1, NP);
     titulo('DADOS DOS PRODUTOS / SERVIÇOS', yb + 4.47);
     const tt = yb + 5; const fim = p === NP - 1 ? BOT_FULL : BOT_CONT;
-    cabecalhoTabela(tt, fim);
+    if (NOVO) cabecalhoTabelaNovo(tt, fim); else cabecalhoTabela(tt, fim);
     linhasItens(pg[p], tt + 5);
     if (p === NP - 1) adicionais();
     rodape();
@@ -357,7 +455,7 @@ function nomeArquivoDanfe(d) {
 function gerarDanfePdf(texto) {
   const d = lerNFe(texto);
   const pdf = new PdfOut(); desenharDanfe(d, pdf, { nLiteral: false });
-  return { bytes: pdf.finish(), nome: nomeArquivoDanfe(d), dados: d };
+  return { bytes: pdf.finish(), nome: nomeArquivoDanfe(d), dados: d, layout: layoutNovo(d) ? 'novo' : 'antigo' };
 }
 async function baixarDanfePdf(textoXml) {
   // sem argumento: XML carregado na Entrada de NF; com argumento: texto do XML original guardado (Editor de NF)
@@ -407,4 +505,4 @@ window.nomePadraoDeXml = function (texto, sufixo) {
 window.baixarDanfePdf = baixarDanfePdf;
 window.gerarDanfePdf = gerarDanfePdf; window.nomeArquivoDanfe = nomeArquivoDanfe;
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/49-danfe.js'] = '2.40.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/49-danfe.js'] = '2.41.0';

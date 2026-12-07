@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.2', nome: 'Item retirado no SmartCompras sai da cotação', status: 'atual', data: '07/12/2026 às 18:40',
+        numero: '2.96.3', nome: 'DANFE no modelo novo (NT 2026.010) com volta automática ao antigo', status: 'atual', data: '07/12/2026 às 19:29',
+        novidades: ['O PDF do DANFE agora sai no modelo novo quando a nota foi emitida a partir de 01/12/2026: código do regime tributário do emitente, totais em 3 blocos (produtos, ICMS/IPI e IBS/CBS/IS) e, por item, bases, alíquotas e valores de ICMS, CBS, IBS UF, IBS Município e IPI, com NCM e cClassTrib abaixo da descrição.', 'Nota emitida até 30/11/2026 continua saindo no modelo antigo, mesmo reimprimindo depois — a escolha é pela data de emissão, não pela data da impressão.', 'Nota de dezembro sem IBS/CBS calculado sai no modelo novo com esses campos zerados; campo sem dado no XML fica em branco, sem inventar valor.'],
+        implementado: ['js/49: leitura de CRT, IBSCBS por item e IBSCBSTot; layoutNovo(dhEmi) e desenho do modelo novo com volta ao antigo.'],
+        arquivos: ['index.html', 'js/14-historico-mudancas.js', 'js/49-danfe.js'],
+        mudou: ['Só o PDF do DANFE. A leitura do XML, a conferência e o que é gravado na NF não mudaram.'],
+        testar: ['Baixar o PDF da NF 83002 (Tidimar, emitida em 02/12/2026): deve sair no modelo novo, com CBS R$ 10,19 e IBS UF R$ 1,13 nos totais.', 'Baixar o PDF de uma NF emitida até 30/11/2026: deve sair no modelo antigo, com o quadro "Cálculo do Imposto" e PIS/COFINS.']
+    },
+    {
+        numero: '2.96.2', nome: 'Item retirado no SmartCompras sai da cotação', status: 'concluida', data: '07/12/2026 às 18:40',
         novidades: ['O favorito do histórico agora lê também o tipo RETIRADO ("Item retirado da empresa: ..."). Ao salvar, o item é tirado da cotação só daquele fornecedor, para não aparecer como "não veio" e gerar falso positivo.', 'Os itens tirados ficam guardados na própria cotação (itensRetirados), com data e fornecedor, para dar para desfazer. A janelinha diz o que foi retirado.'],
         implementado: ['js/59: leitura de RETIRADO, remoção do item do fornecedor na cotação e lista itensRetirados.'],
         arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/59-historico-smartcompras.js'],
