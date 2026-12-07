@@ -152,8 +152,9 @@ const nf9 = s => { s = String(s || '').padStart(9, '0'); return s.replace(/(\d{3
 const MODFRETE = { '0': '0-Por conta do Emit', '1': '1-Por conta do Dest', '2': '2-Por conta de Terceiros', '3': '3-Próprio Rem', '4': '4-Próprio Dest', '9': '9-Sem Frete' };
 /* NT 2026.010: o layout é definido pela data de emissão, não pela data da impressão.
    Até 30/11/2026 = antigo (mesmo reimprimindo depois); a partir de 01/12/2026 = novo.
-   Sem data no XML, não inventa: fica no antigo. */
-function layoutNovo(d) { const m = String((d && d.dhEmi) || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return !!m && (m[1] + '-' + m[2] + '-' + m[3]) >= '2026-12-01'; }
+   Sem data no XML, não inventa: fica no antigo.
+   2.96.4: a chave do Modo Desenvolvedor desliga o modelo novo (tudo volta ao antigo); ligada, vale a regra da data. */
+function layoutNovo(d) { if (!danfeModeloNovoAtivo()) return false; const m = String((d && d.dhEmi) || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return !!m && (m[1] + '-' + m[2] + '-' + m[3]) >= '2026-12-01'; }
 const CRT_TXT = { '1': '1 - SIMPLES NACIONAL', '2': '2 - SIMPLES NACIONAL - EXCESSO DE SUBLIMITE', '3': '3 - REGIME NORMAL', '4': '4 - MEI' };
 /* No modelo novo, IBS/CBS sem cálculo saem zerados; campo sem correspondência no XML fica em branco. */
 const zeroNovo = v => { const n = parseFloat(v); return isNaN(n) ? '0,00' : num(v, 2); };
@@ -255,7 +256,9 @@ function desenharDanfe(d, S, opt) {
   }
 
   /* ---- paginação dos itens ---- */
-  const LH = 2.47, rowH = n => n * LH + 1.0;
+  // 2.96.4: no modelo novo as linhas do item respiram como no DANFE impresso pelo fornecedor (3,5 mm por linha em vez de 2,47);
+  // no antigo nada muda. A paginação usa rowH, então o número de itens por página se ajusta sozinho.
+  const LH = NOVO ? 3.5 : 2.47, rowH = n => n * LH + 1.0;
   const COLS = [2, 21, 73, 85, 95, 103, 109, 125, 137, 149, 159, 171, 183, 193, 201, 208];
   const COLSN = [2, 73, 85, 101, 119, 133, 155, 181, 208]; // novo: descrição, CST/CFOP, QTD/UN, VLR UNIT, VLR TOTAL, BASES, ALÍQUOTAS, VALOR TRIBUTOS
   const itens = d.itens.map(it => {
@@ -323,7 +326,9 @@ function desenharDanfe(d, S, opt) {
       centro('CFOP: ' + it.cfop, COLSN[1], COLSN[2], t1 + LH, 'R', 6);
       centro(num(it.qtd, 4), COLSN[2], COLSN[3], t1, 'R', 6.5);
       centro(it.un, COLSN[2], COLSN[3], t1 + LH, 'R', 6.5);
-      direita(num(it.vun, 4), COLSN[3], t1, 'R', 6.5); direita(num(it.vtot, 2), COLSN[4], t1, 'R', 6.5);
+      // 2.96.4: VLR UNIT termina na borda direita da PRÓPRIA coluna (COLSN[4]) e VLR TOTAL na da sua (COLSN[5]).
+      // Antes os dois usavam a borda da coluna anterior e o preço unitário caía em cima da quantidade (número engolido).
+      direita(num(it.vun, 4), COLSN[4], t1, 'R', 6.5); direita(num(it.vtot, 2), COLSN[5], t1, 'R', 6.5);
       const bases = ['ICMS: ' + num(it.bc, 2), 'IBS/CBS: ' + zeroNovo(it.bcIBS), 'IPI: ' + num(it.bcIPI, 2)];
       const aliq = ['ICMS: ' + num(it.picms, 2) + '% / CBS: ' + pctNovo(it.pCBS) + '%', 'IBS UF: ' + pctNovo(it.pIBSUF) + '% / IPI: ' + num(it.pipi, 2) + '%', 'IBS MUN: ' + pctNovo(it.pIBSMun) + '%'];
       const vals = ['ICMS: ' + num(it.vicms, 2) + ' / CBS: ' + zeroNovo(it.vCBS), 'IBS UF: ' + zeroNovo(it.vIBSUF) + ' / IPI: ' + num(it.vipi, 2), 'IBS MUN: ' + zeroNovo(it.vIBSMun) + (it.vIS ? ' / IS: ' + num(it.vIS, 2) : '')];
@@ -504,5 +509,18 @@ window.nomePadraoDeXml = function (texto, sufixo) {
 };
 window.baixarDanfePdf = baixarDanfePdf;
 window.gerarDanfePdf = gerarDanfePdf; window.nomeArquivoDanfe = nomeArquivoDanfe;
+
+/* ============ Chave do Modo Desenvolvedor: DANFE modelo novo (2.96.4) ============ */
+// Ligado (padrão): nota de dezembro sai no modelo novo, nota até novembro sai no antigo (regra da data).
+// Desligado: tudo sai no modelo antigo. Só vale neste aparelho (localStorage 'danfeModeloNovo': '0' = desligado).
+const DANFE_MODELO_NOVO_CHAVE = 'danfeModeloNovo';
+function danfeModeloNovoAtivo() { try { return localStorage.getItem(DANFE_MODELO_NOVO_CHAVE) !== '0'; } catch (e) { return true; } }
+function danfeModeloNovoSincronizar() { const sw = typeof document !== 'undefined' && document.getElementById('danfe-novo-sw'); if (!sw) return; const on = danfeModeloNovoAtivo(); sw.classList.toggle('on', on); sw.setAttribute('aria-checked', String(on)); }
+function danfeModeloNovoDefinir(v) { try { localStorage.setItem(DANFE_MODELO_NOVO_CHAVE, v ? '1' : '0'); } catch (e) { } danfeModeloNovoSincronizar(); }
+window.danfeModeloNovo = { ativo: danfeModeloNovoAtivo, definir: danfeModeloNovoDefinir, sincronizar: danfeModeloNovoSincronizar };
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('#danfe-novo-sw'); if (!b) return; e.preventDefault(); danfeModeloNovoDefinir(!danfeModeloNovoAtivo()); try { if (typeof toast === 'function') toast(danfeModeloNovoAtivo() ? 'DANFE modelo novo ligado.' : 'DANFE modelo novo desligado. As notas saem no modelo antigo.'); } catch (err) { } });
+  document.addEventListener('DOMContentLoaded', danfeModeloNovoSincronizar); danfeModeloNovoSincronizar();
+}
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/49-danfe.js'] = '2.41.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/49-danfe.js'] = '2.96.4';

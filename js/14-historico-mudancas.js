@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.3', nome: 'DANFE no modelo novo (NT 2026.010) com volta automática ao antigo', status: 'atual', data: '07/12/2026 às 19:29',
+        numero: '2.96.4', nome: 'DANFE novo sem número engolido, linhas mais espaçadas e chave para desligar', status: 'atual', data: '07/12/2026 às 21:05',
+        novidades: ['O preço unitário não cai mais em cima da quantidade na tabela do modelo novo: VLR UNIT e VLR TOTAL agora terminam na borda direita da própria coluna. Era isso que engolia o número da quantidade.', 'As linhas dos itens no modelo novo ficaram mais espaçadas, como no DANFE impresso pelo fornecedor. O modelo antigo não muda.', 'Modo Desenvolvedor ganhou a chave "DANFE modelo novo": ligada, vale a regra da data; desligada, tudo sai no modelo antigo. Só vale neste aparelho.', 'As versões dos arquivos js/14 e js/49 agora estão em dia: na 2.96.3 elas ficaram para trás e o app podia mostrar "Atualização incompleta".'],
+        implementado: ['js/49: direita de VLR UNIT para COLSN[4] e de VLR TOTAL para COLSN[5]; linha do item no modelo novo com 3,5 mm; chave danfeModeloNovo em localStorage com interruptor no Modo Desenvolvedor e layoutNovo respeitando a chave.', 'index.html: interruptor no Modo Desenvolvedor; style.css: versão em dia.'],
+        arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/49-danfe.js', 'js/70-testes-automaticos.js'],
+        mudou: ['Só o PDF do DANFE e a chave nova no Modo Desenvolvedor. A leitura do XML, a conferência e o que é gravado na NF não mudaram.'],
+        testar: ['Baixar o PDF de uma NF de dezembro com quantidade pequena e preço unitário alto: a quantidade e o preço unitário não podem se sobrepor, e o total tem que aparecer na coluna VLR TOTAL.', 'Baixar o PDF da NF 83002: as linhas dos itens devem respirar mais, como no papel amarelado.', 'Modo Desenvolvedor: desligar "DANFE modelo novo" e baixar o PDF da 83002 — deve sair no modelo antigo; ligar de novo e baixar — volta ao modelo novo.', 'Modo Desenvolvedor → Testes automáticos: rodar o grupo "DANFE modelo novo".']
+    },
+    {
+        numero: '2.96.3', nome: 'DANFE no modelo novo (NT 2026.010) com volta automática ao antigo', status: 'concluida', data: '07/12/2026 às 19:29',
         novidades: ['O PDF do DANFE agora sai no modelo novo quando a nota foi emitida a partir de 01/12/2026: código do regime tributário do emitente, totais em 3 blocos (produtos, ICMS/IPI e IBS/CBS/IS) e, por item, bases, alíquotas e valores de ICMS, CBS, IBS UF, IBS Município e IPI, com NCM e cClassTrib abaixo da descrição.', 'Nota emitida até 30/11/2026 continua saindo no modelo antigo, mesmo reimprimindo depois — a escolha é pela data de emissão, não pela data da impressão.', 'Nota de dezembro sem IBS/CBS calculado sai no modelo novo com esses campos zerados; campo sem dado no XML fica em branco, sem inventar valor.'],
         implementado: ['js/49: leitura de CRT, IBSCBS por item e IBSCBSTot; layoutNovo(dhEmi) e desenho do modelo novo com volta ao antigo.'],
         arquivos: ['index.html', 'js/14-historico-mudancas.js', 'js/49-danfe.js'],
@@ -4572,4 +4580,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.2';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.4';

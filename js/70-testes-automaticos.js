@@ -174,6 +174,72 @@ teste('Verificador igual ao histórico', 'Páginas de ícone ligadas em Ajustes'
     _ok(links.includes('favorito-historico.html'), 'sem link da página de histórico: ' + links.join(','));
 });
 
+// ---- DANFE modelo novo (2.96.4)
+const XML_DANFE_DEZ = '<?xml version="1.0" encoding="UTF-8"?>' +
+'<nfeProc versao="4.00" xmlns="http://www.portalfiscal.inf.br/nfe"><NFe xmlns="http://www.portalfiscal.inf.br/nfe"><infNFe Id="NFe31261212345678000195550010000000011000000001" versao="4.00">' +
+'<ide><cUF>31</cUF><cNF>00000001</cNF><natOp>VENDA</natOp><mod>55</mod><serie>1</serie><nNF>1</nNF><dhEmi>2026-12-02T10:00:00-03:00</dhEmi><dhSaiEnt>2026-12-02T10:00:00-03:00</dhSaiEnt><tpNF>1</tpNF><idDest>1</idDest><cMunFG>3106200</cMunFG><tpImp>1</tpImp><tpEmis>1</tpEmis><cDV>1</cDV><tpAmb>1</tpAmb><finNFe>1</finNFe><indFinal>0</indFinal><indPres>1</indPres><procEmi>0</procEmi><verProc>1.0</verProc></ide>' +
+'<emit><CNPJ>12345678000195</CNPJ><xNome>FORNECEDOR TESTE LTDA</xNome><xFant>FORNECEDOR TESTE</xFant><enderEmit><xLgr>RUA TESTE</xLgr><nro>100</nro><xBairro>CENTRO</xBairro><cMun>3106200</cMun><xMun>BELO HORIZONTE</xMun><UF>MG</UF><CEP>30100000</CEP><cPais>1058</cPais><xPais>BRASIL</xPais><fone>3133333333</fone></enderEmit><IE>1234567890123</IE><CRT>3</CRT></emit>' +
+'<dest><CNPJ>16968547000115</CNPJ><xNome>SANTA CASA DE ARCOS</xNome><enderDest><xLgr>R GETULIO VARGAS</xLgr><nro>118</nro><xBairro>CENTRO</xBairro><cMun>3106200</cMun><xMun>ARCOS</xMun><UF>MG</UF><CEP>35588000</CEP><cPais>1058</cPais><xPais>BRASIL</xPais><fone>3733597230</fone></enderDest><indIEDest>1</indIEDest><IE>ISENTO</IE></dest>' +
+'<det nItem="1"><prod><cProd>1</cProd><cEAN>SEM GTIN</cEAN><xProd>ITEM TESTE ALFA</xProd><NCM>30049069</NCM><CFOP>5102</CFOP><uCom>CX</uCom><qCom>2.0000</qCom><vUnCom>2740.0000</vUnCom><vProd>5480.00</vProd><cEANTrib>SEM GTIN</cEANTrib><uTrib>CX</uTrib><qTrib>2.0000</qTrib><vUnTrib>2740.0000</vUnTrib><indTot>1</indTot></prod><imposto><ICMS><ICMS00><orig>0</orig><CST>00</CST><modBC>3</modBC><vBC>5480.00</vBC><pICMS>18.00</pICMS><vICMS>986.40</vICMS></ICMS00></ICMS><IPI><cEnq>999</cEnq><IPITrib><CST>50</CST><vBC>0.00</vBC><pIPI>0.00</pIPI><vIPI>0.00</vIPI></IPITrib></IPI><IBSCBS><CST>000</CST><cClassTrib>000001</cClassTrib><gIBSCBS><vBC>5480.00</vBC><gIBSUF><pIBSUF>0.10</pIBSUF><vIBSUF>5.48</vIBSUF></gIBSUF><gIBSMun><pIBSMun>0.00</pIBSMun><vIBSMun>0.00</vIBSMun></gIBSMun><gCBS><pCBS>0.90</pCBS><vCBS>49.32</vCBS></gCBS><vIBS>5.48</vIBS></gIBSCBS></IBSCBS></imposto></det>' +
+'<det nItem="2"><prod><cProd>2</cProd><cEAN>SEM GTIN</cEAN><xProd>ITEM TESTE BETA</xProd><NCM>30049069</NCM><CFOP>5102</CFOP><uCom>UN</uCom><qCom>3.0000</qCom><vUnCom>100.0000</vUnCom><vProd>300.00</vProd><cEANTrib>SEM GTIN</cEANTrib><uTrib>UN</uTrib><qTrib>3.0000</qTrib><vUnTrib>100.0000</vUnTrib><indTot>1</indTot></prod><imposto><ICMS><ICMS00><orig>0</orig><CST>00</CST><modBC>3</modBC><vBC>300.00</vBC><pICMS>18.00</pICMS><vICMS>54.00</vICMS></ICMS00></ICMS><IPI><cEnq>999</cEnq><IPITrib><CST>50</CST><vBC>0.00</vBC><pIPI>0.00</pIPI><vIPI>0.00</vIPI></IPITrib></IPI><IBSCBS><CST>000</CST><cClassTrib>000001</cClassTrib><gIBSCBS><vBC>300.00</vBC><gIBSUF><pIBSUF>0.10</pIBSUF><vIBSUF>0.30</vIBSUF></gIBSUF><gIBSMun><pIBSMun>0.00</pIBSMun><vIBSMun>0.00</vIBSMun></gIBSMun><gCBS><pCBS>0.90</pCBS><vCBS>2.70</vCBS></gCBS><vIBS>0.30</vIBS></gIBSCBS></IBSCBS></imposto></det>' +
+'<total><ICMSTot><vBC>5780.00</vBC><vICMS>1040.40</vICMS><vICMSDeson>0.00</vICMSDeson><vFCPUFDest>0.00</vFCPUFDest><vICMSUFDest>0.00</vICMSUFDest><vICMSUFRemet>0.00</vICMSUFRemet><vFCP>0.00</vFCP><vBCST>0.00</vBCST><vST>0.00</vST><vFCPST>0.00</vFCPST><vFCPSTRet>0.00</vFCPSTRet><vProd>5780.00</vProd><vFrete>0.00</vFrete><vSeg>0.00</vSeg><vDesc>0.00</vDesc><vII>0.00</vII><vIPI>0.00</vIPI><vIPIDevol>0.00</vIPIDevol><vPIS>0.00</vPIS><vCOFINS>0.00</vCOFINS><vOutro>0.00</vOutro><vNF>5780.00</vNF><vTotTrib>0.00</vTotTrib></ICMSTot><IBSCBSTot><vBCIBSCBS>5780.00</vBCIBSCBS><gIBS><vIBS>5.78</vIBS><gIBSUF><vIBSUF>5.78</vIBSUF></gIBSUF><gIBSMun><vIBSMun>0.00</vIBSMun></gIBSMun><vIBSMono>0.00</vIBSMono></gIBS><gCBS><vCBS>52.02</vCBS><vCBSMono>0.00</vCBSMono></gCBS><vIS>0.00</vIS></IBSCBSTot></total>' +
+'<transp><modFrete>9</modFrete></transp><infAdic><infCpl>TESTE</infCpl></infAdic>' +
+'</infNFe></NFe><protNFe versao="4.00"><infProt><tpAmb>1</tpAmb><verAplic>1.0</verAplic><chNFe>31261212345678000195550010000000011000000001</chNFe><dhRecbto>2026-12-02T10:05:00-03:00</dhRecbto><nProt>131260000000001</nProt><digVal>AAAA</digVal><cStat>100</cStat><xMotivo>Autorizado o uso da NF-e</xMotivo></infProt></protNFe></nfeProc>';
+const XML_DANFE_NOV = XML_DANFE_DEZ.replace('2026-12-02T10:00:00-03:00', '2026-11-30T10:00:00-03:00').replace('2026-12-02T10:05:00-03:00', '2026-11-30T10:05:00-03:00');
+// textos do PDF gerado, com posição em mm (o X da operação vem em pontos; 1 pt = 25,4/72 mm)
+function danfeTextos(bytes) { const s = new TextDecoder('latin1').decode(bytes); const out = []; const re = /BT \/F\d (\d+(?:\.\d+)?) Tf (\d+(?:\.\d+)?) (\d+(?:\.\d+)?) Td \(((?:\\.|[^\\()])*)\) Tj ET/g; let m; while ((m = re.exec(s))) out.push({ size: +m[1], x: +m[2] * 25.4 / 72, y: +m[3], txt: m[4].replace(/\\(.)/g, '$1') }); return out; }
+// largura em mm de um número no Times (dígito 500, ponto e vírgula 250, por mil do tamanho)
+function danfeLargNum(txt, size) { let w = 0; for (const ch of txt) w += (ch === '.' || ch === ',') ? 250 : 500; return w * size / 1000 * 25.4 / 72; }
+teste('DANFE modelo novo', 'Quantidade e preço unitário não se sobrepõem', () => {
+    const antes = danfeModeloNovo.ativo();
+    try {
+        danfeModeloNovo.definir(true);
+        const r = gerarDanfePdf(XML_DANFE_DEZ); _ok(r.layout === 'novo', 'layout ' + r.layout);
+        const ops = danfeTextos(r.bytes);
+        const qtd = ops.find(o => o.txt === '2,0000'), vun = ops.find(o => o.txt === '2.740,0000');
+        const vtot = ops.find(o => o.txt === '5.480,00' && qtd && Math.abs(o.y - qtd.y) < 0.2);
+        _ok(qtd && vun && vtot, 'textos do item não achados');
+        _ok(Math.abs(vun.y - qtd.y) < 0.2 && Math.abs(vtot.y - qtd.y) < 0.2, 'não estão na mesma linha');
+        _ok(qtd.x + danfeLargNum('2,0000', qtd.size) + 0.5 < vun.x, 'quantidade invade o preço unitário');
+        _ok(vun.x + danfeLargNum('2.740,0000', vun.size) + 0.5 < vtot.x, 'preço unitário invade o total');
+        _ok(Math.abs((vun.x + danfeLargNum('2.740,0000', vun.size)) - 118.5) < 0.6, 'VLR UNIT termina em ' + (vun.x + danfeLargNum('2.740,0000', vun.size)).toFixed(2) + ', devia ser 118,5');
+        _ok(Math.abs((vtot.x + danfeLargNum('5.480,00', vtot.size)) - 132.5) < 0.6, 'VLR TOTAL termina em ' + (vtot.x + danfeLargNum('5.480,00', vtot.size)).toFixed(2) + ', devia ser 132,5');
+    } finally { danfeModeloNovo.definir(antes); }
+});
+teste('DANFE modelo novo', 'Linhas do item mais espaçadas no modelo novo', () => {
+    const antes = danfeModeloNovo.ativo();
+    try {
+        danfeModeloNovo.definir(true);
+        const oN = danfeTextos(gerarDanfePdf(XML_DANFE_DEZ).bytes), oA = danfeTextos(gerarDanfePdf(XML_DANFE_NOV).bytes);
+        const aN = oN.find(o => o.txt === 'ITEM TESTE ALFA'), bN = oN.find(o => o.txt === 'ITEM TESTE BETA');
+        const aA = oA.find(o => o.txt === 'ITEM TESTE ALFA'), bA = oA.find(o => o.txt === 'ITEM TESTE BETA');
+        _ok(aN && bN && aA && bA, 'itens não achados no PDF');
+        const dN = Math.abs(bN.y - aN.y) * 25.4 / 72, dA = Math.abs(bA.y - aA.y) * 25.4 / 72;
+        _ok(dN > 10.8 && dN < 12.2, 'espaço novo ' + dN.toFixed(2) + ' mm');
+        // no antigo o item tem 1 linha só (sem a linha de NCM), então a distância é 1 x 2,47 + 1,0 = 3,47 mm — o antigo não muda
+        _ok(dA > 2.8 && dA < 4.2, 'espaço antigo ' + dA.toFixed(2) + ' mm');
+    } finally { danfeModeloNovo.definir(antes); }
+});
+teste('DANFE modelo novo', 'Chave desliga o modelo novo mesmo em dezembro', () => {
+    const antes = danfeModeloNovo.ativo();
+    try {
+        danfeModeloNovo.definir(false); _ok(gerarDanfePdf(XML_DANFE_DEZ).layout === 'antigo', 'desligado ainda sai novo');
+        danfeModeloNovo.definir(true); _ok(gerarDanfePdf(XML_DANFE_DEZ).layout === 'novo', 'ligado não sai novo');
+    } finally { danfeModeloNovo.definir(antes); }
+});
+teste('DANFE modelo novo', 'Nota de novembro continua no antigo', () => {
+    const antes = danfeModeloNovo.ativo();
+    try { danfeModeloNovo.definir(true); _ok(gerarDanfePdf(XML_DANFE_NOV).layout === 'antigo', 'novembro saiu novo'); } finally { danfeModeloNovo.definir(antes); }
+});
+teste('DANFE modelo novo', 'Chave aparece no Modo Desenvolvedor', () => {
+    const sw = document.getElementById('danfe-novo-sw'); _ok(!!sw, 'sem interruptor na tela');
+    const antes = danfeModeloNovo.ativo();
+    try {
+        danfeModeloNovo.definir(true); _ok(sw.classList.contains('on') && sw.getAttribute('aria-checked') === 'true', 'ligado sem "on"');
+        danfeModeloNovo.definir(false); _ok(!sw.classList.contains('on') && sw.getAttribute('aria-checked') === 'false', 'desligado com "on"');
+    } finally { danfeModeloNovo.definir(antes); }
+});
+
 // ---- Funções essenciais
 teste('Funções essenciais', 'Funções principais existem', () => {
     const f = ['listaFornecedoresUnificada', 'montarControleNfs', 'formatValorBR', 'numeroFlexivel', 'formatarCnpjExibicao', 'buildSaidaText', 'confirmarVinculoErpComPedido', 'vincularEntidadesFornecedor', 'logoRes', 'entidadeForn', 'showConfirmModal', 'toast', 'entregarArquivoRelCot'];
@@ -298,4 +364,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.95.2';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.4';
