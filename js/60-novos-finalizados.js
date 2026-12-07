@@ -35,7 +35,10 @@ function smartFinBookmarklet() {
     var b = btoa(unescape(encodeURIComponent(JSON.stringify({ lista: lista }))));
     var url = 'https://leandromendonssa.github.io/dadosnf/importar.html#smartFin=' + b;
     if (window.__finCelular) { location.href = url; return; }
-    var W = 1100, H = 780, x = (window.screenX || 0) + Math.max(0, ((window.outerWidth || W) - W) / 2), y = (window.screenY || 0) + Math.max(0, ((window.outerHeight || H) - H) / 2);
+    var aw = (window.screen && window.screen.availWidth) || 1200, ah = (window.screen && window.screen.availHeight) || 860;
+    var W = Math.min(1200, Math.max(560, Math.floor(aw * 0.92))), H = Math.min(860, Math.max(560, Math.floor(ah * 0.90)));
+    var x = Math.max(0, (window.screenX || 0) + Math.max(0, ((window.outerWidth || W) - W) / 2)), y = Math.max(0, (window.screenY || 0) + Math.max(0, ((window.outerHeight || H) - H) / 2));
+    if (x + W > aw) x = Math.max(0, aw - W); if (y + H > ah) y = Math.max(0, ah - H);
     var w = window.open(url, 'dadosnfImportar', 'width=' + W + ',height=' + H + ',left=' + Math.round(x) + ',top=' + Math.round(y));
     if (!w) alert('O navegador bloqueou a janela. Permita pop-ups para este site.');
 }
@@ -136,8 +139,12 @@ function finDesenhar(animar) {
         ? `<button type="button" class="onb-btn" onclick="finAdicionar('${finEsc(primeiro.pedido)}')">Adicionar cotação do pedido #${finEsc(primeiro.pedido)}</button><button type="button" class="onb-l fin-sec-btn" onclick="finIgnorar('${finEsc(primeiro.pedido)}')">Ignorar este pedido</button>`
         : `<button type="button" class="onb-btn" onclick="finFechar()">Fechar</button>`;
     const fecha = window.SMART_HIST_NEUTRO ? 'window.close()' : 'finFechar()';
+    // 2.95.1: sem pedido novo, nada de duas colunas — "Tudo em dia" fica numa coluna só, centralizada, com os que já têm cotação abaixo.
+    const corpo = primeiro
+        ? `<div class="fin-grade"><aside class="fin-lado">${lado}</aside><div class="fin-col">${col}</div></div>`
+        : `<div class="fin-centro">${lado}${col}</div>`;
     main.innerHTML = `<div class="onb-top"><span class="fin-titulo">Pedidos finalizados</span><button type="button" class="asst-x" onclick="${fecha}" aria-label="Sair">✕</button></div>
-        <div class="onb-stage"><div class="onb-step" ${animar ? '' : 'style="animation:none"'}><div class="fin-grade"><aside class="fin-lado">${lado}</aside><div class="fin-col">${col}</div></div></div></div><div class="onb-foot fin-rodape">${rodape}</div>`;
+        <div class="onb-stage"><div class="onb-step" ${animar ? '' : 'style="animation:none"'}>${corpo}</div></div><div class="onb-foot fin-rodape">${rodape}</div>`;
 }
 function finFechar() { finAtivo = false; const r = document.getElementById('fin-root'); if (r) r.style.display = 'none'; document.body.classList.remove('onb-aberto'); }
 function finIgnorar(p) { const s = finIgnorados(); s.add(String(p)); try { localStorage.setItem(FIN_IGNORADOS, JSON.stringify([...s])); } catch (e) { } finDesenhar(false); }
@@ -179,4 +186,4 @@ if (!window.SMART_HIST_NEUTRO && window.firebase) {
 }
 // Na página leve: ao voltar para esta janela depois de adicionar a cotação no app, confere de novo só o que faltava.
 window.addEventListener('focus', () => { if (window.SMART_HIST_NEUTRO && finEsperando && finDados) { finEsperando = null; finVerificarServidor().then(() => finDesenhar(false)); } });
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/60-novos-finalizados.js'] = '2.90.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/60-novos-finalizados.js'] = '2.95.1';

@@ -17,6 +17,7 @@ const ACOES_NOVIDADE = {
     'agenda': () => { switchToScreen('screen-agenda', 'Agenda de trabalho'); prepararAgenda(); },
     'equipamentos': () => switchToScreen('screen-equipamentos', 'Equipamentos'),
     'busca-xml': () => { switchToScreen('screen-xml-editor', 'Entrada de NF'); setTimeout(() => { const b = document.getElementById('busca-xml-box'); if (b) { b.open = true; b.scrollIntoView({ block: 'center' }); } }, 400); },
+    'smartcompras': () => switchToScreen('screen-config-smartcompras', 'SmartCompras'),
     'aprovacoes': () => switchToScreen('screen-aprovacoes', 'Aprovações de Acesso'),
     'ajuda': () => abrirAjuda(),
     'pedido': arg => abrirCentralPedido(String(arg)),
@@ -74,4 +75,4 @@ function agendarNovidadesVersao() {
     setTimeout(tentar, 2000);
 }
 auth.onAuthStateChanged(user => { if (user) agendarNovidadesVersao(); });
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/24-novidades-versao.js'] = '2.91.1';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/24-novidades-versao.js'] = '2.95.1';

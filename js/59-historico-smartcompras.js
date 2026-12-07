@@ -1,4 +1,4 @@
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/59-historico-smartcompras.js'] = '2.88.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/59-historico-smartcompras.js'] = '2.95.1';
 // 2.57.0: histórico de alterações do SmartCompras.
 // Um marcador (bookmarklet) é tocado na página "Histórico de Pedidos" do SmartCompras, já logado.
 // Ele manda o texto do diálogo para o app pelo endereço (#smartHist=...). O app lê, organiza e salva por pedido.
@@ -220,9 +220,11 @@ function smartHistBookmarklet() {
     var m = (document.body.innerText || document.body.textContent || '').match(/N[º°]\s*Pedido\s*(\d+)/i);
     var json = JSON.stringify({ pedido: m ? m[1] : '', texto: t });
     var b = btoa(unescape(encodeURIComponent(json)));
-    var W = 560, H = 720;
-    var x = (window.screenX || 0) + Math.max(0, ((window.outerWidth || W) - W) / 2);
-    var y = (window.screenY || 0) + Math.max(0, ((window.outerHeight || H) - H) / 2);
+    var aw = (window.screen && window.screen.availWidth) || 560, ah = (window.screen && window.screen.availHeight) || 720;
+    var W = Math.min(560, Math.max(320, Math.floor(aw * 0.92))), H = Math.min(720, Math.max(420, Math.floor(ah * 0.90)));
+    var x = Math.max(0, (window.screenX || 0) + Math.max(0, ((window.outerWidth || W) - W) / 2));
+    var y = Math.max(0, (window.screenY || 0) + Math.max(0, ((window.outerHeight || H) - H) / 2));
+    if (x + W > aw) x = Math.max(0, aw - W); if (y + H > ah) y = Math.max(0, ah - H);
     var w = window.open('https://leandromendonssa.github.io/dadosnf/importar.html#smartHist=' + b, 'dadosnfImportar', 'width=' + W + ',height=' + H + ',left=' + Math.round(x) + ',top=' + Math.round(y));
     if (!w) alert('O navegador bloqueou a janela. Permita pop-ups para este site.');
 }

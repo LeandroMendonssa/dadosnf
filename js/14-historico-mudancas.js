@@ -12,7 +12,16 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.95.0', nome: 'Leitor de código de barras rápido (ZXing WebAssembly)', status: 'atual', data: '07/12/2026 às 07:45',
+        numero: '2.95.1', nome: 'Verificador responsivo (popup adaptativo)', status: 'atual', data: '07/12/2026 às 10:15',
+        novidades: ['O verificador de cotações não tem mais tamanho fixo: a janelinha agora se adapta ao tamanho da tela, então não abre cortada. Em tela pequena ela encolhe; em tela grande, cresce até um limite.', 'A tela de finalizados também ficou fluida: as colunas e os cartões se ajustam à largura da janela, e quando não há pedido novo o "Tudo em dia" fica numa coluna só, centralizada, em vez de espalhado numa tela larga e vazia.', 'A tela de Ajustes → SmartCompras agora deixa claro qual é qual: o botão é para arrastar no computador (abre a janelinha) e o código é para copiar no iPhone (abre na mesma aba).'],
+        implementado: ['js/60: popup dos finalizados com tamanho adaptado à tela, até 1200x860; js/59: popup do histórico com o mesmo cálculo, sem passar de 560x720; style.css: colunas e cartões fluidos com auto-fit e margem com clamp; js/60: tela vazia centralizada; index.html: rótulos claros nas duas formas de instalar o favorito; js/24: atalho para a tela do SmartCompras; js/70: testes do verificador responsivo.'],
+        arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/24-novidades-versao.js', 'js/59-historico-smartcompras.js', 'js/60-novos-finalizados.js', 'js/70-testes-automaticos.js'],
+        mudou: ['Só o tamanho da janelinha e o layout da tela de finalizados. O que o verificador lê e como a cotação é adicionada não mudou.'],
+        testar: ['Ajustes → SmartCompras: apagar o favorito antigo e arrastar o botão "Novos finalizados" de novo para a barra de favoritos; depois, em Pedidos > Finalizados, tocar no favorito e conferir que a janelinha abre inteira, sem corte.', 'Modo Desenvolvedor → Testes automáticos: rodar o grupo "Verificador responsivo".'],
+        testarLinks: [{ rotulo: 'Copiar de novo o favorito', acao: 'smartcompras' }]
+    },
+    {
+        numero: '2.95.0', nome: 'Leitor de código de barras rápido (ZXing WebAssembly)', status: 'concluida', data: '07/12/2026 às 07:45',
         novidades: ['O leitor de código de barras agora usa o ZXing em WebAssembly (zxing-wasm), o mesmo motor de antes mas compilado para rodar perto da velocidade nativa — no iPhone, onde o navegador não tem leitor próprio, a leitura fica bem mais rápida.', 'O leitor agora procura primeiro o Code 128 (o código da DANFE) e só os códigos de barras 1D no vídeo ao vivo; a câmera passou a ser pedida em 1280x720, que é o suficiente para ler e pesa bem menos. A foto como alternativa continua tentando os outros formatos.'],
         implementado: ['js/26: ZXing JS puro trocado por zxing-wasm 3.1.8 (IIFE via CDN, com reserva no unpkg); loop ao vivo só com 1D e Code 128 em primeiro; câmera 1280x720; js/70: testes do leitor.'],
         arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/26-equipamentos.js', 'js/70-testes-automaticos.js'],
@@ -4522,4 +4531,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.95.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.95.1';

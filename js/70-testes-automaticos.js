@@ -58,6 +58,53 @@ teste('Leitor de código de barras', 'Interface pública intacta (scan e scanTo)
     _ok(typeof EQP.scan === 'function' && typeof EQP.scanTo === 'function', 'scan/scanTo');
 });
 
+// ---- Verificador responsivo (2.95.1)
+teste('Verificador responsivo', 'Popup dos finalizados usa o tamanho da tela, não fixo', () => {
+    const src = smartFinBookmarklet.toString();
+    _ok(src.includes('availWidth') && src.includes('availHeight'), 'sem availWidth/availHeight');
+    _ok(src.includes('1200') && src.includes('860'), 'sem teto 1200x860');
+    _ok(!/W = 1100/.test(src) && !/H = 780/.test(src), 'ainda com tamanho fixo 1100x780');
+    _ok(src.includes("window.open(url, 'dadosnfImportar'"), 'sem window.open');
+    _ok(src.includes('O navegador bloqueou a janela'), 'sem aviso de bloqueio');
+    _ok(src.includes('__finCelular'), 'sem caminho do iPhone');
+});
+teste('Verificador responsivo', 'Popup do histórico só encolhe em tela pequena', () => {
+    const src = smartHistBookmarklet.toString();
+    _ok(src.includes('availWidth') && src.includes('availHeight'), 'sem availWidth/availHeight');
+    _ok(src.includes('Math.min(560') && src.includes('Math.min(720'), 'sem teto 560x720');
+    _ok(!/var W = 560, H = 720/.test(src), 'ainda com tamanho fixo');
+});
+teste('Verificador responsivo', 'Janela nunca sai da tela', () => {
+    [smartFinBookmarklet, smartHistBookmarklet].forEach(fn => {
+        const src = fn.toString();
+        _ok(src.includes('x + W > aw') && src.includes('y + H > ah'), fn.name + ': sem travar na borda da tela');
+        _ok(src.includes('Math.max(0,'), fn.name + ': sem travar em zero');
+    });
+});
+teste('Verificador responsivo', 'Grade e cartões se ajustam à largura', () => {
+    const textos = [];
+    const andar = rs => { for (const r of rs) { try { textos.push(r.cssText || ''); if (r.cssRules) andar(r.cssRules); } catch (e) { } } };
+    try { for (const folha of document.styleSheets) andar(folha.cssRules || []); } catch (e) { }
+    const tudo = textos.join('\n');
+    _ok(/\.fin-cards[^}]*auto-fit/.test(tudo), 'fin-cards sem auto-fit');
+    _ok(/\.fin-jalista[^}]*auto-fit/.test(tudo), 'fin-jalista sem auto-fit');
+    _ok(/\.fin-grade[^}]*minmax\(300px,\s*380px\)/.test(tudo), 'fin-grade sem coluna fluida');
+    _ok(/#fin-main \.onb-step[^}]*clamp\(20px,\s*4vw,\s*40px\)/.test(tudo), 'onb-step sem clamp');
+});
+teste('Verificador responsivo', 'Tela vazia fica numa coluna só, centralizada', () => {
+    const dadosAntes = finDados, cotAntes = listaCotacoes;
+    try {
+        listaCotacoes = [{ pedido: '123' }];
+        finDados = { lista: [{ pedido: '123', categorias: 'Teste', fim: '07/12/2026 10:00', inicio: '07/12/2026 09:00', usuario: 'Teste' }] };
+        finDesenhar(false);
+        const html = document.getElementById('fin-main').innerHTML;
+        _ok(html.includes('fin-centro'), 'sem fin-centro');
+        _ok(!html.includes('fin-grade'), 'ainda com fin-grade');
+        _ok(html.includes('Tudo em dia'), 'sem "Tudo em dia"');
+        _ok(html.includes('Ver os 1 que já têm cotação'), 'sem botão dos que já têm cotação');
+    } finally { finDados = dadosAntes; listaCotacoes = cotAntes; finFechar(); }
+});
+
 // ---- Funções essenciais
 teste('Funções essenciais', 'Funções principais existem', () => {
     const f = ['listaFornecedoresUnificada', 'montarControleNfs', 'formatValorBR', 'numeroFlexivel', 'formatarCnpjExibicao', 'buildSaidaText', 'confirmarVinculoErpComPedido', 'vincularEntidadesFornecedor', 'logoRes', 'entidadeForn', 'showConfirmModal', 'toast', 'entregarArquivoRelCot'];
@@ -182,4 +229,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.95.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.95.1';
