@@ -130,7 +130,7 @@ teste('Modo Leandro', 'Sucesso com dado próprio continua neutro', () => comModo
     _ok(LING.toast('Nota atualizada com os dados da NF 123.', true, false) === null, 'nota com dados');
 }));
 teste('Modo Leandro', 'Fallback genérico só vale para sucesso curto sem dados', () => comModoLing('s', () => {
-    const v = LING.toast('Marcada como relatada.', true, false); _ok(v && v !== 'Marcada como relatada.', 'fallback → ' + v);
+    const v = LING.toast('Marcada como relatada.', true, false); _ok(v && v !== 'Marcada como relatada.' && v.indexOf('Marcada como relatada') === 0, 'fallback mantém o que foi feito → ' + v);
     _ok(LING.toast('Relatório copiado! Cole no WhatsApp.', true, false) !== null, 'copiado com detalhe tem regra');
 }));
 
@@ -156,4 +156,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.92.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.92.1';

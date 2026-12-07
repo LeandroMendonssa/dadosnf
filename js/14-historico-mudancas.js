@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.92.0', nome: 'Modo Leandro completo: todos os avisos falam no seu jeito', status: 'atual', data: '06/12/2026 às 23:26',
+        numero: '2.92.1', nome: 'Modo Leandro: avisos sem perder a informação', status: 'atual', data: '06/12/2026 às 23:55',
+        novidades: ['Quando um aviso de sucesso não tinha frase própria, o Modo Leandro trocava tudo por "Feito. Nem doeu." e você perdia o que foi feito. Agora o aviso mantém o texto de sempre e a frase do Modo Leandro vem depois (ex.: "Associação trocada. Nem doeu.").', 'Cinco frases de erro que podiam confundir foram trocadas por instruções claras (ex.: no lugar de culpar o iPhone sem saber, "confere a permissão do iPhone"; no lugar de "procura aí que eu já olhei", "confere se você está na Entrada de NF").'],
+        implementado: ['js/62: moldura genérica mantém o texto original; 5 frases ajustadas; js/70: teste confere que o texto original continua.'],
+        arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/62-linguagem.js', 'js/70-testes-automaticos.js'],
+        mudou: ['Só a linguagem do Modo Leandro. No Modo Normal nada muda.'],
+        testar: ['Com o Modo Leandro ligado, trocar uma associação ou marcar uma divergência como relatada: o aviso deve dizer o que foi feito.', 'Modo Desenvolvedor → Testes automáticos: rodar o grupo "Modo Leandro".']
+    },
+    {
+        numero: '2.92.0', nome: 'Modo Leandro completo: todos os avisos falam no seu jeito', status: 'concluida', data: '06/12/2026 às 23:26',
         novidades: ['Modo Leandro agora cobre quase todos os avisos do app: erros, sucessos, instruções e estados passam a sair reformulados no seu jeito, e não só os 34 de antes.', 'A escolha de avisos da agenda e o diagnóstico de notificações também falam no Modo Leandro, com os rótulos e as dicas reescritos.', 'Avisos com dado próprio (número do pedido, chave, nome) continuam neutros, para não perder informação.'],
         implementado: ['js/62: 176 regras novas de toast, moldura genérica para sucesso curto e 30 textos de painéis e diagnóstico; js/40: rótulos da agenda por LING.fixa; js/41: diagnóstico de push por LING.t; js/70: 12 testes do Modo Leandro.'],
         arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/40-agenda-trabalho.js', 'js/41-notificacoes-push.js', 'js/62-linguagem.js', 'js/70-testes-automaticos.js'],
@@ -4481,4 +4489,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.92.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.92.1';

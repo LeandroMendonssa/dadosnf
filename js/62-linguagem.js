@@ -23,7 +23,7 @@ const LING = (function () {
             'Excluir deu erro. Nem pra apagar o sistema ajuda.',
             'Não consegui apagar. Aqui nada sai sem resistência.'] },
         { id: 'erro-ler', re: /^(Erro ao ler o arquivo|Não foi possível ler o arquivo)\.?$/, s: [
-            'Esse arquivo não abriu. Pode ser o formato, pode ser praga. Tenta outro.',
+            'Esse arquivo não abriu. Pode ser o formato do arquivo. Tenta outro.',
             'Não consegui ler o arquivo. Dependendo de onde veio, nem estranho.',
             'Arquivo ilegível. Confere se é o certo e tenta de novo.'] },
         { id: 'erro-importar', re: /^Erro ao importar\.?( Tente (novamente|de novo)\.)?$/, s: [
@@ -76,13 +76,13 @@ const LING = (function () {
             'Mandei o teste. Se apitar, funcionou.',
             'O teste já foi. Se não chegar, o problema não é aqui.'] },
         { id: 'push-nao-ativar', re: /^Não consegui ativar as notificações\.?$/, s: [
-            'Não consegui ligar os avisos. O iPhone que barrou.',
+            'Não consegui ligar os avisos. Confere a permissão do iPhone.',
             'Ativar não foi. Confere a permissão lá nos Ajustes.',
             'Falhou na hora de ligar. Tenta de novo depois.'] },
         { id: 'push-nao-desligar', re: /^Não consegui desligar\.?$/, s: [
-            'O desligar não foi. Ele insiste em avisar.',
+            'Não consegui desligar. Tenta de novo daqui a pouco.',
             'Desligar não foi. Tenta de novo.',
-            'Não deu pra desligar. Deixa pra depois.'] },
+            'Desligar falhou. Confere a conexão e tenta de novo.'] },
         { id: 'push-permissao', re: /^Permissão negada\. Libere em Ajustes do iPhone → Notificações\.?$/, s: [
             'Permissão negada. Libera lá nos Ajustes do iPhone, em Notificações.',
             'O iPhone não deixou. Ajustes → Notificações, e libera aí.',
@@ -112,7 +112,7 @@ const LING = (function () {
             'Toca na chave pra copiar. Simples assim.',
             'A chave tá aí embaixo. Toca nela pra copiar.'] },
         { id: 'xml-sem-campo', re: /^Não achei o campo de importar XML\.?$/, s: [
-            'Não achei o campo de importar o XML. Procura aí que eu já olhei.',
+            'Não achei o campo de importar o XML. Confere se você está na Entrada de NF.',
             'Campo de importar XML sumiu. Confere a tela.',
             'Não encontrei onde importar o XML.'] },
         { id: 'agenda-lembrete-salvo', re: /^Lembrete salvo\.?$/, s: [
@@ -992,7 +992,8 @@ const LING = (function () {
         // 2.92.0: confirmação curta de sucesso sem regra própria ganha uma moldura Leandro. Só vale para texto curto,
         // sem números, sem "—", sem ":" e sem parênteses — texto com dado próprio continua neutro.
         if (ehSucesso && /^[A-ZÀ-Ú][^.!?—:;()#\d·]{2,55}[.!]?$/.test(texto)) {
-            return sorteia('ok-generico', ['Feito. Nem doeu.', 'Pronto. Uma a menos.', 'Resolvido. Pode seguir.', 'Foi. Até que enfim.']);
+            // 2.92.1 (leandromendonssa): o que foi feito continua escrito; a frase do Modo Leandro vem depois (assim não se perde a informação).
+            return texto.replace(/[.!]+$/, '') + '. ' + sorteia('ok-generico', ['Nem doeu.', 'Uma a menos.', 'Pode seguir.', 'Até que enfim.']);
         }
         // 2.73.31: sem frase própria, o aviso fica como está. Não se acrescenta mais comentário solto no final.
         return null;
@@ -1094,4 +1095,4 @@ const LING = (function () {
     aplicarFixas(); if (modo === 's') varrer();
     return { toast, fixa, t, saudacaoExtra, comentarioHora, definir, modo: () => modo };
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/62-linguagem.js'] = '2.92.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/62-linguagem.js'] = '2.92.1';
