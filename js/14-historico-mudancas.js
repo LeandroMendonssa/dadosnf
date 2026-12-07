@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.92.1', nome: 'Modo Leandro: avisos sem perder a informação', status: 'atual', data: '06/12/2026 às 23:55',
+        numero: '2.93.0', nome: 'Página para atualizar o app pelo zip', status: 'atual', data: '07/12/2026 às 06:40',
+        novidades: ['Nova página atualizar.html: você escolhe o zip da atualização, ela descompacta no próprio navegador, mostra o que é novo, alterado, igual e o que será apagado, e sobe tudo para o GitHub em um commit só, com a mensagem sugerida pelo histórico do zip.', 'Não carrega o app nem o Firebase. O token do GitHub fica guardado só no aparelho (com botão "Esquecer token").', 'Zip com pasta de topo (ex.: dadosnf-main/) é aceito. Só entram arquivos do app; o resto é ignorado. Um apagar.txt dentro do zip, com um caminho por linha, apaga arquivos de js/ e icones/.'],
+        implementado: ['atualizar.html (novo, independente do app).'],
+        arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'atualizar.html'],
+        mudou: ['Nada no funcionamento do app. A página nova só é aberta por você, no endereço /atualizar.html.'],
+        testar: ['Subir atualizar.html pelo Spck (uma vez). Depois abrir leandromendonssa.github.io/dadosnf/atualizar.html.', 'Criar o token (Contents: Read and write, só no dadosnf) e colar na primeira vez.', 'Escolher um zip e conferir a lista; subir e ver o commit no GitHub.']
+    },
+    {
+        numero: '2.92.1', nome: 'Modo Leandro: avisos sem perder a informação', status: 'concluida', data: '06/12/2026 às 23:55',
         novidades: ['Quando um aviso de sucesso não tinha frase própria, o Modo Leandro trocava tudo por "Feito. Nem doeu." e você perdia o que foi feito. Agora o aviso mantém o texto de sempre e a frase do Modo Leandro vem depois (ex.: "Associação trocada. Nem doeu.").', 'Cinco frases de erro que podiam confundir foram trocadas por instruções claras (ex.: no lugar de culpar o iPhone sem saber, "confere a permissão do iPhone"; no lugar de "procura aí que eu já olhei", "confere se você está na Entrada de NF").'],
         implementado: ['js/62: moldura genérica mantém o texto original; 5 frases ajustadas; js/70: teste confere que o texto original continua.'],
         arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/62-linguagem.js', 'js/70-testes-automaticos.js'],
@@ -4489,4 +4497,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.92.1';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.93.0';
