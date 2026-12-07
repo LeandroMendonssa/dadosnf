@@ -1,4 +1,4 @@
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/59-historico-smartcompras.js'] = '2.96.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/59-historico-smartcompras.js'] = '2.96.1';
 // 2.57.0: histórico de alterações do SmartCompras.
 // Um marcador (bookmarklet) é tocado na página "Histórico de Pedidos" do SmartCompras, já logado.
 // Ele manda o texto do diálogo para o app pelo endereço (#smartHist=...). O app lê, organiza e salva por pedido.
@@ -37,10 +37,15 @@ function smartHistParsear(texto) {
         if (/^por /i.test(l) && !atual.usuario) { atual.usuario = l.replace(/^por /i, ''); continue; }
         const mDe = l.match(/^De (.+?) para (.+)$/i);
         const ehPrazo = /PRAZO/i.test(atual.tipo);
+        const ehPreco = /PRE[ÇC]O/i.test(atual.tipo); // 2.96.1: PREÇO traz o produto antes e o fornecedor depois do "De ... para ..."
         if (mDe) {
             atual.mudancas.push({ nome: ehPrazo ? '' : pendente, de: mDe[1], para: mDe[2] });
             pendente = '';
             continue;
+        }
+        if (ehPreco) {
+            const ult = atual.mudancas[atual.mudancas.length - 1];
+            if (ult && !ult.fornecedor && !pendente) { ult.fornecedor = l; continue; }
         }
         if (ehPrazo) {
             // Nome do fornecedor logo depois do "De ... para ...".
@@ -51,8 +56,8 @@ function smartHistParsear(texto) {
         pendente = pendente ? pendente + ' ' + l : l;
     }
     const hoje = new Date();
-    // 2.57.2: só alteração de QUANTIDADE interessa à cotação. Prazo de pagamento e outras são descartadas antes de guardar.
-    return blocos.filter(b => /QUANTIDADE/i.test(b.tipo) && b.mudancas.length).map(b => {
+    // 2.57.2: só alteração de QUANTIDADE interessa à cotação (2.96.1: e PREÇO). Prazo de pagamento e outras são descartadas antes de guardar.
+    return blocos.filter(b => /QUANTIDADE|PRE[ÇC]O/i.test(b.tipo) && b.mudancas.length).map(b => {
         let ano = hoje.getFullYear();
         // Sem o ano na tela: se a data cair mais de um mês à frente de hoje, é do ano anterior (virada de dezembro).
         if (new Date(ano, b.mes - 1, b.dia) > new Date(hoje.getTime() + 31 * 86400000)) ano -= 1;
@@ -81,7 +86,7 @@ function smartHistRenderLista(pedido, entradas, rodape) {
     const blocos = (entradas || []).map(e => `
         <div class="hs-linha">
             <div><b>${smartHistEsc(e.dataTexto)} ${smartHistEsc(e.hora)}</b> · ${smartHistEsc(e.tipo)} · por ${smartHistEsc(e.usuario)}</div>
-            ${(e.mudancas || []).map(m => `<div class="hs-mud">${m.nome ? smartHistEsc(m.nome) + ': ' : ''}De <b>${smartHistEsc(m.de)}</b> para <b>${smartHistEsc(m.para)}</b></div>`).join('')}
+            ${(e.mudancas || []).map(m => `<div class="hs-mud">${m.nome ? smartHistEsc(m.nome) + ': ' : ''}De <b>${smartHistEsc(m.de)}</b> para <b>${smartHistEsc(m.para)}</b>${m.fornecedor ? ' <i>(' + smartHistEsc(m.fornecedor) + ')</i>' : ''}</div>`).join('')}
         </div>`).join('');
     return `<h3>Histórico do pedido ${smartHistEsc(pedido)}</h3>
         <div class="hs-lista">${blocos || '<div>Nenhuma alteração encontrada.</div>'}</div>
@@ -113,9 +118,10 @@ async function smartHistAplicarNaCotacao(pedido, entradas) {
     const doc = await ref.get();
     if (!doc.exists) return { ok: false, motivo: 'sem-cotacao' };
     const itens = (doc.data().itens || []).map(x => ({ ...x }));
+    const fornCot = doc.data().fornecedores || [];
     const cronologico = [...entradas].sort((a, b) => (a.dataIso + a.hora).localeCompare(b.dataIso + b.hora));
-    const porNome = {};
-    cronologico.forEach(e => (e.mudancas || []).forEach(m => { const k = smartHistNorm(m.nome); if (k) (porNome[k] = porNome[k] || []).push(m); }));
+    const porNome = {}, porPreco = {};
+    cronologico.forEach(e => (e.mudancas || []).forEach(m => { const k = smartHistNorm(m.nome); if (!k) return; if (/PRE[ÇC]O/i.test(e.tipo || '')) (porPreco[k] = porPreco[k] || []).push(m); else (porNome[k] = porNome[k] || []).push(m); }));
     const alterados = [], naoAchados = [];
     Object.keys(porNome).forEach(k => {
         const alvo = itens.filter(it => smartHistNorm(it.nomeOficial) === k || smartHistNorm(it.descricao) === k);
@@ -131,8 +137,35 @@ async function smartHistAplicarNaCotacao(pedido, entradas) {
             alterados.push(it.nomeOficial || it.descricao || it.codProduto);
         });
     });
-    if (alterados.length) await ref.set({ itens, quantidadesAtualizadasEm: new Date().toISOString() }, { merge: true });
-    return { ok: true, alterados, naoAchados };
+    // 2.96.1: mudanças de PREÇO (o SmartCompras escreve com ponto: R$0.5532). Só vale se o "De" bater com o preço que a cotação tem agora e o fornecedor for o mesmo.
+    const precos = [], precoNaoAchado = [];
+    const numPreco = v => { const t = String(v == null ? '' : v).replace(/R\$/gi, '').replace(/\s/g, ''); const n = parseFloat(t.indexOf(',') >= 0 ? t.replace(/\./g, '').replace(',', '.') : t); return Number.isFinite(n) ? n : null; };
+    const digitos = c => String(c || '').replace(/\D/g, '');
+    Object.keys(porPreco).forEach(k => {
+        const alvo = itens.filter(it => smartHistNorm(it.nomeOficial) === k || smartHistNorm(it.descricao) === k);
+        if (!alvo.length) { precoNaoAchado.push(porPreco[k][0].nome); return; }
+        alvo.forEach(it => {
+            const f = fornCot.find(x => digitos(x.cnpj) && digitos(x.cnpj) === digitos(it.cnpjFornecedor));
+            const razao = smartHistNorm(f && f.razaoSocial);
+            let val = numPreco(it.precoUnitario); if (val == null) return;
+            const antes = val;
+            porPreco[k].forEach(m => {
+                const mf = smartHistNorm(m.fornecedor);
+                if (mf && razao && mf.indexOf(razao) < 0 && razao.indexOf(mf) < 0) return;
+                const de = numPreco(m.de), para = numPreco(m.para);
+                if (de != null && para != null && Math.abs(val - de) < 1e-6) val = para;
+            });
+            if (Math.abs(val - antes) < 1e-9) return;
+            const qtd = smartHistNum(it.quantidade), ptAntes = numPreco(it.precoTotal);
+            const virgula = typeof it.precoUnitario === 'string' && it.precoUnitario.indexOf(',') >= 0;
+            const fmt = (n, d) => { const t = n.toFixed(d).replace(/0+$/, '').replace(/\.$/, ''); return virgula ? t.replace('.', ',') : t; };
+            if (qtd != null && ptAntes != null && Math.abs(ptAntes - qtd * antes) < 0.02) { const novoT = qtd * val; it.precoTotal = typeof it.precoTotal === 'string' ? (virgula ? novoT.toFixed(2).replace('.', ',') : novoT.toFixed(2)) : Number(novoT.toFixed(2)); }
+            it.precoUnitario = typeof it.precoUnitario === 'string' ? fmt(val, 6) : val;
+            precos.push((it.nomeOficial || it.descricao || it.codProduto) + (f ? ' (' + f.razaoSocial + ')' : ''));
+        });
+    });
+    if (alterados.length || precos.length) await ref.set({ itens, ...(alterados.length ? { quantidadesAtualizadasEm: new Date().toISOString() } : {}), ...(precos.length ? { precosAtualizadosEm: new Date().toISOString() } : {}), atualizadoEm: new Date().toISOString() }, { merge: true });
+    return { ok: true, alterados, naoAchados, precos, precoNaoAchado };
 }
 
 async function smartHistSalvar(pedido) {
@@ -152,6 +185,8 @@ async function smartHistSalvar(pedido) {
         try {
             const r = await smartHistAplicarNaCotacao(pedido, entradas);
             if (r.ok) msg += r.alterados.length ? ' Quantidade atualizada na cotação em ' + r.alterados.length + ' item(ns).' : ' Cotação já estava com as quantidades certas.';
+            if (r.ok && r.precos && r.precos.length) msg += ' Preço atualizado em ' + r.precos.length + ' item(ns).';
+            if (r.ok && r.precoNaoAchado && r.precoNaoAchado.length) msg += ' Preço: não achei na cotação ' + r.precoNaoAchado.slice(0, 2).join('; ') + '.';
             if (r.ok && r.naoAchados.length) msg += ' Não achei na cotação: ' + r.naoAchados.slice(0, 3).join('; ') + (r.naoAchados.length > 3 ? '…' : '') + '.';
             if (!r.ok) msg += ' Esse pedido ainda não tem cotação no app.';
         } catch (e2) { console.error('Histórico SmartCompras: erro ao atualizar a cotação', e2); msg += ' Mas não consegui atualizar a cotação.'; }

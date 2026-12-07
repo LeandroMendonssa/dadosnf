@@ -1146,8 +1146,16 @@ function adicionarCotacaoXml(pedido) {
     pedidosAdicionaisXml.push(pedido);
     renderAssociacaoCotacaoXml();
 }
+// 2.96.1: o aviso "itens de 2 pedidos" só vale enquanto os 2 pedidos continuam escolhidos. Ao tirar um (no x), ele some junto.
+function ajustarConflitoPedidoXml() {
+    if (!conflitoPedidoXmlInfo) return;
+    const escolhidos = [pedidoSelecionadoXml, ...pedidosAdicionaisXml].filter(Boolean);
+    const restantes = conflitoPedidoXmlInfo.pedidos.filter(p => escolhidos.includes(p.pedido));
+    conflitoPedidoXmlInfo = restantes.length >= 2 ? { ...conflitoPedidoXmlInfo, pedidos: restantes } : null;
+}
 function removerCotacaoAdicionalXml(pedido) {
     pedidosAdicionaisXml = pedidosAdicionaisXml.filter(p => p !== pedido);
+    ajustarConflitoPedidoXml();
     renderAssociacaoCotacaoXml();
 }
 
@@ -1200,6 +1208,7 @@ function renderAssociacaoCotacaoXml() {
     const seletorPedido = document.getElementById('xml-associacao-pedido');
     const captionEl = document.getElementById('xml-pedido-caption');
     if (!container || !seletorPedido || !nfeInfoAtual) return;
+    ajustarConflitoPedidoXml();
 
     // O CNPJ da NF pode ser diferente do CNPJ cadastrado na cotação (CDs/
     // filiais do mesmo fornecedor) — por isso o seletor sempre lista TODAS
@@ -1657,4 +1666,4 @@ window.definirModoEntrada = definirModoEntrada;
         return orig.call(this, id, t);
     };
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.1';

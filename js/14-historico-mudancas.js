@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.0', nome: 'Fatores da NF não se perdem + aviso quando a cotação muda', status: 'atual', data: '07/12/2026 às 17:40',
+        numero: '2.96.1', nome: 'Histórico do SmartCompras também pega mudança de PREÇO + aviso de 2 pedidos some ao tirar um', status: 'atual', data: '07/12/2026 às 18:10',
+        novidades: ['O favorito do histórico agora também lê as alterações de PREÇO (ex.: metoclopramida de R$0,1530 para R$0,5532, com o fornecedor). Antes só as de QUANTIDADE eram guardadas, por isso a cotação continuava com o preço velho e a divergência não saía.', 'Ao salvar o histórico, o preço novo vai para a cotação do pedido, mas só se o "De" bater com o preço que a cotação tem agora e o fornecedor for o mesmo (mesma segurança da quantidade). O total do item é recalculado. A mensagem da janelinha diz quantos itens tiveram o preço atualizado.', 'Entrada de NF: quando você tira um dos pedidos no x, o aviso "Itens desta NF pertencem a 2 pedidos" e a linha nas verificações somem junto, em vez de ficarem para sempre.'],
+        implementado: ['js/59: leitura de PREÇO (produto antes, fornecedor depois) e aplicação do preço na cotação; js/10: ajustarConflitoPedidoXml.'],
+        arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/10-entrada-nf-xml.js', 'js/59-historico-smartcompras.js'],
+        mudou: ['Só o histórico do SmartCompras (agora com preço) e o aviso de 2 pedidos na Entrada de NF. Quantidade continua igual.'],
+        testar: ['No SmartCompras, abrir o Histórico de Pedidos do 1764 e tocar no favorito de novo: a lista deve mostrar também o bloco PREÇO (metoclopramida De 0.1530 para 0.5532, Dipha).', 'Salvar: a janelinha deve dizer "Preço atualizado em 1 item(ns)". Abrir a cotação 1764 e conferir o preço da metoclopramida.', 'Entrada de NF da 75060: a divergência da metoclopramida deve sair; tirar o pedido 1770 no x: o aviso de 2 pedidos deve sumir.']
+    },
+    {
+        numero: '2.96.0', nome: 'Fatores da NF não se perdem + aviso quando a cotação muda', status: 'concluida', data: '07/12/2026 às 17:40',
         novidades: ['Os fatores de conversão que você digita na Entrada de NF agora ficam guardados no próprio aparelho enquanto a NF não é salva. Se você recarregar o mesmo XML (por exemplo, depois de atualizar a cotação), eles voltam sozinhos, com um aviso. Não usa o Firebase e some quando a NF é salva ou depois de 14 dias.', 'Com a Entrada de NF aberta, quando a cotação escolhida é atualizada (inclusive pelo favorito do histórico), aparece o aviso "Cotação atualizada — itens reconferidos". Antes a tela atualizava em silêncio e parecia que nada tinha mudado.', 'A janelinha do histórico, depois de salvar, demora um pouco mais para fechar (4 s), para dar tempo de ler quantos itens da cotação mudaram.'],
         implementado: ['js/10: rascunho dos fatores em localStorage (fatRascGravar/Restaurar/Limpar) e aviso de cotação atualizada; js/11: limpa o rascunho ao salvar a NF; js/59: tempo de fechamento da janelinha.'],
         arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/10-entrada-nf-xml.js', 'js/11-central-pedido.js', 'js/59-historico-smartcompras.js'],
@@ -4548,4 +4556,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.1';
