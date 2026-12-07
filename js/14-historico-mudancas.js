@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.1', nome: 'Histórico do SmartCompras também pega mudança de PREÇO + aviso de 2 pedidos some ao tirar um', status: 'atual', data: '07/12/2026 às 18:10',
+        numero: '2.96.2', nome: 'Item retirado no SmartCompras sai da cotação', status: 'atual', data: '07/12/2026 às 18:40',
+        novidades: ['O favorito do histórico agora lê também o tipo RETIRADO ("Item retirado da empresa: ..."). Ao salvar, o item é tirado da cotação só daquele fornecedor, para não aparecer como "não veio" e gerar falso positivo.', 'Os itens tirados ficam guardados na própria cotação (itensRetirados), com data e fornecedor, para dar para desfazer. A janelinha diz o que foi retirado.'],
+        implementado: ['js/59: leitura de RETIRADO, remoção do item do fornecedor na cotação e lista itensRetirados.'],
+        arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/59-historico-smartcompras.js'],
+        mudou: ['Só o que o histórico faz ao salvar (agora também retira itens). Quantidade e preço seguem como antes.'],
+        testar: ['No SmartCompras, abrir o Histórico de Pedidos do 1764 e tocar no favorito: deve listar o RETIRADO do eletrodo (HDL).', 'Salvar: deve dizer "Retirado da cotação: ELETRODO COM GEL ECG". Conferir na cotação que a linha da HDL saiu e a dos outros fornecedores ficou.']
+    },
+    {
+        numero: '2.96.1', nome: 'Histórico do SmartCompras também pega mudança de PREÇO + aviso de 2 pedidos some ao tirar um', status: 'concluida', data: '07/12/2026 às 18:10',
         novidades: ['O favorito do histórico agora também lê as alterações de PREÇO (ex.: metoclopramida de R$0,1530 para R$0,5532, com o fornecedor). Antes só as de QUANTIDADE eram guardadas, por isso a cotação continuava com o preço velho e a divergência não saía.', 'Ao salvar o histórico, o preço novo vai para a cotação do pedido, mas só se o "De" bater com o preço que a cotação tem agora e o fornecedor for o mesmo (mesma segurança da quantidade). O total do item é recalculado. A mensagem da janelinha diz quantos itens tiveram o preço atualizado.', 'Entrada de NF: quando você tira um dos pedidos no x, o aviso "Itens desta NF pertencem a 2 pedidos" e a linha nas verificações somem junto, em vez de ficarem para sempre.'],
         implementado: ['js/59: leitura de PREÇO (produto antes, fornecedor depois) e aplicação do preço na cotação; js/10: ajustarConflitoPedidoXml.'],
         arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/10-entrada-nf-xml.js', 'js/59-historico-smartcompras.js'],
@@ -4556,4 +4564,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.1';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.2';

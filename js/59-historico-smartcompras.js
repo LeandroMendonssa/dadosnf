@@ -1,4 +1,4 @@
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/59-historico-smartcompras.js'] = '2.96.1';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/59-historico-smartcompras.js'] = '2.96.2';
 // 2.57.0: histórico de alterações do SmartCompras.
 // Um marcador (bookmarklet) é tocado na página "Histórico de Pedidos" do SmartCompras, já logado.
 // Ele manda o texto do diálogo para o app pelo endereço (#smartHist=...). O app lê, organiza e salva por pedido.
@@ -43,6 +43,8 @@ function smartHistParsear(texto) {
             pendente = '';
             continue;
         }
+        const mRet = /RETIRAD/i.test(atual.tipo) ? l.match(/^Item retirado da empresa:\s*(.+)$/i) : null; // 2.96.2
+        if (mRet) { atual.mudancas.push({ nome: pendente, de: '', para: '', retirado: true, fornecedor: mRet[1].trim() }); pendente = ''; continue; }
         if (ehPreco) {
             const ult = atual.mudancas[atual.mudancas.length - 1];
             if (ult && !ult.fornecedor && !pendente) { ult.fornecedor = l; continue; }
@@ -57,7 +59,7 @@ function smartHistParsear(texto) {
     }
     const hoje = new Date();
     // 2.57.2: só alteração de QUANTIDADE interessa à cotação (2.96.1: e PREÇO). Prazo de pagamento e outras são descartadas antes de guardar.
-    return blocos.filter(b => /QUANTIDADE|PRE[ÇC]O/i.test(b.tipo) && b.mudancas.length).map(b => {
+    return blocos.filter(b => /QUANTIDADE|PRE[ÇC]O|RETIRAD/i.test(b.tipo) && b.mudancas.length).map(b => {
         let ano = hoje.getFullYear();
         // Sem o ano na tela: se a data cair mais de um mês à frente de hoje, é do ano anterior (virada de dezembro).
         if (new Date(ano, b.mes - 1, b.dia) > new Date(hoje.getTime() + 31 * 86400000)) ano -= 1;
@@ -86,7 +88,7 @@ function smartHistRenderLista(pedido, entradas, rodape) {
     const blocos = (entradas || []).map(e => `
         <div class="hs-linha">
             <div><b>${smartHistEsc(e.dataTexto)} ${smartHistEsc(e.hora)}</b> · ${smartHistEsc(e.tipo)} · por ${smartHistEsc(e.usuario)}</div>
-            ${(e.mudancas || []).map(m => `<div class="hs-mud">${m.nome ? smartHistEsc(m.nome) + ': ' : ''}De <b>${smartHistEsc(m.de)}</b> para <b>${smartHistEsc(m.para)}</b>${m.fornecedor ? ' <i>(' + smartHistEsc(m.fornecedor) + ')</i>' : ''}</div>`).join('')}
+            ${(e.mudancas || []).map(m => m.retirado ? `<div class="hs-mud">${smartHistEsc(m.nome)}: <b>retirado</b> <i>(${smartHistEsc(m.fornecedor)})</i></div>` : `<div class="hs-mud">${m.nome ? smartHistEsc(m.nome) + ': ' : ''}De <b>${smartHistEsc(m.de)}</b> para <b>${smartHistEsc(m.para)}</b>${m.fornecedor ? ' <i>(' + smartHistEsc(m.fornecedor) + ')</i>' : ''}</div>`).join('')}
         </div>`).join('');
     return `<h3>Histórico do pedido ${smartHistEsc(pedido)}</h3>
         <div class="hs-lista">${blocos || '<div>Nenhuma alteração encontrada.</div>'}</div>
@@ -120,8 +122,8 @@ async function smartHistAplicarNaCotacao(pedido, entradas) {
     const itens = (doc.data().itens || []).map(x => ({ ...x }));
     const fornCot = doc.data().fornecedores || [];
     const cronologico = [...entradas].sort((a, b) => (a.dataIso + a.hora).localeCompare(b.dataIso + b.hora));
-    const porNome = {}, porPreco = {};
-    cronologico.forEach(e => (e.mudancas || []).forEach(m => { const k = smartHistNorm(m.nome); if (!k) return; if (/PRE[ÇC]O/i.test(e.tipo || '')) (porPreco[k] = porPreco[k] || []).push(m); else (porNome[k] = porNome[k] || []).push(m); }));
+    const porNome = {}, porPreco = {}, retirados = [];
+    cronologico.forEach(e => (e.mudancas || []).forEach(m => { const k = smartHistNorm(m.nome); if (!k) return; if (m.retirado) retirados.push(m); else if (/PRE[ÇC]O/i.test(e.tipo || '')) (porPreco[k] = porPreco[k] || []).push(m); else (porNome[k] = porNome[k] || []).push(m); }));
     const alterados = [], naoAchados = [];
     Object.keys(porNome).forEach(k => {
         const alvo = itens.filter(it => smartHistNorm(it.nomeOficial) === k || smartHistNorm(it.descricao) === k);
@@ -139,6 +141,7 @@ async function smartHistAplicarNaCotacao(pedido, entradas) {
     });
     // 2.96.1: mudanças de PREÇO (o SmartCompras escreve com ponto: R$0.5532). Só vale se o "De" bater com o preço que a cotação tem agora e o fornecedor for o mesmo.
     const precos = [], precoNaoAchado = [];
+    let itensRetiradosNovos = null;
     const numPreco = v => { const t = String(v == null ? '' : v).replace(/R\$/gi, '').replace(/\s/g, ''); const n = parseFloat(t.indexOf(',') >= 0 ? t.replace(/\./g, '').replace(',', '.') : t); return Number.isFinite(n) ? n : null; };
     const digitos = c => String(c || '').replace(/\D/g, '');
     Object.keys(porPreco).forEach(k => {
@@ -164,8 +167,27 @@ async function smartHistAplicarNaCotacao(pedido, entradas) {
             precos.push((it.nomeOficial || it.descricao || it.codProduto) + (f ? ' (' + f.razaoSocial + ')' : ''));
         });
     });
-    if (alterados.length || precos.length) await ref.set({ itens, ...(alterados.length ? { quantidadesAtualizadasEm: new Date().toISOString() } : {}), ...(precos.length ? { precosAtualizadosEm: new Date().toISOString() } : {}), atualizadoEm: new Date().toISOString() }, { merge: true });
-    return { ok: true, alterados, naoAchados, precos, precoNaoAchado };
+    // 2.96.2: item retirado de um fornecedor sai da cotação (só a linha daquele fornecedor), para não gerar falso "não veio". A lista fica em itensRetirados, para desfazer.
+    const retiradosOk = [], retiradoNaoAchado = [];
+    let itensFinal = itens;
+    if (retirados.length) {
+        const jaRet = doc.data().itensRetirados || [], novosRet = [];
+        retirados.forEach(m => {
+            const k = smartHistNorm(m.nome), mf = smartHistNorm(m.fornecedor);
+            let achou = false;
+            itensFinal = itensFinal.filter(it => {
+                if (smartHistNorm(it.nomeOficial) !== k && smartHistNorm(it.descricao) !== k) return true;
+                const f = fornCot.find(x => digitos(x.cnpj) && digitos(x.cnpj) === digitos(it.cnpjFornecedor));
+                const razao = smartHistNorm(f && f.razaoSocial);
+                if (!mf || !razao || (mf.indexOf(razao) < 0 && razao.indexOf(mf) < 0)) return true;
+                achou = true; novosRet.push({ ...it, retiradoEm: new Date().toISOString(), retiradoDoFornecedor: m.fornecedor }); return false;
+            });
+            (achou ? retiradosOk : retiradoNaoAchado).push(m.nome);
+        });
+        if (novosRet.length) itensRetiradosNovos = jaRet.concat(novosRet);
+    }
+    if (alterados.length || precos.length || retiradosOk.length) await ref.set({ itens: itensFinal, ...(itensRetiradosNovos ? { itensRetirados: itensRetiradosNovos } : {}), ...(alterados.length ? { quantidadesAtualizadasEm: new Date().toISOString() } : {}), ...(precos.length ? { precosAtualizadosEm: new Date().toISOString() } : {}), atualizadoEm: new Date().toISOString() }, { merge: true });
+    return { ok: true, alterados, naoAchados, precos, precoNaoAchado, retiradosOk, retiradoNaoAchado };
 }
 
 async function smartHistSalvar(pedido) {
@@ -186,6 +208,7 @@ async function smartHistSalvar(pedido) {
             const r = await smartHistAplicarNaCotacao(pedido, entradas);
             if (r.ok) msg += r.alterados.length ? ' Quantidade atualizada na cotação em ' + r.alterados.length + ' item(ns).' : ' Cotação já estava com as quantidades certas.';
             if (r.ok && r.precos && r.precos.length) msg += ' Preço atualizado em ' + r.precos.length + ' item(ns).';
+            if (r.ok && r.retiradosOk && r.retiradosOk.length) msg += ' Retirado da cotação: ' + r.retiradosOk.slice(0, 2).join('; ') + (r.retiradosOk.length > 2 ? '…' : '') + '.';
             if (r.ok && r.precoNaoAchado && r.precoNaoAchado.length) msg += ' Preço: não achei na cotação ' + r.precoNaoAchado.slice(0, 2).join('; ') + '.';
             if (r.ok && r.naoAchados.length) msg += ' Não achei na cotação: ' + r.naoAchados.slice(0, 3).join('; ') + (r.naoAchados.length > 3 ? '…' : '') + '.';
             if (!r.ok) msg += ' Esse pedido ainda não tem cotação no app.';
