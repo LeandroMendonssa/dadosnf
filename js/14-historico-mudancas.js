@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.93.1', nome: 'Token do GitHub guardado no Firebase (só conta mestre)', status: 'atual', data: '07/12/2026 às 07:10',
+        numero: '2.94.0', nome: 'Atualizar pelo zip dentro do app (submenu com botão de voltar)', status: 'atual', data: '07/12/2026 às 07:40',
+        novidades: ['A tela "Atualizar pelo zip" agora abre dentro do app, como submenu do Modo Desenvolvedor, com botão de voltar. Você escolhe o zip, confere o que é novo/alterado/igual/apagar, edita a mensagem e sobe tudo em um commit só, sem sair do aplicativo.'],
+        implementado: ['js/73 (motor de zip e GitHub dentro do app); index.html (tela com cartões padrão); style.css (.atz-*).'],
+        arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/73-atualizar-zip.js'],
+        mudou: ['Só a tela Atualizar pelo zip (conta mestre). A página atualizar.html continua existindo como reserva.'],
+        testar: ['Modo Desenvolvedor → Atualizar pelo zip: conferir que o botão de voltar retorna ao Modo Desenvolvedor.', 'Escolher o zip já aplicado: os arquivos devem aparecer como IGUAL.', 'Conferir espaçamento e botões no celular e no computador.']
+    },
+    {
+        numero: '2.93.1', nome: 'Token do GitHub guardado no Firebase (só conta mestre)', status: 'concluida', data: '07/12/2026 às 07:10',
         novidades: ['Modo Desenvolvedor → Atualizar pelo zip (só conta mestre): você guarda o token do GitHub uma vez só e ele vale para todos os seus aparelhos. Ele fica no Firebase (coleção segredosMestre), nunca no código nem no repositório.', 'A página atualizar.html busca o token sozinha (com a sessão do app) e não o grava no aparelho. Se não achar, ainda aceita um token colado na hora.', 'A tela mostra a regra do Firebase para publicar uma vez, com botão de copiar, que limita a leitura à conta mestre.'],
         implementado: ['js/73 (novo); index.html (tela e item do Modo Desenvolvedor); js/01 (navegação); atualizar.html (busca o token).'],
         arquivos: ['index.html', 'style.css', 'atualizar.html', 'js/01-nucleo-config-estado.js', 'js/14-historico-mudancas.js', 'js/73-atualizar-zip.js'],
@@ -4505,4 +4513,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.93.1';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.94.0';

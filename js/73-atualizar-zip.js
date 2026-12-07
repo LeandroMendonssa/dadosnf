@@ -1,7 +1,8 @@
-/* 73-atualizar-zip.js — Token do GitHub para a página atualizar.html (2.93.1)
+/* 73-atualizar-zip.js — Atualizar pelo zip, dentro do app (2.94.0); token do GitHub (2.93.1)
    O token fica no Firestore, na coleção segredosMestre (documento githubAtualizacao), lida só pela conta mestre
    (regra do Firebase abaixo). Nunca vai para o código nem para o repositório. leandromendonssa */
 const ATZ_REGRA = "match /segredosMestre/{doc} {\n  allow read, write: if request.auth != null\n    && request.auth.token.email.lower() in [\n      'aseleandro@gmail.com',\n      'leandromendoncadesign@gmail.com'\n    ];\n}";
+let atzCfg = null, atzPend = null, atzUltimoCommit = '';
 const atzDocRef = () => firestore.collection('segredosMestre').doc('githubAtualizacao');
 
 function atzMestre() { try { return typeof isContaAdmin === 'function' && isContaAdmin(auth.currentUser); } catch (e) { return false; } }
@@ -10,16 +11,16 @@ function atzMsg(t) { const e = document.getElementById('atz-msg'); if (e) e.text
 function atzRender() {
     const r = document.getElementById('atz-regra'); if (r) r.value = ATZ_REGRA;
     const est = document.getElementById('atz-estado'); if (!est) return;
-    atzMsg('');
+    atzMsg(''); atzCancelar();
     if (!atzMestre()) { est.textContent = 'Só a conta mestre usa esta função.'; return; }
     est.textContent = 'Conferindo o token guardado…';
     atzDocRef().get().then(d => {
         if (d.exists && d.data().token) {
-            const x = d.data();
+            const x = d.data(); atzCfg = { token: x.token, repo: x.repo || 'LeandroMendonssa/dadosnf', branch: x.branch || 'main' };
             est.innerHTML = '✓ Token guardado' + (x.atualizadoEm ? ' em ' + new Date(x.atualizadoEm).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '') + '. Repositório: <b>' + (x.repo || '') + '</b>. O token em si não é mostrado.';
             const rp = document.getElementById('atz-repo'); if (rp && x.repo) rp.value = x.repo;
             const br = document.getElementById('atz-branch'); if (br && x.branch) br.value = x.branch;
-        } else est.textContent = 'Nenhum token guardado ainda.';
+        } else { atzCfg = null; est.textContent = 'Nenhum token guardado ainda. Guarde um abaixo para poder subir zips.'; }
     }).catch(e => {
         console.error('Token do GitHub: erro ao ler', e);
         est.textContent = (e && e.code === 'permission-denied') ? 'O Firebase ainda não liberou esta área. Publique a regra que está mais abaixo nesta tela.' : 'Não consegui conferir o token guardado.';
@@ -44,11 +45,10 @@ function atzGuardar() {
 function atzApagar() {
     if (!atzMestre()) return;
     showConfirmModal({ title: 'Apagar o token guardado?', message: 'A página atualizar.html deixa de achar o token. Você pode guardar outro quando quiser.', confirmText: 'Apagar', onConfirm: () => {
-        atzDocRef().delete().then(() => { toast('✓ Token apagado.'); atzRender(); }).catch(e => { console.error(e); toast('✕ Não consegui apagar.'); });
+        atzDocRef().delete().then(() => { atzCfg = null; toast('✓ Token apagado.'); atzRender(); }).catch(e => { console.error(e); toast('✕ Não consegui apagar.'); });
     } });
 }
 
-function atzAbrirPagina() { window.open('atualizar.html', '_blank'); }
 
 function atzCopiarRegra() {
     const t = ATZ_REGRA;
@@ -56,4 +56,146 @@ function atzCopiarRegra() {
         const r = document.getElementById('atz-regra'); if (r) { r.select(); try { document.execCommand('copy'); toast('✓ Regra copiada.'); } catch (e) { toast('Selecione o texto e copie.'); } }
     });
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/73-atualizar-zip.js'] = '2.93.1';
+
+/* ---------- Zip → GitHub (um commit só). Mesma lógica da atualizar.html, que fica como página de emergência. ---------- */
+const ATZ_PERMITIDO = /^(index\.html|importar\.html|lotes\.html|atualizar\.html|sw\.js|manifest\.webmanifest|favicon\.png|(?:style|novo-visual)[\w-]*\.css|js\/[\w.-]+\.js|icones\/[\w.-]+\.(?:png|svg|jpg|jpeg|webp|ico))$/;
+const ATZ_APAGAR = /^(?:js|icones)\/[\w.-]+$/;
+function atzEsc(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function atzErro(id, t) { const e = document.getElementById(id); if (!e) return; e.textContent = t || ''; e.style.display = t ? 'block' : 'none'; }
+function atzGh(caminho, metodo, corpo) {
+    return fetch('https://api.github.com/repos/' + atzCfg.repo + caminho, {
+        method: metodo || 'GET',
+        headers: { 'Authorization': 'Bearer ' + atzCfg.token, 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json' },
+        body: corpo ? JSON.stringify(corpo) : undefined
+    }).then(r => r.text().then(t => {
+        let j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { }
+        if (!r.ok) { const e = new Error((j && j.message) || ('Erro ' + r.status)); e.status = r.status; throw e; }
+        return j;
+    }));
+}
+function atzTraduz(e) {
+    const s = e && e.status;
+    if (s === 401) return 'O GitHub recusou o token (inválido ou vencido). Guarde outro token.';
+    if (s === 403) return 'O token não tem permissão de escrita em Contents, ou o GitHub limitou o acesso.';
+    if (s === 404) return 'Repositório ou ramo não encontrado, ou o token não enxerga esse repositório.';
+    if (s === 409 || s === 422) return 'O repositório mudou enquanto você conferia. Escolha o zip de novo.';
+    if (e instanceof TypeError) return 'Sem conexão com o GitHub. Confira a internet e tente de novo.';
+    return (e && e.message) || 'Erro desconhecido.';
+}
+function atzInflar(bytes) {
+    if (typeof DecompressionStream === 'undefined') throw new Error('Este navegador não consegue abrir zip comprimido. Atualize o iOS.');
+    return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer().then(b => new Uint8Array(b));
+}
+function atzLerZip(buf) {
+    const d = new DataView(buf), u8 = new Uint8Array(buf), u16 = o => d.getUint16(o, true), u32 = o => d.getUint32(o, true);
+    let fim = -1; for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--) { if (u32(i) === 0x06054b50) { fim = i; break; } }
+    if (fim < 0) throw new Error('Esse arquivo não parece ser um zip.');
+    const total = u16(fim + 10), dec = new TextDecoder('utf-8'), lista = []; let p = u32(fim + 16);
+    for (let n = 0; n < total; n++) {
+        if (u32(p) !== 0x02014b50) throw new Error('Zip com estrutura inesperada.');
+        const metodo = u16(p + 10), comp = u32(p + 20), tam = u32(p + 24), ln = u16(p + 28), le = u16(p + 30), lc = u16(p + 32), off = u32(p + 42);
+        const nome = dec.decode(u8.subarray(p + 46, p + 46 + ln));
+        if (comp === 0xFFFFFFFF || tam === 0xFFFFFFFF) throw new Error('Zip grande demais (zip64 não suportado).');
+        lista.push({ nome, metodo, comp, off }); p += 46 + ln + le + lc;
+    }
+    return lista.filter(a => a.nome.slice(-1) !== '/').map(a => {
+        if (u32(a.off) !== 0x04034b50) throw new Error('Zip com estrutura inesperada.');
+        const ini = a.off + 30 + u16(a.off + 26) + u16(a.off + 28), bruto = u8.subarray(ini, ini + a.comp);
+        return { nome: a.nome, dados: () => a.metodo === 0 ? Promise.resolve(bruto) : a.metodo === 8 ? atzInflar(bruto) : Promise.reject(new Error('Compressão não suportada em ' + a.nome)) };
+    });
+}
+function atzSha(bytes) {
+    const cab = new TextEncoder().encode('blob ' + bytes.length + '\0'), t = new Uint8Array(cab.length + bytes.length); t.set(cab, 0); t.set(bytes, cab.length);
+    return crypto.subtle.digest('SHA-1', t).then(h => Array.prototype.map.call(new Uint8Array(h), b => ('0' + b.toString(16)).slice(-2)).join(''));
+}
+function atzEscolheu(inp) { const f = inp.files && inp.files[0]; inp.value = ''; if (f) atzConferir(f); }
+function atzCancelar() {
+    atzPend = null;
+    ['atz-conferir', 'atz-ok'].forEach(i => { const e = document.getElementById(i); if (e) e.style.display = 'none'; });
+    atzErro('atz-erro', ''); atzErro('atz-erro-subir', '');
+}
+function atzConferir(file) {
+    if (!atzMestre()) { toast('✕ Só a conta mestre usa esta função.'); return; }
+    if (!atzCfg) { atzErro('atz-erro', 'Guarde o token do GitHub primeiro (campo mais abaixo nesta tela).'); return; }
+    atzCancelar();
+    const btn = document.getElementById('atz-btn-arq'); btn.disabled = true;
+    let arqs, ign = [], apagarLista = [], itens = [];
+    file.arrayBuffer().then(buf => {
+        arqs = atzLerZip(buf).filter(a => !/(^|\/)(__MACOSX|\.DS_Store)(\/|$)/.test(a.nome) && !/(^|\/)\._/.test(a.nome));
+        if (!arqs.length) throw new Error('O zip está vazio.');
+        const topos = {}; arqs.forEach(a => { const p = a.nome.split('/'); topos[p.length > 1 ? p[0] : ''] = 1; });
+        const k = Object.keys(topos);
+        if (k.length === 1 && k[0] && k[0] !== 'js' && k[0] !== 'icones') arqs.forEach(a => { a.nome = a.nome.slice(k[0].length + 1); });
+        return Promise.all(arqs.map(a => {
+            if (a.nome === 'apagar.txt') return a.dados().then(b => { apagarLista = new TextDecoder().decode(b).split(/\r?\n/).map(x => x.trim()).filter(Boolean); });
+            if (!ATZ_PERMITIDO.test(a.nome)) { ign.push(a.nome); return null; }
+            return a.dados().then(b => atzSha(b).then(sha => { itens.push({ path: a.nome, bytes: b, sha }); }));
+        }));
+    }).then(() => atzGh('/git/ref/heads/' + encodeURIComponent(atzCfg.branch || 'main')).then(ref =>
+        atzGh('/git/commits/' + ref.object.sha).then(cm => atzGh('/git/trees/' + cm.tree.sha + '?recursive=1').then(tr => {
+            const mapa = {}; (tr.tree || []).forEach(t => { if (t.type === 'blob') mapa[t.path] = t.sha; });
+            const pend = { commit: ref.object.sha, tree: cm.tree.sha, truncado: !!tr.truncated, itens: [], apagar: [], ign, nomeZip: file.name, arqs };
+            itens.sort((a, b) => a.path < b.path ? -1 : 1).forEach(it => {
+                it.estado = mapa[it.path] === undefined && !tr.truncated ? 'novo' : (mapa[it.path] === it.sha ? 'igual' : 'alterado');
+                pend.itens.push(it);
+            });
+            apagarLista.forEach(x => {
+                if (!ATZ_PERMITIDO.test(x) && !ATZ_APAGAR.test(x)) { ign.push('apagar (caminho não permitido): ' + x); return; }
+                if (mapa[x] === undefined) { ign.push('apagar (não existe no repositório): ' + x); return; }
+                pend.apagar.push(x);
+            });
+            atzPend = pend; atzMostrarLista();
+        })))).catch(e => atzErro('atz-erro', atzTraduz(e))).then(() => { btn.disabled = false; });
+}
+function atzMensagemSugerida(p) {
+    const fallback = ('Atualização ' + String(p.nomeZip).replace(/\.zip$/i, '').replace(/^minhas-notas-?/, '')).trim() || 'Atualização pelo zip';
+    const m = p.arqs.find(a => /(^|\/)js\/14-historico-mudancas\.js$/.test(a.nome));
+    if (!m) return Promise.resolve(fallback);
+    return m.dados().then(b => { const r = new TextDecoder().decode(b).match(/numero:\s*'([\d.]+)',\s*nome:\s*'([^']+)'/); return r ? r[1] + ' ' + r[2] : fallback; }).catch(() => fallback);
+}
+function atzMostrarLista() {
+    const p = atzPend, mudam = p.itens.filter(i => i.estado !== 'igual').length + p.apagar.length;
+    const tag = (c, t) => '<span class="atz-tag atz-' + c + '">' + t + '</span>';
+    let h = p.itens.map(i => '<div class="atz-item">' + tag(i.estado, ({ novo: 'NOVO', alterado: 'ALTERADO', igual: 'IGUAL' })[i.estado]) + '<span>' + atzEsc(i.path) + '</span></div>').join('');
+    h += p.apagar.map(x => '<div class="atz-item">' + tag('apagar', 'APAGAR') + '<span>' + atzEsc(x) + '</span></div>').join('');
+    h += p.ign.map(x => '<div class="atz-item">' + tag('ign', 'IGNORADO') + '<span>' + atzEsc(x) + '</span></div>').join('');
+    if (p.truncado) h += '<div class="atz-erro" style="display:block">O repositório é grande: não consegui comparar tudo, por isso os arquivos existentes aparecem como alterados.</div>';
+    document.getElementById('atz-lista').innerHTML = h;
+    document.getElementById('atz-conferir-titulo').textContent = 'Conferir — ' + mudam + (mudam === 1 ? ' arquivo muda' : ' arquivos mudam');
+    const b = document.getElementById('atz-btn-subir'); b.disabled = !mudam;
+    b.lastChild.textContent = mudam ? ' Subir para o GitHub' : ' Nada para subir (tudo já está igual)';
+    atzMensagemSugerida(p).then(m => { document.getElementById('atz-msg-commit').value = m; });
+    atzErro('atz-erro-subir', ''); document.getElementById('atz-prog').style.display = 'none';
+    document.getElementById('atz-conferir').style.display = 'block';
+    document.getElementById('atz-conferir').scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+function atzProgresso(x) { document.getElementById('atz-prog').style.display = 'block'; document.getElementById('atz-prog-i').style.width = Math.round(x * 100) + '%'; }
+function atzB64(bytes) { let s = ''; const t = 0x8000; for (let i = 0; i < bytes.length; i += t) s += String.fromCharCode.apply(null, bytes.subarray(i, i + t)); return btoa(s); }
+function atzLote(fila, n, fn) {
+    let i = 0, feitos = 0;
+    return new Promise((ok, err) => {
+        if (!fila.length) return ok();
+        const prox = () => { if (i >= fila.length) return; fn(fila[i++]).then(() => { feitos++; atzProgresso(feitos / fila.length * 0.8); if (feitos === fila.length) ok(); else prox(); }, err); };
+        for (let k = 0; k < Math.min(n, fila.length); k++) prox();
+    });
+}
+function atzSubir() {
+    const p = atzPend; if (!p || !atzCfg) return;
+    const msg = (document.getElementById('atz-msg-commit').value || '').trim(); if (!msg) return atzErro('atz-erro-subir', 'Escreva a mensagem do commit.');
+    const enviar = p.itens.filter(i => i.estado !== 'igual'), btn = document.getElementById('atz-btn-subir'), rot = btn.lastChild;
+    btn.disabled = true; rot.textContent = ' Enviando…'; atzErro('atz-erro-subir', ''); atzProgresso(0.02);
+    const tree = [];
+    atzLote(enviar, 4, it => atzGh('/git/blobs', 'POST', { content: atzB64(it.bytes), encoding: 'base64' }).then(b => { tree.push({ path: it.path, mode: '100644', type: 'blob', sha: b.sha }); }))
+        .then(() => { p.apagar.forEach(x => tree.push({ path: x, mode: '100644', type: 'blob', sha: null })); atzProgresso(0.85); return atzGh('/git/trees', 'POST', { base_tree: p.tree, tree }); })
+        .then(t => { atzProgresso(0.92); return atzGh('/git/commits', 'POST', { message: msg, tree: t.sha, parents: [p.commit] }); })
+        .then(c => { atzProgresso(0.97); return atzGh('/git/refs/heads/' + encodeURIComponent(atzCfg.branch || 'main'), 'PATCH', { sha: c.sha }).then(() => c); })
+        .then(c => {
+            atzProgresso(1); atzUltimoCommit = 'https://github.com/' + atzCfg.repo + '/commit/' + c.sha;
+            document.getElementById('atz-ok-titulo').textContent = '✓ Subiu! ' + (enviar.length + p.apagar.length) + ' arquivo(s) em um commit só.';
+            document.getElementById('atz-ok-texto').textContent = 'Espere cerca de um minuto pelo GitHub Pages e recarregue o app. Se ainda abrir na versão antiga, é o atraso do cache.';
+            document.getElementById('atz-conferir').style.display = 'none'; document.getElementById('atz-ok').style.display = 'block'; atzPend = null;
+        })
+        .catch(e => { atzErro('atz-erro-subir', atzTraduz(e)); btn.disabled = false; rot.textContent = ' Tentar de novo'; document.getElementById('atz-prog').style.display = 'none'; });
+}
+function atzAbrirCommit() { if (atzUltimoCommit) window.open(atzUltimoCommit, '_blank'); }
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/73-atualizar-zip.js'] = '2.94.0';

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="author" content="Leandro Mendonça">
-    <meta name="app-versao" content="2.93.1">
+    <meta name="app-versao" content="2.94.0">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Minhas Notas</title>
     <meta name="mobile-web-app-capable" content="yes">
@@ -265,18 +265,38 @@
             </div>
             <div class="app-screen" id="screen-atualizar-zip">
                 <div class="card">
-                    <p class="desc-tela">Guarda <b>uma vez só</b> o token do GitHub para a página <b>atualizar.html</b>. Ele fica no Firebase (não no código) e só a conta mestre consegue ler. A página busca o token sozinha em qualquer aparelho em que você estiver logado.</p>
+                    <p class="desc-tela">Escolha o zip da atualização. Ele é aberto aqui mesmo, você confere o que muda e sobe tudo para o GitHub em <b>um commit só</b>.</p>
+                    <input type="file" id="atz-arq" accept=".zip,application/zip" style="display:none;" onchange="atzEscolheu(this)">
+                    <button class="actions-button is-primary" id="atz-btn-arq" onclick="document.getElementById('atz-arq').click()"><span class="icon-wrapper"><i class="fa-solid fa-file-zipper"></i></span> Escolher o zip</button>
+                    <div id="atz-erro" class="atz-erro" style="display:none;"></div>
+                </div>
+                <div class="card mt-4" id="atz-conferir" style="display:none;">
+                    <div class="atz-titulo" id="atz-conferir-titulo">Conferir</div>
+                    <div class="atz-lista" id="atz-lista"></div>
+                    <div class="campo"><label for="atz-msg-commit">Mensagem do commit</label><input type="text" id="atz-msg-commit" class="form-field" autocomplete="off"></div>
+                    <button class="actions-button is-primary" id="atz-btn-subir" onclick="atzSubir()"><span class="icon-wrapper"><i class="fa-solid fa-cloud-arrow-up"></i></span> Subir para o GitHub</button>
+                    <div class="atz-prog" id="atz-prog" style="display:none;"><i id="atz-prog-i"></i></div>
+                    <div id="atz-erro-subir" class="atz-erro" style="display:none;"></div>
+                    <button class="actions-button is-neutral" style="margin-top:10px" onclick="atzCancelar()"><span class="icon-wrapper"><i class="fa-solid fa-xmark"></i></span> Cancelar</button>
+                </div>
+                <div class="card mt-4" id="atz-ok" style="display:none;">
+                    <div class="atz-ok-titulo" id="atz-ok-titulo"></div>
+                    <p class="desc-tela" id="atz-ok-texto"></p>
+                    <button class="actions-button is-primary" onclick="atzAbrirCommit()"><span class="icon-wrapper"><i class="fa-solid fa-arrow-up-right-from-square"></i></span> Ver o commit no GitHub</button>
+                    <button class="actions-button is-neutral" style="margin-top:10px" onclick="atzCancelar()"><span class="icon-wrapper"><i class="fa-solid fa-rotate-left"></i></span> Subir outro zip</button>
+                </div>
+                <div class="card mt-4">
+                    <p class="desc-tela"><b>Token do GitHub.</b> Guardado <b>uma vez só</b> no Firebase (não no código); só a conta mestre lê.</p>
                     <div id="atz-estado" style="margin:10px 0;font-size:14px;"></div>
-                    <div class="campo"><label for="atz-token">Token do GitHub (Contents: Read and write, só no dadosnf)</label><input type="password" id="atz-token" class="form-field" autocomplete="off" autocapitalize="off" placeholder="github_pat_…"></div>
+                    <div class="campo"><label for="atz-token">Token (Contents: Read and write, só no dadosnf)</label><input type="password" id="atz-token" class="form-field" autocomplete="off" autocapitalize="off" placeholder="github_pat_…"></div>
                     <div class="campo"><label for="atz-repo">Repositório (dono/nome)</label><input type="text" id="atz-repo" class="form-field" autocomplete="off" autocapitalize="off" value="LeandroMendonssa/dadosnf"></div>
                     <div class="campo"><label for="atz-branch">Ramo</label><input type="text" id="atz-branch" class="form-field" autocomplete="off" autocapitalize="off" value="main"></div>
-                    <button class="actions-button is-primary" onclick="atzGuardar()"><span class="icon-wrapper"><i class="fa-solid fa-floppy-disk"></i></span> Guardar token</button>
-                    <button class="actions-button is-neutral" style="margin-top:10px" onclick="atzAbrirPagina()"><span class="icon-wrapper"><i class="fa-solid fa-arrow-up-right-from-square"></i></span> Abrir a página de atualizar</button>
+                    <button class="actions-button is-neutral" onclick="atzGuardar()"><span class="icon-wrapper"><i class="fa-solid fa-floppy-disk"></i></span> Guardar token</button>
                     <button class="actions-button is-neutral" style="margin-top:10px" onclick="atzApagar()"><span class="icon-wrapper"><i class="fa-solid fa-trash"></i></span> Apagar o token guardado</button>
                     <div id="atz-msg" style="margin-top:12px;font-size:13px;color:var(--text-light);text-align:center;"></div>
                 </div>
                 <div class="card mt-4">
-                    <p class="desc-tela"><b>Regra do Firebase (publicar uma vez):</b> no Console do Firebase → Firestore → Regras, adicione dentro de <code>match /databases/{database}/documents {</code> o bloco abaixo e publique.</p>
+                    <p class="desc-tela"><b>Regra do Firebase</b> (já publicada; guardada aqui para consulta). No Console → Firestore → Regras, dentro de <code>match /databases/{database}/documents {</code>.</p>
                     <textarea id="atz-regra" class="form-field" readonly rows="7" onclick="this.select()" style="font-family:monospace;font-size:12px;"></textarea>
                     <button class="actions-button is-neutral" style="margin-top:10px" onclick="atzCopiarRegra()"><span class="icon-wrapper"><i class="fa-solid fa-copy"></i></span> Copiar a regra</button>
                 </div>
