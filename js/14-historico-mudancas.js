@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.6', nome: 'Cotação pendente: NF do cabeçalho já vale, sem digitar duas vezes', status: 'atual', data: '08/12/2026 às 13:12',
+        numero: '2.96.7', nome: 'Foto do código para ler a chave; busca por chave sempre visível', status: 'atual', data: '08/12/2026 às 15:30',
+        novidades: ['Na busca do XML pela chave, além de ler o código com a câmera dá para subir uma foto do DANFE: toque em "Subir foto do código", escolha a foto da galeria e a chave cai no campo sozinha.', 'A busca por chave não fica mais escondida na aba NF: o bloco "Buscar XML pela chave" agora aparece no topo da Entrada de NF, em qualquer aba, mesmo com um XML já carregado.', 'Dentro da tela de leitura também tem o botão "Foto da galeria", para quem já abriu a câmera e preferiu pegar uma foto pronta. A foto é lida do mesmo jeito que a tirada na hora.'],
+        implementado: ['js/26: EQP.lerFoto novo, lê o código de um arquivo de foto com o mesmo decodificador da foto tirada na hora; o botão "Tirar foto" continua abrindo a câmera e o novo "Foto da galeria" abre a escolha de arquivo, sem capture; leitorInfo passa a dizer uploadFoto.', 'js/72: iniciarLeituraFoto abre o seletor de foto e aoEscolherFotoChave lê o código, preenche a chave e envia para o computador como a leitura ao vivo.', 'index.html: botão "Subir foto do código" e campo de foto escondido no bloco Buscar XML pela chave; o bloco saiu de dentro da aba NF e passou para o topo da tela, acima das abas, então aparece em qualquer aba.'],
+        arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/26-equipamentos.js', 'js/70-testes-automaticos.js', 'js/72-buscar-xml-chave.js'],
+        mudou: ['Só a leitura do código de barras e da chave e o lugar do bloco de busca: a câmera ao vivo, a foto tirada na hora, a busca no Meu Danfe, a importação do XML e o que é gravado na NF não mudaram.'],
+        testar: ['Entrada de NF → Buscar XML pela chave → "Subir foto do código": escolher uma foto do DANFE da galeria — a chave de 44 dígitos deve cair no campo e o resumo da NF deve aparecer.', 'Carregar um XML e, na aba Itens, abrir o bloco "Buscar XML pela chave" no topo da tela: ele deve estar visível sem precisar ir para a aba NF.', 'Na tela "Ler código de barras", tocar em "Foto da galeria" e escolher uma foto: deve ler o código do mesmo jeito.', 'Foto sem código ou foto borrada: deve avisar que não conseguiu ler, sem travar a tela.', 'Modo Desenvolvedor → Testes automáticos: rodar os grupos "Buscar XML pela chave" e "Leitor de código de barras — foto da galeria".']
+    },
+    {
+        numero: '2.96.6', nome: 'Cotação pendente: NF do cabeçalho já vale, sem digitar duas vezes', status: 'concluida', data: '08/12/2026 às 13:12',
         novidades: ['Na auditoria de cotação pendente, o número da NF agora só precisa ser digitado uma vez: o que você coloca no campo "Nota Fiscal" do cabeçalho já vale como a "N.F. sem cotação" — o campo vem preenchido sozinho e dá para mudar se for outra NF.', 'Quem já tinha deixado o campo em branco também está coberto: o texto gerado e o resumo de pendências passam a mostrar a NF do cabeçalho nesses casos.'],
         implementado: ['js/12: completarNfRefMaterialCotacao usa o NF do cabeçalho quando nfRef está vazio, sem sobrescrever valor digitado.', 'js/13: ao escolher o tipo cotação pendente e ao adicionar material, o campo já nasce preenchido com o NF do cabeçalho.', 'js/16: gerarCorpoAuditoria e salvarAuditoriaComoAnotacao aplicam o mesmo preenchimento — o texto e a pendência gravada carregam a NF.'],
         arquivos: ['index.html', 'style.css', 'js/12-recurso-lote-rastro.js', 'js/13-relatorios-divergencias.js', 'js/14-historico-mudancas.js', 'js/16-spdata-textos.js', 'js/70-testes-automaticos.js'],
@@ -4596,4 +4604,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.6';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.7';

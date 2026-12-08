@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="author" content="Leandro Mendonça">
-    <meta name="app-versao" content="2.96.6">
+    <meta name="app-versao" content="2.96.7">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Minhas Notas</title>
     <meta name="mobile-web-app-capable" content="yes">
@@ -490,7 +490,32 @@
                         </button>
                     </div>
                 </div>
-                <div class="card xml-resumo-topo" id="xml-resumo-nf" style="display:none;"></div> <div class="xml-filtro-toggle xml-abas" id="xml-abas"> <button type="button" class="xml-filtro-btn active" data-aba="itens" onclick="alternarAbaXml('itens')">Itens <span class="xml-aba-cont"></span><span class="xml-aba-ponto"></span></button> <button type="button" class="xml-filtro-btn" data-aba="pedido" onclick="alternarAbaXml('pedido')">Pedido <span class="xml-aba-ponto"></span></button> <button type="button" class="xml-filtro-btn" data-aba="nf" onclick="alternarAbaXml('nf')">NF <span class="xml-aba-ponto"></span></button> </div> <div id="xml-estado-nf" class="mt-4" style="display:none"></div>  <div class="xml-aba-pane ativa" data-aba="itens"> <div class="card mt-4" id="xml-card-associacao" style="display:none"> <button type="button" class="actions-button" onclick="abrirAssistenteAssociacoes()" style="width:100%;margin-bottom:12px">Assistente de associações</button> <p class="desc-tela">Fator de conversão, código do fornecedor, cotação e SP Data — tudo por item. O fator vem da descrição do produto (ex: "C/10" = 10); sua correção fica lembrada pra próxima nota desse fornecedor e produto.</p> <div id="xml-associacao-container" class="mt-3"></div> </div>  </div> <div class="xml-aba-pane" data-aba="pedido"> <div class="card mt-4" id="xml-card-pedido"> <div class="campo">
+                <div class="card xml-resumo-topo" id="xml-resumo-nf" style="display:none;"></div> <div class="xml-filtro-toggle xml-abas" id="xml-abas"> <button type="button" class="xml-filtro-btn active" data-aba="itens" onclick="alternarAbaXml('itens')">Itens <span class="xml-aba-cont"></span><span class="xml-aba-ponto"></span></button> <button type="button" class="xml-filtro-btn" data-aba="pedido" onclick="alternarAbaXml('pedido')">Pedido <span class="xml-aba-ponto"></span></button> <button type="button" class="xml-filtro-btn" data-aba="nf" onclick="alternarAbaXml('nf')">NF <span class="xml-aba-ponto"></span></button> </div> <div id="xml-estado-nf" class="mt-4" style="display:none"></div>
+                    <details class="busca-xml-box" id="busca-xml-box" ontoggle="if(this.open)prepararBuscaXml()">
+                        <summary><i class="fa-solid fa-barcode"></i> Buscar XML pela chave de acesso</summary>
+                        <p class="desc-tela">Digite a chave de 44 dígitos do DANFE, leia o código de barras ou suba uma foto dele. A busca é feita no site gratuito Meu Danfe; depois escolha o XML baixado logo abaixo.</p>
+                        <div class="campo"><label>Chave de acesso (44 dígitos)</label><input type="text" id="busca-xml-chave" class="form-field" placeholder="0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000" maxlength="54" autocomplete="off" autocapitalize="off" inputmode="numeric" oninput="aoDigitarChaveBusca()"></div>
+                        <div class="xml-item-meta" id="busca-xml-decodificado" style="display:none;"></div>
+                        <div class="actions-row">
+                            <button type="button" class="actions-button is-primary" onclick="iniciarLeituraCodigo()"><span class="icon-wrapper"><i class="fa-solid fa-barcode"></i></span> Ler código de barras</button>
+                            <button type="button" class="actions-button" onclick="iniciarLeituraFoto()"><span class="icon-wrapper"><i class="fa-solid fa-image"></i></span> Subir foto do código</button>
+                            <button type="button" class="actions-button" onclick="pesquisarNoMeuDanfe()"><span class="icon-wrapper"><i class="fa-solid fa-magnifying-glass"></i></span> Pesquisar no Meu Danfe</button>
+                        </div>
+                        <div class="actions-row">
+                            <button type="button" class="actions-button" onclick="importarXmlBaixado()"><span class="icon-wrapper"><i class="fa-solid fa-file-import"></i></span> Escolher o XML baixado</button>
+                            <button type="button" class="actions-button is-neutral" onclick="enviarChaveParaComputador()"><span class="icon-wrapper"><i class="fa-solid fa-computer"></i></span> Enviar para o computador</button>
+                        </div>
+                    <input type="file" id="busca-xml-foto-input" accept="image/*" style="display:none" onchange="aoEscolherFotoChave(this)">
+                        <div id="busca-xml-copia" style="display:none;margin-top:10px;">
+                            <div class="xml-item-meta">No site, cole a chave, marque "sou humano" e baixe o XML. Depois volte aqui e toque em "Escolher o XML baixado".</div>
+                            <div class="campo"><label>Chave copiada (toque para selecionar)</label><input type="text" id="busca-xml-chave-copia" class="form-field" readonly onclick="this.select()"></div>
+                        </div>
+                        <div id="busca-xml-recebidas-card" style="display:none;margin-top:10px;">
+                            <div class="xml-item-meta"><b>Chaves recebidas do celular</b></div>
+                            <div id="busca-xml-recebidas"></div>
+                        </div>
+                    </details>
+                 <div class="xml-aba-pane ativa" data-aba="itens"> <div class="card mt-4" id="xml-card-associacao" style="display:none"> <button type="button" class="actions-button" onclick="abrirAssistenteAssociacoes()" style="width:100%;margin-bottom:12px">Assistente de associações</button> <p class="desc-tela">Fator de conversão, código do fornecedor, cotação e SP Data — tudo por item. O fator vem da descrição do produto (ex: "C/10" = 10); sua correção fica lembrada pra próxima nota desse fornecedor e produto.</p> <div id="xml-associacao-container" class="mt-3"></div> </div>  </div> <div class="xml-aba-pane" data-aba="pedido"> <div class="card mt-4" id="xml-card-pedido"> <div class="campo">
                         <label>Pedido/Cotação correspondente</label>
                         <select class="form-field" id="xml-associacao-pedido" onchange="selecionarPedidoAssociacaoXml(this.value)"></select>
                         <div id="xml-pedido-caption" style="font-size:12px;color:var(--text-light);margin-top:4px;"></div>
@@ -512,28 +537,6 @@
 
                  </div> <div class="xml-aba-pane" data-aba="nf"> <div class="card" id="xml-card-importar">
                     <p class="desc-tela">Importe o XML da NF-e do fornecedor: o sistema identifica os produtos, ajusta a conversão pra unidade de dispensação e ajuda a ligar cada item à cotação correspondente antes de seguir pro ERP.</p>
-                    <details class="busca-xml-box" id="busca-xml-box" ontoggle="if(this.open)prepararBuscaXml()">
-                        <summary><i class="fa-solid fa-barcode"></i> Buscar XML pela chave de acesso</summary>
-                        <p class="desc-tela">Digite a chave de 44 dígitos do DANFE ou leia o código de barras. A busca é feita no site gratuito Meu Danfe; depois escolha o XML baixado logo abaixo.</p>
-                        <div class="campo"><label>Chave de acesso (44 dígitos)</label><input type="text" id="busca-xml-chave" class="form-field" placeholder="0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000" maxlength="54" autocomplete="off" autocapitalize="off" inputmode="numeric" oninput="aoDigitarChaveBusca()"></div>
-                        <div class="xml-item-meta" id="busca-xml-decodificado" style="display:none;"></div>
-                        <div class="actions-row">
-                            <button type="button" class="actions-button is-primary" onclick="iniciarLeituraCodigo()"><span class="icon-wrapper"><i class="fa-solid fa-barcode"></i></span> Ler código de barras</button>
-                            <button type="button" class="actions-button" onclick="pesquisarNoMeuDanfe()"><span class="icon-wrapper"><i class="fa-solid fa-magnifying-glass"></i></span> Pesquisar no Meu Danfe</button>
-                        </div>
-                        <div class="actions-row">
-                            <button type="button" class="actions-button" onclick="importarXmlBaixado()"><span class="icon-wrapper"><i class="fa-solid fa-file-import"></i></span> Escolher o XML baixado</button>
-                            <button type="button" class="actions-button is-neutral" onclick="enviarChaveParaComputador()"><span class="icon-wrapper"><i class="fa-solid fa-computer"></i></span> Enviar para o computador</button>
-                        </div>
-                        <div id="busca-xml-copia" style="display:none;margin-top:10px;">
-                            <div class="xml-item-meta">No site, cole a chave, marque "sou humano" e baixe o XML. Depois volte aqui e toque em "Escolher o XML baixado".</div>
-                            <div class="campo"><label>Chave copiada (toque para selecionar)</label><input type="text" id="busca-xml-chave-copia" class="form-field" readonly onclick="this.select()"></div>
-                        </div>
-                        <div id="busca-xml-recebidas-card" style="display:none;margin-top:10px;">
-                            <div class="xml-item-meta"><b>Chaves recebidas do celular</b></div>
-                            <div id="busca-xml-recebidas"></div>
-                        </div>
-                    </details>
                     <div class="xml-dropzone" id="xml-dropzone" onclick="document.getElementById('xml-file-input').click()">
                         <i class="fa-solid fa-file-arrow-up" style="font-size:22px;color:var(--text-light);"></i>
                         <div>Toque para escolher o arquivo .xml da NF-e (pode ser .txt)</div>

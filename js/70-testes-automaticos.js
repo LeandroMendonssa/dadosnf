@@ -31,6 +31,12 @@ teste('Buscar XML pela chave', 'DV errado é rejeitado', () => { const errada = 
 teste('Buscar XML pela chave', 'Chave com 43 dígitos é rejeitada', () => { _ok(!validarChaveAcesso(CHAVE_TESTE_BUSCA_XML.slice(0, 43)).ok, '43 dígitos passou'); });
 teste('Buscar XML pela chave', 'Chave com letra fora do CNPJ é rejeitada', () => { const c = CHAVE_TESTE_BUSCA_XML.slice(0, 30) + 'X' + CHAVE_TESTE_BUSCA_XML.slice(31); _ok(!validarChaveAcesso(c).ok, 'letra fora do CNPJ passou'); });
 teste('Buscar XML pela chave', 'Decodificação da chave', () => { const d = decodificarChave(CHAVE_TESTE_BUSCA_XML); _ok(d.cnpjEmit === '12345678000195', 'CNPJ ' + d.cnpjEmit); _ok(d.numero === '12345', 'número ' + d.numero); _ok(d.serie === '001', 'série ' + d.serie); _ok(d.uf === 'SP', 'UF ' + d.uf); _ok(d.modelo === '55', 'modelo ' + d.modelo); _ok(d.emissao === '12/2026', 'emissão ' + d.emissao); });
+teste('Buscar XML pela chave', 'Bloco de busca fora das abas: aparece tratando XML', () => {
+    const b = document.getElementById('busca-xml-box');
+    _ok(b, 'sem #busca-xml-box');
+    _ok(!b.closest('.xml-aba-pane'), 'busca ainda dentro de uma aba');
+    _ok(typeof iniciarLeituraFoto === 'function' && typeof aoEscolherFotoChave === 'function', 'sem iniciarLeituraFoto/aoEscolherFotoChave');
+});
 
 // ---- Leitor de código de barras (2.95.0)
 teste('Leitor de código de barras', 'Motor é zxing-wasm 3.1.8 via CDN', () => {
@@ -56,6 +62,36 @@ teste('Leitor de código de barras', 'Câmera pedida em 1280x720, não Full HD',
 });
 teste('Leitor de código de barras', 'Interface pública intacta (scan e scanTo)', () => {
     _ok(typeof EQP.scan === 'function' && typeof EQP.scanTo === 'function', 'scan/scanTo');
+});
+
+// ---- Leitor de código de barras — foto da galeria (2.96.7)
+teste('Leitor de código de barras — foto da galeria', 'EQP.lerFoto existe', () => {
+    _ok(typeof EQP.lerFoto === 'function', 'sem EQP.lerFoto');
+});
+teste('Leitor de código de barras — foto da galeria', 'leitorInfo anuncia upload de foto', () => {
+    _ok(EQP.leitor().uploadFoto === true, 'sem uploadFoto');
+});
+teste('Leitor de código de barras — foto da galeria', 'Modal tem botão de galeria sem capture', () => {
+    const src = EQP.scan.toString(), i = src.indexOf('id="fotoGaleria"');
+    _ok(i >= 0, 'sem input fotoGaleria');
+    const tag = src.slice(i, src.indexOf('>', i));
+    _ok(!tag.includes('capture'), 'galeria com capture: ' + tag);
+    _ok(tag.includes('accept="image/*"'), 'galeria sem accept image/*: ' + tag);
+});
+teste('Leitor de código de barras — foto da galeria', 'Tirar foto continua abrindo a câmera', () => {
+    const src = EQP.scan.toString(), i = src.indexOf('id="foto"');
+    _ok(i >= 0, 'sem input foto');
+    const tag = src.slice(i, src.indexOf('>', i));
+    _ok(tag.includes('capture="environment"'), 'tirar foto sem capture: ' + tag);
+});
+teste('Leitor de código de barras — foto da galeria', 'Os dois botões usam o mesmo leitor de foto', () => {
+    const src = EQP.scan.toString();
+    _ok(src.includes('lerFoto('), 'scan sem lerFoto');
+    _ok((src.match(/addEventListener\("change",aoFoto\)/g) || []).length === 2, 'aoFoto não está nos dois botões');
+});
+teste('Leitor de código de barras — foto da galeria', 'Buscar XML tem atalho de foto', () => {
+    _ok(iniciarLeituraFoto.toString().includes('busca-xml-foto-input'), 'sem busca-xml-foto-input');
+    _ok(aoEscolherFotoChave.toString().includes('lerFoto'), 'aoEscolherFotoChave sem lerFoto');
 });
 
 // ---- Verificador responsivo (2.95.1)
@@ -444,4 +480,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.6';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.7';

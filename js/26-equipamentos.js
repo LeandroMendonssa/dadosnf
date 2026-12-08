@@ -308,7 +308,7 @@ async function runExport(){
  }catch(x){if(x&&x.code=="declined")return;toast("Não foi possível exportar"+(x&&x.message?": "+x.message:""));return}
  if(ok){if($("#x_n")&&$("#x_n").checked){d.mark();save()}md2Close()}
 }
-/* câmera / código de barras (2.95.0: leitor próprio sobre o ZXing em WebAssembly — zxing-wasm 3.1.8, IIFE via CDN. O ZXing em JavaScript puro era lento demais no iPhone, onde o navegador não tem leitor nativo; o motor é o mesmo ZXing, compilado para WASM, e lê o mesmo código bem mais rápido. Recortes, código invertido, lanterna e foto como alternativa. A decodificação roda na thread principal com a guarda `ocupado`: cada tentativa leva ~1-25 ms no WASM, então não trava a tela. Um Worker via CDN foi avaliado e descartado — o ganho seria desprezível e o carregamento do WASM dentro de Worker é mais frágil no Safari.) */
+/* câmera / código de barras (2.95.0: leitor próprio sobre o ZXing em WebAssembly — zxing-wasm 3.1.8, IIFE via CDN. O ZXing em JavaScript puro era lento demais no iPhone, onde o navegador não tem leitor nativo; o motor é o mesmo ZXing, compilado para WASM, e lê o mesmo código bem mais rápido. Recortes, código invertido, lanterna e foto como alternativa. A decodificação roda na thread principal com a guarda `ocupado`: cada tentativa leva ~1-25 ms no WASM, então não trava a tela. Um Worker via CDN foi avaliado e descartado — o ganho seria desprezível e o carregamento do WASM dentro de Worker é mais frágil no Safari. 2.96.7: além de tirar foto, dá para subir uma foto da galeria (EQP.lerFoto, input sem capture) — a decodificação é a mesma da foto tirada na hora.) */
 function stopScan(){if(SS){clearInterval(SS.t);clearTimeout(SS.h);try{SS.r&&SS.r.reset()}catch(e){}SS.s&&SS.s.getTracks().forEach(t=>t.stop());SS=null}}
 function scanTo(id){scan(v=>{$("#"+id).value=v;LASTCAM=id;chk()})}
 // --- Leitor WASM (zxing-wasm) ---
@@ -343,18 +343,27 @@ async function wasmImagem(img){const W=img.naturalWidth||img.width,H=img.natural
   const dado=cx.getImageData(0,0,sw,sh);
   const t=(await wasmLer(dado,FORMATOS_FOTO,true))||(await wasmLer(inverterImageData(dado),FORMATOS_FOTO,true));if(t)return t}
  return null}
+// Lê o código de um arquivo de foto (tirada na hora ou da galeria): cb(texto) ou cb(null, motivo).
+// motivo: 'biblioteca' (o leitor não carregou), 'abrir' (a foto não abriu) ou 'sem-codigo' (foto legível, sem código).
+async function lerFoto(file,cb){
+ if(!file){cb(null);return}
+ try{await loadWasm()}catch(e){cb(null,"biblioteca");return}
+ const url=URL.createObjectURL(file),img=new Image();
+ img.onload=async()=>{const t=await wasmImagem(img);URL.revokeObjectURL(url);cb(t||null,t?"":"sem-codigo")};
+ img.onerror=()=>{URL.revokeObjectURL(url);cb(null,"abrir")};
+ img.src=url;
+}
 // Config do leitor, para os testes automáticos (js/70) e diagnóstico.
-function leitorInfo(){return{motor:'zxing-wasm',versao:WASM_VER,urls:WASMURLS.slice(),formatosAoVivo:FORMATOS_AO_VIVO.slice(),formatosFoto:FORMATOS_FOTO.slice(),camera:{largura:CAM_CONSTRAINTS.video.width.ideal,altura:CAM_CONSTRAINTS.video.height.ideal},origem:wasmOrigem}}
+function leitorInfo(){return{motor:'zxing-wasm',versao:WASM_VER,urls:WASMURLS.slice(),formatosAoVivo:FORMATOS_AO_VIVO.slice(),formatosFoto:FORMATOS_FOTO.slice(),uploadFoto:true,camera:{largura:CAM_CONSTRAINTS.video.width.ideal,altura:CAM_CONSTRAINTS.video.height.ideal},origem:wasmOrigem}}
 async function scan(cb){
- md2Open(`<h2>Ler código de barras</h2><div style="position:relative"><video id="vid" playsinline muted autoplay style="width:100%;aspect-ratio:4/3;object-fit:cover;background:#000;border-radius:12px;display:block"></video><div style="position:absolute;left:10%;right:10%;top:28%;bottom:28%;border:2px solid rgba(255,255,255,.9);border-radius:10px;box-shadow:0 0 0 999px rgba(0,0,0,.28);pointer-events:none"></div></div><div id="se" class="aux" style="margin:8px 0">Aponte a câmera para o código e mantenha-o dentro do quadro…</div><div class="row" style="margin-bottom:8px"><label class="btn n" style="cursor:pointer">📷 Tirar foto do código<input id="foto" type="file" accept="image/*" capture="environment" style="display:none"></label><button id="lant" class="btn n" style="display:none">🔦 Lanterna</button></div><div class="campo"><label>Ou digite / bipe com o leitor</label><input id="man" placeholder="Código" onkeydown="if(event.key=='Enter')EQP.fin(this.value)"></div><div class="row"><button class="btn n" onclick="EQP.md2Close()">Cancelar</button></div>`);
+ md2Open(`<h2>Ler código de barras</h2><div style="position:relative"><video id="vid" playsinline muted autoplay style="width:100%;aspect-ratio:4/3;object-fit:cover;background:#000;border-radius:12px;display:block"></video><div style="position:absolute;left:10%;right:10%;top:28%;bottom:28%;border:2px solid rgba(255,255,255,.9);border-radius:10px;box-shadow:0 0 0 999px rgba(0,0,0,.28);pointer-events:none"></div></div><div id="se" class="aux" style="margin:8px 0">Aponte a câmera para o código e mantenha-o dentro do quadro…</div><div class="row" style="margin-bottom:8px"><label class="btn n" style="cursor:pointer">📷 Tirar foto<input id="foto" type="file" accept="image/*" capture="environment" style="display:none"></label><label class="btn n" style="cursor:pointer">🖼️ Foto da galeria<input id="fotoGaleria" type="file" accept="image/*" style="display:none"></label><button id="lant" class="btn n" style="display:none">🔦 Lanterna</button></div><div class="campo"><label>Ou digite / bipe com o leitor</label><input id="man" placeholder="Código" onkeydown="if(event.key=='Enter')EQP.fin(this.value)"></div><div class="row"><button class="btn n" onclick="EQP.md2Close()">Cancelar</button></div>`);
  SS={};const st=t=>{const e=$("#se");if(e)e.textContent=t};
  const done=v=>{try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}md2Close();if(v)cb(String(v).trim())};fin=done;
  const meu=SS; // se a janela fechar e abrir de novo, não mexe na leitura nova
- $("#foto").addEventListener("change",async ev=>{const f=ev.target.files&&ev.target.files[0];if(!f)return;st("Lendo a foto…");
-  try{await loadWasm()}catch(e){st("Não consegui carregar a biblioteca de leitura (sem internet?). Digite o código abaixo.");return}
-  const url=URL.createObjectURL(f),img=new Image();
-  img.onload=async()=>{const t=await wasmImagem(img);URL.revokeObjectURL(url);if(t)done(t);else st("Não consegui ler essa foto. Tente de novo mais perto, com boa luz e o código reto; ou digite abaixo.")};
-  img.onerror=()=>{URL.revokeObjectURL(url);st("Não consegui abrir a foto. Digite o código abaixo.")};img.src=url});
+ const aoFoto=ev=>{const f=ev.target.files&&ev.target.files[0];ev.target.value="";if(!f)return;st("Lendo a foto…");
+  lerFoto(f,(t,motivo)=>{if(t)done(t);else st(motivo==="biblioteca"?"Não consegui carregar a biblioteca de leitura (sem internet?). Digite o código abaixo.":motivo==="abrir"?"Não consegui abrir a foto. Digite o código abaixo.":"Não consegui ler essa foto. Tente de novo mais perto, com boa luz e o código reto; ou digite abaixo.")})};
+ $("#foto").addEventListener("change",aoFoto);
+ $("#fotoGaleria").addEventListener("change",aoFoto);
  try{const v=$("#vid");
   const pedir=async()=>{try{return await navigator.mediaDevices.getUserMedia(CAM_CONSTRAINTS)}catch(e){if(e&&(e.name==="NotAllowedError"||e.name==="SecurityError"))throw e;return await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false})}};
   const stream=await pedir();if(SS!==meu){stream.getTracks().forEach(t=>t.stop());return}SS.s=stream;
@@ -362,14 +371,14 @@ async function scan(cb){
   try{const tr=stream.getVideoTracks()[0],cap=tr.getCapabilities?tr.getCapabilities():{};
    if(cap.focusMode&&cap.focusMode.indexOf("continuous")>=0)tr.applyConstraints({advanced:[{focusMode:"continuous"}]}).catch(()=>{});
    if(cap.torch){const b=$("#lant");b.style.display="";let on=false;b.onclick=()=>{on=!on;tr.applyConstraints({advanced:[{torch:on}]}).catch(()=>{})}}}catch(e){}
-  SS.h=setTimeout(()=>st("Dica: afaste ou aproxime até o código ficar nítido, use boa luz, segure firme. Se não ler, use “Tirar foto do código”."),7000);
+  SS.h=setTimeout(()=>st("Dica: afaste ou aproxime até o código ficar nítido, use boa luz, segure firme. Se não ler, use “Tirar foto” ou “Foto da galeria”."),7000);
   let nativo=null;
   if(!ehIOS()&&"BarcodeDetector" in window){try{nativo=new BarcodeDetector();const f=BarcodeDetector.getSupportedFormats?await BarcodeDetector.getSupportedFormats():[1];if(!f.length)nativo=null}catch(e){nativo=null}}
   if(nativo){SS.t=setInterval(async()=>{try{const r=await nativo.detect(v);if(r.length)done(r[0].rawValue)}catch(e){}},200)}
   else{await loadWasm();if(SS!==meu)return;const cv=document.createElement("canvas");let passo=0,ocupado=false;
    SS.t=setInterval(async()=>{if(ocupado||v.readyState<2)return;ocupado=true;try{const t=await wasmQuadro(v,cv,passo++);if(t)done(t)}catch(e){}finally{ocupado=false}},140)}
  }catch(e){const nome=e&&e.name||"erro";
-  st(nome==="NotAllowedError"?"A câmera foi bloqueada. Permita o acesso à câmera nos Ajustes do navegador, ou use “Tirar foto do código” / digite o código abaixo.":nome==="Error"&&/biblioteca/.test(e.message||"")?"Não consegui carregar a biblioteca de leitura (sem internet?). Use “Tirar foto do código” ou digite o código abaixo.":"Câmera indisponível aqui ("+nome+"). Use “Tirar foto do código” ou digite o código abaixo.");
+  st(nome==="NotAllowedError"?"A câmera foi bloqueada. Permita o acesso à câmera nos Ajustes do navegador, ou use “Tirar foto” ou “Foto da galeria” / digite o código abaixo.":nome==="Error"&&/biblioteca/.test(e.message||"")?"Não consegui carregar a biblioteca de leitura (sem internet?). Use “Tirar foto” ou “Foto da galeria” ou digite o código abaixo.":"Câmera indisponível aqui ("+nome+"). Use “Tirar foto” ou “Foto da galeria” ou digite o código abaixo.");
   const m=$("#man");if(m)m.focus()}
 }
 
@@ -415,6 +424,7 @@ def("renderMov",()=>renderMov);
 def("runExport",()=>runExport);
 def("saveItem",()=>saveItem);
 def("saveSetor",()=>saveSetor);
+def("lerFoto",()=>lerFoto);
 def("scan",()=>scan);
 def("scanTo",()=>scanTo);
 def("leitor",()=>leitorInfo);
@@ -432,4 +442,4 @@ EQP.novoDaNF=nf=>{if(!R.screen)return;tab="eq";render();openItem(0);nf=nf||{};$(
 EQP.loadDemo=()=>{seed();seedCfg();save();if(R.screen)render()};
 
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/26-equipamentos.js'] = '2.95.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/26-equipamentos.js'] = '2.96.7';
