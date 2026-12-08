@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.5', nome: 'Commits do GitHub na tela de atualização e botão de recarregar', status: 'atual', data: '07/12/2026 às 21:10',
+        numero: '2.96.6', nome: 'Cotação pendente: NF do cabeçalho já vale, sem digitar duas vezes', status: 'atual', data: '08/12/2026 às 13:12',
+        novidades: ['Na auditoria de cotação pendente, o número da NF agora só precisa ser digitado uma vez: o que você coloca no campo "Nota Fiscal" do cabeçalho já vale como a "N.F. sem cotação" — o campo vem preenchido sozinho e dá para mudar se for outra NF.', 'Quem já tinha deixado o campo em branco também está coberto: o texto gerado e o resumo de pendências passam a mostrar a NF do cabeçalho nesses casos.'],
+        implementado: ['js/12: completarNfRefMaterialCotacao usa o NF do cabeçalho quando nfRef está vazio, sem sobrescrever valor digitado.', 'js/13: ao escolher o tipo cotação pendente e ao adicionar material, o campo já nasce preenchido com o NF do cabeçalho.', 'js/16: gerarCorpoAuditoria e salvarAuditoriaComoAnotacao aplicam o mesmo preenchimento — o texto e a pendência gravada carregam a NF.'],
+        arquivos: ['index.html', 'style.css', 'js/12-recurso-lote-rastro.js', 'js/13-relatorios-divergencias.js', 'js/14-historico-mudancas.js', 'js/16-spdata-textos.js', 'js/70-testes-automaticos.js'],
+        mudou: ['Só a auditoria de cotação pendente (o NF não precisa ser digitado duas vezes). Os outros tipos de divergência, a leitura do XML, a conferência e o que é gravado na NF não mudaram.'],
+        testar: ['Nova Auditoria: preencher só o campo "Nota Fiscal" do cabeçalho, escolher o tipo "Cotação pendente" e abrir a divergência — o campo "N.F. sem cotação" deve vir preenchido com o mesmo número.', 'Gerar os textos com o campo em branco: a linha da cotação pendente deve mostrar "(N.F. <número>)".', 'Digitar uma NF diferente no campo "N.F. sem cotação": o texto deve usar a digitada, não a do cabeçalho.', 'Salvar a auditoria e abrir a aba Pendências: a pendência deve mostrar a NF, não "não informada".', 'Modo Desenvolvedor → Testes automáticos: rodar o grupo "Auditoria — cotação pendente".']
+    },
+    {
+        numero: '2.96.5', nome: 'Commits do GitHub na tela de atualização e botão de recarregar', status: 'concluida', data: '07/12/2026 às 21:10',
         novidades: ['A tela "Atualizar pelo zip" agora mostra os últimos commits do GitHub, cada um com o selo do que ele é para este aparelho: EM USO (a versão que está rodando aqui), DISPONÍVEL (mais nova que a daqui), ANTIGA ou SEM VERSÃO (commit feito pela web, sem versão na mensagem). Toque num commit para ver ele no GitHub.', 'Botão "Recarregar o app (forçado)": busca a versão nova do GitHub sem depender do cache do navegador e recarrega o app. Também aparece logo depois de subir um zip, no lugar do aviso de esperar pelo cache.', 'A lista de commits é pública (não usa o token): ela aparece mesmo antes de guardar o token.'],
         implementado: ['js/73: atzCarregarCommits lista os últimos 10 commits do ramo main pela API do GitHub (com o token, se houver; sem ele, pela API pública); atzVersaoDoCommit tira a versão da mensagem do commit; atzEstadoCommit compara com a versão rodando aqui; atzRecarregarForcado atualiza o service worker, busca index.html, style.css e os arquivos da versão nova com cache reload e recarrega a página; se estiver conferindo um zip, pergunta antes de descartar a conferência.', 'index.html: cartão "Commits no GitHub" e botão de recarregar no cartão de sucesso; style.css: selos e linhas da lista.'],
         arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/73-atualizar-zip.js'],
@@ -4588,4 +4596,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.5';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.6';

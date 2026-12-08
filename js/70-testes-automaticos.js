@@ -240,6 +240,61 @@ teste('DANFE modelo novo', 'Chave aparece no Modo Desenvolvedor', () => {
     } finally { danfeModeloNovo.definir(antes); }
 });
 
+// ---- Auditoria — cotação pendente (2.96.6: NF do cabeçalho vale como nfRef)
+teste('Auditoria — cotação pendente', 'NF do cabeçalho preenche o campo ao escolher o tipo', () => {
+    const elNf = document.getElementById('aud-nf'), antes = elNf ? elNf.value : '';
+    const divsAntes = divergenciasAuditoria;
+    try {
+        if (elNf) elNf.value = '374609';
+        divergenciasAuditoria = [{ id: 9001, tipo: '', aberto: true, materiais: [], observacao: '', campos: {} }];
+        mudarTipoDivergencia(9001, 'cotacao_pendente');
+        const d = divergenciasAuditoria.find(x => x.id === 9001);
+        _ok(d && d.materiais.length === 1, 'material não criado');
+        _ok(d.materiais[0].campos.nfRef === '374609', 'nfRef ' + (d.materiais[0].campos.nfRef || '(vazio)'));
+    } finally {
+        divergenciasAuditoria = divsAntes;
+        if (elNf) elNf.value = antes;
+        renderDivergenciasAuditoria();
+    }
+});
+teste('Auditoria — cotação pendente', 'NF digitada no campo nunca é sobrescrita', () => {
+    const elNf = document.getElementById('aud-nf'), antes = elNf ? elNf.value : '';
+    try {
+        if (elNf) elNf.value = '111111';
+        _ok(completarNfRefMaterialCotacao({ nfRef: '999999', produto: 'X' }).nfRef === '999999', 'nfRef digitada foi trocada');
+        _ok(completarNfRefMaterialCotacao({ produto: 'X' }).nfRef === '111111', 'campo vazio não completou com o cabeçalho');
+        if (elNf) elNf.value = '';
+        _ok(!completarNfRefMaterialCotacao({ produto: 'X' }).nfRef, 'sem NF em lugar nenhum inventou nfRef');
+    } finally { if (elNf) elNf.value = antes; }
+});
+teste('Auditoria — cotação pendente', 'Linha usa o NF do cabeçalho quando o campo está vazio', () => {
+    const elNf = document.getElementById('aud-nf'), antes = elNf ? elNf.value : '';
+    const divsAntes = divergenciasAuditoria;
+    try {
+        if (elNf) elNf.value = '374609';
+        divergenciasAuditoria = [{ tipo: 'cotacao_pendente', materiais: [{ campos: { produto: 'DIPIRONA' } }], observacao: '' }];
+        const corpo = gerarCorpoAuditoria();
+        _ok(corpo.some(l => l.includes('(N.F. 374609)')), 'linha sem NF: ' + corpo.join(' | '));
+    } finally {
+        divergenciasAuditoria = divsAntes;
+        if (elNf) elNf.value = antes;
+    }
+});
+teste('Auditoria — cotação pendente', 'Sem NF em lugar nenhum, a linha sai sem N.F.', () => {
+    const elNf = document.getElementById('aud-nf'), antes = elNf ? elNf.value : '';
+    const divsAntes = divergenciasAuditoria;
+    try {
+        if (elNf) elNf.value = '';
+        divergenciasAuditoria = [{ tipo: 'cotacao_pendente', materiais: [{ campos: { produto: 'DIPIRONA' } }], observacao: '' }];
+        const corpo = gerarCorpoAuditoria();
+        _ok(corpo.length === 1 && corpo[0].includes('cotação pendente'), 'linha inesperada: ' + corpo.join(' | '));
+        _ok(!corpo[0].includes('(N.F.'), 'linha trouxe NF sem haver NF: ' + corpo[0]);
+    } finally {
+        divergenciasAuditoria = divsAntes;
+        if (elNf) elNf.value = antes;
+    }
+});
+
 // ---- Funções essenciais
 teste('Funções essenciais', 'Funções principais existem', () => {
     const f = ['listaFornecedoresUnificada', 'montarControleNfs', 'formatValorBR', 'numeroFlexivel', 'formatarCnpjExibicao', 'buildSaidaText', 'confirmarVinculoErpComPedido', 'vincularEntidadesFornecedor', 'logoRes', 'entidadeForn', 'showConfirmModal', 'toast', 'entregarArquivoRelCot'];
@@ -389,4 +444,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.5';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.6';

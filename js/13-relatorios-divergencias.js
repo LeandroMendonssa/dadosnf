@@ -23,6 +23,9 @@ function mudarTipoDivergencia(id, tipo) {
     d.observacao = '';
     const def = TIPOS_DIVERGENCIA_AUDITORIA[tipo];
     d.materiais = (def && def.multiMaterial) ? [{ id: ++contadorMaterialId, campos: {} }] : [];
+    // 2.96.6: cotação pendente já nasce com o NF do cabeçalho no campo
+    // "N.F. sem cotação" — não precisa digitar duas vezes.
+    if (tipo === 'cotacao_pendente') d.materiais.forEach(m => { m.campos = completarNfRefMaterialCotacao(m.campos); });
     // 2.77.0: card criado pelo botão "+ Divergência" da Central do Pedido guarda produto/quantidade e aplica ao escolher o tipo
     if (d.prefill && d.materiais[0]) {
         const keys = ((def && def.campos) || []).map(c => c.key), m = d.materiais[0], pf = d.prefill;
@@ -53,7 +56,10 @@ function htmlDifValorAud(campos) {
 function adicionarMaterialDivergencia(divergenciaId) {
     const d = divergenciasAuditoria.find(d => d.id === divergenciaId);
     if (!d) return;
-    d.materiais.push({ id: ++contadorMaterialId, campos: {} });
+    const novo = { id: ++contadorMaterialId, campos: {} };
+    // 2.96.6: material novo de cotação pendente já nasce com o NF do cabeçalho
+    if (d.tipo === 'cotacao_pendente') novo.campos = completarNfRefMaterialCotacao(novo.campos);
+    d.materiais.push(novo);
     renderDivergenciasAuditoria();
 }
 function removerMaterialDivergencia(divergenciaId, materialId) {
@@ -620,4 +626,4 @@ function calcularRecursoOficial(origemPedido, tipo) {
 // existe pra dar um "condição atendida/verificar" com base real, nunca um
 // número inventado pelo sistema. Fica vazio até o usuário definir.
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/13-relatorios-divergencias.js'] = '2.77.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/13-relatorios-divergencias.js'] = '2.96.6';

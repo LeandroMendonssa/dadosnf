@@ -497,7 +497,9 @@ function gerarCorpoAuditoria() {
         }
         (d.materiais || []).forEach(m => {
             if (d.tipo === 'avariado') { blocos.push(paragrafoAvaria(m.campos, ctx)); return; }
-            const linha = linhaMaterial(d.tipo, m.campos);
+            // 2.96.6: cotação pendente sem nfRef usa o NF do cabeçalho — vale preencher só o cabeçalho
+            const campos = d.tipo === 'cotacao_pendente' ? completarNfRefMaterialCotacao(m.campos) : m.campos;
+            const linha = linhaMaterial(d.tipo, campos);
             if (linha) blocos.push(linha);
         });
         if (d.observacao) blocos.push(d.observacao);
@@ -637,7 +639,11 @@ async function salvarAuditoriaComoAnotacao() {
             historico: [{ tipo: 'identificacao', data: dataAud || dataLocalISO(), observacao: '' }]
         };
         if (def && def.multiMaterial) {
-            return { tipo: d.tipo, materiais: (d.materiais || []).map(m => ({ ...m.campos, ...(m.ref ? { codProduto: m.ref } : {}) })), observacao: d.observacao || '', ...statusEHistorico };
+            return { tipo: d.tipo, materiais: (d.materiais || []).map(m => {
+                const campos = { ...m.campos, ...(m.ref ? { codProduto: m.ref } : {}) };
+                // 2.96.6: cotação pendente sem nfRef grava o NF do cabeçalho — o resumo de pendências passa a mostrar a NF
+                return d.tipo === 'cotacao_pendente' ? completarNfRefMaterialCotacao(campos) : campos;
+            }), observacao: d.observacao || '', ...statusEHistorico };
         }
         return { tipo: d.tipo, campos: { ...d.campos }, ...statusEHistorico };
     });
@@ -741,5 +747,5 @@ async function salvarAuditoriaComoAnotacao() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/16-spdata-textos.js'] = '2.88.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/16-spdata-textos.js'] = '2.96.6';
 // leandromendonssa

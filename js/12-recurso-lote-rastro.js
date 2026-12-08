@@ -494,6 +494,22 @@ const TIPOS_DIVERGENCIA_AUDITORIA = {
 
 function upAud(s) { return (s || '').toString().toUpperCase(); }
 
+// 2.96.6: a auditoria de cotação pendente pedia a NF duas vezes — no
+// cabeçalho (aud-nf) e no campo "N.F. sem cotação" (nfRef) — e preencher
+// só a primeira não valia, porque o texto gerado e o resumo de pendências
+// usam nfRef. O NF do cabeçalho agora vale como nfRef quando o campo está
+// vazio; um valor digitado no campo nunca é sobrescrito.
+function nfDoCabecalhoAuditoria() {
+    const el = (typeof document !== 'undefined') ? document.getElementById('aud-nf') : null;
+    return el ? String(el.value || '').trim() : '';
+}
+function completarNfRefMaterialCotacao(campos) {
+    const c = campos || {};
+    if (String(c.nfRef || '').trim()) return c;
+    const nf = nfDoCabecalhoAuditoria();
+    return nf ? Object.assign({}, c, { nfRef: nf }) : c;
+}
+
 let audVoltarParaPedido = null;   // 2.77.0: pedido da Central de onde a auditoria foi aberta; ao salvar, volta para a aba Divergências dele
 // 2.79.0: o Voltar (e o salvar) da Nova Auditoria levam de volta à tela de onde ela foi aberta (Auditoria, Pedido...), não mais ao bloco de notas
 let audOrigemTela = null;
@@ -665,4 +681,4 @@ function garantirDatalistSpDataAuditoria() {
 function audListaFocar(el) { el.dataset.anterior = el.value; el.dataset.tocou = ''; el.value = ''; }
 function audListaSair(el) { if (!el.dataset.tocou && el.dataset.anterior !== undefined && !el.value) el.value = el.dataset.anterior; delete el.dataset.anterior; }
 // leandromendonssa
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/12-recurso-lote-rastro.js'] = '2.89.2';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/12-recurso-lote-rastro.js'] = '2.96.6';
