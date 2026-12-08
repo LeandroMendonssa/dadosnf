@@ -1901,7 +1901,7 @@ body.keyboard-open .dock-selecao{opacity:0;pointer-events:none}
 .uso-lin i{position:absolute;left:0;bottom:0;height:2px;background:var(--accent-color);opacity:.5}
 
 /* 2.20.8 — versão do CSS (lida por js/43 para avisar se o arquivo ficou antigo) e aviso de arquivos desatualizados */
-:root { --css-versao: '2.96.7'; }
+:root { --css-versao: '2.97.0'; }
 #aviso-arquivos{position:fixed;left:var(--space-4);right:var(--space-4);top:calc(env(safe-area-inset-top,0px) + var(--space-3));z-index:10003;display:flex;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-4);border-radius:var(--r-lg);background:var(--bg-secondary);border:1.5px solid var(--danger);box-shadow:var(--shadow-lg);color:var(--text-dark)}
 #aviso-arquivos div{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--space-1);font-size:var(--fs-aux);text-align:left;overflow-wrap:anywhere}
 #aviso-arquivos b{color:var(--danger);font-size:var(--fs-md)}
@@ -2808,3 +2808,9 @@ input[type="date"].form-field::-webkit-date-and-time-value, input[type="time"].f
 .atz-ok-titulo{color:#1c9c3f;font-weight:700;font-size:var(--fs-lg,17px);margin-bottom:6px}
 .atz-prog{height:8px;border-radius:4px;background:var(--bg-tertiary,#e5e5ea);overflow:hidden;margin-top:12px}
 .atz-prog i{display:block;height:100%;width:0;background:var(--accent-color);transition:width .2s}
+
+/* 2.97.0 — Entrada de NF: um só espaçamento (12px) entre abas, cartão de estado, Buscar XML e primeiro cartão da aba. Antes: 0 entre o estado e o Buscar XML, 24 depois das abas e 28 antes do primeiro cartão (margens somadas). leandromendonssa */
+#screen-xml-editor .xml-abas{margin:0 0 12px}
+#screen-xml-editor #xml-estado-nf{margin:0 0 12px}
+#screen-xml-editor .busca-xml-box{margin:0 0 12px}
+#screen-xml-editor .xml-aba-pane > .card:first-child{margin-top:0}

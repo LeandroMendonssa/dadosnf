@@ -1,4 +1,4 @@
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/59-historico-smartcompras.js'] = '2.96.2';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/59-historico-smartcompras.js'] = '2.97.0';
 // 2.57.0: histórico de alterações do SmartCompras.
 // Um marcador (bookmarklet) é tocado na página "Histórico de Pedidos" do SmartCompras, já logado.
 // Ele manda o texto do diálogo para o app pelo endereço (#smartHist=...). O app lê, organiza e salva por pedido.
@@ -269,6 +269,7 @@ if (!window.SMART_HIST_NEUTRO) {
 // Esta função é transformada em texto e colocada no link da tela Ajustes → SmartCompras, para arrastar para a barra de favoritos.
 // 2.57.8: dentro da função não pode haver comentário de linha (//), porque o texto é colapsado numa linha só.
 // 2.57.8: a janela abre centralizada sobre a janela do navegador (ver as variáveis x e y abaixo).
+// 2.97.0: tamanho adaptado à tela (até 560x720) e travado nas bordas, idêntico ao dos finalizados (js/60); essa parte voltou depois de ter sido perdida na 2.96.0. leandromendonssa
 function smartHistBookmarklet() {
     var T = function (d) { return d.innerText || d.textContent || ''; };
     var els = [].slice.call(document.querySelectorAll('div')).filter(function (d) { var x = T(d); return /Histórico de Pedidos/.test(x) && /ALTERA[ÇC][ÃA]O/.test(x); });
@@ -278,10 +279,13 @@ function smartHistBookmarklet() {
     var m = (document.body.innerText || document.body.textContent || '').match(/N[º°]\s*Pedido\s*(\d+)/i);
     var json = JSON.stringify({ pedido: m ? m[1] : '', texto: t });
     var b = btoa(unescape(encodeURIComponent(json)));
-    var W = 560, H = 720;
-    var x = (window.screenX || 0) + Math.max(0, ((window.outerWidth || W) - W) / 2);
-    var y = (window.screenY || 0) + Math.max(0, ((window.outerHeight || H) - H) / 2);
-    var w = window.open('https://leandromendonssa.github.io/dadosnf/importar.html#smartHist=' + b, 'dadosnfImportar', 'width=' + W + ',height=' + H + ',left=' + Math.round(x) + ',top=' + Math.round(y));
+    var url = 'https://leandromendonssa.github.io/dadosnf/importar.html#smartHist=' + b;
+    var aw = (window.screen && window.screen.availWidth) || 560, ah = (window.screen && window.screen.availHeight) || 720;
+    var W = Math.min(560, Math.max(320, Math.floor(aw * 0.92))), H = Math.min(720, Math.max(420, Math.floor(ah * 0.90)));
+    var x = Math.max(0, (window.screenX || 0) + Math.max(0, ((window.outerWidth || W) - W) / 2));
+    var y = Math.max(0, (window.screenY || 0) + Math.max(0, ((window.outerHeight || H) - H) / 2));
+    if (x + W > aw) x = Math.max(0, aw - W); if (y + H > ah) y = Math.max(0, ah - H);
+    var w = window.open(url, 'dadosnfImportar', 'width=' + W + ',height=' + H + ',left=' + Math.round(x) + ',top=' + Math.round(y));
     if (!w) alert('O navegador bloqueou a janela. Permita pop-ups para este site.');
 }
 // 2.57.7: versão para iPhone (e celular em geral). Não dá para arrastar; o código é copiado e colado no endereço de um favorito.
