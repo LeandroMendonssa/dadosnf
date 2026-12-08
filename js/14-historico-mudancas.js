@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.4', nome: 'DANFE novo sem número engolido, linhas mais espaçadas e chave para desligar', status: 'atual', data: '07/12/2026 às 21:05',
+        numero: '2.96.5', nome: 'Commits do GitHub na tela de atualização e botão de recarregar', status: 'atual', data: '07/12/2026 às 21:10',
+        novidades: ['A tela "Atualizar pelo zip" agora mostra os últimos commits do GitHub, cada um com o selo do que ele é para este aparelho: EM USO (a versão que está rodando aqui), DISPONÍVEL (mais nova que a daqui), ANTIGA ou SEM VERSÃO (commit feito pela web, sem versão na mensagem). Toque num commit para ver ele no GitHub.', 'Botão "Recarregar o app (forçado)": busca a versão nova do GitHub sem depender do cache do navegador e recarrega o app. Também aparece logo depois de subir um zip, no lugar do aviso de esperar pelo cache.', 'A lista de commits é pública (não usa o token): ela aparece mesmo antes de guardar o token.'],
+        implementado: ['js/73: atzCarregarCommits lista os últimos 10 commits do ramo main pela API do GitHub (com o token, se houver; sem ele, pela API pública); atzVersaoDoCommit tira a versão da mensagem do commit; atzEstadoCommit compara com a versão rodando aqui; atzRecarregarForcado atualiza o service worker, busca index.html, style.css e os arquivos da versão nova com cache reload e recarrega a página; se estiver conferindo um zip, pergunta antes de descartar a conferência.', 'index.html: cartão "Commits no GitHub" e botão de recarregar no cartão de sucesso; style.css: selos e linhas da lista.'],
+        arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/73-atualizar-zip.js'],
+        mudou: ['Só a tela "Atualizar pelo zip". A leitura do XML, a conferência, o DANFE e o que é gravado na NF não mudaram.'],
+        testar: ['Modo Desenvolvedor → Atualizar pelo zip: a lista de commits deve mostrar a 2.96.5 como EM USO e as anteriores como ANTIGA; tocar num commit deve abrir ele no GitHub.', 'Depois de subir um zip, tocar em "Recarregar o app agora": o app deve abrir já na versão nova, sem precisar fechar e abrir de novo.', 'Modo Desenvolvedor → Testes automáticos: rodar o grupo "Atualizar pelo zip".']
+    },
+    {
+        numero: '2.96.4', nome: 'DANFE novo sem número engolido, linhas mais espaçadas e chave para desligar', status: 'concluida', data: '07/12/2026 às 21:05',
         novidades: ['O preço unitário não cai mais em cima da quantidade na tabela do modelo novo: VLR UNIT e VLR TOTAL agora terminam na borda direita da própria coluna. Era isso que engolia o número da quantidade.', 'As linhas dos itens no modelo novo ficaram mais espaçadas, como no DANFE impresso pelo fornecedor. O modelo antigo não muda.', 'Modo Desenvolvedor ganhou a chave "DANFE modelo novo": ligada, vale a regra da data; desligada, tudo sai no modelo antigo. Só vale neste aparelho.', 'As versões dos arquivos js/14 e js/49 agora estão em dia: na 2.96.3 elas ficaram para trás e o app podia mostrar "Atualização incompleta".'],
         implementado: ['js/49: direita de VLR UNIT para COLSN[4] e de VLR TOTAL para COLSN[5]; linha do item no modelo novo com 3,5 mm; chave danfeModeloNovo em localStorage com interruptor no Modo Desenvolvedor e layoutNovo respeitando a chave.', 'index.html: interruptor no Modo Desenvolvedor; style.css: versão em dia.'],
         arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/49-danfe.js', 'js/70-testes-automaticos.js'],
@@ -4580,4 +4588,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.4';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.5';

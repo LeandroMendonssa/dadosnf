@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="author" content="Leandro Mendonça">
-    <meta name="app-versao" content="2.96.4">
+    <meta name="app-versao" content="2.96.5">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Minhas Notas</title>
     <meta name="mobile-web-app-capable" content="yes">
@@ -286,8 +286,20 @@
                 <div class="card mt-4" id="atz-ok" style="display:none;">
                     <div class="atz-ok-titulo" id="atz-ok-titulo"></div>
                     <p class="desc-tela" id="atz-ok-texto"></p>
-                    <button class="actions-button is-primary" onclick="atzAbrirCommit()"><span class="icon-wrapper"><i class="fa-solid fa-arrow-up-right-from-square"></i></span> Ver o commit no GitHub</button>
+                    <button class="actions-button is-primary" data-atz-recarregar onclick="atzRecarregarForcado()"><span class="icon-wrapper"><i class="fa-solid fa-arrows-rotate"></i></span> Recarregar o app agora</button>
+                    <button class="actions-button is-neutral" style="margin-top:10px" onclick="atzAbrirCommit()"><span class="icon-wrapper"><i class="fa-solid fa-arrow-up-right-from-square"></i></span> Ver o commit no GitHub</button>
                     <button class="actions-button is-neutral" style="margin-top:10px" onclick="atzCancelar()"><span class="icon-wrapper"><i class="fa-solid fa-rotate-left"></i></span> Subir outro zip</button>
+                </div>
+                <div class="card mt-4">
+                    <div class="atz-titulo">Commits no GitHub</div>
+                    <p class="desc-tela">Os últimos commits do ramo <b>main</b>, com o que já está instalado neste aparelho. Toque num commit para ver ele no GitHub.</p>
+                    <p class="desc-tela">Versão rodando neste aparelho: <b id="atz-versao-atual">—</b></p>
+                    <div class="atz-lista" id="atz-commits-lista"></div>
+                    <div id="atz-commits-estado" style="font-size:13px;color:var(--text-light);"></div>
+                    <div id="atz-commits-aviso" class="atz-aviso" style="display:none;"></div>
+                    <button class="actions-button is-primary" data-atz-recarregar onclick="atzRecarregarForcado()"><span class="icon-wrapper"><i class="fa-solid fa-arrows-rotate"></i></span> Recarregar o app (forçado)</button>
+                    <button class="actions-button is-neutral" style="margin-top:10px" onclick="atzCarregarCommits()"><span class="icon-wrapper"><i class="fa-solid fa-rotate"></i></span> Atualizar a lista de commits</button>
+                    <div id="atz-recarregar-estado" style="margin-top:10px;font-size:13px;color:var(--text-light);"></div>
                 </div>
                 <div class="card mt-4">
                     <p class="desc-tela"><b>Token do GitHub.</b> Guardado <b>uma vez só</b> no Firebase (não no código); só a conta mestre lê.</p>

@@ -1901,7 +1901,7 @@ body.keyboard-open .dock-selecao{opacity:0;pointer-events:none}
 .uso-lin i{position:absolute;left:0;bottom:0;height:2px;background:var(--accent-color);opacity:.5}
 
 /* 2.20.8 — versão do CSS (lida por js/43 para avisar se o arquivo ficou antigo) e aviso de arquivos desatualizados */
-:root { --css-versao: '2.96.4'; }
+:root { --css-versao: '2.96.5'; }
 #aviso-arquivos{position:fixed;left:var(--space-4);right:var(--space-4);top:calc(env(safe-area-inset-top,0px) + var(--space-3));z-index:10003;display:flex;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-4);border-radius:var(--r-lg);background:var(--bg-secondary);border:1.5px solid var(--danger);box-shadow:var(--shadow-lg);color:var(--text-dark)}
 #aviso-arquivos div{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--space-1);font-size:var(--fs-aux);text-align:left;overflow-wrap:anywhere}
 #aviso-arquivos b{color:var(--danger);font-size:var(--fs-md)}
@@ -2798,6 +2798,12 @@ input[type="date"].form-field::-webkit-date-and-time-value, input[type="time"].f
 .atz-item{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--bg-primary);font-size:var(--fs-sm,14px);color:var(--text-dark);word-break:break-all}
 .atz-tag{flex:0 0 auto;font-size:11.5px;font-weight:700;border-radius:8px;padding:3px 8px;color:#fff}
 .atz-novo{background:#34c759}.atz-alterado{background:#0a84ff}.atz-igual{background:#8e8e93}.atz-apagar{background:#ff3b30}.atz-ign{background:#ff9500}
+.atz-uso{background:#34c759}.atz-disponivel{background:#0a84ff}.atz-antiga{background:#8e8e93}.atz-sem-versao{background:#ff9500}
+.atz-commit{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--bg-primary);font-size:var(--fs-sm,14px);color:var(--text-dark);cursor:pointer}
+.atz-commit-corpo{display:flex;flex-direction:column;gap:2px;min-width:0}
+.atz-commit-corpo b{word-break:break-word}
+.atz-commit-data{font-size:12px;color:var(--text-light)}
+.atz-aviso{color:#0a84ff;font-weight:600;font-size:var(--fs-sm,14px);margin:12px 0;line-height:1.4}
 .atz-erro{color:#ff3b30;font-weight:600;font-size:var(--fs-sm,14px);margin:12px 0 0;line-height:1.4}
 .atz-ok-titulo{color:#1c9c3f;font-weight:700;font-size:var(--fs-lg,17px);margin-bottom:6px}
 .atz-prog{height:8px;border-radius:4px;background:var(--bg-tertiary,#e5e5ea);overflow:hidden;margin-top:12px}

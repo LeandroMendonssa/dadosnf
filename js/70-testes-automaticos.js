@@ -342,6 +342,31 @@ teste('Modo Leandro', 'Fallback genérico só vale para sucesso curto sem dados'
     _ok(LING.toast('Relatório copiado! Cole no WhatsApp.', true, false) !== null, 'copiado com detalhe tem regra');
 }));
 
+// ---- Atualizar pelo zip (commits + recarregar)
+teste('Atualizar pelo zip', 'Versão do commit sai da mensagem', () => {
+    const a = atzVersaoDoCommit('2.96.5 Commits e recarregar'); _ok(a.versao === '2.96.5' && a.titulo === 'Commits e recarregar', JSON.stringify(a));
+    const b = atzVersaoDoCommit('Update index.html'); _ok(b.versao === null && b.titulo === 'Update index.html', JSON.stringify(b));
+    const c = atzVersaoDoCommit('2.95.2 Verificador igual ao histórico\n\nDetalhes na linha 2'); _ok(c.versao === '2.95.2' && c.titulo === 'Verificador igual ao histórico', JSON.stringify(c));
+});
+teste('Atualizar pelo zip', 'Estado do commit compara com a versão atual', () => {
+    _ok(atzEstadoCommit('2.96.5', '2.96.5') === 'uso', 'igual devia ser uso');
+    _ok(atzEstadoCommit('2.96.6', '2.96.5') === 'disponivel', 'maior devia ser disponivel');
+    _ok(atzEstadoCommit('2.96.4', '2.96.5') === 'antiga', 'menor devia ser antiga');
+    _ok(atzEstadoCommit(null, '2.96.5') === 'sem-versao', 'sem versão devia ser sem-versao');
+});
+teste('Atualizar pelo zip', 'Recarregar busca index, css e os arquivos da versão nova', () => {
+    const l = atzArquivosRecarregar();
+    _ok(l[0] === 'index.html' && l[1] === 'style.css', l.join(','));
+    _ok(l.indexOf('js/73-atualizar-zip.js') >= 0, 'falta js/73: ' + l.join(','));
+    _ok(new Set(l).size === l.length, 'arquivo repetido: ' + l.join(','));
+});
+teste('Atualizar pelo zip', 'Versão atual sai do histórico', () => { _ok(atzVersaoAtual() === HISTORICO_FASES[0].numero, atzVersaoAtual()); });
+teste('Atualizar pelo zip', 'Tela tem a lista de commits e o botão de recarregar', () => {
+    _ok(document.getElementById('atz-commits-lista'), 'falta #atz-commits-lista');
+    _ok(document.querySelectorAll('[data-atz-recarregar]').length >= 2, 'faltam os botões de recarregar');
+    _ok(document.getElementById('atz-versao-atual'), 'falta #atz-versao-atual');
+});
+
 async function testesRodar() {
     const el = document.getElementById('testes-auto-conteudo'); if (!el) return;
     const res = TESTES.map(t => { const ini = performance.now(); try { t.fn(); return { ...t, ok: true, ms: Math.round(performance.now() - ini) }; } catch (e) { return { ...t, ok: false, erro: (e && e.message) || String(e), ms: Math.round(performance.now() - ini) }; } });
@@ -364,4 +389,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.4';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.5';

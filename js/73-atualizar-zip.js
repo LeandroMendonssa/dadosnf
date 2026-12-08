@@ -12,6 +12,7 @@ function atzRender() {
     const r = document.getElementById('atz-regra'); if (r) r.value = ATZ_REGRA;
     const est = document.getElementById('atz-estado'); if (!est) return;
     atzMsg(''); atzCancelar();
+    atzCarregarCommits();
     if (!atzMestre()) { est.textContent = 'Só a conta mestre usa esta função.'; return; }
     est.textContent = 'Conferindo o token guardado…';
     atzDocRef().get().then(d => {
@@ -192,10 +193,106 @@ function atzSubir() {
         .then(c => {
             atzProgresso(1); atzUltimoCommit = 'https://github.com/' + atzCfg.repo + '/commit/' + c.sha;
             document.getElementById('atz-ok-titulo').textContent = '✓ Subiu! ' + (enviar.length + p.apagar.length) + ' arquivo(s) em um commit só.';
-            document.getElementById('atz-ok-texto').textContent = 'Espere cerca de um minuto pelo GitHub Pages e recarregue o app. Se ainda abrir na versão antiga, é o atraso do cache.';
+            document.getElementById('atz-ok-texto').textContent = 'Espere cerca de um minuto pelo GitHub Pages e toque em Recarregar o app agora. O botão busca a versão nova sem depender do cache do navegador.';
             document.getElementById('atz-conferir').style.display = 'none'; document.getElementById('atz-ok').style.display = 'block'; atzPend = null;
         })
         .catch(e => { atzErro('atz-erro-subir', atzTraduz(e)); btn.disabled = false; rot.textContent = ' Tentar de novo'; document.getElementById('atz-prog').style.display = 'none'; });
 }
 function atzAbrirCommit() { if (atzUltimoCommit) window.open(atzUltimoCommit, '_blank'); }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/73-atualizar-zip.js'] = '2.95.2';
+
+/* ---------- Commits no GitHub + recarregamento forçado (2.96.5) ---------- */
+// Versão rodando neste aparelho: a do histórico carregado (js/14); se ele falhar, a do meta da página.
+function atzVersaoAtual() {
+    try { if (typeof HISTORICO_FASES !== 'undefined' && HISTORICO_FASES[0]) return HISTORICO_FASES[0].numero || ''; } catch (e) { }
+    const m = document.querySelector('meta[name="app-versao"]'); return m ? (m.getAttribute('content') || '') : '';
+}
+// A mensagem do commit do atualizador começa com a versão ("2.96.5 Nome da versão"). Commit feito
+// pela web (ex.: "Update index.html") não tem versão: não dá para saber o que ele instalou.
+function atzVersaoDoCommit(msg) {
+    const linha = String(msg || '').split('\n')[0].trim();
+    const m = linha.match(/^(\d+\.\d+\.\d+)\s+(.*)$/);
+    return m ? { versao: m[1], titulo: (m[2] || '').trim() || linha } : { versao: null, titulo: linha };
+}
+function atzComparar(a, b) {
+    if (typeof arqVerNum === 'function') return arqVerNum(a) - arqVerNum(b);
+    const pa = String(a || '0').split('.').map(n => parseInt(n, 10) || 0), pb = String(b || '0').split('.').map(n => parseInt(n, 10) || 0);
+    for (let i = 0; i < 3; i++) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0); } return 0;
+}
+// O que aquele commit é para este aparelho: em uso, disponível (mais novo que o aparelho), antigo, ou sem versão.
+function atzEstadoCommit(versao, atual) {
+    if (!versao) return 'sem-versao';
+    const c = atzComparar(versao, atual);
+    return c === 0 ? 'uso' : (c > 0 ? 'disponivel' : 'antiga');
+}
+function atzRepoLista() {
+    if (atzCfg && atzCfg.repo) return atzCfg.repo;
+    const rp = document.getElementById('atz-repo');
+    return (rp && rp.value.trim()) || 'LeandroMendonssa/dadosnf';
+}
+let atzCommitsCarregando = false;
+function atzCarregarCommits() {
+    const lista = document.getElementById('atz-commits-lista'); if (!lista) return;
+    if (atzCommitsCarregando) return; atzCommitsCarregando = true;
+    const estado = document.getElementById('atz-commits-estado');
+    const atual = atzVersaoAtual();
+    const va = document.getElementById('atz-versao-atual'); if (va) va.textContent = atual || '—';
+    if (estado) estado.textContent = 'Buscando os commits…';
+    const caminho = '/commits?per_page=10&sha=' + encodeURIComponent((atzCfg && atzCfg.branch) || 'main');
+    const buscar = atzCfg ? atzGh(caminho) : fetch('https://api.github.com/repos/' + atzRepoLista() + caminho, { headers: { 'Accept': 'application/vnd.github+json' } }).then(r => { if (!r.ok) { const e = new Error('Erro ' + r.status); e.status = r.status; throw e; } return r.json(); });
+    buscar.then(cs => {
+        const rotulo = { uso: 'EM USO', disponivel: 'DISPONÍVEL', antiga: 'ANTIGA', 'sem-versao': 'SEM VERSÃO' };
+        let h = '', maisNovo = null;
+        (cs || []).forEach(c => {
+            const info = atzVersaoDoCommit(c.commit && c.commit.message);
+            const est = atzEstadoCommit(info.versao, atual);
+            if (!maisNovo && info.versao) maisNovo = info.versao;
+            const data = c.commit && c.commit.committer && c.commit.committer.date ? new Date(c.commit.committer.date) : null;
+            const autor = (c.commit && c.commit.author && c.commit.author.name) || (c.author && c.author.login) || '';
+            h += '<div class="atz-commit" onclick="window.open(\'https://github.com/' + atzRepoLista() + '/commit/' + c.sha + '\', \'_blank\')">' +
+                '<span class="atz-tag atz-' + est + '">' + rotulo[est] + '</span>' +
+                '<span class="atz-commit-corpo"><b>' + atzEsc(info.versao ? info.versao + ' — ' + info.titulo : info.titulo) + '</b>' +
+                '<span class="atz-commit-data">' + (data ? data.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '') + (autor ? ' · ' + atzEsc(autor) : '') + ' · ' + String(c.sha).slice(0, 7) + '</span></span></div>';
+        });
+        lista.innerHTML = h || '<p class="desc-tela">Nenhum commit encontrado.</p>';
+        if (estado) estado.textContent = '';
+        const aviso = document.getElementById('atz-commits-aviso');
+        if (aviso) aviso.style.display = (maisNovo && atzComparar(maisNovo, atual) > 0) ? 'block' : 'none';
+        if (aviso && aviso.style.display === 'block') aviso.textContent = 'Tem versão nova no GitHub (' + maisNovo + ') e este aparelho ainda está na ' + (atual || '?') + '. Use o botão abaixo para buscar a nova versão.';
+    }).catch(e => {
+        if (estado) estado.textContent = 'Não consegui listar os commits: ' + atzTraduz(e);
+        lista.innerHTML = '';
+    }).then(() => { atzCommitsCarregando = false; });
+}
+
+// O que o recarregamento forçado busca de novo, sem usar o cache: a página, o css e os arquivos da versão mais nova.
+function atzArquivosRecarregar() {
+    const lista = ['index.html', 'style.css'];
+    try {
+        const arqs = (typeof HISTORICO_FASES !== 'undefined' && HISTORICO_FASES[0] && HISTORICO_FASES[0].arquivos) || [];
+        arqs.forEach(a => { if (lista.indexOf(a) < 0) lista.push(a); });
+    } catch (e) { }
+    return lista;
+}
+// O app não guarda nada em cache no service worker (sw.js só recebe avisos). O que segura a versão
+// velha é o cache do navegador/GitHub Pages. Buscar cada arquivo com cache:'reload' renova esse cache
+// e o recarregamento já abre a versão nova. Sem conexão, não recarrega (não perde nada).
+function atzRecarregarForcado() {
+    const fazer = () => {
+        const btns = document.querySelectorAll('[data-atz-recarregar]');
+        btns.forEach(b => { b.disabled = true; });
+        const estado = document.getElementById('atz-recarregar-estado'); if (estado) estado.textContent = 'Buscando a versão nova do GitHub…';
+        const passoSW = (typeof navigator !== 'undefined' && navigator.serviceWorker && navigator.serviceWorker.getRegistration) ? navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => null) : Promise.resolve();
+        passoSW.then(() => Promise.allSettled(atzArquivosRecarregar().map(u => fetch(u, { cache: 'reload' }).then(r => { if (!r.ok) throw new Error(u); return r.text(); }))))
+            .then(rs => {
+                const falhou = rs.filter(r => r.status === 'rejected');
+                if (falhou.length && falhou.length === rs.length) { toast('✕ Sem conexão com o GitHub. O app não foi recarregado.'); btns.forEach(b => { b.disabled = false; }); if (estado) estado.textContent = ''; return; }
+                location.reload();
+            });
+    };
+    if (atzPend) {
+        showConfirmModal({ title: 'Recarregar o app agora?', message: 'Você está conferindo um zip. Recarregar descarta essa conferência (o zip não se perde: é só escolher ele de novo).', confirmText: 'Recarregar', onConfirm: fazer });
+        return;
+    }
+    fazer();
+}
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/73-atualizar-zip.js'] = '2.96.5';
