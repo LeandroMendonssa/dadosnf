@@ -385,12 +385,12 @@ function escopoAdicionalHTML() {
     if (!pedidosAdicionaisXml.length) return '';
     return pedidosAdicionaisXml.map(pedido => {
         const cands = codigosEscopoAdicionalXml(pedido);
-        if (!cands.length) return `<div class="mt-2 escopo-adicional"><div class="xml-item-meta">Pedido ${escRel(pedido)} — nenhum produto desta NF está nesta cotação.</div></div>`;
+        if (!cands.length) return `<div class="mt-3 escopo-adicional"><div class="xml-item-meta">Pedido ${escRel(pedido)} — nenhum produto desta NF está nesta cotação.</div></div>`;
         const esc = escopoEfetivoAdicionalXml(pedido);
         const resumo = esc.length
             ? `Na conferência com o pedido ${escRel(pedido)} entra só: ${esc.map(c => { const x = cands.find(y => y.codigo === c); return x ? escRel(x.codigo) + ' — ' + escRel(x.nome) : escRel(c); }).join('; ')}.`
             : `Nenhum produto marcado — o pedido ${escRel(pedido)} não será cruzado com esta NF.`;
-        return `<div class="mt-2 escopo-adicional"><div class="xml-item-meta"><b>Pedido ${escRel(pedido)} — produtos desta NF:</b> só os marcados entram na conferência com esta cotação.</div>` +
+        return `<div class="mt-3 escopo-adicional"><div class="xml-item-meta"><b>Pedido ${escRel(pedido)} — produtos desta NF:</b> só os marcados entram na conferência com esta cotação.</div>` +
             cands.map(x => `<label><input type="checkbox" ${esc.includes(x.codigo) ? 'checked' : ''} onchange="alternarEscopoAdicionalXml('${escRel(pedido)}', '${escRel(x.codigo)}')"> ${escRel(x.codigo)} — ${escRel(x.nome)}</label>`).join('') +
             `<div class="xml-item-meta escopo-resumo">${resumo}</div></div>`;
     }).join('');
@@ -1772,4 +1772,4 @@ window.definirModoEntrada = definirModoEntrada;
         return orig.call(this, id, t);
     };
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.14';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.15';

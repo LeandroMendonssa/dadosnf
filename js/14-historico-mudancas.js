@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.14', nome: 'Verificação da entrada por produto + escopo visível', status: 'atual', data: '09/12/2026 às 11:15',
+        numero: '2.96.15', nome: 'Escopo da adicional: linhas compactas no ritmo de 12px', status: 'atual', data: '09/12/2026 às 11:30',
+        novidades: ['O cartão do escopo da adicional (aba Pedido) agora segue o mesmo ritmo de 12px do resto da tela: as linhas da lista ficaram compactas, sem o vão grande entre elas, e o cartão ficou a 12px da linha de cima.'],
+        implementado: ['style.css: a regra do rótulo do escopo agora é completa — margin 0, peso normal e altura de linha própria (antes vazava margin-bottom 6px e negrito do .campo label); o checkbox zera o padding 14px 16px do input global. js/10: o cartão do escopo passou de mt-2 (8px) pra mt-3 (12px). js/70: grupo novo "Espaçamento do escopo da adicional" com teste no DOM real.'],
+        arquivos: ['index.html', 'style.css', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js'],
+        mudou: ['Só o espaçamento do cartão do escopo; o comportamento (marcar/desmarcar, resumo, conferência) não mudou.'],
+        testar: ['Entrada de NF com cotação adicional: as linhas da lista do escopo ficam compactas (sem vão grande entre elas), o texto sem negrito e o cartão a 12px da linha de cima.', 'Modo Desenvolvedor → Testes automáticos: rodar o grupo "Espaçamento do escopo da adicional".']
+    },
+    {
+        numero: '2.96.14', nome: 'Verificação da entrada por produto + escopo visível', status: 'concluida', data: '09/12/2026 às 11:15',
         novidades: ['A "Verificação da entrada" agora cruza cada produto contra A cotação dele nesta NF: a adicional só vale pros produtos do seu escopo; o resto é do pedido principal. Antes, um produto que existe nos dois pedidos (ex.: IOEXOL e IPRATROPIO do 1770, do mesmo fornecedor) era cruzado com o cotado do outro pedido (1764) e aparecia como "quantidade acima da cotada" mesmo com o escopo marcado.', 'O escopo agora mostra o que ficou valendo: ao marcar/desmarcar aparece uma confirmação, e embaixo das caixinhas fica a linha "Na conferência com o pedido 1764 entra só: ..." (ou "nenhum produto marcado"). A escolha vale na hora e é gravada junto quando a NF é salva.', 'O escopo padrão da adicional mudou: antes marcava todos os produtos da NF que estão naquela cotação; agora só os que são dela (pedido gravado na associação, ou código só dela). O resto nasce desmarcado — é só marcar o que for dela.'],
         implementado: ['js/33: verificacoesItensXml escolhe o item da cotação pelo dono do código (escopo da adicional → principal → associação); as NFs já processadas somadas são só as do mesmo pedido, e só os itens dele (pedidoItem ou escopo gravado).', 'js/10: donoDoCodigoXml e escopoPadraoAdicionalXml; escopoAdicionalHTML com linha de resumo; alternarEscopoAdicionalXml com confirmação. js/11: montarNfProcessadaAtual grava o pedidoItem respeitando o escopo (produto marcado pra adicional pertence a ela; se saiu do escopo, cai no principal).', 'style.css: o bloco do escopo virou cartão próprio, separado da caixinha de compra direta. js/70: grupo novo "Verificação da entrada por produto" com 4 testes (cenário 1770/1764 com IOEXOL e IPRATROPIO).'],
         arquivos: ['index.html', 'style.css', 'js/10-entrada-nf-xml.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/33-verificacoes-entrada.js', 'js/70-testes-automaticos.js'],
@@ -4663,4 +4671,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.14';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.15';

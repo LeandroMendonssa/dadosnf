@@ -210,6 +210,21 @@ teste('Cotação adicional por produto', 'Seletor de escopo na tela quando há c
     });
 });
 
+// ---- Espaçamento do escopo da adicional (2.96.15)
+teste('Espaçamento do escopo da adicional', 'Cartão do escopo a 12px da linha de cima, linhas compactas e sem negrito herdado', () => {
+    if (typeof document === 'undefined' || !document.querySelectorAll) return; // fora do app não há DOM real
+    const bloco = document.querySelector('#xml-cotacao-adicional-box .escopo-adicional');
+    if (!bloco) return; // sem adicional na tela, nada a medir
+    _ok(getComputedStyle(bloco).marginTop === '12px', 'cartão: ' + getComputedStyle(bloco).marginTop);
+    const rotulo = bloco.querySelector('label');
+    if (!rotulo) return;
+    const cs = getComputedStyle(rotulo);
+    _ok(cs.marginBottom === '0px', 'rótulo margin-bottom: ' + cs.marginBottom);
+    _ok(cs.fontWeight === '400', 'rótulo font-weight: ' + cs.fontWeight);
+    const cx = rotulo.querySelector('input');
+    if (cx) _ok(getComputedStyle(cx).paddingTop === '0px', 'checkbox padding-top: ' + getComputedStyle(cx).paddingTop);
+});
+
 // ---- Verificação da entrada por produto (2.96.14)
 function cenarioVerificacaoEntrada() {
     // NF do Leandro: principal 1770 (CTI), adicional 1764 (Santa Casa) só pro eletrodo 629.
@@ -756,4 +771,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.14';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.15';
