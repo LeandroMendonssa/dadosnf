@@ -12,7 +12,23 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.9', nome: 'Pedido com origem nos relatórios: "1770 - Santa Casa"', status: 'atual', data: '09/12/2026 às 08:00',
+        numero: '2.96.11', nome: 'Entrada de NF: um só vão de 12px entre os blocos', status: 'atual', data: '09/12/2026 às 09:57',
+        novidades: ['Os blocos da Entrada de NF agora têm o mesmo espaçamento entre eles: 12px. Antes os vãos alternavam 16px, 0px e 12px — o cartão de "Resolva antes de salvar" colava na caixa "Buscar XML pela chave" e os cartões das abas ficavam mais afastados.'],
+        implementado: ['index.html: os blocos empilhados da Entrada de NF (estado da NF, cartão de associações, cartão do pedido, informativos, cartão de identificação, resultado do salvamento e sugestão de recurso) passaram de mt-4 (16px) para mt-3 (12px).', 'style.css: a caixa "Buscar XML pela chave" ganhou margem de 12px em cima também (antes era 0), então não cola mais no cartão de cima.', 'js/70: teste novo "Espaçamento da Entrada de NF" confere o vão de 12px em cada bloco.'],
+        arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js'],
+        mudou: ['Só o espaçamento entre os blocos da Entrada de NF. O que cada bloco mostra, a ordem deles e o resto do app não mudaram.'],
+        testar: ['Entrada de NF com um XML carregado: os vãos entre o cartão da NF, as abas, o "Resolva antes de salvar", o "Buscar XML pela chave" e o "Assistente de associações" devem ser todos iguais.', 'Trocar para as abas Pedido e NF: os cartões delas devem ter o mesmo vão.', 'Abrir a caixa "Buscar XML pela chave": o vão abaixo dela continua igual.', 'Modo Desenvolvedor → Testes automáticos: rodar o grupo "Espaçamento da Entrada de NF".']
+    },
+    {
+        numero: '2.96.10', nome: 'Fornecedores a chegar com a mesma formação do Resumo de pendências', status: 'concluida', data: '09/12/2026 às 08:05',
+        novidades: ['Corrigido o layout do relatório de fornecedores a chegar: o número do pedido volta a sair em negrito, com a linha de separação entre os pedidos, igual ao Resumo de pendências.', 'O relatório de fornecedores a chegar agora escreve "PEDIDO 1725 - SANTA CASA", no mesmo formato do resumo.'],
+        implementado: ['A 2.96.9 quebrou esse relatório: o leitor do texto do resumo só aceitava " - " e o relatório de fornecedores a chegar escrevia " · ", então os pedidos deixaram de ser reconhecidos como cabeçalho e o PDF saiu sem negrito, sem linha de separação e com a assinatura no meio da lista. O leitor agora aceita os dois separadores, então texto antigo com " · " também continua funcionando.', 'js/48: o texto de fornecedores a chegar passa a usar " - " e a origem em maiúsculas, igual ao resumo.', 'js/70: testes novos cobrem o texto antigo com " · " e o texto novo com " - ", do início ao fim.'],
+        arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/47-resumo-pendencias.js', 'js/48-inicio-lote.js', 'js/70-testes-automaticos.js'],
+        mudou: ['Só a formação do relatório de fornecedores a chegar e do leitor do texto do resumo. O Resumo de pendências, os relatórios do hub e o que é gravado não mudaram.'],
+        testar: ['Início > Fornecedores a chegar > Relatório: gerar o PDF — cada pedido deve sair em negrito ("PEDIDO 1725 - SANTA CASA") com a linha de separação entre os pedidos, igual ao Resumo de pendências, e a assinatura só no final.', 'Gerar o Word do mesmo relatório e conferir o negrito e as linhas.', 'Relatórios > Resumo de pendências: continua igual, sem mudança.', 'Modo Desenvolvedor → Testes automáticos: rodar o grupo "Pedido com origem nos relatórios".']
+    },
+    {
+        numero: '2.96.9', nome: 'Pedido com origem nos relatórios: "1770 - Santa Casa"', status: 'concluida', data: '09/12/2026 às 08:00',
         novidades: ['Nos relatórios, o número do pedido agora vem com a origem junto: "Pedido 1770 - Santa Casa" ou "Pedido 1770 - CTI". Vale para Divergências por fornecedor, Entregas por pedido, Auditorias do período e para o Resumo de pendências.', 'A origem sai da cotação do pedido, então não precisa digitar nada: se o pedido não tiver cotação ou a cotação não tiver origem, aparece só o número, como antes.'],
         implementado: ['js/04: origemDoPedido lê a origem na cotação do pedido e rotuloPedidoComOrigem monta "Pedido 1770 - Santa Casa" (ou "PEDIDO 1770 - SANTA CASA" nos títulos em maiúsculas).', 'js/55: Divergências, Entregas e Auditorias usam o rótulo com origem no título e no cabeçalho do item — a prévia, o TXT, o Word e o PDF saem com a origem porque todos usam o mesmo modelo.', 'js/47: o Resumo de pendências carrega a origem da cotação até o texto ("PEDIDO 1770 - SANTA CASA") e o leitor do texto entende a origem, então a prévia, o Word e o PDF mantêm ela.'],
         arquivos: ['index.html', 'style.css', 'js/04-relatorios-base.js', 'js/14-historico-mudancas.js', 'js/47-resumo-pendencias.js', 'js/55-hub-relatorios.js', 'js/70-testes-automaticos.js'],
@@ -4623,4 +4639,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.9';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.11';

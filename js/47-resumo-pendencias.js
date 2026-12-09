@@ -162,7 +162,7 @@ function blocosResumoPendencias(texto) {
         if (mg) { atual = { num: mg[1], grupo: true, toks: [] }; b.pedidos.push(atual); modo = 'pend'; return; }
         const mav = l.match(/^(COTA[ÇC][ÃA]O PENDENTE|N\.?\s?F\.? PENDENTE):?$/i);   // 2.76.0: blocos de pendências avulsas (sem pedido)
         if (mav) { atual = { num: mav[1].toUpperCase() + ':', grupo: true, toks: [] }; b.pedidos.push(atual); modo = 'pend'; return; }
-        const mp = l.match(/^PEDIDO\s+(\S+)(?:\s+-\s+(.+))?$/i);
+        const mp = l.match(/^PEDIDO\s+(\S+)(?:\s+[-·]\s+(.+))?$/i);
         if (mp) { atual = { num: mp[1], origem: (mp[2] || '').trim(), toks: [] }; b.pedidos.push(atual); modo = ''; return; }
         if (/^N[ÃA]O ENTREGARAM:?$/i.test(l)) { if (atual) atual.toks.push({ k: 'rotulo', t: 'Não entregaram:' }); modo = 'nomes'; return; }
         if (/^PEND[ÊE]NCIAS:?$/i.test(l)) { if (atual) atual.toks.push({ k: 'rotulo', t: 'Pendências:' }); modo = 'pend'; return; }
@@ -424,4 +424,4 @@ async function baixarRelRapido(formato) {
     } catch (err) { console.error('Relatório rápido:', err); toast('✕ Erro ao gerar o arquivo.'); }
 }
 window.abrirRelRapido = abrirRelRapido; window.relRapidoAtualizar = relRapidoAtualizar; window.copiarRelRapido = copiarRelRapido; window.baixarRelRapido = baixarRelRapido;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/47-resumo-pendencias.js'] = '2.96.9';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/47-resumo-pendencias.js'] = '2.96.10';

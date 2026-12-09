@@ -383,7 +383,7 @@ function textoFornecedoresAChegar(lista, comProdutos) {
     if (!pedidos.length) L.push('Nenhum fornecedor pendente nos pedidos.', '');
     pedidos.forEach(p => {
         const g = por[p], nao = g.itens.filter(x => x.t === 'nao'), par = g.itens.filter(x => x.t !== 'nao');
-        L.push('PEDIDO ' + p + (g.o ? ' · ' + g.o : ''), '');
+        L.push('PEDIDO ' + p + (g.o ? ' - ' + String(g.o).toUpperCase() : ''), '');
         if (nao.length) { L.push('NÃO ENTREGARAM:'); nao.forEach(x => { L.push(nome(x)); if (comProdutos) prods(x).forEach(t => L.push(t)); }); L.push(''); }
         if (par.length) {
             L.push('PENDÊNCIAS:', '');
@@ -400,4 +400,4 @@ function abrirRelatorioFornecedoresAChegar() {
         opcao: { rotulo: 'Incluir produtos pendentes', sub: 'cada produto que falta, com a quantidade (trocar a opção refaz o texto)' }, texto: inc => textoFornecedoresAChegar(lista, inc) });
 }
 window.abrirRelatorioFornecedoresAChegar = abrirRelatorioFornecedoresAChegar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/48-inicio-lote.js'] = '2.81.1';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/48-inicio-lote.js'] = '2.96.10';

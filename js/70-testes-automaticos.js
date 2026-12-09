@@ -117,6 +117,38 @@ teste('Pedido com origem nos relatórios', 'Blocos do resumo: "PEDIDO 1770 - SAN
     _ok(b.pedidos[0].num === '1770' && b.pedidos[0].origem === 'SANTA CASA', JSON.stringify(b.pedidos[0]));
     _ok(b.pedidos[1].num === '1771' && !b.pedidos[1].origem, 'sem origem: ' + JSON.stringify(b.pedidos[1]));
 });
+teste('Pedido com origem nos relatórios', 'Leitor do resumo aceita o "·" antigo de fornecedores a chegar', () => {
+    const b = blocosResumoPendencias('segunda-feira, 09 de dezembro de 2026\nRESUMO DE FORNECEDORES A CHEGAR\nPEDIDO 1725 · Santa Casa\nMEDICAL HOSP\nPEDIDO 1770 · CTI\nHDL\n');
+    _ok(b.pedidos.length === 2, 'pedidos: ' + b.pedidos.length);
+    _ok(b.pedidos[0].num === '1725' && b.pedidos[0].origem === 'Santa Casa', JSON.stringify(b.pedidos[0]));
+    _ok(b.pedidos[1].num === '1770' && b.pedidos[1].origem === 'CTI', JSON.stringify(b.pedidos[1]));
+    _ok(b.pedidos[0].toks.some(t => t.t === 'MEDICAL HOSP'), 'fornecedor virou token do bloco');
+});
+teste('Pedido com origem nos relatórios', 'Fornecedores a chegar escreve "PEDIDO 1725 - SANTA CASA" igual ao resumo', () => {
+    const lista = [{ p: '1725', o: 'Santa Casa', t: 'nao', f: 'MEDICAL HOSP', c: '', n: 1, prod: [] }, { p: '1770', o: 'CTI', t: 'nao', f: 'HDL', c: '', n: 1, prod: [] }];
+    const t = textoFornecedoresAChegar(lista, false);
+    _ok(t.indexOf('PEDIDO 1725 - SANTA CASA') !== -1, t.split('\n').slice(0, 8).join(' | '));
+    _ok(t.indexOf('PEDIDO 1770 - CTI') !== -1, 'CTI');
+    const b = blocosResumoPendencias(t);
+    _ok(b.pedidos.length === 2, 'blocos: ' + b.pedidos.length);
+    _ok(b.pedidos[0].num === '1725' && b.pedidos[0].origem === 'SANTA CASA', JSON.stringify(b.pedidos[0]));
+});
+
+// ---- Espaçamento da Entrada de NF (2.96.11)
+teste('Espaçamento da Entrada de NF', 'Um só vão de 12px entre os blocos', () => {
+    if (typeof document === 'undefined' || !document.getElementById || !document.getElementById('xml-estado-nf')) return; // fora do app não há DOM real
+    const cs = el => getComputedStyle(el);
+    const margem = id => { const el = document.getElementById(id); return el ? cs(el).marginTop : null; };
+    _ok(margem('xml-estado-nf') === '12px', 'estado: ' + margem('xml-estado-nf'));
+    _ok(margem('busca-xml-box') === '12px', 'busca topo: ' + margem('busca-xml-box'));
+    _ok(cs(document.getElementById('busca-xml-box')).marginBottom === '12px', 'busca base: ' + cs(document.getElementById('busca-xml-box')).marginBottom);
+    _ok(margem('xml-card-associacao') === '12px', 'associação: ' + margem('xml-card-associacao'));
+    _ok(margem('xml-card-pedido') === '12px', 'pedido: ' + margem('xml-card-pedido'));
+    _ok(margem('xml-card-identificacao') === '12px', 'identificação: ' + margem('xml-card-identificacao'));
+    _ok(margem('xml-informativos-nf') === '12px', 'informativos: ' + margem('xml-informativos-nf'));
+    _ok(margem('xml-resultado-salvar') === '12px', 'resultado: ' + margem('xml-resultado-salvar'));
+    _ok(margem('xml-sugestao-recurso') === '12px', 'sugestão: ' + margem('xml-sugestao-recurso'));
+});
 
 // ---- Leitor de código de barras (2.95.0)
 teste('Leitor de código de barras', 'Motor é zxing-wasm 3.1.8 via CDN', () => {
@@ -560,4 +592,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.9';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.11';
