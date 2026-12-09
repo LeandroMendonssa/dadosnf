@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.12', nome: 'Resultado da conferência: um só vão de 12px entre os blocos', status: 'atual', data: '09/12/2026 às 10:10',
+        numero: '2.96.13', nome: 'Cotação adicional por produto + divergência sem cotação', status: 'atual', data: '09/12/2026 às 10:20',
+        novidades: ['Na aba Pedido, cada cotação adicional agora mostra os produtos desta NF que estão nela, já marcados — só os marcados entram na conferência com ela (quantidade e valores). Os demais produtos daquela cotação não geram mais "não faturados" nem divergência por causa desta NF.', 'O escopo fica gravado na NF salva, então a auditoria e os relatórios respeitam os mesmos produtos depois.', 'Item sem cotação do SmartCompras agora tem o botão "Registrar divergência", que prepara a divergência "Cotação pendente" na Nova Auditoria com a NF e o produto já preenchidos.'],
+        implementado: ['js/10: escopo por produto da cotação adicional (escopoAdicionalXml, codigosEscopoAdicionalXml, escopoEfetivoAdicionalXml, alternarEscopoAdicionalXml, escopoAdicionalHTML na caixa da adicional); "não faturados" e valor cotado × faturado da adicional só contam os produtos do escopo; botão "Registrar divergência" no item sem cotação (registrarDivergenciaSemCotacaoXml, tipo avulso cotacao_pendente, acumula no rascunho da mesma NF).', 'js/11: montarNfProcessadaAtual grava escopoAdicional na NF; itemEsperadoNoPedido limita o "não faturado" ao escopo (NF antiga sem escopo mantém o comportamento antigo); totalNfContraCotacao e o resultado da conferência só cruzam os produtos do escopo na adicional.', 'style.css: linhas do seletor de escopo. js/70: grupo novo "Cotação adicional por produto" com 4 testes.'],
+        arquivos: ['index.html', 'style.css', 'js/10-entrada-nf-xml.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js'],
+        mudou: ['Cotação adicional agora é por produto: o que não está marcado não é cruzado nem gera divergência. NFs salvas antes desta versão continuam como antes (sem escopo gravado).', 'Item sem cotação tem ação direta pra registrar a divergência, sem sair da Entrada de NF.'],
+        testar: ['Entrada de NF com dois pedidos (principal + adicional pra 1 produto): só esse produto aparece no total e na conferência da adicional; os demais produtos dela não aparecem em "não faturados".', 'Desmarcar o produto no escopo da adicional e conferir: o total dela some e a conferência não cruza mais nada com ela.', 'Item sem cotação: tocar "Registrar divergência" e conferir o rascunho na Nova Auditoria (tipo "Cotação pendente", NF e produto preenchidos).', 'Modo Desenvolvedor → Testes automáticos: rodar o grupo "Cotação adicional por produto".']
+    },
+    {
+        numero: '2.96.12', nome: 'Resultado da conferência: um só vão de 12px entre os blocos', status: 'concluida', data: '09/12/2026 às 10:10',
         novidades: ['Os blocos do resultado da conferência (aba Pedido) agora têm o mesmo vão de 12px entre eles: o banner "Confere com a cotação/ERP", os cartões "Total da NF × cotação" de cada pedido e as divergências. Antes eles colavam uns nos outros.'],
         implementado: ['style.css: regra nova em #xml-resultado-salvar — todo bloco depois do primeiro ganha 12px em cima, no mesmo ritmo do resto da Entrada de NF.', 'js/70: teste novo "Espaçamento do resultado da conferência" confere o vão de 12px entre os cartões de total.'],
         arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js'],
@@ -4647,4 +4655,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.12';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.13';

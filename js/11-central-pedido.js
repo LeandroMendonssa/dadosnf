@@ -482,7 +482,9 @@ function montarNfProcessadaAtual(opcoes) {
         itens,
         processadoEm: new Date().toISOString(),
         ...(algumDireto ? { semCotacaoSmartCompras: itensXmlDetectados.every(i => i.semCotacao), destino: (cotSel && cotSel.origem) || destinoSemCotacaoXml || null } : {}),
-        ...(multi ? { pedidos: pedidosSelecionados } : {})
+        ...(multi ? { pedidos: pedidosSelecionados } : {}),
+        // 2.96.13: escopo da cotação adicional — quais produtos desta NF cada adicional cobre; a auditoria e os relatórios respeitam o mesmo escopo depois.
+        ...(pedidosAdicionaisXml.length ? { escopoAdicional: Object.fromEntries(pedidosAdicionaisXml.map(p => [p, escopoEfetivoAdicionalXml(p)])) } : {})
     };
     const decDup = (typeof dupDecisaoDe === 'function') ? dupDecisaoDe(chave) : null; // 2.33.0
     if (decDup) doc.duplicidade = decDup;
@@ -607,6 +609,25 @@ function comMemoComparacao(fn) {
     _memoComparacao = new Map();
     try { return fn(); } finally { _memoComparacao = null; }
 }
+// 2.96.13: cotação adicional com escopo — o item só é "esperado" (e vira
+// "não faturado") se alguma NF do pedido o cobre: a principal cobre todos
+// os itens; a adicional, só os do seu escopo gravado (ou, em NF antiga sem
+// escopo gravado, só os itens com pedidoItem deste pedido). NF antiga sem
+// escopo nem pedidoItem mantém o comportamento antigo (esperado).
+function itemEsperadoNoPedido(codProduto, pedido, nfs) {
+    let viuEscopo = false;
+    for (const nf of (nfs || [])) {
+        if (nf.pedido === pedido) return true;
+        if (!(nf.pedidos || []).includes(pedido)) continue;
+        const esc = (nf.escopoAdicional && nf.escopoAdicional[pedido]) || null;
+        if (esc) { viuEscopo = true; if (esc.includes(codProduto)) return true; continue; }
+        const cobertos = (nf.itens || []).filter(it => it.pedidoItem === pedido).map(it => it.codigoSmartCompras);
+        if (cobertos.length) { viuEscopo = true; if (cobertos.includes(codProduto)) return true; continue; }
+        return true; // sem escopo e sem pedidoItem: comportamento antigo
+    }
+    return !viuEscopo;
+}
+
 function compararFontesPedido(pedido, opcoes) {
     if (_memoComparacao && !opcoes) {
         const k = String(pedido);
@@ -741,7 +762,7 @@ function _compararFontesPedidoCalc(pedido, opcoes) {
                 const t0 = trocados[0];
                 divergencias.push({ tipo: 'produto_trocado', nome, produtoFaturado: t0.xProd || '', quantidadeCotada: itemCotacao.quantidade, quantidadeFaturada: trocados.reduce((a, it) => a + (Number(it.quantidade) || 0), 0), nfs: nfsQueFaturaram, ...(trocados.some(it => it.devolucao) ? { devolver: true } : {}) });
                 cobertura = 'nf_completa'; // o fornecedor entregou (outro produto): a diferença segue na ocorrência
-            } else if (fornecedorJaDeuEntrada && !itensErp.length && !(cotacao.chegadasPorFornecedor || {})[normalizarCnpj(itemCotacao.cnpjFornecedor)]) {
+            } else if (fornecedorJaDeuEntrada && itemEsperadoNoPedido(itemCotacao.codProduto, pedido, nfsDoPedido) && !itensErp.length && !(cotacao.chegadasPorFornecedor || {})[normalizarCnpj(itemCotacao.cnpjFornecedor)]) {
                 divergencias.push({ tipo: 'nao_faturado', nome, quantidadeCotada: itemCotacao.quantidade });
             }
         } else {
@@ -1883,9 +1904,12 @@ function totalNfContraCotacao(pedido, nfDoc) {
     const cot = listaCotacoes.find(c => c.pedido === pedido);
     if (!cot || !nfDoc) return null;
     const cnpjNf = normalizarCnpj(nfDoc.cnpjFornecedor);
+    // 2.96.13: cotação adicional com escopo — só os produtos marcados contam no total dela; a principal e NF antiga sem escopo continuam como antes.
+    const escopo = (nfDoc.escopoAdicional && nfDoc.pedido !== pedido && (nfDoc.pedidos || []).includes(pedido)) ? nfDoc.escopoAdicional[pedido] : null;
     let totalNf = 0, totalCot = 0, n = 0;
     (nfDoc.itens || []).forEach(it => {
         if (it.tratamento === 'trocado' || (it.pedidoItem && it.pedidoItem !== pedido)) return;
+        if (escopo && !escopo.includes(it.codigoSmartCompras)) return;
         const ic = (cot.itens || []).find(x => x.codProduto === it.codigoSmartCompras && (!cnpjNf || normalizarCnpj(x.cnpjFornecedor) === cnpjNf));
         const pu = ic ? parseFloat(ic.precoUnitario) : NaN;
         const q = Number(it.quantidade), v = Number(it.valorUnitario);
@@ -1933,9 +1957,11 @@ function renderResultadoSalvarNF() {
     // Uma cotação (o normal) ou várias (NF com itens de mais de um pedido):
     // junta a conferência de cada pedido selecionado; cada resultado carrega
     // o próprio pedido pra "Gerar auditoria" abrir o pedido certo.
+    // 2.96.13: na cotação adicional, só os produtos do escopo entram — o resto da NF não é cruzado com ela.
     const comparacao = cotacoesSelecionadasXml()
         .flatMap(p => compararFontesPedido(p, { nfExtra }).map(item => ({ ...item, _pedido: p })))
-        .filter(item => codigosConfirmados.includes(item.codProduto));
+        .filter(item => codigosConfirmados.includes(item.codProduto)
+            && (!nfExtra || !nfExtra.escopoAdicional || !nfExtra.escopoAdicional[item._pedido] || nfExtra.escopoAdicional[item._pedido].includes(item.codProduto)));
     if (comparacao.length === 0 && aguardando === 0) { el.style.display = 'none'; return; }
     el.style.display = 'block';
 
@@ -1976,4 +2002,4 @@ function marcarFalsoPositivoUnidade(codigoSpData) {
     if (!produto.ignorarDivergenciaUnidade) alternarIgnorarDivergenciaProdutoSpData(codigoSpData);
 }
 function multiPedidoAtivo() { return pedidosAdicionaisXml.length > 0; }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.13';

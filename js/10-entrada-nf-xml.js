@@ -33,6 +33,7 @@ let pedidoAntesSemCotacaoXml = null;    // {pedido, origem} guardado ao marcar a
 let destinoSemCotacaoXml = '';          // 'Santa Casa' | 'CTI' — só quando não há cotação pra dar o destino
 let recursosRascunhoXml = {};           // recurso editado nesta NF: 'c:<codSmartCompras>' | 'd:<cProd>' -> recurso oficial
 let pedidosAdicionaisXml = [];          // pedidos além do principal (pedidoSelecionadoXml) — NF com itens de mais de uma cotação
+let escopoAdicionalXml = {};           // 2.96.13: pedido adicional -> códigos SmartCompras desta NF que ele cobre (só esses entram na conferência); só existe quando o usuário marcou/desmarcou no seletor — sem ele, o escopo é derivado dos itens da NF que estão naquela cotação
 function cotacoesSelecionadasXml() { return [pedidoSelecionadoXml, ...pedidosAdicionaisXml].filter(Boolean); }
 let nfSalvaXml = false;                 // depois de salvar, trocar o recurso grava na hora
 const SEM_COTACAO_VALOR = '__SEM_COTACAO__';
@@ -239,7 +240,7 @@ function processarXmlTexto(texto) {
     pedidoSugestaoXmlInfo = null;
     pedidoOrigemXml = null;
     semCotacaoNfXml = false; pedidoAntesSemCotacaoXml = null; destinoSemCotacaoXml = '';
-    recursosRascunhoXml = {}; nfSalvaXml = false; pedidosAdicionaisXml = [];
+    recursosRascunhoXml = {}; nfSalvaXml = false; pedidosAdicionaisXml = []; escopoAdicionalXml = {};
     if (pedidosDistintos.length === 1) {
         pedidoSelecionadoXml = pedidosDistintos[0];
         pedidoOrigemXml = 'automatico';
@@ -376,6 +377,48 @@ function formatarQuantidadeXml(numero) {
 
 let naoFaturadosXmlAtual = [];
 // 2.88.0: gera a auditoria de todos os produtos da cotação que esta NF não trouxe (a lista que aparece no topo). Só prepara o rascunho.
+// 2.96.13: produtos desta NF cobertos por cada cotação adicional — só os
+// marcados entram na conferência com ela (quantidade e valores). Sem
+// nenhum produto desta NF naquela cotação, avisa em vez de mostrar a lista.
+function escopoAdicionalHTML() {
+    if (!pedidosAdicionaisXml.length) return '';
+    return pedidosAdicionaisXml.map(pedido => {
+        const cands = codigosEscopoAdicionalXml(pedido);
+        if (!cands.length) return `<div class="mt-2 escopo-adicional"><div class="xml-item-meta">Pedido ${escRel(pedido)} — nenhum produto desta NF está nesta cotação.</div></div>`;
+        const esc = escopoEfetivoAdicionalXml(pedido);
+        return `<div class="mt-2 escopo-adicional"><div class="xml-item-meta"><b>Pedido ${escRel(pedido)} — produtos desta NF:</b> só os marcados entram na conferência com esta cotação.</div>` +
+            cands.map(x => `<label><input type="checkbox" ${esc.includes(x.codigo) ? 'checked' : ''} onchange="alternarEscopoAdicionalXml('${escRel(pedido)}', '${escRel(x.codigo)}')"> ${escRel(x.codigo)} — ${escRel(x.nome)}</label>`).join('') + `</div>`;
+    }).join('');
+}
+
+// 2.96.13: item sem cotação do SmartCompras — prepara a divergência
+// "Cotação pendente" na Nova Auditoria (tipo avulso, sem pedido
+// obrigatório; a NF vira o nfRef). Só prepara o rascunho, nunca salva
+// sozinho — mesmo padrão de "Gerar auditoria" da comparação. Se o
+// rascunho já é desta NF, acumula nele em vez de apagar.
+function registrarDivergenciaSemCotacaoXml(idx) {
+    const item = itensXmlDetectados[idx];
+    if (!item || !nfeInfoAtual) return;
+    const nf = String(nfeInfoAtual.nNF || '').trim();
+    const produto = String(item.xProd || '').trim().toUpperCase();
+    if (!produto) return toast('Sem nome de produto pra registrar.');
+    const telaJaAberta = document.getElementById('screen-auditoria-nova') && document.getElementById('screen-auditoria-nova').classList.contains('active');
+    const mesmaNfNoRascunho = telaJaAberta && document.getElementById('aud-nf') && document.getElementById('aud-nf').value.trim() === nf;
+    if (!mesmaNfNoRascunho) {
+        abrirNovaAuditoria();
+        if (nf) document.getElementById('aud-nf').value = nf;
+        const forn = document.getElementById('aud-fornecedor');
+        if (forn && nfeInfoAtual.fornecedor) forn.value = nomeExibicaoFornecedor(nfeInfoAtual.fornecedor, nfeInfoAtual.cnpjEmit);
+    }
+    const jaExiste = divergenciasAuditoria.some(d => d.tipo === 'cotacao_pendente' && (d.materiais || []).some(m => (m.campos || {}).produto === produto && String((m.campos || {}).nfRef || '') === nf));
+    if (jaExiste) { renderDivergenciasAuditoria(); return toast('Essa divergência já está no rascunho.'); }
+    divergenciasAuditoria.forEach(d => d.aberto = false);
+    divergenciasAuditoria.push({ id: ++contadorDivergenciaId, tipo: 'cotacao_pendente', aberto: true, materiais: [{ id: ++contadorMaterialId, campos: { produto, nfRef: nf }, ref: null }], observacao: '', campos: {} });
+    renderDivergenciasAuditoria();
+    switchToScreen('screen-auditoria-nova', 'Nova Auditoria');
+    toast('✓ Divergência "Cotação pendente" preparada — revise e salve na tela de auditoria.');
+}
+
 function gerarAuditoriaNaoFaturadosXml(i) {
     const g = naoFaturadosXmlAtual[i]; if (!g || !g.codigos || !g.codigos.length) return toast('Nada para gerar.');
     gerarAuditoriaNaoFaturados(g.pedido, g.codigos, { cnpj: g.cnpj, nfs: nfeInfoAtual && nfeInfoAtual.nNF ? [nfeInfoAtual.nNF] : [] });
@@ -550,17 +593,17 @@ function calcularResumoPendenciasXml() {
     if (recursoSemDefinir > 0) alertas.push(`${recursoSemDefinir} item(ns) sem recurso definido — escolha C/C ou Recurso Próprio na linha do item.`);
     if (conversaoPendente > 0) bloqueios.push(`${conversaoPendente} item(ns) com possível conversão de unidade sem confirmação — a quantidade gravada depende desse fator, confirme antes de salvar.`);
 
-    // Itens que a cotação deste pedido/fornecedor espera, mas que não
-    // aparecem NESTA NF nem em nenhuma NF já salva desse pedido — nunca
-    // "não entregue": o mesmo pedido pode ter outra NF depois. Reaproveita
-    // listaCotacoes/listaNfsProcessadas direto (mesma fonte de
-    // compararFontesPedido), sem o filtro "pedidoTemNf" de lá — aqui
-    // queremos o alerta já na primeira NF do pedido, não só a partir da
-    // segunda. Só um alerta informativo, nunca bloqueia.
-    // Roda pra cada cotação selecionada (normalmente só uma; numa NF com
-    // itens de mais de um pedido, uma vez por pedido).
-    // Fase 36: além do pedido escolhido no seletor, vale também o pedido das associações dos itens desta NF
-    // (a associação por item é o caminho mais comum e o aviso só aparecia com o pedido escolhido no seletor).
+        // Itens que a cotação deste pedido/fornecedor espera, mas que não
+        // aparecem NESTA NF nem em nenhuma NF já salva desse pedido — nunca
+        // "não entregue": o mesmo pedido pode ter outra NF depois. Reaproveita
+        // listaCotacoes/listaNfsProcessadas direto (mesma fonte de
+        // compararFontesPedido), sem o filtro "pedidoTemNf" de lá — aqui
+        // queremos o alerta já na primeira NF do pedido, não só a partir da
+        // segunda. Só um alerta informativo, nunca bloqueia.
+        // Roda pra cada cotação selecionada (normalmente só uma; numa NF com
+        // itens de mais de um pedido, uma vez por pedido).
+        // Fase 36: além do pedido escolhido no seletor, vale também o pedido das associações dos itens desta NF
+        // (a associação por item é o caminho mais comum e o aviso só aparecia com o pedido escolhido no seletor).
     const pedidosParaAlerta = new Set(cotacoesSelecionadasXml());
     itensXmlDetectados.forEach(it => {
         if (it.semCotacao) return;
@@ -579,7 +622,12 @@ function calcularResumoPendenciasXml() {
             listaNfsProcessadas.filter(nf => nf.pedido === pedidoAlerta || (nf.pedidos && nf.pedidos.includes(pedidoAlerta)))
                 .flatMap(nf => (nf.itens || []).filter(it => !it.pedidoItem || it.pedidoItem === pedidoAlerta).map(it => it.codigoSmartCompras))
         );
-        const itensCotacaoDesteFornecedor = (cotacaoSelecionada.itens || []).filter(it => cnpjEmLista(cnpjsFornecedorNf, it.cnpjFornecedor));
+        let itensCotacaoDesteFornecedor = (cotacaoSelecionada.itens || []).filter(it => cnpjEmLista(cnpjsFornecedorNf, it.cnpjFornecedor));
+        // 2.96.13: cotação adicional com escopo — só os produtos marcados contam aqui (não faturados, valor cotado × faturado). A principal continua inteira.
+        if (pedidoAlerta !== pedidoSelecionadoXml) {
+            const escopoAlerta = escopoEfetivoAdicionalXml(pedidoAlerta);
+            itensCotacaoDesteFornecedor = itensCotacaoDesteFornecedor.filter(it => escopoAlerta.includes(it.codProduto));
+        }
         const codigosUnicos = [...new Set(itensCotacaoDesteFornecedor.map(it => it.codProduto).filter(Boolean))];
         const codigosAusentes = codigosUnicos.filter(cod => !codigosDestaNf.includes(cod) && !codigosJaEmOutraNfDoPedido.has(cod));
         const nomesAusentes = codigosAusentes.map(cod => {
@@ -1141,6 +1189,35 @@ function selecionarPedidoAssociacaoXml(pedido) {
 // (ex.: compra que juntou dois pedidos do SmartCompras). Fica só como
 // EXTRA — a cotação principal (seletor de cima) continua sendo a única
 // obrigatória.
+// 2.96.13: a adicional tem escopo por produto — só os produtos desta NF
+// marcados pra ela entram na conferência (quantidade e valores). Sem
+// marcação explícita, o escopo é derivado: os produtos desta NF que estão
+// naquela cotação.
+function codigosEscopoAdicionalXml(pedido) {
+    const cot = listaCotacoes.find(c => c.pedido === pedido);
+    if (!cot) return [];
+    const vistos = new Set(); const out = [];
+    itensXmlDetectados.forEach(item => {
+        if (item.semCotacao) return;
+        const a = associacaoEfetivaXml(item);
+        const codigo = a ? a.codigoSmartCompras : (item.tratamentoXml ? item.tratamentoXml.codigo : null);
+        if (!codigo || vistos.has(codigo)) return;
+        const ic = (cot.itens || []).find(x => x.codProduto === codigo);
+        if (!ic) return;
+        vistos.add(codigo);
+        out.push({ codigo, nome: ic.nomeOficial || ic.descricao || item.xProd || codigo });
+    });
+    return out;
+}
+function escopoEfetivoAdicionalXml(pedido) {
+    if (escopoAdicionalXml[pedido] !== undefined) return escopoAdicionalXml[pedido];
+    return codigosEscopoAdicionalXml(pedido).map(c => c.codigo);
+}
+function alternarEscopoAdicionalXml(pedido, codigo) {
+    const atual = escopoEfetivoAdicionalXml(pedido);
+    escopoAdicionalXml[pedido] = atual.includes(codigo) ? atual.filter(c => c !== codigo) : [...atual, codigo];
+    renderAssociacaoCotacaoXml(); // re-renderiza a aba e a conferência ao vivo (resumo + resultado)
+}
 function adicionarCotacaoXml(pedido) {
     if (!pedido || pedido === pedidoSelecionadoXml || pedidosAdicionaisXml.includes(pedido)) return;
     pedidosAdicionaisXml.push(pedido);
@@ -1155,6 +1232,7 @@ function ajustarConflitoPedidoXml() {
 }
 function removerCotacaoAdicionalXml(pedido) {
     pedidosAdicionaisXml = pedidosAdicionaisXml.filter(p => p !== pedido);
+    delete escopoAdicionalXml[pedido];
     ajustarConflitoPedidoXml();
     renderAssociacaoCotacaoXml();
 }
@@ -1255,7 +1333,7 @@ function renderAssociacaoCotacaoXml() {
             <option value="">${disponiveis.length ? 'Selecione a cotação adicional...' : 'Nenhuma outra cotação cadastrada'}</option>
             ${disponiveis.map(c => `<option value="${escRel(c.pedido)}">${escRel(c.pedido)}${c.origem ? ' — ' + escRel(c.origem) : ''}</option>`).join('')}
         </select> <button type="button" class="central-status-toggle" ${disponiveis.length ? '' : 'disabled'} onclick="adicionarCotacaoXml(document.getElementById('xml-cotacao-adicional-select').value)">+ Adicionar cotação</button>`;
-        addBox.innerHTML = (chipsHTML ? `<div class="mt-2">${chipsHTML}</div>` : '') + `<div class="mt-3 cotacao-adicional-linha">${selHTML}</div>`;
+        addBox.innerHTML = (chipsHTML ? `<div class="mt-2">${chipsHTML}</div>` : '') + `<div class="mt-3 cotacao-adicional-linha">${selHTML}</div>` + escopoAdicionalHTML();
     }
 
     // Não filtra por CNPJ aqui: depois que o usuário escolheu a cotação, ele
@@ -1354,7 +1432,8 @@ function renderAssociacaoCotacaoXml() {
         if (item.semCotacao) {
             const spDataDiretoHTML = renderAssociacaoSpDataWidget({ codProduto: status.chaveDireta, nomeOficial: item.xProd }, 'nf-' + status.chave);
             cotacaoSpDataHTML = `Sem cotação do SmartCompras (compra direta).${spDataDiretoHTML}`;
-            acaoHTML = semCotacaoNfXml ? '' : `<button type="button" class="central-status-toggle" onclick="marcarItemSemCotacaoXml('${status.chave}', false)">Voltar a associar à cotação</button>`;
+            // 2.96.13: produto sem cotação nenhuma — dá pra registrar a divergência "Cotação pendente" direto daqui (tipo avulso, sem pedido obrigatório).
+            acaoHTML = `<button type="button" class="central-status-toggle" onclick="registrarDivergenciaSemCotacaoXml(${idx})">Registrar divergência</button>` + (semCotacaoNfXml ? '' : `<button type="button" class="central-status-toggle" onclick="marcarItemSemCotacaoXml('${status.chave}', false)">Voltar a associar à cotação</button>`);
         } else if (!cotacaoAtual && !status.associacao) {
             cotacaoSpDataHTML = 'Selecione o pedido acima pra associar este item à cotação (ou marque "Esta NF não possui cotação do SmartCompras").';
         } else {
@@ -1666,4 +1745,4 @@ window.definirModoEntrada = definirModoEntrada;
         return orig.call(this, id, t);
     };
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.8';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.13';

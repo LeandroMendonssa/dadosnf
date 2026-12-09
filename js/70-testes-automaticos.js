@@ -158,6 +158,58 @@ teste('Espaçamento do resultado da conferência', 'Vão de 12px entre os cartõ
     for (let i = 1; i < cards.length; i++) _ok(getComputedStyle(cards[i]).marginTop === '12px', 'cartão ' + (i + 1) + ': ' + getComputedStyle(cards[i]).marginTop);
 });
 
+// ---- Cotação adicional por produto (2.96.13)
+teste('Cotação adicional por produto', 'Item esperado: principal cobre tudo, adicional só o escopo', () => {
+    if (typeof itemEsperadoNoPedido !== 'function') return; // js/11 fora do contexto
+    const nfPrincipal = { pedido: '1764', itens: [] };
+    const nfAdicional = { pedido: '1770', pedidos: ['1770', '1764'], escopoAdicional: { '1764': ['Y'] }, itens: [{ codigoSmartCompras: 'Y', pedidoItem: '1764' }] };
+    _ok(itemEsperadoNoPedido('Y', '1764', [nfAdicional]), 'Y no escopo da adicional');
+    _ok(!itemEsperadoNoPedido('X', '1764', [nfAdicional]), 'X fora do escopo da adicional');
+    _ok(itemEsperadoNoPedido('X', '1764', [nfPrincipal, nfAdicional]), 'principal do pedido cobre tudo');
+    _ok(itemEsperadoNoPedido('X', '1764', []), 'sem NF no pedido: comportamento antigo');
+});
+teste('Cotação adicional por produto', 'Item esperado: NF antiga sem escopo vale pelo pedidoItem', () => {
+    if (typeof itemEsperadoNoPedido !== 'function') return;
+    const nfAntiga = { pedido: '1770', pedidos: ['1770', '1764'], itens: [{ codigoSmartCompras: 'Y', pedidoItem: '1764' }] };
+    _ok(itemEsperadoNoPedido('Y', '1764', [nfAntiga]), 'Y com pedidoItem 1764');
+    _ok(!itemEsperadoNoPedido('X', '1764', [nfAntiga]), 'X sem pedidoItem 1764');
+    const nfAntigaSemItem = { pedido: '1770', pedidos: ['1770', '1764'], itens: [] };
+    _ok(itemEsperadoNoPedido('X', '1764', [nfAntigaSemItem]), 'sem escopo e sem pedidoItem: comportamento antigo');
+});
+teste('Cotação adicional por produto', 'Total da NF × cotação: adicional só soma os produtos do escopo', () => {
+    if (typeof totalNfContraCotacao !== 'function' || typeof listaCotacoes === 'undefined') return;
+    const salvo = listaCotacoes.slice();
+    try {
+        listaCotacoes.length = 0;
+        listaCotacoes.push(
+            { pedido: '1770', itens: [{ codProduto: 'Y', cnpjFornecedor: '111', precoUnitario: '10', quantidade: '2' }, { codProduto: 'X', cnpjFornecedor: '111', precoUnitario: '5', quantidade: '1' }] },
+            { pedido: '1764', itens: [{ codProduto: 'Y', cnpjFornecedor: '111', precoUnitario: '10', quantidade: '2' }, { codProduto: 'X', cnpjFornecedor: '111', precoUnitario: '5', quantidade: '1' }] }
+        );
+        const nfDoc = { cnpjFornecedor: '111', pedido: '1770', pedidos: ['1770', '1764'], escopoAdicional: { '1764': ['Y'] }, itens: [
+            { codigoSmartCompras: 'Y', quantidade: 2, valorUnitario: 10, fatorAplicado: 1 },
+            { codigoSmartCompras: 'X', quantidade: 1, valorUnitario: 5, fatorAplicado: 1 }
+        ] };
+        const r1764 = totalNfContraCotacao('1764', nfDoc);
+        _ok(r1764 && r1764.itens === 1 && r1764.totalNf === 20 && r1764.totalCot === 20, '1764 com escopo [Y]: ' + JSON.stringify(r1764));
+        const r1770 = totalNfContraCotacao('1770', nfDoc);
+        _ok(r1770 && r1770.itens === 2 && r1770.totalNf === 25 && r1770.totalCot === 25, '1770 principal soma tudo: ' + JSON.stringify(r1770));
+        const rLegado = totalNfContraCotacao('1764', { ...nfDoc, escopoAdicional: undefined });
+        _ok(rLegado && rLegado.itens === 2, 'NF antiga sem escopo: comportamento antigo');
+    } finally { listaCotacoes.length = 0; listaCotacoes.push(...salvo); }
+});
+teste('Cotação adicional por produto', 'Seletor de escopo na tela quando há cotação adicional', () => {
+    if (typeof document === 'undefined' || !document.querySelectorAll) return; // fora do app não há DOM real
+    if (typeof pedidosAdicionaisXml === 'undefined' || !pedidosAdicionaisXml.length) return; // sem adicional na tela
+    if (typeof escopoEfetivoAdicionalXml !== 'function' || typeof codigosEscopoAdicionalXml !== 'function') return;
+    pedidosAdicionaisXml.forEach(p => {
+        const cands = codigosEscopoAdicionalXml(p);
+        const esc = escopoEfetivoAdicionalXml(p);
+        _ok(esc.every(c => cands.some(x => x.codigo === c)), 'pedido ' + p + ': escopo só com códigos da NF');
+        const bloco = document.querySelector('#xml-cotacao-adicional-box .escopo-adicional');
+        _ok(bloco, 'sem bloco de escopo na aba Pedido');
+    });
+});
+
 // ---- Leitor de código de barras (2.95.0)
 teste('Leitor de código de barras', 'Motor é zxing-wasm 3.1.8 via CDN', () => {
     const info = EQP.leitor();
@@ -600,4 +652,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.12';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.13';
