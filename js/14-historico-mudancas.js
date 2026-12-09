@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.8', nome: 'Validade curta ou vencida: aviso na hora, na Entrada de NF', status: 'atual', data: '09/12/2026 às 07:45',
+        numero: '2.96.9', nome: 'Pedido com origem nos relatórios: "1770 - Santa Casa"', status: 'atual', data: '09/12/2026 às 08:00',
+        novidades: ['Nos relatórios, o número do pedido agora vem com a origem junto: "Pedido 1770 - Santa Casa" ou "Pedido 1770 - CTI". Vale para Divergências por fornecedor, Entregas por pedido, Auditorias do período e para o Resumo de pendências.', 'A origem sai da cotação do pedido, então não precisa digitar nada: se o pedido não tiver cotação ou a cotação não tiver origem, aparece só o número, como antes.'],
+        implementado: ['js/04: origemDoPedido lê a origem na cotação do pedido e rotuloPedidoComOrigem monta "Pedido 1770 - Santa Casa" (ou "PEDIDO 1770 - SANTA CASA" nos títulos em maiúsculas).', 'js/55: Divergências, Entregas e Auditorias usam o rótulo com origem no título e no cabeçalho do item — a prévia, o TXT, o Word e o PDF saem com a origem porque todos usam o mesmo modelo.', 'js/47: o Resumo de pendências carrega a origem da cotação até o texto ("PEDIDO 1770 - SANTA CASA") e o leitor do texto entende a origem, então a prévia, o Word e o PDF mantêm ela.'],
+        arquivos: ['index.html', 'style.css', 'js/04-relatorios-base.js', 'js/14-historico-mudancas.js', 'js/47-resumo-pendencias.js', 'js/55-hub-relatorios.js', 'js/70-testes-automaticos.js'],
+        mudou: ['Só como o número do pedido aparece nos relatórios e no Resumo de pendências. O que os relatórios listam, os filtros, a auditoria e o que é gravado não mudaram.'],
+        testar: ['Relatórios → Divergências por fornecedor: abrir um relatório com o pedido 1770 — o cabeçalho deve mostrar "Pedido 1770 - Santa Casa".', 'Relatórios → Entregas por pedido: a seção do pedido deve se chamar "PEDIDO 1770 - SANTA CASA".', 'Relatórios → Auditorias do período: o cabeçalho deve mostrar "Pedido 1770 - Santa Casa".', 'Resumo de pendências: o texto deve trazer "PEDIDO 1770 - SANTA CASA", e o PDF/Word baixado deve manter a origem junto ao número.', 'Um pedido sem origem na cotação deve aparecer só com o número, sem inventar destino.', 'Modo Desenvolvedor → Testes automáticos: rodar o grupo "Pedido com origem nos relatórios".']
+    },
+    {
+        numero: '2.96.8', nome: 'Validade curta ou vencida: aviso na hora, na Entrada de NF', status: 'concluida', data: '09/12/2026 às 07:45',
         novidades: ['Quando o XML carrega, o app confere a validade de cada item na hora: se tiver validade vencida ou com poucos dias, aparece um aviso em destaque no topo da Entrada de NF, com o produto, o lote e a data — antes de você começar a tratar a nota.', 'O item com problema também ganha um selo na lista ("Vencida há X dias" ou "Vence em X dias"), para você achar ele sem procurar.', 'O limite do que é "validade curta" é configurável em Ajustes → Análise de Cotações (padrão: 90 dias). Item sem validade no XML não entra no aviso.'],
         implementado: ['js/12: validadeCurtaDias lê o limite salvo (padrão 90); diasParaValidadeISO conta os dias até a validade; validadeEfetivaDoItemXml pega a validade mais próxima de vencer entre os lotes do XML e a lida do texto; analisarValidadesXml separa vencidas, curtas e sem validade; htmlAvisoValidadeXml monta o aviso do topo; htmlLoteXml mostra o selo no item.', 'js/10: renderResumoPendenciasXml coloca o aviso de validade no topo do cartão da NF, em qualquer aba, e o aviso é refeito sempre que a lista de itens muda.', 'js/14: campo novo em Ajustes → Análise de Cotações para o limite de dias; salvarMinimosCotacoes grava validadeCurtaDias no Firebase.', 'index.html: campo "Validade curta" nas configurações; style.css: estilos do aviso e dos selos.'],
         arquivos: ['index.html', 'style.css', 'js/10-entrada-nf-xml.js', 'js/12-recurso-lote-rastro.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js'],
@@ -4615,4 +4623,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.8';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.9';

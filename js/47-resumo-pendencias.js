@@ -33,7 +33,7 @@ function dadosResumoPendenciasPedido(pedido) {
     const cot = listaCotacoes.find(c => String(c.pedido) === String(pedido)) || {};
     const comp = compararFontesPedido(cot.pedido);
     const nota = (typeof listaAnotacoes !== 'undefined' ? listaAnotacoes : []).find(a => String(a.pedido) === String(cot.pedido) && Array.isArray(a.ocorrencias));
-    const r = { pedido: String(pedido), nao: [], forn: [] };
+    const r = { pedido: String(pedido), origem: (cot.origem || '').trim(), nao: [], forn: [] };
     d.fornecedores.forEach(f => {
         const nome = maiusculoResumo((() => { try { return nomeExibicaoFornecedor(f.nome, f.cnpj) || f.nome; } catch (e) { return f.nome; } })()), ch = normalizarCnpj(f.cnpj);
         if (f.status.chave === 'cancelada') return;
@@ -81,7 +81,7 @@ function filtrarResumoPedido(r, op) {
     const forn = r.forn.map(f => ({ nome: f.nome, linhas: f.linhas.filter(l => op[l.k] && (!l.rel || op.rel)) })).filter(f => f.linhas.length);
     const comLinhas = new Set(forn.map(f => f.nome));
     const nao = op.nao ? r.nao.filter(n => !comLinhas.has(n)) : [];   // quem já aparece em PENDÊNCIAS não repete em NÃO ENTREGARAM
-    return { pedido: r.pedido, nao, forn };
+    return { pedido: r.pedido, origem: r.origem || '', nao, forn };
 }
 function contagemResumo(todos) {
     const c = { nao: 0, nf: 0, div: 0, obs: 0, av: 0, rel: 0 };
@@ -124,7 +124,7 @@ function textoResumoPendencias(todos, op) {
         const r = filtrarResumoPedido(x.r, op);
         if (!r.nao.length && !r.forn.length && !x.forcado) return;
         algum = true;
-        L.push(`PEDIDO ${r.pedido}`, '');
+        L.push(`PEDIDO ${r.pedido}${r.origem ? ' - ' + r.origem.toUpperCase() : ''}`, '');
         if (r.nao.length) { L.push('NÃO ENTREGARAM:'); r.nao.forEach(n => L.push(n)); L.push(''); }
         if (r.forn.length) {
             L.push('PENDÊNCIAS:', '');
@@ -162,8 +162,8 @@ function blocosResumoPendencias(texto) {
         if (mg) { atual = { num: mg[1], grupo: true, toks: [] }; b.pedidos.push(atual); modo = 'pend'; return; }
         const mav = l.match(/^(COTA[ÇC][ÃA]O PENDENTE|N\.?\s?F\.? PENDENTE):?$/i);   // 2.76.0: blocos de pendências avulsas (sem pedido)
         if (mav) { atual = { num: mav[1].toUpperCase() + ':', grupo: true, toks: [] }; b.pedidos.push(atual); modo = 'pend'; return; }
-        const mp = l.match(/^PEDIDO\s+(\S+)/i);
-        if (mp) { atual = { num: mp[1], toks: [] }; b.pedidos.push(atual); modo = ''; return; }
+        const mp = l.match(/^PEDIDO\s+(\S+)(?:\s+-\s+(.+))?$/i);
+        if (mp) { atual = { num: mp[1], origem: (mp[2] || '').trim(), toks: [] }; b.pedidos.push(atual); modo = ''; return; }
         if (/^N[ÃA]O ENTREGARAM:?$/i.test(l)) { if (atual) atual.toks.push({ k: 'rotulo', t: 'Não entregaram:' }); modo = 'nomes'; return; }
         if (/^PEND[ÊE]NCIAS:?$/i.test(l)) { if (atual) atual.toks.push({ k: 'rotulo', t: 'Pendências:' }); modo = 'pend'; return; }
         if (!atual) { b.previa.push(l); return; }
@@ -213,7 +213,7 @@ body{font-family:Arial,sans-serif;font-size:10.5pt;color:#111111}p{margin:0}</st
 <p style="font-size:14pt;font-weight:bold;text-align:center;margin:14pt 30pt 18pt;line-height:1.25">${e(b.titulo || 'RESUMO DE PENDÊNCIAS DE ENTREGA DOS FORNECEDORES')}</p>
 ${b.previa.map(t => `<p style="margin-bottom:8pt">${e(t)}</p>`).join('')}`;
     b.pedidos.forEach(p => {
-        h += `<p style="font-weight:bold;margin:12pt 0 6pt">${p.grupo ? '' : 'PEDIDO '}${e(p.num)}</p>`;
+        h += `<p style="font-weight:bold;margin:12pt 0 6pt">${p.grupo ? '' : 'PEDIDO '}${e(p.num)}${p.origem ? ' - ' + e(p.origem) : ''}</p>`;
         p.toks.forEach((t, i) => {
             if (t.k === 'rotulo') { if (!/^N[ãa]o entregaram/i.test(t.t)) h += `<p style="font-weight:bold;margin:10pt 0 6pt">${e(t.t.toUpperCase())}</p>`; }
             else if (t.k === 'nome') h += `<p style="margin:0 0 ${(p.toks[i + 1] && p.toks[i + 1].k === 'nome') ? 0 : 8}pt">${e(t.t)}</p>`;
@@ -249,7 +249,7 @@ function gerarPdfResumoPendencias(texto) {
     const garantir = alt => { if (y + alt > LIM) { doc.addPage(); y = MT; } };
     b.pedidos.forEach(p => {
         garantir(60);
-        fonte(10.5, 'bold'); ink('#000000'); doc.text((p.grupo ? '' : 'PEDIDO ') + p.num, ML, y + 10); y += 22;
+        fonte(10.5, 'bold'); ink('#000000'); doc.text((p.grupo ? '' : 'PEDIDO ') + p.num + (p.origem ? ' - ' + p.origem : ''), ML, y + 10); y += 22;
         const toks = p.toks; let i = 0, primeiro = true;
         while (i < toks.length) {
             const t = toks[i];
@@ -346,7 +346,7 @@ function rpAtualizarPrevia() {
     const b = blocosResumoPendencias(area.value), e = escRel, s = assinaturaRelatorio();
     let h = `<div class="rp-dt">${e(b.data)}</div><div class="rp-tt">${e(b.titulo)}</div>${b.previa.map(t => `<div>${e(t)}</div>`).join('')}`;
     b.pedidos.forEach(p => {
-        h += `<div class="rp-pd">${p.grupo ? '' : 'PEDIDO '}${e(p.num)}</div>`;
+        h += `<div class="rp-pd">${p.grupo ? '' : 'PEDIDO '}${e(p.num)}${p.origem ? ' - ' + e(p.origem) : ''}</div>`;
         p.toks.forEach(t => {
             if (t.k === 'rotulo') { if (!/^N[ãa]o entregaram/i.test(t.t)) h += `<div class="rp-rot">${e(t.t.toUpperCase())}</div>`; }
             else if (t.k === 'forn') h += `<div class="rp-fn">${e(t.t)}</div>`;
@@ -424,4 +424,4 @@ async function baixarRelRapido(formato) {
     } catch (err) { console.error('Relatório rápido:', err); toast('✕ Erro ao gerar o arquivo.'); }
 }
 window.abrirRelRapido = abrirRelRapido; window.relRapidoAtualizar = relRapidoAtualizar; window.copiarRelRapido = copiarRelRapido; window.baixarRelRapido = baixarRelRapido;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/47-resumo-pendencias.js'] = '2.89.2';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/47-resumo-pendencias.js'] = '2.96.9';

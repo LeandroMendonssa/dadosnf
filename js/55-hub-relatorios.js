@@ -65,7 +65,7 @@
         const secoes = agrupar(lista, d => d._f).map(([k, ds]) => ({
             t: `${k} — ${ds.length} divergência(s)`,
             itens: ds.sort((a, b) => (dataRel(b.data) || 0) - (dataRel(a.data) || 0)).map(d => ({
-                cab: `Pedido ${d.pedido || '—'}${d.notaFiscal ? ' · NF ' + d.notaFiscal : ''} · ${fd(d.data)}`, tag: d._s.toUpperCase(), tipo: rotTipo(d.tipo),
+                cab: rotuloPedidoComOrigem(d.pedido) + (d.notaFiscal ? ' · NF ' + d.notaFiscal : '') + ' · ' + fd(d.data), tag: d._s.toUpperCase(), tipo: rotTipo(d.tipo),
                 det: (d.linhas && d.linhas.length ? d.linhas : (d.produtos || [])).map(x => String(x).replace(/\s+/g, ' ').trim())
             }))
         }));
@@ -93,7 +93,7 @@
         const lista = base.filter(r => aplicaForn('entregas', r._f) && aplicaProd('entregas', r.todos.concat(r.falta)));
         const porPed = new Map(); lista.forEach(r => { if (!porPed.has(r.pedido)) porPed.set(r.pedido, []); porPed.get(r.pedido).push(r); });
         const secoes = [...porPed.entries()].sort((a, b) => String(b[0]).localeCompare(String(a[0]), 'pt-BR', { numeric: true })).map(([p, rs]) => ({
-            t: `PEDIDO ${p}`,
+            t: rotuloPedidoComOrigem(p, true),
             itens: rs.sort((a, b) => a._f.localeCompare(b._f, 'pt-BR')).map(r => {
                 const det = []; const en = r.en;
                 if (en.total) det.push(`${en.cobertos || 0} de ${en.total} item(ns) recebido(s)`);
@@ -128,7 +128,7 @@
         const secoes = agrupar(lista, x => x._f).map(([k, xs]) => ({
             t: `${k} — ${xs.length} auditoria(s)`,
             itens: xs.sort((a, b) => (dataRel(b.data) || 0) - (dataRel(a.data) || 0)).map(x => ({
-                cab: `Pedido ${x.pedido || '—'}${x.notaFiscal ? ' · NF ' + x.notaFiscal : ''} · ${fd(x.data)}`, tag: (x.divergencias || []).length ? (x.divergencias.length + ' DIVERGÊNCIA(S)') : 'SEM DIVERGÊNCIA', tipo: '',
+                cab: rotuloPedidoComOrigem(x.pedido) + (x.notaFiscal ? ' · NF ' + x.notaFiscal : '') + ' · ' + fd(x.data), tag: (x.divergencias || []).length ? (x.divergencias.length + ' DIVERGÊNCIA(S)') : 'SEM DIVERGÊNCIA', tipo: '',
                 det: x._lin.flatMap(l => [l.tipo + (l.linhas.length ? ':' : '')].concat(l.linhas.map(t => '   ' + String(t).replace(/\s+/g, ' ').trim()))).concat(obs && x.observacaoGeral ? ['Obs.: ' + x.observacaoGeral] : [])
             }))
         }));
@@ -242,4 +242,4 @@
     const voltarAntes = window.voltarInternoTela;
     window.voltarInternoTela = function () { const s = $('screen-reports'); if (s && s.classList.contains('active') && estado.aba) { window.relVoltar(); return true; } return typeof voltarAntes === 'function' ? voltarAntes() : false; };
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/55-hub-relatorios.js'] = '2.67.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/55-hub-relatorios.js'] = '2.96.9';

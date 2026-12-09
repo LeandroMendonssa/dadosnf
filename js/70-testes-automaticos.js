@@ -85,6 +85,39 @@ teste('Validade curta ou vencida', 'Aviso do topo: aparece com vencida, some sem
     } finally { itensXmlDetectados = antes; }
 });
 
+// ---- Pedido com origem nos relatórios (2.96.9)
+teste('Pedido com origem nos relatórios', 'Rótulo "1770 - Santa Casa" e sem origem só o número', () => {
+    const antes = (typeof listaCotacoes !== 'undefined') ? listaCotacoes : [];
+    try {
+        listaCotacoes = [{ pedido: '1770', origem: 'Santa Casa' }, { pedido: '1771', origem: '' }, { pedido: '1772' }];
+        _ok(origemDoPedido('1770') === 'Santa Casa', 'origem 1770');
+        _ok(origemDoPedido(1770) === 'Santa Casa', 'número como número');
+        _ok(origemDoPedido('1771') === '', 'origem vazia');
+        _ok(origemDoPedido('9999') === '', 'sem cotação');
+        _ok(rotuloPedidoComOrigem('1770') === 'Pedido 1770 - Santa Casa', rotuloPedidoComOrigem('1770'));
+        _ok(rotuloPedidoComOrigem('1770', true) === 'PEDIDO 1770 - SANTA CASA', rotuloPedidoComOrigem('1770', true));
+        _ok(rotuloPedidoComOrigem('9999') === 'Pedido 9999', 'sem origem só o número');
+        _ok(rotuloPedidoComOrigem('') === 'Pedido —', 'sem pedido');
+    } finally { listaCotacoes = antes; }
+});
+teste('Pedido com origem nos relatórios', 'Resumo de pendências: texto traz "PEDIDO 1770 - SANTA CASA"', () => {
+    const todos = [{ pedido: '1770', forcado: true, achou: true, r: { pedido: '1770', origem: 'Santa Casa', nao: ['FORNECEDOR X'], forn: [] } }];
+    const t = textoResumoPendencias(todos, { nao: true, nf: true, div: false, obs: false, av: false, rel: false });
+    _ok(t.indexOf('PEDIDO 1770 - SANTA CASA') !== -1, t.split('\n').slice(0, 6).join(' | '));
+});
+teste('Pedido com origem nos relatórios', 'Resumo de pendências: sem origem, só "PEDIDO 1770"', () => {
+    const todos = [{ pedido: '1770', forcado: true, achou: true, r: { pedido: '1770', origem: '', nao: ['FORNECEDOR X'], forn: [] } }];
+    const t = textoResumoPendencias(todos, { nao: true, nf: true, div: false, obs: false, av: false, rel: false });
+    _ok(t.indexOf('PEDIDO 1770\n') !== -1, 'linha sem origem');
+    _ok(t.indexOf('PEDIDO 1770 - ') === -1, 'origem inventada');
+});
+teste('Pedido com origem nos relatórios', 'Blocos do resumo: "PEDIDO 1770 - SANTA CASA" vira num + origem', () => {
+    const b = blocosResumoPendencias('segunda-feira, 09 de dezembro de 2026\nRESUMO DE PENDÊNCIAS DE ENTREGA DOS FORNECEDORES\nPEDIDO 1770 - SANTA CASA\nNÃO ENTREGARAM:\nFORNECEDOR X\nPEDIDO 1771\nPENDÊNCIAS:\n');
+    _ok(b.pedidos.length === 2, 'pedidos: ' + b.pedidos.length);
+    _ok(b.pedidos[0].num === '1770' && b.pedidos[0].origem === 'SANTA CASA', JSON.stringify(b.pedidos[0]));
+    _ok(b.pedidos[1].num === '1771' && !b.pedidos[1].origem, 'sem origem: ' + JSON.stringify(b.pedidos[1]));
+});
+
 // ---- Leitor de código de barras (2.95.0)
 teste('Leitor de código de barras', 'Motor é zxing-wasm 3.1.8 via CDN', () => {
     const info = EQP.leitor();
@@ -527,4 +560,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.8';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.9';

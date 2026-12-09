@@ -83,6 +83,10 @@ function escRel(s) { return (s === undefined || s === null) ? '' : String(s).rep
 // 2.80.3: no app o usuário LEANDROM do ERP aparece como LEANDRO (só exibição; o dado salvo não muda)
 function nomeUsuarioExibido(n) { return String(n || '').trim().toUpperCase() === 'LEANDROM' ? 'LEANDRO' : String(n || ''); }
 
+// 2.96.9: número do pedido com a origem junto ("1770 - Santa Casa") para os relatórios; sem cotação ou sem origem, só o número — nunca inventa.
+function origemDoPedido(pedido) { const c = (typeof listaCotacoes !== 'undefined' ? listaCotacoes : []).find(x => String(x.pedido) === String(pedido)); return (c && c.origem) ? String(c.origem).trim() : ''; }
+function rotuloPedidoComOrigem(pedido, maiusculo) { const o = origemDoPedido(pedido); const base = (maiusculo ? 'PEDIDO ' : 'Pedido ') + (pedido || '—'); return o ? base + ' - ' + (maiusculo ? o.toUpperCase() : o) : base; }
+
 function normalizarBuscaRel(s) {
     return (s || '').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
@@ -281,4 +285,4 @@ function auditoriaCasaTermoRel(x, termo) {
     return normalizarBuscaRel(x.pedido).includes(termo) || normalizarBuscaRel(x.fornecedor).includes(termo) || normalizarBuscaRel(x.notaFiscal).includes(termo);
 }
 // leandromendonssa
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/04-relatorios-base.js'] = '2.80.3';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/04-relatorios-base.js'] = '2.96.9';
