@@ -210,6 +210,24 @@ teste('Cotação adicional por produto', 'Seletor de escopo na tela quando há c
     });
 });
 
+// ---- Acompanhamento ao vivo do envio (2.96.16)
+teste('Acompanhamento ao vivo do envio', 'Frase do arquivo subindo na hora: "Enviando 2 de 5: js/10-entrada-nf-xml.js…"', () => {
+    _ok(atzTextoSubindo(2, 5, 'js/10-entrada-nf-xml.js') === 'Enviando 2 de 5: js/10-entrada-nf-xml.js…', atzTextoSubindo(2, 5, 'js/10-entrada-nf-xml.js'));
+    _ok(atzTextoSubindo(1, 1, 'index.html') === 'Enviando 1 de 1: index.html…', 'só um arquivo');
+});
+teste('Acompanhamento ao vivo do envio', 'Linha do arquivo muda de ALTERADO para ENVIANDO… e depois ENVIADO ✓', () => {
+    if (typeof document === 'undefined' || !document.querySelector) return; // fora do app não há DOM real
+    const tag = { className: 'atz-tag atz-alterado', textContent: 'ALTERADO' };
+    const q0 = document.querySelector;
+    document.querySelector = () => tag;
+    try {
+        atzMarcarArquivo(0, 'enviando');
+        _ok(tag.className === 'atz-tag atz-enviando' && tag.textContent === 'ENVIANDO…', tag.className + ' / ' + tag.textContent);
+        atzMarcarArquivo(0, 'enviado');
+        _ok(tag.className === 'atz-tag atz-enviado' && tag.textContent === 'ENVIADO ✓', tag.className + ' / ' + tag.textContent);
+    } finally { document.querySelector = q0; }
+});
+
 // ---- Espaçamento do escopo da adicional (2.96.15)
 teste('Espaçamento do escopo da adicional', 'Cartão do escopo a 12px da linha de cima, linhas compactas e sem negrito herdado', () => {
     if (typeof document === 'undefined' || !document.querySelectorAll) return; // fora do app não há DOM real
@@ -771,4 +789,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.15';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.16';

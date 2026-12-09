@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="author" content="Leandro Mendonça">
-    <meta name="app-versao" content="2.96.15">
+    <meta name="app-versao" content="2.96.16">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Minhas Notas</title>
     <meta name="mobile-web-app-capable" content="yes">
@@ -279,6 +279,7 @@
                     <div class="atz-lista" id="atz-lista"></div>
                     <div class="campo"><label for="atz-msg-commit">Mensagem do commit</label><input type="text" id="atz-msg-commit" class="form-field" autocomplete="off"></div>
                     <button class="actions-button is-primary" id="atz-btn-subir" onclick="atzSubir()"><span class="icon-wrapper"><i class="fa-solid fa-cloud-arrow-up"></i></span> Subir para o GitHub</button>
+                    <div id="atz-subindo" class="atz-subindo" style="display:none;"></div>
                     <div class="atz-prog" id="atz-prog" style="display:none;"><i id="atz-prog-i"></i></div>
                     <div id="atz-erro-subir" class="atz-erro" style="display:none;"></div>
                     <button class="actions-button is-neutral" style="margin-top:10px" onclick="atzCancelar()"><span class="icon-wrapper"><i class="fa-solid fa-xmark"></i></span> Cancelar</button>

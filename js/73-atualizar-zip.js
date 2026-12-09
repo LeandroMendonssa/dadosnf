@@ -111,7 +111,7 @@ function atzSha(bytes) {
 }
 function atzEscolheu(inp) { const f = inp.files && inp.files[0]; inp.value = ''; if (f) atzConferir(f); }
 function atzCancelar() {
-    atzPend = null;
+    atzPend = null; atzStatusSubindo('');
     ['atz-conferir', 'atz-ok'].forEach(i => { const e = document.getElementById(i); if (e) e.style.display = 'none'; });
     atzErro('atz-erro', ''); atzErro('atz-erro-subir', '');
 }
@@ -157,7 +157,7 @@ function atzMensagemSugerida(p) {
 function atzMostrarLista() {
     const p = atzPend, mudam = p.itens.filter(i => i.estado !== 'igual').length + p.apagar.length;
     const tag = (c, t) => '<span class="atz-tag atz-' + c + '">' + t + '</span>';
-    let h = p.itens.map(i => '<div class="atz-item">' + tag(i.estado, ({ novo: 'NOVO', alterado: 'ALTERADO', igual: 'IGUAL' })[i.estado]) + '<span>' + atzEsc(i.path) + '</span></div>').join('');
+    let h = p.itens.map((i, ix) => '<div class="atz-item" data-atz-idx="' + ix + '">' + tag(i.estado, ({ novo: 'NOVO', alterado: 'ALTERADO', igual: 'IGUAL' })[i.estado]) + '<span>' + atzEsc(i.path) + '</span></div>').join('');
     h += p.apagar.map(x => '<div class="atz-item">' + tag('apagar', 'APAGAR') + '<span>' + atzEsc(x) + '</span></div>').join('');
     h += p.ign.map(x => '<div class="atz-item">' + tag('ign', 'IGNORADO') + '<span>' + atzEsc(x) + '</span></div>').join('');
     if (p.truncado) h += '<div class="atz-erro" style="display:block">O repositório é grande: não consegui comparar tudo, por isso os arquivos existentes aparecem como alterados.</div>';
@@ -166,9 +166,19 @@ function atzMostrarLista() {
     const b = document.getElementById('atz-btn-subir'); b.disabled = !mudam;
     b.lastChild.textContent = mudam ? ' Subir para o GitHub' : ' Nada para subir (tudo já está igual)';
     atzMensagemSugerida(p).then(m => { document.getElementById('atz-msg-commit').value = m; });
-    atzErro('atz-erro-subir', ''); document.getElementById('atz-prog').style.display = 'none';
+    atzErro('atz-erro-subir', ''); atzStatusSubindo(''); document.getElementById('atz-prog').style.display = 'none';
     document.getElementById('atz-conferir').style.display = 'block';
     document.getElementById('atz-conferir').scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+/* 2.96.16: acompanhamento ao vivo do envio — igual ao GitHub: a linha do arquivo muda
+   de ALTERADO para ENVIANDO… e depois ENVIADO ✓, e a frase abaixo do botão diz qual
+   arquivo está subindo na hora ("Enviando 2 de 5: js/10-entrada-nf-xml.js…"). */
+function atzTextoSubindo(i, total, path) { return 'Enviando ' + i + ' de ' + total + ': ' + path + '…'; }
+function atzStatusSubindo(t) { const e = document.getElementById('atz-subindo'); if (!e) return; e.textContent = t || ''; e.style.display = t ? 'block' : 'none'; }
+function atzMarcarArquivo(idx, estado) {
+    const row = document.querySelector('.atz-item[data-atz-idx="' + idx + '"] .atz-tag'); if (!row) return;
+    if (estado === 'enviando') { row.className = 'atz-tag atz-enviando'; row.textContent = 'ENVIANDO…'; }
+    else { row.className = 'atz-tag atz-enviado'; row.textContent = 'ENVIADO ✓'; }
 }
 function atzProgresso(x) { document.getElementById('atz-prog').style.display = 'block'; document.getElementById('atz-prog-i').style.width = Math.round(x * 100) + '%'; }
 function atzB64(bytes) { let s = ''; const t = 0x8000; for (let i = 0; i < bytes.length; i += t) s += String.fromCharCode.apply(null, bytes.subarray(i, i + t)); return btoa(s); }
@@ -185,18 +195,24 @@ function atzSubir() {
     const msg = (document.getElementById('atz-msg-commit').value || '').trim(); if (!msg) return atzErro('atz-erro-subir', 'Escreva a mensagem do commit.');
     const enviar = p.itens.filter(i => i.estado !== 'igual'), btn = document.getElementById('atz-btn-subir'), rot = btn.lastChild;
     btn.disabled = true; rot.textContent = ' Enviando…'; atzErro('atz-erro-subir', ''); atzProgresso(0.02);
-    const tree = [];
-    atzLote(enviar, 4, it => atzGh('/git/blobs', 'POST', { content: atzB64(it.bytes), encoding: 'base64' }).then(b => { tree.push({ path: it.path, mode: '100644', type: 'blob', sha: b.sha }); }))
-        .then(() => { p.apagar.forEach(x => tree.push({ path: x, mode: '100644', type: 'blob', sha: null })); atzProgresso(0.85); return atzGh('/git/trees', 'POST', { base_tree: p.tree, tree }); })
-        .then(t => { atzProgresso(0.92); return atzGh('/git/commits', 'POST', { message: msg, tree: t.sha, parents: [p.commit] }); })
+    const tree = []; let subindo = 0;
+    // Um arquivo por vez (antes eram 4 em paralelo): assim a frase abaixo do botão sempre diz
+    // qual arquivo está subindo na hora, e a lista marca cada um quando ele termina.
+    atzLote(enviar, 1, it => {
+        const idx = p.itens.indexOf(it); subindo++;
+        atzMarcarArquivo(idx, 'enviando'); atzStatusSubindo(atzTextoSubindo(subindo, enviar.length, it.path));
+        return atzGh('/git/blobs', 'POST', { content: atzB64(it.bytes), encoding: 'base64' }).then(b => { tree.push({ path: it.path, mode: '100644', type: 'blob', sha: b.sha }); atzMarcarArquivo(idx, 'enviado'); });
+    })
+        .then(() => { p.apagar.forEach(x => tree.push({ path: x, mode: '100644', type: 'blob', sha: null })); atzStatusSubindo('Criando o commit no GitHub…'); atzProgresso(0.85); return atzGh('/git/trees', 'POST', { base_tree: p.tree, tree }); })
+        .then(t => { atzStatusSubindo('Atualizando o ramo ' + (atzCfg.branch || 'main') + '…'); atzProgresso(0.92); return atzGh('/git/commits', 'POST', { message: msg, tree: t.sha, parents: [p.commit] }); })
         .then(c => { atzProgresso(0.97); return atzGh('/git/refs/heads/' + encodeURIComponent(atzCfg.branch || 'main'), 'PATCH', { sha: c.sha }).then(() => c); })
         .then(c => {
-            atzProgresso(1); atzUltimoCommit = 'https://github.com/' + atzCfg.repo + '/commit/' + c.sha;
+            atzProgresso(1); atzStatusSubindo(''); atzUltimoCommit = 'https://github.com/' + atzCfg.repo + '/commit/' + c.sha;
             document.getElementById('atz-ok-titulo').textContent = '✓ Subiu! ' + (enviar.length + p.apagar.length) + ' arquivo(s) em um commit só.';
             document.getElementById('atz-ok-texto').textContent = 'Espere cerca de um minuto pelo GitHub Pages e toque em Recarregar o app agora. O botão busca a versão nova sem depender do cache do navegador.';
             document.getElementById('atz-conferir').style.display = 'none'; document.getElementById('atz-ok').style.display = 'block'; atzPend = null;
         })
-        .catch(e => { atzErro('atz-erro-subir', atzTraduz(e)); btn.disabled = false; rot.textContent = ' Tentar de novo'; document.getElementById('atz-prog').style.display = 'none'; });
+        .catch(e => { atzStatusSubindo(''); atzErro('atz-erro-subir', atzTraduz(e)); btn.disabled = false; rot.textContent = ' Tentar de novo'; document.getElementById('atz-prog').style.display = 'none'; });
 }
 function atzAbrirCommit() { if (atzUltimoCommit) window.open(atzUltimoCommit, '_blank'); }
 
@@ -295,4 +311,4 @@ function atzRecarregarForcado() {
     }
     fazer();
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/73-atualizar-zip.js'] = '2.96.5';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/73-atualizar-zip.js'] = '2.96.16';

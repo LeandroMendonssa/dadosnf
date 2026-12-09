@@ -32,6 +32,8 @@
   .at-item { display: flex; gap: 10px; align-items: center; font-size: 14px; padding: 10px 12px; border-radius: 12px; background: var(--bg-primary, #f2f2f7); word-break: break-all; }
   .at-item .tag { flex: 0 0 auto; font-size: 11.5px; font-weight: 700; border-radius: 8px; padding: 3px 8px; color: #fff; }
   .tag.novo { background: #34c759; } .tag.alterado { background: #0a84ff; } .tag.igual { background: #8e8e93; } .tag.apagar { background: #ff3b30; } .tag.ign { background: #ff9500; }
+  .tag.enviando { background: #ff9500; } .tag.enviado { background: #34c759; }
+  .at-subindo { font-size: 14px; font-weight: 600; margin: 10px 0 0; word-break: break-all; }
   .at-erro { color: #ff3b30; font-weight: 600; font-size: 14.5px; margin: 8px 0 0; }
   .at-ok { color: #1c9c3f; font-weight: 700; font-size: 16px; margin: 0 0 6px; }
   .at-prog { height: 8px; border-radius: 4px; background: var(--bg-tertiary, #e5e5ea); overflow: hidden; margin-top: 10px; }
@@ -90,6 +92,7 @@
     <label for="msg">Mensagem do commit</label>
     <input type="text" id="msg" autocomplete="off">
     <button class="at-btn" id="btn-subir" type="button">Subir para o GitHub</button>
+    <div id="subindo" class="at-subindo" hidden></div>
     <div class="at-prog" id="prog" hidden><i id="prog-i"></i></div>
     <p class="at-erro" id="sub-erro" hidden></p>
     <button class="at-link" id="btn-cancelar" type="button">Cancelar</button>
@@ -280,7 +283,7 @@
   function mostrarLista() {
     var p = pendente, mudam = p.itens.filter(function (i) { return i.estado !== 'igual'; }).length + p.apagar.length;
     var h = '';
-    p.itens.forEach(function (i) { h += '<div class="at-item"><span class="tag ' + i.estado + '">' + ({ novo: 'NOVO', alterado: 'ALTERADO', igual: 'IGUAL' })[i.estado] + '</span><span>' + esc(i.path) + '</span></div>'; });
+    p.itens.forEach(function (i, ix) { h += '<div class="at-item" data-idx="' + ix + '"><span class="tag ' + i.estado + '">' + ({ novo: 'NOVO', alterado: 'ALTERADO', igual: 'IGUAL' })[i.estado] + '</span><span>' + esc(i.path) + '</span></div>'; });
     p.apagar.forEach(function (x) { h += '<div class="at-item"><span class="tag apagar">APAGAR</span><span>' + esc(x) + '</span></div>'; });
     p.ign.forEach(function (x) { h += '<div class="at-item"><span class="tag ign">IGNORADO</span><span>' + esc(x) + '</span></div>'; });
     if (p.truncado) h += '<p class="at-erro">O repositório é grande: não consegui comparar tudo, por isso os arquivos existentes aparecem como alterados.</p>';
@@ -289,8 +292,17 @@
     $('btn-subir').disabled = !mudam;
     $('btn-subir').textContent = mudam ? 'Subir para o GitHub' : 'Nada para subir (tudo já está igual)';
     sugerirMensagem(p).then(function (m) { $('msg').value = m; });
-    msgErro('sub-erro', ''); $('prog').hidden = true;
+    msgErro('sub-erro', ''); $('prog').hidden = true; statusSubindo('');
     $('sec-lista').hidden = false; $('sec-zip').hidden = true; window.scrollTo(0, 0);
+  }
+
+  /* ---------- Acompanhamento ao vivo do envio (2.96.16) ---------- */
+  function textoSubindo(i, total, path) { return 'Enviando ' + i + ' de ' + total + ': ' + path + '…'; }
+  function statusSubindo(t) { var e = $('subindo'); if (!e) return; e.textContent = t || ''; e.hidden = !t; }
+  function marcarArquivo(idx, estado) {
+    var row = document.querySelector('.at-item[data-idx="' + idx + '"] .tag'); if (!row) return;
+    if (estado === 'enviando') { row.className = 'tag enviando'; row.textContent = 'ENVIANDO…'; }
+    else { row.className = 'tag enviado'; row.textContent = 'ENVIADO ✓'; }
   }
 
   /* ---------- Subir ---------- */
@@ -314,31 +326,38 @@
     var msg = $('msg').value.trim(); if (!msg) return msgErro('sub-erro', 'Escreva a mensagem do commit.');
     var enviar = p.itens.filter(function (i) { return i.estado !== 'igual'; });
     $('btn-subir').disabled = true; $('btn-subir').textContent = 'Enviando…'; msgErro('sub-erro', ''); progresso(0.02);
-    var tree = [];
-    lote(enviar, 4, function (it) {
-      return gh('/git/blobs', 'POST', { content: b64(it.bytes), encoding: 'base64' }).then(function (b) { tree.push({ path: it.path, mode: '100644', type: 'blob', sha: b.sha }); });
+    var tree = [], subindo = 0;
+    // Um arquivo por vez (antes eram 4 em paralelo): assim a frase abaixo do botão sempre diz
+    // qual arquivo está subindo na hora, e a lista marca cada um quando ele termina.
+    lote(enviar, 1, function (it) {
+      var idx = p.itens.indexOf(it); subindo++;
+      marcarArquivo(idx, 'enviando'); statusSubindo(textoSubindo(subindo, enviar.length, it.path));
+      return gh('/git/blobs', 'POST', { content: b64(it.bytes), encoding: 'base64' }).then(function (b) { tree.push({ path: it.path, mode: '100644', type: 'blob', sha: b.sha }); marcarArquivo(idx, 'enviado'); });
     }).then(function () {
       p.apagar.forEach(function (x) { tree.push({ path: x, mode: '100644', type: 'blob', sha: null }); });
+      statusSubindo('Criando o commit no GitHub…');
       progresso(0.85);
       return gh('/git/trees', 'POST', { base_tree: p.tree, tree: tree });
     }).then(function (t) {
+      statusSubindo('Atualizando o ramo ' + (cfg.branch || 'main') + '…');
       progresso(0.92);
       return gh('/git/commits', 'POST', { message: msg, tree: t.sha, parents: [p.commit] });
     }).then(function (c) {
       progresso(0.97);
       return gh('/git/refs/heads/' + encodeURIComponent(cfg.branch || 'main'), 'PATCH', { sha: c.sha }).then(function () { return c; });
     }).then(function (c) {
-      progresso(1);
+      progresso(1); statusSubindo('');
       $('ok-titulo').textContent = '✓ Subiu! ' + (enviar.length + p.apagar.length) + ' arquivo(s) em um commit só.';
       $('ok-texto').textContent = 'Espere cerca de um minuto pelo GitHub Pages e abra o app. Se ele ainda abrir na versão antiga, é o atraso do cache: espere e recarregue.';
       $('ok-link').href = 'https://github.com/' + cfg.repo + '/commit/' + c.sha;
       $('sec-lista').hidden = true; $('sec-ok').hidden = false; pendente = null; window.scrollTo(0, 0);
     }).catch(function (e) {
+      statusSubindo('');
       msgErro('sub-erro', traduzErro(e)); $('btn-subir').disabled = false; $('btn-subir').textContent = 'Tentar de novo'; $('prog').hidden = true;
     });
   };
 
-  function reiniciar() { pendente = null; $('sec-lista').hidden = true; $('sec-ok').hidden = true; if (cfg.token) $('sec-zip').hidden = false; msgErro('zip-erro', ''); }
+  function reiniciar() { pendente = null; $('sec-lista').hidden = true; $('sec-ok').hidden = true; statusSubindo(''); if (cfg.token) $('sec-zip').hidden = false; msgErro('zip-erro', ''); }
   $('btn-cancelar').onclick = reiniciar;
   $('btn-novo').onclick = reiniciar;
 

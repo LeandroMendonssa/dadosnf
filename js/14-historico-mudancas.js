@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.15', nome: 'Escopo da adicional: linhas compactas no ritmo de 12px', status: 'atual', data: '09/12/2026 às 11:30',
+        numero: '2.96.16', nome: 'Atualização com acompanhamento ao vivo', status: 'atual', data: '09/12/2026 às 11:40',
+        novidades: ['Na tela "Atualizar pelo zip", ao subir os arquivos, agora dá pra acompanhar em tempo real: cada arquivo muda de ALTERADO para ENVIANDO… e depois ENVIADO ✓, e a frase abaixo do botão diz qual arquivo está subindo na hora ("Enviando 2 de 5: js/10-entrada-nf-xml.js…").'],
+        implementado: ['js/73: o envio passou a ser um arquivo por vez (antes eram 4 em paralelo) e cada linha da lista é marcada ao terminar; a frase do arquivo atual é mostrada abaixo do botão, e as fases seguintes ("Criando o commit…", "Atualizando o ramo…") também aparecem. atualizar.html (página de emergência): o mesmo acompanhamento. style.css: cores ENVIANDO (laranja) e ENVIADO (verde) e a linha do arquivo atual. js/70: grupo novo "Acompanhamento ao vivo do envio".'],
+        arquivos: ['index.html', 'atualizar.html', 'style.css', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/73-atualizar-zip.js'],
+        mudou: ['Só a tela de atualização; o envio em si continua igual (um commit só). O envio fica um pouco mais demorado porque vai um arquivo por vez, mas são poucos arquivos e cada um é pequeno.'],
+        testar: ['Aplicar o 2.96.16 e, na tela de Conferir, tocar em "Subir para o GitHub": ver cada arquivo mudando de ALTERADO para ENVIANDO… e depois ENVIADO ✓, com a frase "Enviando X de Y: nome-do-arquivo…" abaixo do botão.', 'Modo Desenvolvedor → Testes automáticos: rodar o grupo "Acompanhamento ao vivo do envio".']
+    },
+    {
+        numero: '2.96.15', nome: 'Escopo da adicional: linhas compactas no ritmo de 12px', status: 'concluida', data: '09/12/2026 às 11:30',
         novidades: ['O cartão do escopo da adicional (aba Pedido) agora segue o mesmo ritmo de 12px do resto da tela: as linhas da lista ficaram compactas, sem o vão grande entre elas, e o cartão ficou a 12px da linha de cima.'],
         implementado: ['style.css: a regra do rótulo do escopo agora é completa — margin 0, peso normal e altura de linha própria (antes vazava margin-bottom 6px e negrito do .campo label); o checkbox zera o padding 14px 16px do input global. js/10: o cartão do escopo passou de mt-2 (8px) pra mt-3 (12px). js/70: grupo novo "Espaçamento do escopo da adicional" com teste no DOM real.'],
         arquivos: ['index.html', 'style.css', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js'],
@@ -4671,4 +4679,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.15';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.16';
