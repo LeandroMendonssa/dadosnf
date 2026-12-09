@@ -210,6 +210,94 @@ teste('Cotação adicional por produto', 'Seletor de escopo na tela quando há c
     });
 });
 
+// ---- Itens fora do pedido respeitam o escopo (2.96.17)
+function cenarioForaDoPedido() {
+    // Caso real do Leandro: NF 588358 (HDL), principal 1770, adicional 1764 só pro eletrodo 629.
+    // Na Central do 1764 apareciam 4 itens "fora do pedido": CLOREXIDINA, CURATIVO e IPRATROPIO
+    // são do 1770 (não deviam ser acusados no 1764) e o ELETRODO está no escopo do 1764.
+    const CNPJ_HDL = '11222333000144', CNPJ_EMENALLI = '55555555000155';
+    const salvo = {
+        cotacoes: listaCotacoes.slice(), nfs: listaNfsProcessadas.slice(),
+        tokens: (typeof tokensFornecedor === 'undefined') ? undefined : tokensFornecedor,
+        mapaErp: (typeof mapaPedidoErpPelaNf === 'undefined') ? undefined : mapaPedidoErpPelaNf,
+        pedidoErp: (typeof pedidoDoErpConfirmado === 'undefined') ? undefined : pedidoDoErpConfirmado
+    };
+    tokensFornecedor = nome => String(nome || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length >= 2);
+    mapaPedidoErpPelaNf = () => new Map();
+    pedidoDoErpConfirmado = () => null;
+    listaCotacoes.length = 0;
+    listaCotacoes.push(
+        { pedido: '1764', origem: 'Santa Casa', fornecedores: [{ cnpj: CNPJ_HDL, razaoSocial: 'HDL LOGISTICA HOSPITALAR LTDA' }, { cnpj: CNPJ_EMENALLI, razaoSocial: 'EMENALLI MEDICAL LTDA' }], itens: [
+            { codProduto: '629', cnpjFornecedor: CNPJ_HDL },
+            { codProduto: '170', cnpjFornecedor: CNPJ_EMENALLI }
+        ] },
+        { pedido: '1770', origem: 'CTI', fornecedores: [{ cnpj: CNPJ_HDL, razaoSocial: 'HDL LOGISTICA HOSPITALAR LTDA' }], itens: [
+            { codProduto: '629', cnpjFornecedor: CNPJ_HDL },
+            { codProduto: '170', cnpjFornecedor: CNPJ_HDL },
+            { codProduto: '111', cnpjFornecedor: CNPJ_HDL },
+            { codProduto: '222', cnpjFornecedor: CNPJ_HDL }
+        ] }
+    );
+    const nf588358 = () => ({
+        id: 'nf588358', nf: '588358', fornecedor: 'HDL LOGISTICA HOSPITALAR LTDA', cnpjFornecedor: CNPJ_HDL,
+        pedido: '1770', pedidos: ['1770', '1764'], escopoAdicional: { '1764': ['629'] },
+        itens: [
+            { codigoSmartCompras: '629', xProd: 'ELETRODO P/MONITORACAO CARDIACA C/50 - AD - C/ESPUMA E GEL' },
+            { codigoSmartCompras: '111', xProd: 'CLOREXIDINA (RIOHEX GARD) 0,12% C/12 FR 250ML ENXAGUANTE BUCAL S/ALCOOL' },
+            { codigoSmartCompras: '222', xProd: 'CURATIVO/FILME TRANSPARENTE ESTERIL 10CMX12CM C/50 (TEGADERM STANDARD 1626W)' },
+            { codigoSmartCompras: '170', xProd: 'IPRATROPIO [GEN] 0,25MG/ML FR 20ML - INAL' }
+        ]
+    });
+    listaNfsProcessadas.length = 0;
+    listaNfsProcessadas.push(nf588358());
+    return { salvo, nf588358 };
+}
+function restaurarForaDoPedido(salvo) {
+    listaCotacoes.length = 0; listaCotacoes.push(...salvo.cotacoes);
+    listaNfsProcessadas.length = 0; listaNfsProcessadas.push(...salvo.nfs);
+    tokensFornecedor = salvo.tokens; mapaPedidoErpPelaNf = salvo.mapaErp; pedidoDoErpConfirmado = salvo.pedidoErp;
+}
+teste('Itens fora do pedido respeitam o escopo', 'NF 588358 não aparece como fora do pedido no 1764', () => {
+    if (typeof itensForaDoPedido !== 'function') return;
+    const ctx = cenarioForaDoPedido();
+    try {
+        const fora = itensForaDoPedido('1764');
+        _ok(!fora.length, 'ainda aponta: ' + fora.map(x => x.nome).join(' | '));
+    } finally { restaurarForaDoPedido(ctx.salvo); }
+});
+teste('Itens fora do pedido respeitam o escopo', 'Sem escopo, os itens do principal aparecem no 1764 (controle)', () => {
+    if (typeof itensForaDoPedido !== 'function') return;
+    const ctx = cenarioForaDoPedido();
+    try {
+        const nf = listaNfsProcessadas[0]; delete nf.escopoAdicional;
+        const fora = itensForaDoPedido('1764');
+        _ok(fora.length === 3, 'esperava 3, veio ' + fora.length + ': ' + fora.map(x => x.nome).join(' | '));
+        _ok(fora.some(x => /CLOREXIDINA/.test(x.nome) && x.tipo === 'fora_cotacao'), 'clorexidina fora da cotação');
+        _ok(fora.some(x => /CURATIVO/.test(x.nome) && x.tipo === 'fora_cotacao'), 'curativo fora da cotação');
+        _ok(fora.some(x => /IPRATROPIO/.test(x.nome) && x.tipo === 'outro_ganhador' && /EMENALLI/.test(x.ganhador)), 'ipratropio ganho por outro');
+        _ok(!fora.some(x => /ELETRODO/.test(x.nome)), 'eletrodo não devia aparecer');
+    } finally { restaurarForaDoPedido(ctx.salvo); }
+});
+teste('Itens fora do pedido respeitam o escopo', 'Pedido principal continua conferindo todos os itens', () => {
+    if (typeof itensForaDoPedido !== 'function') return;
+    const ctx = cenarioForaDoPedido();
+    try {
+        listaNfsProcessadas.push({ id: 'nf999', nf: '999', fornecedor: 'HDL LOGISTICA HOSPITALAR LTDA', cnpjFornecedor: '11222333000144', pedido: '1764', itens: [{ codigoSmartCompras: '111', xProd: 'CLOREXIDINA (RIOHEX GARD) 0,12%' }] });
+        const fora = itensForaDoPedido('1764').filter(x => x.nf === '999');
+        _ok(fora.length === 1 && fora[0].tipo === 'fora_cotacao', 'principal sem conferir: ' + JSON.stringify(fora));
+    } finally { restaurarForaDoPedido(ctx.salvo); }
+});
+teste('Itens fora do pedido respeitam o escopo', 'NF antiga sem escopo vale pelo pedidoItem', () => {
+    if (typeof itensForaDoPedido !== 'function') return;
+    const ctx = cenarioForaDoPedido();
+    try {
+        const nf = listaNfsProcessadas[0]; delete nf.escopoAdicional;
+        nf.itens.forEach(i => { i.pedidoItem = (i.codigoSmartCompras === '111') ? '1764' : '1770'; });
+        const fora = itensForaDoPedido('1764');
+        _ok(fora.length === 1 && /CLOREXIDINA/.test(fora[0].nome), 'esperava só a clorexidina: ' + fora.map(x => x.nome).join(' | '));
+    } finally { restaurarForaDoPedido(ctx.salvo); }
+});
+
 // ---- Acompanhamento ao vivo do envio (2.96.16)
 teste('Acompanhamento ao vivo do envio', 'Frase do arquivo subindo na hora: "Enviando 2 de 5: js/10-entrada-nf-xml.js…"', () => {
     _ok(atzTextoSubindo(2, 5, 'js/10-entrada-nf-xml.js') === 'Enviando 2 de 5: js/10-entrada-nf-xml.js…', atzTextoSubindo(2, 5, 'js/10-entrada-nf-xml.js'));
@@ -789,4 +877,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.16';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.17';

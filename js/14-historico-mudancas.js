@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.16', nome: 'Atualização com acompanhamento ao vivo', status: 'atual', data: '09/12/2026 às 11:40',
+        numero: '2.96.17', nome: 'Itens fora do pedido respeitam o escopo da adicional', status: 'atual', data: '09/12/2026 às 14:15',
+        novidades: ['Na Central do pedido, o aviso "itens fora do pedido" agora respeita o escopo da cotação adicional: na NF 588358, CLOREXIDINA, CURATIVO e IPRATROPIO são do pedido principal (1770) e não aparecem mais como fora do pedido no 1764 — só os produtos que são daquela cotação são conferidos ali.'],
+        implementado: ['js/23: itensForaDoPedido passa a filtrar os itens da NF pelo dono antes de conferir — pedido principal confere tudo; adicional só os produtos do escopo gravado (escopoAdicional); NF antiga sem escopo vale pelo pedidoItem; sem nenhum dos dois, vale o comportamento de antes. js/70: grupo novo "Itens fora do pedido respeitam o escopo" com 4 testes no caso real da NF 588358.'],
+        arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/23-conferencia-automatica.js', 'js/70-testes-automaticos.js'],
+        mudou: ['Só o aviso "itens fora do pedido" (Central do pedido, Editor da NF e Central de notificações). O resto da conferência não mudou.'],
+        testar: ['Central do pedido 1764: o bloco "4 item(ns) fora do pedido" da NF 588358 some (o ELETRODO está no escopo e está na cotação, ganho pela HDL).', 'Central do pedido 1770: os mesmos itens continuam conferidos normalmente lá.', 'Modo Desenvolvedor → Testes automáticos: rodar o grupo "Itens fora do pedido respeitam o escopo".']
+    },
+    {
+        numero: '2.96.16', nome: 'Atualização com acompanhamento ao vivo', status: 'concluida', data: '09/12/2026 às 11:40',
         novidades: ['Na tela "Atualizar pelo zip", ao subir os arquivos, agora dá pra acompanhar em tempo real: cada arquivo muda de ALTERADO para ENVIANDO… e depois ENVIADO ✓, e a frase abaixo do botão diz qual arquivo está subindo na hora ("Enviando 2 de 5: js/10-entrada-nf-xml.js…").'],
         implementado: ['js/73: o envio passou a ser um arquivo por vez (antes eram 4 em paralelo) e cada linha da lista é marcada ao terminar; a frase do arquivo atual é mostrada abaixo do botão, e as fases seguintes ("Criando o commit…", "Atualizando o ramo…") também aparecem. atualizar.html (página de emergência): o mesmo acompanhamento. style.css: cores ENVIANDO (laranja) e ENVIADO (verde) e a linha do arquivo atual. js/70: grupo novo "Acompanhamento ao vivo do envio".'],
         arquivos: ['index.html', 'atualizar.html', 'style.css', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/73-atualizar-zip.js'],
@@ -4679,4 +4687,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.16';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.17';

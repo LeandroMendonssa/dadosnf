@@ -40,8 +40,23 @@ function itensForaDoPedido(pedido) {
         achados.push({ tipo, nome: it.nome, nf: numero, fornecedor: nomeForn, cnpj: cnpjForn, nfId, ganhador });
     });
     // NFs com XML no app
+    // 2.96.17: na cotação adicional só entram os produtos do escopo — o resto é do pedido
+    // principal e não pode ser acusado aqui (era o que fazia a Central do 1764 apontar
+    // CLOREXIDINA, CURATIVO e IPRATROPIO da NF 588358, que são do 1770). NF antiga sem
+    // escopo vale pelo pedidoItem; sem nenhum dos dois, vale o comportamento de antes.
     listaNfsProcessadas.filter(n => String(n.pedido) === String(pedido) || (n.pedidos || []).map(String).includes(String(pedido)))
-        .forEach(nf => avaliar(nf.id, nf.nf, nf.fornecedor || '', nf.cnpjFornecedor, (nf.itens || []).filter(i => !i.semCotacao && !i.tratamento && !i.devolucao).map(i => ({ cod: i.codigoSmartCompras, nome: i.xProd }))));
+        .forEach(nf => {
+            const principal = String(nf.pedido) === String(pedido);
+            const escopo = (!principal && nf.escopoAdicional && nf.escopoAdicional[String(pedido)]) ? nf.escopoAdicional[String(pedido)].map(String) : null;
+            const itens = (nf.itens || []).filter(i => {
+                if (i.semCotacao || i.tratamento || i.devolucao) return false;
+                if (principal) return true;
+                if (escopo) return escopo.includes(String(i.codigoSmartCompras));
+                if (i.pedidoItem) return String(i.pedidoItem) === String(pedido);
+                return true;
+            }).map(i => ({ cod: i.codigoSmartCompras, nome: i.xProd }));
+            avaliar(nf.id, nf.nf, nf.fornecedor || '', nf.cnpjFornecedor, itens);
+        });
     // entradas do ERP sem NF/XML pareada (2.3.1: levam o id do ERP, e o botão "Abrir NF" abre o Editor da NF dessa entrada)
     const pareadas = mapaPedidoErpPelaNf();
     listaEntradasErp.filter(e => pedidoDoErpConfirmado(e) === String(pedido) && !pareadas.has(e.id))
@@ -123,4 +138,4 @@ function htmlNfExistenteAdicionar() {
         <div class="aviso-nf-dica">Se for a mesma nota, envie pelo Controle de NFs ("Enviar para a relação"): os dados já estão lá. Se salvar aqui, a nota será ligada a essa NF automaticamente.</div></div>`;
 }
 if (DOM.forn) DOM.forn.addEventListener('input', () => { if (typeof atualizarSugestoesNf === 'function') atualizarSugestoesNf(); });
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/23-conferencia-automatica.js'] = '2.73.1';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/23-conferencia-automatica.js'] = '2.96.17';
