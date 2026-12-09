@@ -150,6 +150,14 @@ teste('Espaçamento da Entrada de NF', 'Um só vão de 12px entre os blocos', ()
     _ok(margem('xml-sugestao-recurso') === '12px', 'sugestão: ' + margem('xml-sugestao-recurso'));
 });
 
+// ---- Espaçamento do resultado da conferência (2.96.12)
+teste('Espaçamento do resultado da conferência', 'Vão de 12px entre os cartões de total', () => {
+    if (typeof document === 'undefined' || !document.querySelectorAll) return; // fora do app não há DOM real
+    const cards = document.querySelectorAll('#xml-resultado-salvar > .nf-total-card');
+    if (cards.length < 2) return; // sem dois cartões na tela, nada a medir
+    for (let i = 1; i < cards.length; i++) _ok(getComputedStyle(cards[i]).marginTop === '12px', 'cartão ' + (i + 1) + ': ' + getComputedStyle(cards[i]).marginTop);
+});
+
 // ---- Leitor de código de barras (2.95.0)
 teste('Leitor de código de barras', 'Motor é zxing-wasm 3.1.8 via CDN', () => {
     const info = EQP.leitor();
@@ -592,4 +600,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.11';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.12';

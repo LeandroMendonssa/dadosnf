@@ -12,7 +12,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.11', nome: 'Entrada de NF: um só vão de 12px entre os blocos', status: 'atual', data: '09/12/2026 às 09:57',
+        numero: '2.96.12', nome: 'Resultado da conferência: um só vão de 12px entre os blocos', status: 'atual', data: '09/12/2026 às 10:10',
+        novidades: ['Os blocos do resultado da conferência (aba Pedido) agora têm o mesmo vão de 12px entre eles: o banner "Confere com a cotação/ERP", os cartões "Total da NF × cotação" de cada pedido e as divergências. Antes eles colavam uns nos outros.'],
+        implementado: ['style.css: regra nova em #xml-resultado-salvar — todo bloco depois do primeiro ganha 12px em cima, no mesmo ritmo do resto da Entrada de NF.', 'js/70: teste novo "Espaçamento do resultado da conferência" confere o vão de 12px entre os cartões de total.'],
+        arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js'],
+        mudou: ['Só o espaçamento entre os blocos do resultado da conferência. Os valores, as divergências e o resto do app não mudaram.'],
+        testar: ['Entrada de NF com um XML e dois pedidos (principal + adicional): o banner, os dois cartões "Total da NF × cotação" e as divergências devem ter o mesmo vão entre eles.', 'Modo Desenvolvedor → Testes automáticos: rodar o grupo "Espaçamento do resultado da conferência".']
+    },
+    {
+        numero: '2.96.11', nome: 'Entrada de NF: um só vão de 12px entre os blocos', status: 'concluida', data: '09/12/2026 às 09:57',
         novidades: ['Os blocos da Entrada de NF agora têm o mesmo espaçamento entre eles: 12px. Antes os vãos alternavam 16px, 0px e 12px — o cartão de "Resolva antes de salvar" colava na caixa "Buscar XML pela chave" e os cartões das abas ficavam mais afastados.'],
         implementado: ['index.html: os blocos empilhados da Entrada de NF (estado da NF, cartão de associações, cartão do pedido, informativos, cartão de identificação, resultado do salvamento e sugestão de recurso) passaram de mt-4 (16px) para mt-3 (12px).', 'style.css: a caixa "Buscar XML pela chave" ganhou margem de 12px em cima também (antes era 0), então não cola mais no cartão de cima.', 'js/70: teste novo "Espaçamento da Entrada de NF" confere o vão de 12px em cada bloco.'],
         arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js'],
@@ -4639,4 +4647,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.11';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.12';
