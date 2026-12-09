@@ -131,6 +131,27 @@ function verificacoesItensXml(erp) {
     const cots = pedidos.map(p => listaCotacoes.find(c => c.pedido === p)).filter(Boolean);
     const nomeIt = i => String(i.xProd || i.cProd).split(' (')[0].slice(0, 38);
     const fmt = v => numeroLimpo(Number(v));
+    const cnpjNf = nfeInfoAtual.cnpjEmit;
+    const entidade = cnpjsDaMesmaEntidadeFornecedor(cnpjNf);
+    // 2.96.14: cada produto é verificado contra A cotação dele nesta NF — a adicional só vale pros produtos do seu escopo; o resto é do pedido principal. Antes, um produto que existe nos dois pedidos era cruzado com o primeiro item do mesmo fornecedor, que podia ser do outro pedido (ex.: IOEXOL e IPRATROPIO do 1770 cruzados com o cotado do 1764).
+    const porFornecedor = (itens, cod) => {
+        const lista = (itens || []).filter(i => i.codProduto === cod);
+        return lista.find(i => mesmoCnpj(i.cnpjFornecedor, cnpjNf) || cnpjEmLista(entidade, i.cnpjFornecedor)) || lista[0] || null;
+    };
+    const donoPara = (cod) => {
+        const adicionais = (typeof pedidosAdicionaisXml !== 'undefined') ? pedidosAdicionaisXml : [];
+        if (typeof escopoEfetivoAdicionalXml === 'function') {
+            for (const p of adicionais) {
+                if (escopoEfetivoAdicionalXml(p).includes(cod)) return p;
+            }
+        }
+        const dono = (typeof donoDoCodigoXml === 'function') ? donoDoCodigoXml(cod) : (pedidoSelecionadoXml || null);
+        if (!dono) return null;
+        const c = listaCotacoes.find(cc => cc.pedido === dono);
+        if (!c || !(c.itens || []).some(i => i.codProduto === cod)) return null;
+        if (adicionais.includes(dono) && typeof escopoEfetivoAdicionalXml === 'function' && !escopoEfetivoAdicionalXml(dono).includes(cod)) return null;
+        return dono;
+    };
 
     // agrupa por produto da cotação (itens da NF que apontam para o mesmo código somam)
     const grupos = new Map();
@@ -141,14 +162,12 @@ function verificacoesItensXml(erp) {
         if (!grupos.has(cod)) grupos.set(cod, { itens: [], st });
         grupos.get(cod).itens.push(it);
     });
-    const cnpjNf = nfeInfoAtual.cnpjEmit;
     grupos.forEach((g, cod) => {
         if (g.st.produtoSpData && g.st.produtoSpData.ignorarDivergenciaUnidade) return; // produto sinalizado: unidades não comparáveis
         if (g.itens.some(i => !Number.isFinite(i.qComOriginal) || !Number.isFinite(i.vUnComOriginal))) return; // XML sem quantidade/valor legível
-        const doCod = cots.flatMap(c => (c.itens || []).filter(i => i.codProduto === cod));
-        if (!doCod.length) { if (cots.length) r.push({ nivel: 'info', texto: `${nomeIt(g.itens[0])}: o produto da cotação (código ${cod}) não está no pedido ${cots.map(c => c.pedido).join('/')}.` }); return; }
-        const entidade = cnpjsDaMesmaEntidadeFornecedor(cnpjNf);
-        const cotItem = doCod.find(i => mesmoCnpj(i.cnpjFornecedor, cnpjNf) || cnpjEmLista(entidade, i.cnpjFornecedor)) || doCod[0];
+        const dono = donoPara(cod);
+        const cotItem = dono ? porFornecedor((listaCotacoes.find(c => c.pedido === dono) || {}).itens, cod) : null;
+        if (!cotItem) { if (cots.length) r.push({ nivel: 'info', texto: `${nomeIt(g.itens[0])}: o produto da cotação (código ${cod}) não está no pedido ${cots.map(c => c.pedido).join('/')}.` }); return; }
         const nome = nomeIt(g.itens[0]);
 
         // valor unitário: bate direto ou convertido pelo fator (como na conferência do pedido)
@@ -172,8 +191,8 @@ function verificacoesItensXml(erp) {
             const dir = g.itens.reduce((s, i) => s + i.qComOriginal * (i.fator || 1), 0);
             const conv = g.itens.reduce((s, i) => s + i.qComOriginal, 0);
             const ant = listaNfsProcessadas.filter(n => !(normNfNumero(n.nf) === normNfNumero(nfeInfoAtual.nNF) && normSerieNf(n.serie) === normSerieNf(nfeInfoAtual.serie) && mesmoCnpj(n.cnpjFornecedor, cnpjNf))
-                && (pedidos.includes(n.pedido) || (n.pedidos || []).some(p => pedidos.includes(p))))
-                .flatMap(n => (n.itens || []).filter(i => i.codigoSmartCompras === cod && (!i.pedidoItem || pedidos.includes(i.pedidoItem))));
+                && (n.pedido === dono || (n.pedidos || []).includes(dono)))
+                .flatMap(n => (n.itens || []).filter(i => i.codigoSmartCompras === cod && (i.pedidoItem === dono || (!i.pedidoItem && (n.pedido === dono || ((n.escopoAdicional || {})[dono] || []).includes(cod))))));
             const antDir = ant.reduce((s, i) => s + i.quantidade, 0), antConv = ant.reduce((s, i) => s + i.quantidade / (i.fatorAplicado || 1), 0);
             const totDir = dir + antDir, totConv = conv + antConv;
             const bateDir = Math.abs(totDir - qCot) < 0.01, bateConv = Math.abs(totConv - qCot) < 0.01;
@@ -209,4 +228,4 @@ function verificacoesItensXml(erp) {
 // 2.30.0: duplicidade por ITENS. Mesmo número de NF (do mesmo fornecedor) = atualização, nunca aviso. Número DIFERENTE com
 // itens que o app já tem como recebidos = aviso bem visível (só avisa, nunca bloqueia). Fontes: NFs já salvas (XML).
 // 2.33.0: a detecção de NF duplicada (NF inteira) foi para js/53-nf-duplicada.js.
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/33-verificacoes-entrada.js'] = '2.33.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/33-verificacoes-entrada.js'] = '2.96.14';

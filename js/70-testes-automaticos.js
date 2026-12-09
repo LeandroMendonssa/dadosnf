@@ -210,6 +210,110 @@ teste('Cotação adicional por produto', 'Seletor de escopo na tela quando há c
     });
 });
 
+// ---- Verificação da entrada por produto (2.96.14)
+function cenarioVerificacaoEntrada() {
+    // NF do Leandro: principal 1770 (CTI), adicional 1764 (Santa Casa) só pro eletrodo 629.
+    // IOEXOL (1001043) e IPRATROPIO (170) existem nos dois pedidos, do mesmo fornecedor (HDL);
+    // no 1770 estão cotados por OUTRO fornecedor — era isso que fazia a verificação cruzar com o cotado do 1764.
+    const CNPJ_HDL = '11222333000144';
+    const salvo = {
+        nfe: nfeInfoAtual, itens: itensXmlDetectados.slice(), pedido: pedidoSelecionadoXml,
+        adicionais: pedidosAdicionaisXml.slice(), escopo: { ...escopoAdicionalXml },
+        banco: { ...bancoAssociacoesFornecedor }, cotacoes: listaCotacoes.slice(),
+        nfs: listaNfsProcessadas.slice(), semCot: semCotacaoNfXml
+    };
+    nfeInfoAtual = { nNF: '123', serie: '1', cnpjEmit: CNPJ_HDL, fornecedor: 'HDL', emissao: '2026-12-09', valorTotal: 1000 };
+    semCotacaoNfXml = false;
+    pedidoSelecionadoXml = '1770';
+    pedidosAdicionaisXml.length = 0; pedidosAdicionaisXml.push('1764');
+    escopoAdicionalXml = { '1764': ['629'] }; // ele marcou só o eletrodo
+    listaCotacoes.length = 0;
+    listaCotacoes.push(
+        { pedido: '1770', origem: 'CTI', fornecedores: [], itens: [
+            { codProduto: '629', cnpjFornecedor: CNPJ_HDL, precoUnitario: '1', quantidade: '3' },
+            { codProduto: '1001043', cnpjFornecedor: '99999999000100', precoUnitario: '1', quantidade: '10' },
+            { codProduto: '170', cnpjFornecedor: '99999999000100', precoUnitario: '1', quantidade: '50' }
+        ] },
+        { pedido: '1764', origem: 'Santa Casa', fornecedores: [], itens: [
+            { codProduto: '629', cnpjFornecedor: CNPJ_HDL, precoUnitario: '1.1', quantidade: '5' },
+            { codProduto: '1001043', cnpjFornecedor: CNPJ_HDL, precoUnitario: '1', quantidade: '5' },
+            { codProduto: '170', cnpjFornecedor: CNPJ_HDL, precoUnitario: '1', quantidade: '20' }
+        ] }
+    );
+    bancoAssociacoesFornecedor = {};
+    const assoc = (cProd, cod) => { bancoAssociacoesFornecedor[chaveAssociacaoFornecedor(CNPJ_HDL, cProd)] = { codigoSmartCompras: cod }; };
+    assoc('C629', '629'); assoc('C1001043', '1001043'); assoc('C170', '170');
+    const item = (cProd, xProd, q, v) => ({ cProd, xProd, qComOriginal: q, vUnComOriginal: v, fator: 1, suspeito: false, semCotacao: false });
+    itensXmlDetectados.length = 0;
+    itensXmlDetectados.push(
+        item('C629', 'ELETRODO COM GEL ECG', 5, 1.1),
+        item('C1001043', 'IOEXOL 300MG/ML', 5, 1),
+        item('C170', 'IPRATROPIO [GEN] 0,25MG/ML FR 20ML', 30, 1)
+    );
+    listaNfsProcessadas.length = 0;
+    listaNfsProcessadas.push(
+        { nf: '999', serie: '1', cnpjFornecedor: CNPJ_HDL, pedido: '1770', itens: [
+            { codigoSmartCompras: '1001043', quantidade: 5, fatorAplicado: 1 },
+            { codigoSmartCompras: '170', quantidade: 20, fatorAplicado: 1 }
+        ] },
+        // NF antiga multi-pedido com IOEXOL lançado no 1764: não pode somar pro 1770
+        { nf: '998', serie: '1', cnpjFornecedor: CNPJ_HDL, pedido: '1770', pedidos: ['1770', '1764'], escopoAdicional: { '1764': ['629'] }, itens: [
+            { codigoSmartCompras: '1001043', quantidade: 100, fatorAplicado: 1, pedidoItem: '1764' }
+        ] }
+    );
+    return salvo;
+}
+function restaurarVerificacaoEntrada(salvo) {
+    nfeInfoAtual = salvo.nfe;
+    itensXmlDetectados.length = 0; itensXmlDetectados.push(...salvo.itens);
+    pedidoSelecionadoXml = salvo.pedido;
+    pedidosAdicionaisXml.length = 0; pedidosAdicionaisXml.push(...salvo.adicionais);
+    escopoAdicionalXml = salvo.escopo;
+    bancoAssociacoesFornecedor = salvo.banco;
+    listaCotacoes.length = 0; listaCotacoes.push(...salvo.cotacoes);
+    listaNfsProcessadas.length = 0; listaNfsProcessadas.push(...salvo.nfs);
+    semCotacaoNfXml = salvo.semCot;
+}
+teste('Verificação da entrada por produto', 'Produtos do principal não são cruzados com o cotado da adicional', () => {
+    if (typeof verificacoesItensXml !== 'function' || typeof nfeInfoAtual === 'undefined' || typeof chaveAssociacaoFornecedor !== 'function') return;
+    const salvo = cenarioVerificacaoEntrada();
+    try {
+        const avisos = verificacoesItensXml(null);
+        const acima = avisos.filter(a => /quantidade acima da cotada/.test(a.texto));
+        _ok(!acima.length, 'avisos indevidos: ' + acima.map(a => a.texto).join(' | '));
+    } finally { restaurarVerificacaoEntrada(salvo); }
+});
+teste('Verificação da entrada por produto', 'IOEXOL acima da cotada cita o cotado do pedido principal (10, não 5)', () => {
+    if (typeof verificacoesItensXml !== 'function' || typeof nfeInfoAtual === 'undefined' || typeof chaveAssociacaoFornecedor !== 'function') return;
+    const salvo = cenarioVerificacaoEntrada();
+    try {
+        itensXmlDetectados.find(i => i.cProd === 'C1001043').qComOriginal = 11;
+        const avisos = verificacoesItensXml(null);
+        const w = avisos.find(a => /IOEXOL/.test(a.texto) && /quantidade acima da cotada/.test(a.texto));
+        _ok(w, 'sem aviso de IOEXOL acima da cotada: ' + JSON.stringify(avisos.map(a => a.texto)));
+        _ok(/cotado 10/.test(w.texto), 'cotado errado (devia ser o do 1770): ' + w.texto);
+    } finally { restaurarVerificacaoEntrada(salvo); }
+});
+teste('Verificação da entrada por produto', 'Sem escopo, o eletrodo volta a ser cruzado com o principal (controle)', () => {
+    if (typeof verificacoesItensXml !== 'function' || typeof nfeInfoAtual === 'undefined' || typeof chaveAssociacaoFornecedor !== 'function') return;
+    const salvo = cenarioVerificacaoEntrada();
+    try {
+        escopoAdicionalXml = {};
+        const avisos = verificacoesItensXml(null);
+        const w = avisos.find(a => /ELETRODO/.test(a.texto) && /quantidade acima da cotada/.test(a.texto));
+        _ok(w && /cotado 3/.test(w.texto), 'sem o aviso esperado do eletrodo: ' + JSON.stringify(avisos.map(a => a.texto)));
+    } finally { restaurarVerificacaoEntrada(salvo); }
+});
+teste('Verificação da entrada por produto', 'Escopo padrão da adicional só traz os produtos que são dela', () => {
+    if (typeof escopoPadraoAdicionalXml !== 'function' || typeof nfeInfoAtual === 'undefined' || typeof chaveAssociacaoFornecedor !== 'function') return;
+    const salvo = cenarioVerificacaoEntrada();
+    try {
+        escopoAdicionalXml = {}; // sem marcação explícita: vale o padrão
+        const padrao = escopoPadraoAdicionalXml('1764');
+        _ok(!padrao.includes('1001043') && !padrao.includes('170'), 'padrão cruzando produto do principal: ' + padrao.join(','));
+    } finally { restaurarVerificacaoEntrada(salvo); }
+});
+
 // ---- Leitor de código de barras (2.95.0)
 teste('Leitor de código de barras', 'Motor é zxing-wasm 3.1.8 via CDN', () => {
     const info = EQP.leitor();
@@ -652,4 +756,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.13';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.14';

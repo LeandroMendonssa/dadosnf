@@ -380,14 +380,19 @@ let naoFaturadosXmlAtual = [];
 // 2.96.13: produtos desta NF cobertos por cada cotação adicional — só os
 // marcados entram na conferência com ela (quantidade e valores). Sem
 // nenhum produto desta NF naquela cotação, avisa em vez de mostrar a lista.
+// 2.96.14: a linha de resumo mostra o que ficou valendo (é o que é gravado com a NF ao salvar).
 function escopoAdicionalHTML() {
     if (!pedidosAdicionaisXml.length) return '';
     return pedidosAdicionaisXml.map(pedido => {
         const cands = codigosEscopoAdicionalXml(pedido);
         if (!cands.length) return `<div class="mt-2 escopo-adicional"><div class="xml-item-meta">Pedido ${escRel(pedido)} — nenhum produto desta NF está nesta cotação.</div></div>`;
         const esc = escopoEfetivoAdicionalXml(pedido);
+        const resumo = esc.length
+            ? `Na conferência com o pedido ${escRel(pedido)} entra só: ${esc.map(c => { const x = cands.find(y => y.codigo === c); return x ? escRel(x.codigo) + ' — ' + escRel(x.nome) : escRel(c); }).join('; ')}.`
+            : `Nenhum produto marcado — o pedido ${escRel(pedido)} não será cruzado com esta NF.`;
         return `<div class="mt-2 escopo-adicional"><div class="xml-item-meta"><b>Pedido ${escRel(pedido)} — produtos desta NF:</b> só os marcados entram na conferência com esta cotação.</div>` +
-            cands.map(x => `<label><input type="checkbox" ${esc.includes(x.codigo) ? 'checked' : ''} onchange="alternarEscopoAdicionalXml('${escRel(pedido)}', '${escRel(x.codigo)}')"> ${escRel(x.codigo)} — ${escRel(x.nome)}</label>`).join('') + `</div>`;
+            cands.map(x => `<label><input type="checkbox" ${esc.includes(x.codigo) ? 'checked' : ''} onchange="alternarEscopoAdicionalXml('${escRel(pedido)}', '${escRel(x.codigo)}')"> ${escRel(x.codigo)} — ${escRel(x.nome)}</label>`).join('') +
+            `<div class="xml-item-meta escopo-resumo">${resumo}</div></div>`;
     }).join('');
 }
 
@@ -1211,12 +1216,34 @@ function codigosEscopoAdicionalXml(pedido) {
 }
 function escopoEfetivoAdicionalXml(pedido) {
     if (escopoAdicionalXml[pedido] !== undefined) return escopoAdicionalXml[pedido];
-    return codigosEscopoAdicionalXml(pedido).map(c => c.codigo);
+    return escopoPadraoAdicionalXml(pedido);
+}
+// 2.96.14: de qual cotação é este produto NESTA NF — pedido gravado na associação, senão a única cotação selecionada que tem o código, senão a principal. É o padrão do escopo da adicional e do pedidoItem.
+function donoDoCodigoXml(codigo) {
+    if (!codigo) return null;
+    for (const item of itensXmlDetectados) {
+        if (item.semCotacao) continue;
+        const a = associacaoEfetivaXml(item);
+        if (a && a.codigoSmartCompras === codigo && a.pedido) return a.pedido;
+        if (!a && item.tratamentoXml && item.tratamentoXml.codigo === codigo && item.tratamentoXml.pedido) return item.tratamentoXml.pedido;
+    }
+    const donos = cotacoesSelecionadasXml().filter(p => {
+        const c = listaCotacoes.find(cc => cc.pedido === p);
+        return c && (c.itens || []).some(i => i.codProduto === codigo);
+    });
+    return donos.length === 1 ? donos[0] : (pedidoSelecionadoXml || null);
+}
+// 2.96.14: escopo padrão da adicional — só os produtos desta NF que são dela (pelo dono do código). Antes, o padrão era todos os produtos da NF que estão naquela cotação, o que cruzava com ela até produto do pedido principal.
+function escopoPadraoAdicionalXml(pedido) {
+    return codigosEscopoAdicionalXml(pedido).filter(x => donoDoCodigoXml(x.codigo) === pedido).map(x => x.codigo);
 }
 function alternarEscopoAdicionalXml(pedido, codigo) {
     const atual = escopoEfetivoAdicionalXml(pedido);
     escopoAdicionalXml[pedido] = atual.includes(codigo) ? atual.filter(c => c !== codigo) : [...atual, codigo];
     renderAssociacaoCotacaoXml(); // re-renderiza a aba e a conferência ao vivo (resumo + resultado)
+    // 2.96.14: confirma na hora o que ficou valendo (a escolha vale já e é gravada junto quando a NF é salva).
+    const esc = escopoAdicionalXml[pedido];
+    toast(esc.length ? `✓ Pedido ${pedido}: na conferência entra só ${esc.join(', ')}.` : `✓ Pedido ${pedido}: nenhum produto marcado — não será cruzado com esta NF.`);
 }
 function adicionarCotacaoXml(pedido) {
     if (!pedido || pedido === pedidoSelecionadoXml || pedidosAdicionaisXml.includes(pedido)) return;
@@ -1745,4 +1772,4 @@ window.definirModoEntrada = definirModoEntrada;
         return orig.call(this, id, t);
     };
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.13';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.14';

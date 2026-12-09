@@ -437,13 +437,23 @@ function montarNfProcessadaAtual(opcoes) {
             if (multi && (associacao || trat)) {
                 const codigoDoItem = associacao ? associacao.codigoSmartCompras : trat.codigo;
                 if (trat && trat.pedido) pedidoItem = trat.pedido;
-                else if (associacao && associacao.pedido) pedidoItem = associacao.pedido;
                 else {
-                    const donos = pedidosSelecionados.filter(p => {
-                        const c = listaCotacoes.find(cc => cc.pedido === p);
-                        return c && (c.itens || []).some(i => i.codProduto === codigoDoItem);
-                    });
-                    pedidoItem = donos.length === 1 ? donos[0] : pedidoSelecionadoXml;
+                    // 2.96.14: escopo da adicional — o produto marcado pra ela pertence a ela nesta NF. Se o dono do código é uma adicional mas o código saiu do escopo dela, cai no principal.
+                    const adicionais = (typeof pedidosAdicionaisXml !== 'undefined') ? pedidosAdicionaisXml : [];
+                    const escopoP = (typeof escopoEfetivoAdicionalXml === 'function') ? adicionais.find(p => escopoEfetivoAdicionalXml(p).includes(codigoDoItem)) : null;
+                    if (escopoP) pedidoItem = escopoP;
+                    else {
+                        const dono = (typeof donoDoCodigoXml === 'function') ? donoDoCodigoXml(codigoDoItem) : null;
+                        if (dono && adicionais.includes(dono) && typeof escopoEfetivoAdicionalXml === 'function' && !escopoEfetivoAdicionalXml(dono).includes(codigoDoItem)) pedidoItem = pedidoSelecionadoXml;
+                        else pedidoItem = dono;
+                        if (!pedidoItem) {
+                            const donos = pedidosSelecionados.filter(p => {
+                                const c = listaCotacoes.find(cc => cc.pedido === p);
+                                return c && (c.itens || []).some(i => i.codProduto === codigoDoItem);
+                            });
+                            pedidoItem = donos.length === 1 ? donos[0] : pedidoSelecionadoXml;
+                        }
+                    }
                 }
             }
             return {
@@ -2002,4 +2012,4 @@ function marcarFalsoPositivoUnidade(codigoSpData) {
     if (!produto.ignorarDivergenciaUnidade) alternarIgnorarDivergenciaProdutoSpData(codigoSpData);
 }
 function multiPedidoAtivo() { return pedidosAdicionaisXml.length > 0; }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.13';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.14';
