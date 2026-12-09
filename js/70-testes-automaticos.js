@@ -38,6 +38,53 @@ teste('Buscar XML pela chave', 'Bloco de busca fora das abas: aparece tratando X
     _ok(typeof iniciarLeituraFoto === 'function' && typeof aoEscolherFotoChave === 'function', 'sem iniciarLeituraFoto/aoEscolherFotoChave');
 });
 
+// ---- Validade curta ou vencida (2.96.8)
+function _isoDiasValidade(dias) { const d = new Date(); d.setDate(d.getDate() + dias); return d.toISOString().slice(0, 10); }
+teste('Validade curta ou vencida', 'Dias até a validade: hoje, futuro e vencida', () => {
+    _ok(diasParaValidadeISO('2026-12-10', '2026-12-08') === 2, '2 dias');
+    _ok(diasParaValidadeISO('2026-12-08', '2026-12-08') === 0, 'hoje');
+    _ok(diasParaValidadeISO('2026-12-01', '2026-12-08') === -7, '-7 dias');
+    _ok(diasParaValidadeISO('', '2026-12-08') === null, 'sem data');
+    _ok(diasParaValidadeISO('10/12/2026', '2026-12-08') === null, 'formato BR não vale');
+});
+teste('Validade curta ou vencida', 'Limite "curta": padrão 90 dias, aceita valor salvo e ignora 0', () => {
+    const antes = appConfig.validadeCurtaDias;
+    try {
+        appConfig.validadeCurtaDias = undefined; _ok(validadeCurtaDias() === 90, 'padrão ' + validadeCurtaDias());
+        appConfig.validadeCurtaDias = 30; _ok(validadeCurtaDias() === 30, 'salvo 30');
+        appConfig.validadeCurtaDias = 0; _ok(validadeCurtaDias() === 90, '0 volta pro padrão');
+    } finally { appConfig.validadeCurtaDias = antes; }
+});
+teste('Validade curta ou vencida', 'Classificação: vencida, curta, ok e sem validade', () => {
+    const itens = [
+        { xProd: 'A VENCIDO', rastros: [{ nLote: 'L1', dVal: _isoDiasValidade(-5) }], rastroDecidido: null },
+        { xProd: 'B CURTO', rastros: [], rastroDecidido: { lote: 'L2', validadeISO: _isoDiasValidade(10) } },
+        { xProd: 'C OK', rastros: [{ nLote: 'L3', dVal: _isoDiasValidade(400) }], rastroDecidido: null },
+        { xProd: 'D SEM VAL', rastros: [], rastroDecidido: null }
+    ];
+    const a = analisarValidadesXml(itens, 90);
+    _ok(a.vencidas.length === 1 && a.vencidas[0].nome === 'A VENCIDO' && a.vencidas[0].dias === -5, 'vencida: ' + JSON.stringify(a.vencidas));
+    _ok(a.curtas.length === 1 && a.curtas[0].nome === 'B CURTO' && a.curtas[0].dias === 10, 'curta: ' + JSON.stringify(a.curtas));
+    _ok(a.semValidade === 1, 'sem validade: ' + a.semValidade);
+});
+teste('Validade curta ou vencida', 'Vários lotes: vale a validade mais próxima', () => {
+    const it = { xProd: 'E', rastros: [{ nLote: 'L9', dVal: _isoDiasValidade(300) }, { nLote: 'L8', dVal: _isoDiasValidade(20) }], rastroDecidido: null };
+    const v = validadeEfetivaDoItemXml(it);
+    _ok(v && v.dias === 20 && v.lote === 'L8', 'lote ' + (v && v.lote) + ' dias ' + (v && v.dias));
+});
+teste('Validade curta ou vencida', 'Aviso do topo: aparece com vencida, some sem motivo', () => {
+    const antes = (typeof itensXmlDetectados !== 'undefined') ? itensXmlDetectados : [];
+    try {
+        itensXmlDetectados = [{ xProd: 'F TESTE', rastros: [{ nLote: 'LT', dVal: _isoDiasValidade(-1) }], rastroDecidido: null }];
+        const h = htmlAvisoValidadeXml();
+        _ok(h.indexOf('vencida') !== -1 && h.indexOf('F TESTE') !== -1, 'sem aviso de vencida');
+        itensXmlDetectados = [{ xProd: 'G OK', rastros: [{ nLote: 'LG', dVal: _isoDiasValidade(500) }], rastroDecidido: null }];
+        _ok(htmlAvisoValidadeXml() === '', 'aviso sem motivo');
+        itensXmlDetectados = [];
+        _ok(htmlAvisoValidadeXml() === '', 'aviso sem XML');
+    } finally { itensXmlDetectados = antes; }
+});
+
 // ---- Leitor de código de barras (2.95.0)
 teste('Leitor de código de barras', 'Motor é zxing-wasm 3.1.8 via CDN', () => {
     const info = EQP.leitor();
@@ -120,7 +167,7 @@ teste('Verificador responsivo', 'Janela nunca sai da tela', () => {
 teste('Verificador responsivo', 'Tela de finalizados é coluna estreita, sem grade larga', () => {
     const textos = [];
     const andar = rs => { for (const r of rs) { try { textos.push(r.cssText || ''); if (r.cssRules) andar(r.cssRules); } catch (e) { } } };
-    for (const folha of document.styleSheets) { try { andar(folha.cssRules || []); } catch (e) { } }   // cada folha no seu try: a de outro domínio (ícones, fontes) lança erro e não pode parar a leitura do style.css
+    try { for (const folha of document.styleSheets) andar(folha.cssRules || []); } catch (e) { }
     const tudo = textos.join('\n');
     _ok(/#fin-main\s*\{[^}]*max-width:\s*520px/.test(tudo), '#fin-main sem 520px');
     _ok(!/\.fin-grade/.test(tudo), 'fin-grade ainda existe');
@@ -203,6 +250,11 @@ teste('Verificador igual ao histórico', 'Tela vazia é um herói centralizado',
         _ok(html.includes('Tudo em dia'), 'sem "Tudo em dia"');
         _ok(html.includes('fin-chip') && html.includes('Fechar'), 'sem botão Fechar na barra');
     } finally { finDados = dadosAntes; listaCotacoes = cotAntes; finFechar(); }
+});
+teste('Verificador igual ao histórico', 'Páginas de ícone ligadas em Ajustes', () => {
+    const links = [].slice.call(document.querySelectorAll('a[href^="favorito-"]')).map(a => a.getAttribute('href'));
+    _ok(links.includes('favorito-cotacao.html'), 'sem link da página de cotação: ' + links.join(','));
+    _ok(links.includes('favorito-historico.html'), 'sem link da página de histórico: ' + links.join(','));
 });
 
 // ---- DANFE modelo novo (2.96.4)
@@ -443,7 +495,7 @@ teste('Atualizar pelo zip', 'Estado do commit compara com a versão atual', () =
 teste('Atualizar pelo zip', 'Recarregar busca index, css e os arquivos da versão nova', () => {
     const l = atzArquivosRecarregar();
     _ok(l[0] === 'index.html' && l[1] === 'style.css', l.join(','));
-    ((HISTORICO_FASES[0] && HISTORICO_FASES[0].arquivos) || []).forEach(a => _ok(l.indexOf(a) >= 0, 'falta ' + a + ': ' + l.join(',')));   // só confere o que a versão atual lista
+    _ok(l.indexOf('js/73-atualizar-zip.js') >= 0, 'falta js/73: ' + l.join(','));
     _ok(new Set(l).size === l.length, 'arquivo repetido: ' + l.join(','));
 });
 teste('Atualizar pelo zip', 'Versão atual sai do histórico', () => { _ok(atzVersaoAtual() === HISTORICO_FASES[0].numero, atzVersaoAtual()); });
@@ -475,4 +527,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.97.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.8';

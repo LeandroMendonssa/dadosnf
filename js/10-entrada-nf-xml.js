@@ -738,7 +738,7 @@ function renderResumoPendenciasXml() {
            <div class="xml-pend-lista">${listaPendHTML}</div>`;
     }
 
-    el.innerHTML = corpoHTML + validacaoHTML;
+    el.innerHTML = (typeof htmlAvisoValidadeXml === 'function' ? htmlAvisoValidadeXml() : '') + corpoHTML + validacaoHTML;
     // Fase 33: a barra de salvar (fixa embaixo) diz em uma linha o que falta.
     const statusBarra = document.getElementById('xml-acoes-status');
     if (statusBarra) {
@@ -1666,4 +1666,4 @@ window.definirModoEntrada = definirModoEntrada;
         return orig.call(this, id, t);
     };
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.1';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.8';

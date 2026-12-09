@@ -185,6 +185,55 @@ function extrairLoteValidadeTexto(texto, fonte, emissaoISO) {
 }
 function dataISOParaBR(iso) { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; }
 
+// 2.96.8: AVISO DE VALIDADE CURTA OU VENCIDA NA ENTRADA — quando o XML carrega, a validade de cada item (do <rastro> ou a lida do texto)
+// é conferida na hora: vencida ou com poucos dias aparece no topo da Entrada de NF e no próprio item. Item sem validade no XML não entra
+// no aviso (muito produto não tem validade na NF). O limite de "curta" é configurável em Ajustes → Análise de Cotações (padrão 90 dias).
+function validadeCurtaDias() { const n = parseInt((typeof appConfig !== 'undefined' && appConfig.validadeCurtaDias), 10); return n >= 1 ? n : 90; }
+function diasParaValidadeISO(iso, hojeISO) { // dias inteiros de hoje até a validade; negativo = vencida há N dias; null = sem data válida
+    const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!m) return null;
+    const hoje = String(hojeISO || (typeof dataLocalISO === 'function' ? dataLocalISO() : new Date().toISOString().slice(0, 10)));
+    const t = Date.UTC(+m[1], +m[2] - 1, +m[3]) - Date.UTC(+hoje.slice(0, 4), +hoje.slice(5, 7) - 1, +hoje.slice(8, 10));
+    return Math.round(t / 86400000);
+}
+function validadeEfetivaDoItemXml(item) { // a validade que vale pro aviso: a mais próxima de vencer, entre os lotes do XML e a lida do texto
+    const isos = [];
+    (item.rastros || []).forEach(r => { if (r.dVal) isos.push(String(r.dVal).slice(0, 10)); });
+    if (item.rastroDecidido && item.rastroDecidido.validadeISO) isos.push(String(item.rastroDecidido.validadeISO).slice(0, 10));
+    if (!isos.length) return null;
+    const iso = isos.sort()[0];
+    const lotes = (item.rastros || []).filter(r => String(r.dVal || '').slice(0, 10) === iso).map(r => r.nLote).filter(Boolean);
+    if (item.rastroDecidido && String(item.rastroDecidido.validadeISO).slice(0, 10) === iso) lotes.push(item.rastroDecidido.lote);
+    return { iso, lote: lotes[0] || '', dias: diasParaValidadeISO(iso) };
+}
+function analisarValidadesXml(itens, limiteDias) {
+    const limite = (limiteDias === undefined) ? validadeCurtaDias() : limiteDias;
+    const r = { vencidas: [], curtas: [], semValidade: 0 };
+    (itens || []).forEach((item, idx) => {
+        const v = validadeEfetivaDoItemXml(item);
+        if (!v || v.dias === null) { r.semValidade++; return; }
+        const e = { idx, nome: item.nomeOficial || item.xProd || item.cProd || ('Item ' + (idx + 1)), lote: v.lote, validadeISO: v.iso, validadeBR: dataISOParaBR(v.iso), dias: v.dias };
+        if (v.dias < 0) r.vencidas.push(e);
+        else if (v.dias <= limite) r.curtas.push(e);
+    });
+    return r;
+}
+function textoDiasValidade(dias) { // "vencida há 5 dias" / "vence hoje" / "vence em 10 dias"
+    if (dias < 0) return 'vencida há ' + (-dias) + (dias === -1 ? ' dia' : ' dias');
+    if (dias === 0) return 'vence hoje';
+    return 'vence em ' + dias + (dias === 1 ? ' dia' : ' dias');
+}
+function htmlAvisoValidadeXml() { // banner do topo da Entrada de NF; vazio quando não há nada a avisar
+    if (typeof itensXmlDetectados === 'undefined' || !itensXmlDetectados.length) return '';
+    const a = analisarValidadesXml(itensXmlDetectados);
+    if (!a.vencidas.length && !a.curtas.length) return '';
+    const linha = e => `<div class="xml-validade-linha"><span class="xml-validade-nome">${escRel(e.nome)}</span><span class="xml-validade-meta">${e.lote ? 'lote ' + escRel(e.lote) + ' · ' : ''}validade ${escRel(e.validadeBR)} — ${escRel(textoDiasValidade(e.dias))}</span></div>`;
+    let h = '';
+    if (a.vencidas.length) h += `<div class="xml-validade-aviso vencida"><div class="xml-validade-titulo">⛔ ${a.vencidas.length} ${a.vencidas.length === 1 ? 'item com validade vencida' : 'itens com validade vencida'} — confira antes de salvar</div>${a.vencidas.map(linha).join('')}</div>`;
+    if (a.curtas.length) h += `<div class="xml-validade-aviso curta"><div class="xml-validade-titulo">⚠ ${a.curtas.length} ${a.curtas.length === 1 ? 'item com validade curta' : 'itens com validade curta'} (menos de ${validadeCurtaDias()} dias)</div>${a.curtas.map(linha).join('')}</div>`;
+    return h;
+}
+
 const ELEMENTOS_ANTES_DO_RASTRO = ['cProd','cEAN','cBarra','xProd','NCM','NVE','CEST','indEscala','CNPJFab','cBenef','EXTIPI','CFOP','uCom','qCom','vUnCom','vProd','cEANTrib','cBarraTrib','uTrib','qTrib','vUnTrib','vFrete','vSeg','vDesc','vOutro','indTot','DI','detExport','xPed','nItemPed','nFCI'];
 // Cria (ou atualiza) o <rastro> do item no XML de saída, na posição do leiaute da NF-e (depois de nFCI e antes de med/infProdEmb...).
 // Idempotente: "Salvar" e "Baixar" chamam várias vezes. qLote = quantidade de SAÍDA (já convertida), como o SPData confere.
@@ -219,13 +268,16 @@ function removerLoteXml(idx) { const it = itensXmlDetectados[idx]; if (!it) retu
 
 function htmlLoteXml(item, idx) {
     const chip = (classe, txt) => `<span class="xml-item-badge ${classe}">${txt}</span>`;
+    // 2.96.8: selo de validade no próprio item (vencida/curta); sem validade no XML, sem selo.
+    const vVal = validadeEfetivaDoItemXml(item);
+    const seloVal = (!vVal || vVal.dias === null) ? '' : vVal.dias < 0 ? ` <span class="xml-item-badge vencida">Vencida há ${-vVal.dias} ${vVal.dias === -1 ? 'dia' : 'dias'}</span>` : vVal.dias <= validadeCurtaDias() ? ` <span class="xml-item-badge curta">Vence em ${vVal.dias} ${vVal.dias === 1 ? 'dia' : 'dias'}</span>` : '';
     if (item.rastros.length) {
         const r = item.rastros[0];
-        return `<div class="xml-item-lote">${chip('pronto', 'Lote no XML')} <span class="xml-item-meta">${escRel(r.nLote)}${r.dVal ? ' · validade ' + escRel(dataISOParaBR(r.dVal) || r.dVal) : ''}${item.rastros.length > 1 ? ` (+${item.rastros.length - 1} lote(s))` : ''}</span></div>`;
+        return `<div class="xml-item-lote">${chip('pronto', 'Lote no XML')} <span class="xml-item-meta">${escRel(r.nLote)}${r.dVal ? ' · validade ' + escRel(dataISOParaBR(r.dVal) || r.dVal) : ''}${item.rastros.length > 1 ? ` (+${item.rastros.length - 1} lote(s))` : ''}</span>${seloVal}</div>`;
     }
     if (item.rastroDecidido) {
         const d = item.rastroDecidido;
-        return `<div class="xml-item-lote">${chip('pronto', '✓ Lote entra no XML')} <span class="xml-item-meta">${escRel(d.lote)} · validade ${dataISOParaBR(d.validadeISO)}</span>
+        return `<div class="xml-item-lote">${chip('pronto', '✓ Lote entra no XML')} <span class="xml-item-meta">${escRel(d.lote)} · validade ${dataISOParaBR(d.validadeISO)}</span>${seloVal}
             <div class="xml-item-acao"><button type="button" class="link-discreto" onclick="removerLoteXml(${idx})">Remover</button></div></div>`;
     }
     const c = item.loteCandidato;
@@ -681,4 +733,4 @@ function garantirDatalistSpDataAuditoria() {
 function audListaFocar(el) { el.dataset.anterior = el.value; el.dataset.tocou = ''; el.value = ''; }
 function audListaSair(el) { if (!el.dataset.tocou && el.dataset.anterior !== undefined && !el.value) el.value = el.dataset.anterior; delete el.dataset.anterior; }
 // leandromendonssa
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/12-recurso-lote-rastro.js'] = '2.96.6';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/12-recurso-lote-rastro.js'] = '2.96.8';

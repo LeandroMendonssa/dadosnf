@@ -12,12 +12,12 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.97.0', nome: 'Testes corrigidos, favoritos do SmartCompras refeitos e espaçamento da Entrada de NF', status: 'atual', data: '08/12/2026 às 17:16',
-        novidades: ['Ajustes do desenvolvedor: o menu "Histórico SmartCompras" virou "Favoritos do SmartCompras" e a tela foi refeita, com um cartão para o Histórico de pedidos e outro para os Novos finalizados (computador e iPhone em cada um).', 'Saiu a função "favorito com ícone" (páginas favorito-historico.html e favorito-cotacao.html e os dois ícones): os favoritos continuam como já estavam, para iPhone e para a web.', 'Entrada de NF: o espaço entre as abas, o cartão de estado (Pronta), o Buscar XML pela chave e o primeiro cartão da aba agora é sempre o mesmo, 12px.', 'O popup do favorito do Histórico voltou a se adaptar ao tamanho da tela, igual ao dos finalizados.', 'Testes automáticos: os 5 erros da última rodada foram resolvidos.'],
-        implementado: ['js/59: smartHistBookmarklet com tamanho adaptado à tela (até 560x720) e travado nas bordas, idêntico ao js/60; esse trecho tinha sido perdido na 2.96.0 por uma cópia antiga do arquivo.', 'js/70: a leitura das folhas de estilo agora trata cada folha separadamente (a folha de ícones de outro domínio parava a leitura e o style.css nunca era lido); o teste do recarregar confere os arquivos que a própria versão lista, em vez de exigir o js/73; teste das páginas de ícone removido.', 'index.html: menu e tela dos favoritos refeitos; avisos de ícone removidos; o link do style.css estava preso em ?v=2.80.3 e passa a acompanhar a versão (o navegador busca o css novo a cada atualização).', 'style.css: regras de espaçamento da Entrada de NF (#screen-xml-editor).', 'Zip com apagar.txt: remove favorito-historico.html, favorito-cotacao.html, icones/fav-historico.svg e icones/fav-cotacao.svg.'],
-        arquivos: ['index.html', 'style.css', 'js/14-historico-mudancas.js', 'js/59-historico-smartcompras.js', 'js/70-testes-automaticos.js'],
-        mudou: ['Ajustes do desenvolvedor (Favoritos do SmartCompras), Entrada de NF (espaçamento) e Testes automáticos.'],
-        testar: ['Entrada de NF com um XML: o espaço entre as abas, o cartão Pronta, o Buscar XML e o cartão do Assistente deve ser igual.', 'Ajustes do desenvolvedor > Favoritos do SmartCompras: dois cartões (Histórico e Novos finalizados), cada um com a parte do computador e a do iPhone, sem aviso de ícone.', 'Testes automáticos: devem passar todos.', 'Depois de subir o zip, conferir no GitHub que as 4 páginas/ícones de favorito com ícone foram apagadas.']
+        numero: '2.96.8', nome: 'Validade curta ou vencida: aviso na hora, na Entrada de NF', status: 'atual', data: '09/12/2026 às 07:45',
+        novidades: ['Quando o XML carrega, o app confere a validade de cada item na hora: se tiver validade vencida ou com poucos dias, aparece um aviso em destaque no topo da Entrada de NF, com o produto, o lote e a data — antes de você começar a tratar a nota.', 'O item com problema também ganha um selo na lista ("Vencida há X dias" ou "Vence em X dias"), para você achar ele sem procurar.', 'O limite do que é "validade curta" é configurável em Ajustes → Análise de Cotações (padrão: 90 dias). Item sem validade no XML não entra no aviso.'],
+        implementado: ['js/12: validadeCurtaDias lê o limite salvo (padrão 90); diasParaValidadeISO conta os dias até a validade; validadeEfetivaDoItemXml pega a validade mais próxima de vencer entre os lotes do XML e a lida do texto; analisarValidadesXml separa vencidas, curtas e sem validade; htmlAvisoValidadeXml monta o aviso do topo; htmlLoteXml mostra o selo no item.', 'js/10: renderResumoPendenciasXml coloca o aviso de validade no topo do cartão da NF, em qualquer aba, e o aviso é refeito sempre que a lista de itens muda.', 'js/14: campo novo em Ajustes → Análise de Cotações para o limite de dias; salvarMinimosCotacoes grava validadeCurtaDias no Firebase.', 'index.html: campo "Validade curta" nas configurações; style.css: estilos do aviso e dos selos.'],
+        arquivos: ['index.html', 'style.css', 'js/10-entrada-nf-xml.js', 'js/12-recurso-lote-rastro.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js'],
+        mudou: ['Só o aviso de validade na Entrada de NF e o campo novo nas configurações. A leitura do XML, a conferência, o DANFE e o que é gravado na NF não mudaram — validade curta ou vencida avisa, mas não bloqueia o salvamento.'],
+        testar: ['Carregar um XML com um item de validade vencida no <rastro>: o topo da Entrada de NF deve mostrar o aviso vermelho com produto, lote e "vencida há X dias", e o item deve ter o selo vermelho na lista.', 'Carregar um XML com validade a menos de 90 dias: deve aparecer o aviso amarelo "vence em X dias" e o selo amarelo no item.', 'Carregar um XML sem validade nos itens: nenhum aviso deve aparecer.', 'Ajustes → Análise de Cotações: mudar o limite para 30 dias e recarregar um XML com validade de 60 dias — o aviso deve sumir.', 'Modo Desenvolvedor → Testes automáticos: rodar o grupo "Validade curta ou vencida".']
     },
     {
         numero: '2.96.7', nome: 'Foto do código para ler a chave; busca por chave sempre visível', status: 'concluida', data: '08/12/2026 às 15:30',
@@ -4279,14 +4279,17 @@ function renderHistoricoMudancas() {
 function abrirConfigAnaliseCotacoes() {
     document.getElementById('config-minimo-cc').value = appConfig.minimoCotacoesCC || '';
     document.getElementById('config-minimo-proprio').value = appConfig.minimoCotacoesRecursoProprio || '';
+    document.getElementById('config-validade-curta').value = appConfig.validadeCurtaDias || '';
 }
 async function salvarMinimosCotacoes() {
     const cc = document.getElementById('config-minimo-cc').value;
     const proprio = document.getElementById('config-minimo-proprio').value;
+    const vc = document.getElementById('config-validade-curta').value;
     try {
         await settingsDocRef.set({
             minimoCotacoesCC: cc ? parseInt(cc, 10) : null,
-            minimoCotacoesRecursoProprio: proprio ? parseInt(proprio, 10) : null
+            minimoCotacoesRecursoProprio: proprio ? parseInt(proprio, 10) : null,
+            validadeCurtaDias: vc ? parseInt(vc, 10) : null
         }, { merge: true });
         toast('✓ Configuração salva.');
     } catch (e) {
@@ -4612,4 +4615,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.97.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.8';
