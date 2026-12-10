@@ -2,6 +2,8 @@
 // Layout pelo dhEmi (NT 2026.010): até 30/11/2026 sai o modelo antigo; a partir de 01/12/2026 sai o
 // modelo novo (CRT, 3 blocos de totais, IBS/CBS/IS por item). Sem IBSCBS numa nota de dez/2026,
 // IBS/CBS saem zerados; campo sem correspondência no XML fica em branco (não se inventa dado).
+// 2.96.21: na hora de baixar, o app pergunta o modelo (novo ou antigo); a escolha vale só para
+// aquele PDF e vence a chave em Ajustes e a regra da data — sem mudar nenhuma das duas.
 // Usa o texto do XML exatamente como foi carregado (xmlTextoAtual): quantidades, unidades e valores saem como o fornecedor emitiu,
 // sem o fator de conversão do app. O PDF é escrito aqui mesmo (fonte Times padrão, sem biblioteca externa). Não grava nada no Firebase.
 (function () {
@@ -153,8 +155,15 @@ const MODFRETE = { '0': '0-Por conta do Emit', '1': '1-Por conta do Dest', '2': 
 /* NT 2026.010: o layout é definido pela data de emissão, não pela data da impressão.
    Até 30/11/2026 = antigo (mesmo reimprimindo depois); a partir de 01/12/2026 = novo.
    Sem data no XML, não inventa: fica no antigo.
-   2.96.4: a chave do Modo Desenvolvedor desliga o modelo novo (tudo volta ao antigo); ligada, vale a regra da data. */
-function layoutNovo(d) { if (!danfeModeloNovoAtivo()) return false; const m = String((d && d.dhEmi) || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return !!m && (m[1] + '-' + m[2] + '-' + m[3]) >= '2026-12-01'; }
+   2.96.4: a chave do Modo Desenvolvedor desliga o modelo novo (tudo volta ao antigo); ligada, vale a regra da data.
+   2.96.21: modeloForcado ('novo'/'antigo') vence a chave e a data, só para aquele PDF. */
+function layoutNovo(d, modeloForcado) {
+  if (modeloForcado === 'novo') return true;
+  if (modeloForcado === 'antigo') return false;
+  if (!danfeModeloNovoAtivo()) return false;
+  const m = String((d && d.dhEmi) || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return !!m && (m[1] + '-' + m[2] + '-' + m[3]) >= '2026-12-01';
+}
 const CRT_TXT = { '1': '1 - SIMPLES NACIONAL', '2': '2 - SIMPLES NACIONAL - EXCESSO DE SUBLIMITE', '3': '3 - REGIME NORMAL', '4': '4 - MEI' };
 /* No modelo novo, IBS/CBS sem cálculo saem zerados; campo sem correspondência no XML fica em branco. */
 const zeroNovo = v => { const n = parseFloat(v); return isNaN(n) ? '0,00' : num(v, 2); };
@@ -177,7 +186,7 @@ function wrap(str, maxW, st, size) {
   return out;
 }
 function desenharDanfe(d, S, opt) {
-  const NOVO = layoutNovo(d);           // NT 2026.010, pela data de emissão
+  const NOVO = layoutNovo(d, opt && opt.modeloForcado);           // NT 2026.010, pela data de emissão (ou pelo modelo forçado, 2.96.21)
   const DY = NOVO ? 7 : 0;              // linha extra do CRT no cabeçalho
   const TIBS = d.totIBS || {};
   const temMono = ['bcMono', 'vICMSMono', 'bcMonoRet', 'vICMSMonoRet'].some(k => parseFloat(d.tot[k]) > 0);
@@ -457,18 +466,18 @@ function nomeArquivoDanfe(d) {
   forn = limpa(forn || d.emit.nome).split(' ').slice(0, 4).join(' ');
   return ((forn ? forn + ' ' : '') + (d.nNF || 'sem numero') + '.pdf').replace(/\s+/g, ' ');
 }
-function gerarDanfePdf(texto) {
+function gerarDanfePdf(texto, modelo) {
   const d = lerNFe(texto);
-  const pdf = new PdfOut(); desenharDanfe(d, pdf, { nLiteral: false });
-  return { bytes: pdf.finish(), nome: nomeArquivoDanfe(d), dados: d, layout: layoutNovo(d) ? 'novo' : 'antigo' };
+  const pdf = new PdfOut(); desenharDanfe(d, pdf, { nLiteral: false, modeloForcado: modelo || null });
+  return { bytes: pdf.finish(), nome: nomeArquivoDanfe(d), dados: d, layout: layoutNovo(d, modelo || null) ? 'novo' : 'antigo' };
 }
-async function baixarDanfePdf(textoXml) {
+async function baixarDanfePdf(textoXml, modelo) {
   // sem argumento: XML carregado na Entrada de NF; com argumento: texto do XML original guardado (Editor de NF)
   const texto = textoXml ? String(textoXml) : ((typeof xmlTextoAtual !== 'undefined' && xmlTextoAtual) ? String(xmlTextoAtual) : '');
   if (!texto) { toast('Carregue o XML da NF primeiro.'); return; }
   try { if (window.danfeFontesProntas) await window.danfeFontesProntas; } catch (e) {}
   let r;
-  try { r = gerarDanfePdf(texto); } catch (err) { console.error(err); toast('✕ ' + ((err && err.message) || 'Não consegui montar o PDF desta NF.')); return; }
+  try { r = gerarDanfePdf(texto, modelo); } catch (err) { console.error(err); toast('✕ ' + ((err && err.message) || 'Não consegui montar o PDF desta NF.')); return; }
   const blob = new Blob([r.bytes], { type: 'application/pdf' });
   try {
     const arq = typeof File === 'function' ? new File([blob], r.nome, { type: 'application/pdf' }) : null;
@@ -482,11 +491,11 @@ async function baixarDanfePdf(textoXml) {
   toast('✓ PDF (DANFE) baixado!');
 }
 // Editor de NF: usa o XML original guardado junto da NF (xmlDados.xmlOriginal), sem passar pela conversão
-function baixarDanfePdfDaNf(nfId) {
+function baixarDanfePdfDaNf(nfId, modelo) {
   const nf = (typeof listaNfsProcessadas !== 'undefined' ? listaNfsProcessadas : []).find(n => n.id === nfId);
   const xml = nf && nf.xmlDados && nf.xmlDados.xmlOriginal;
   if (!xml) { toast('O XML original desta NF não está guardado (NF antiga ou arquivo muito grande).'); return; }
-  return baixarDanfePdf(xml);
+  return baixarDanfePdf(xml, modelo);
 }
 window.baixarDanfePdfDaNf = baixarDanfePdfDaNf;
 // 2.39.0: baixa o XML original guardado na NF (mesmo nome do PDF, com .xml)
@@ -510,6 +519,59 @@ window.nomePadraoDeXml = function (texto, sufixo) {
 window.baixarDanfePdf = baixarDanfePdf;
 window.gerarDanfePdf = gerarDanfePdf; window.nomeArquivoDanfe = nomeArquivoDanfe;
 
+/* ============ Escolha do modelo na hora de baixar (2.96.21) ============ */
+// A escolha vale só para o PDF que está sendo baixado: não muda a chave em Ajustes
+// (danfeModeloNovo) nem a regra da data. O modelo automático — o que a regra daria
+// para esta NF — já vem marcado no modal. Mesmo padrão de folha dos outros modais
+// de escolha do app (.modal-screen + .modal-content + .confirm-actions).
+function danfeModeloInfo(texto) {
+  try { const d = lerNFe(String(texto)); return { modelo: layoutNovo(d) ? 'novo' : 'antigo', emissao: mdate(d.dhEmi) }; } catch (e) { return null; }
+}
+function danfeModeloAbrir(auto, emissao, aoEscolher) {
+  let m = document.getElementById('danfe-modelo-modal');
+  if (!m) {
+    m = document.createElement('div'); m.id = 'danfe-modelo-modal'; m.className = 'modal-screen'; document.body.appendChild(m);
+    m.addEventListener('click', e => { if (e.target === m) closeAllModals(); });
+  }
+  m._danfeAuto = auto; m._danfeAoEscolher = aoEscolher;
+  const tag = mod => mod === auto ? ' <span class="danfe-modelo-auto">(automático)</span>' : '';
+  const rotulo = mod => mod === 'novo' ? 'Modelo novo' : 'Modelo antigo';
+  m.innerHTML = `<div class="modal-content"><h2>Modelo do DANFE</h2>
+    <p class="danfe-modelo-sub">Automático para esta NF: ${rotulo(auto)}${emissao ? ' (emitida em ' + emissao + ')' : ''}. A escolha vale só para este PDF — a chave em Ajustes não muda.</p>
+    <label class="danfe-modelo-op"><input type="radio" name="danfe-modelo" value="novo" ${auto === 'novo' ? 'checked' : ''}> ${rotulo('novo')}${tag('novo')}</label>
+    <label class="danfe-modelo-op"><input type="radio" name="danfe-modelo" value="antigo" ${auto === 'antigo' ? 'checked' : ''}> ${rotulo('antigo')}${tag('antigo')}</label>
+    <div class="confirm-actions"><button type="button" class="actions-button is-ghost" onclick="closeAllModals()">Cancelar</button><button type="button" class="actions-button" onclick="danfeModeloConfirmar()">Baixar PDF</button></div></div>`;
+  m.classList.add('active');
+}
+function danfeModeloConfirmar() {
+  const m = document.getElementById('danfe-modelo-modal'); if (!m) return;
+  const r = m.querySelector('input[name="danfe-modelo"]:checked');
+  const modelo = (r && r.value) || m._danfeAuto || 'antigo';
+  const cb = m._danfeAoEscolher; m._danfeAuto = null; m._danfeAoEscolher = null;
+  closeAllModals();
+  if (typeof cb === 'function') cb(modelo);
+}
+// Entrada de NF: usa o XML carregado na tela
+function pedirModeloDanfe() {
+  const texto = (typeof xmlTextoAtual !== 'undefined' && xmlTextoAtual) ? String(xmlTextoAtual) : '';
+  if (!texto) { toast('Carregue o XML da NF primeiro.'); return; }
+  const info = danfeModeloInfo(texto);
+  if (!info) return baixarDanfePdf(texto); // XML inválido: o download mostra o erro dele
+  danfeModeloAbrir(info.modelo, info.emissao, modelo => baixarDanfePdf(texto, modelo));
+}
+// Editor de NF e tela de salvamento: usa o XML original guardado junto da NF
+function pedirModeloDanfeDaNf(nfId) {
+  const nf = (typeof listaNfsProcessadas !== 'undefined' ? listaNfsProcessadas : []).find(n => n.id === nfId);
+  const xml = nf && nf.xmlDados && nf.xmlDados.xmlOriginal;
+  if (!xml) { toast('O XML original desta NF não está guardado (NF antiga ou arquivo muito grande).'); return; }
+  const info = danfeModeloInfo(xml);
+  if (!info) return baixarDanfePdf(xml);
+  danfeModeloAbrir(info.modelo, info.emissao, modelo => baixarDanfePdf(xml, modelo));
+}
+window.pedirModeloDanfe = pedirModeloDanfe;
+window.pedirModeloDanfeDaNf = pedirModeloDanfeDaNf;
+window.danfeModeloConfirmar = danfeModeloConfirmar;
+
 /* ============ Chave do Modo Desenvolvedor: DANFE modelo novo (2.96.4) ============ */
 // Ligado (padrão): nota de dezembro sai no modelo novo, nota até novembro sai no antigo (regra da data).
 // Desligado: tudo sai no modelo antigo. Só vale neste aparelho (localStorage 'danfeModeloNovo': '0' = desligado).
@@ -517,10 +579,10 @@ const DANFE_MODELO_NOVO_CHAVE = 'danfeModeloNovo';
 function danfeModeloNovoAtivo() { try { return localStorage.getItem(DANFE_MODELO_NOVO_CHAVE) !== '0'; } catch (e) { return true; } }
 function danfeModeloNovoSincronizar() { const sw = typeof document !== 'undefined' && document.getElementById('danfe-novo-sw'); if (!sw) return; const on = danfeModeloNovoAtivo(); sw.classList.toggle('on', on); sw.setAttribute('aria-checked', String(on)); }
 function danfeModeloNovoDefinir(v) { try { localStorage.setItem(DANFE_MODELO_NOVO_CHAVE, v ? '1' : '0'); } catch (e) { } danfeModeloNovoSincronizar(); }
-window.danfeModeloNovo = { ativo: danfeModeloNovoAtivo, definir: danfeModeloNovoDefinir, sincronizar: danfeModeloNovoSincronizar };
+window.danfeModeloNovo = { ativo: danfeModeloNovoAtivo, definir: danfeModeloNovoDefinir, sincronizar: danfeModeloNovoSincronizar, layout: layoutNovo };
 if (typeof document !== 'undefined') {
   document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('#danfe-novo-sw'); if (!b) return; e.preventDefault(); danfeModeloNovoDefinir(!danfeModeloNovoAtivo()); try { if (typeof toast === 'function') toast(danfeModeloNovoAtivo() ? 'DANFE modelo novo ligado.' : 'DANFE modelo novo desligado. As notas saem no modelo antigo.'); } catch (err) { } });
   document.addEventListener('DOMContentLoaded', danfeModeloNovoSincronizar); danfeModeloNovoSincronizar();
 }
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/49-danfe.js'] = '2.96.4';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/49-danfe.js'] = '2.96.21';

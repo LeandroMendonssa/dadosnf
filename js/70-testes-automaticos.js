@@ -675,6 +675,73 @@ teste('DANFE modelo novo', 'Chave aparece no Modo Desenvolvedor', () => {
     } finally { danfeModeloNovo.definir(antes); }
 });
 
+// ---- DANFE — escolha do modelo na hora de baixar (2.96.21)
+teste('DANFE — escolha do modelo', 'Antigo forçado numa nota de dezembro usa a regra antiga', () => {
+    const L = window.danfeModeloNovo.layout;
+    _ok(typeof L === 'function', 'layoutNovo não exposto');
+    _ok(L({ dhEmi: '2026-12-02T10:00:00-03:00' }, 'antigo') === false, 'dezembro forçado antigo saiu novo');
+    _ok(L({ dhEmi: '2026-12-02T10:00:00-03:00' }, 'novo') === true, 'dezembro forçado novo saiu antigo');
+});
+teste('DANFE — escolha do modelo', 'Novo forçado numa nota de novembro usa a regra nova', () => {
+    const L = window.danfeModeloNovo.layout;
+    _ok(L({ dhEmi: '2026-11-30T10:00:00-03:00' }, 'novo') === true, 'novembro forçado novo saiu antigo');
+    _ok(L({ dhEmi: '2026-11-30T10:00:00-03:00' }, 'antigo') === false, 'novembro forçado antigo saiu novo');
+});
+teste('DANFE — escolha do modelo', 'Escolha forçada vence a chave desligada', () => {
+    const antes = window.danfeModeloNovo.ativo();
+    try {
+        window.danfeModeloNovo.definir(false);
+        _ok(window.danfeModeloNovo.layout({ dhEmi: '2026-12-02T10:00:00-03:00' }, 'novo') === true, 'chave desligada + novo forçado saiu antigo');
+        _ok(window.danfeModeloNovo.layout({ dhEmi: '2026-12-02T10:00:00-03:00' }, 'antigo') === false, 'chave desligada + antigo forçado saiu novo');
+    } finally { window.danfeModeloNovo.definir(antes); }
+});
+teste('DANFE — escolha do modelo', 'Sem escolha, vale a data de emissão', () => {
+    const antes = window.danfeModeloNovo.ativo();
+    try {
+        window.danfeModeloNovo.definir(true);
+        const L = window.danfeModeloNovo.layout;
+        _ok(L({ dhEmi: '2026-12-02T10:00:00-03:00' }) === true, 'dezembro sem escolha saiu antigo');
+        _ok(L({ dhEmi: '2026-11-30T10:00:00-03:00' }) === false, 'novembro sem escolha saiu novo');
+        _ok(L({}) === false, 'sem data saiu novo');
+    } finally { window.danfeModeloNovo.definir(antes); }
+});
+teste('DANFE — escolha do modelo', 'PDF de dezembro com antigo forçado sai no modelo antigo', () => {
+    if (typeof DOMParser === 'undefined') return; // sem DOMParser offline, roda no app
+    const antes = window.danfeModeloNovo.ativo();
+    try {
+        window.danfeModeloNovo.definir(true);
+        const r = gerarDanfePdf(XML_DANFE_DEZ, 'antigo');
+        _ok(r.layout === 'antigo', 'layout ' + r.layout);
+        const t = danfeTextos(r.bytes).map(o => o.txt);
+        _ok(t.includes('VALOR DO PIS'), 'sem o rótulo antigo VALOR DO PIS');
+        _ok(!t.includes('TOTAL DO IBS/CBS/IS'), 'com o título novo TOTAL DO IBS/CBS/IS');
+    } finally { window.danfeModeloNovo.definir(antes); }
+});
+teste('DANFE — escolha do modelo', 'PDF de novembro com novo forçado sai no modelo novo', () => {
+    if (typeof DOMParser === 'undefined') return; // sem DOMParser offline, roda no app
+    const antes = window.danfeModeloNovo.ativo();
+    try {
+        window.danfeModeloNovo.definir(true);
+        const r = gerarDanfePdf(XML_DANFE_NOV, 'novo');
+        _ok(r.layout === 'novo', 'layout ' + r.layout);
+        const t = danfeTextos(r.bytes).map(o => o.txt);
+        _ok(t.includes('TOTAL DO IBS/CBS/IS'), 'sem o título novo TOTAL DO IBS/CBS/IS');
+        _ok(!t.includes('VALOR DO PIS'), 'com o rótulo antigo VALOR DO PIS');
+    } finally { window.danfeModeloNovo.definir(antes); }
+});
+teste('DANFE — escolha do modelo', 'PDF sem escolha segue a data de emissão', () => {
+    if (typeof DOMParser === 'undefined') return; // sem DOMParser offline, roda no app
+    const antes = window.danfeModeloNovo.ativo();
+    try {
+        window.danfeModeloNovo.definir(true);
+        const rN = gerarDanfePdf(XML_DANFE_DEZ), rA = gerarDanfePdf(XML_DANFE_NOV);
+        _ok(rN.layout === 'novo', 'dezembro sem escolha: ' + rN.layout);
+        _ok(rA.layout === 'antigo', 'novembro sem escolha: ' + rA.layout);
+        _ok(danfeTextos(rN.bytes).some(o => o.txt === 'TOTAL DO IBS/CBS/IS'), 'dezembro sem o título novo');
+        _ok(danfeTextos(rA.bytes).some(o => o.txt === 'VALOR DO PIS'), 'novembro sem o rótulo antigo');
+    } finally { window.danfeModeloNovo.definir(antes); }
+});
+
 // ---- Auditoria — cotação pendente (2.96.6: NF do cabeçalho vale como nfRef)
 teste('Auditoria — cotação pendente', 'NF do cabeçalho preenche o campo ao escolher o tipo', () => {
     const elNf = document.getElementById('aud-nf'), antes = elNf ? elNf.value : '';
@@ -917,7 +984,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.17', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.20', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.21', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -1086,4 +1153,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.20';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.21';

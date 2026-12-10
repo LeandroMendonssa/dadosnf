@@ -100,7 +100,7 @@ function nvNfSalva(d) {
     const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     const b = (t, fn, pri) => `<button type="button" class="actions-button ${pri ? 'is-primary' : 'is-neutral'}" onclick="${fn}">${t}</button>`;
     c.innerHTML = `<div class="nv-salva-h"><span class="nv-salva-ic">✓</span><div><b>NF ${nvEsc(d.nf)} salva</b><small>${nvEsc([d.fornecedor, d.valor ? 'R$ ' + String(d.valor).replace(/^R\$\s*/, '') : '', 'registrada hoje às ' + hora].filter(Boolean).join(' · '))}</small></div><button type="button" class="nv-x" aria-label="Fechar" onclick="this.closest('.nv-salva').remove()">×</button></div>
-        <div class="nv-salva-b">${b('Abrir NF', `abrirNfNoHistorico('${id}','${nf}')`, true)}${d.manual ? b('Ver na relação', "switchToScreen('screen-manage','Repasse de NF')") : b('Baixar PDF', `baixarDanfePdfDaNf('${id}')`) + b('Baixar XML', `baixarXmlDaNf('${id}')`) + b('Editar', `abrirEditorNf('${id}')`)}${b('Nova entrada', d.manual ? "nvNovaEntrada(true)" : "nvNovaEntrada(false)")}</div>`;
+        <div class="nv-salva-b">${b('Abrir NF', `abrirNfNoHistorico('${id}','${nf}')`, true)}${d.manual ? b('Ver na relação', "switchToScreen('screen-manage','Repasse de NF')") : b('Baixar PDF', `pedirModeloDanfeDaNf('${id}')`) + b('Baixar XML', `baixarXmlDaNf('${id}')`) + b('Editar', `abrirEditorNf('${id}')`)}${b('Nova entrada', d.manual ? "nvNovaEntrada(true)" : "nvNovaEntrada(false)")}</div>`;
     const ref = document.getElementById('nv-stepper'); tela.insertBefore(c, ref ? ref.nextSibling : tela.firstChild);
     try { tela.scrollTop = 0; window.scrollTo(0, 0); const sc = document.querySelector('.app-screen.active'); if (sc) sc.scrollTop = 0; } catch (e) { }
 }
@@ -112,4 +112,4 @@ function nvNovaEntrada(manual) {
 window.nvNfSalva = nvNfSalva; window.nvNovaEntrada = nvNovaEntrada;
 document.addEventListener('DOMContentLoaded', () => { document.body.classList.toggle('nv', novoVisualOn()); nvStepper(); });
 document.body.classList.toggle('nv', novoVisualOn());
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/64-novo-visual.js'] = '2.72.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/64-novo-visual.js'] = '2.96.21';

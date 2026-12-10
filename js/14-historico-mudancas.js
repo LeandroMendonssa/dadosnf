@@ -16,12 +16,12 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.20', nome: 'Toque no cartão abre o editor e total por item na Entrada de NF', status: 'atual', data: '10/12/2026 às 05:35',
-        novidades: ['No Controle de NFs, tocar em qualquer lugar do cartão — nome do fornecedor, número da NF, valores — abre o Editor da NF. Os botões de baixo continuam fazendo o que já faziam.', 'Em modo seleção, o toque no cartão continua selecionando, não abre o editor.', 'Na Entrada de NF, cada item agora mostra o valor total (quantidade × preço unitário) na mesma linha da quantidade, sem precisar abrir nada.', 'O cartão do item foi reorganizado em seções — Valores, Identificação, Cotação e SP Data, Recurso e Ações — com as mesmas informações e os mesmos botões de antes, só agrupados.'],
-        implementado: ['js/17: alvoToqueCardControle decide o toque do cartão — editar quando há editor, selecionar em modo seleção, nada quando não há XML nem ERP; os botões e os links de pendência já tinham stopPropagation e não mudaram; a pílula de observação é só exibição e entrou na área do toque; classe tocavel com cursor de ponteiro.', 'js/10: totalItemXml e textoTotalItemXml calculam o total do item (quantidade original × preço unitário original, o vProd do XML) e o formatarPreviewXml mostra na linha da quantidade, com e sem conversão; sem preço mostra —, nunca NaN; o corpo do cartão foi agrupado em 5 seções sem tirar nem esconder nenhuma informação.', 'style.css: estilos das seções do item e do cartão tocável; a regra que escondia o nome do produto dentro do cartão foi reescopada para a seção de Identificação, senão o nome sumia das sugestões de associação.', 'sw.js: APP_VERSAO_SW em 2.96.20 — o nome do cache acompanha a versão do app, senão o app abriria com os arquivos da versão anterior vindos do cache. Por isso o sw.js entra no zip de toda versão.'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/17-historico-controle-nfs.js', 'js/70-testes-automaticos.js'],
-        mudou: ['Só o toque no cartão do Controle de NFs e a apresentação dos itens na Entrada de NF. Nenhuma informação foi removida ou escondida, nenhum botão mudou de ação, e o editor, a associação e o salvamento não mudaram.'],
-        testar: ['Controle de NFs: toque no nome do fornecedor e no número da NF e confira se abre o Editor; toque num botão (Ao financeiro, Pendência) e confira se faz a ação dele.', 'Ligue o modo seleção e toque num cartão: tem que selecionar, não abrir o editor.', 'Entrada de NF: confira o total de cada item na linha da quantidade e o cartão reorganizado em seções no iPhone.', 'Modo Desenvolvedor → Testes automáticos: rodar os grupos "Cartão do Controle de NFs" e "Total do item na Entrada de NF".']
+        numero: '2.96.21', nome: 'Escolha do modelo do DANFE na hora de baixar o PDF', status: 'atual', data: '10/12/2026 às 11:03',
+        novidades: ['Ao tocar em "Baixar PDF (DANFE)", o app pergunta o modelo — novo ou antigo — e já deixa marcado o automático daquela NF.', 'A escolha vale só para aquele PDF: não muda a chave em Ajustes nem a regra da data de emissão.', 'O modelo automático continua sendo o da regra: nota a partir de 01/12/2026 sai no novo, até 30/11/2026 sai no antigo (quando a chave está ligada).'],
+        implementado: ['js/49: layoutNovo aceita modelo forçado; gerarDanfePdf, baixarDanfePdf e baixarDanfePdfDaNf recebem o modelo; modal "Modelo do DANFE" com as duas opções, o automático marcado e Cancelar; pedirModeloDanfe (Entrada de NF) e pedirModeloDanfeDaNf (Editor de NF e tela de salvamento).', 'js/20 e js/64: os botões de baixar PDF passam a pedir o modelo antes de gerar.', 'index.html: o botão da Entrada de NF passa a pedir o modelo.', 'style.css: estilos do modal de escolha do modelo.', 'js/31: a ajuda da Entrada de NF menciona a escolha do modelo.', 'sw.js: APP_VERSAO_SW em 2.96.21 — o nome do cache acompanha a versão do app, senão o app abriria com os arquivos da versão anterior vindos do cache. Por isso o sw.js entra no zip de toda versão.'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/20-editor-nf.js', 'js/31-ajuda.js', 'js/49-danfe.js', 'js/64-novo-visual.js', 'js/70-testes-automaticos.js'],
+        mudou: ['Só o download do PDF do DANFE: antes de gerar, o app pergunta o modelo. O PDF em si, o nome do arquivo, a folha de compartilhamento no iPhone, a chave em Ajustes e a regra da data não mudaram; sem escolha explícita, o modelo é o mesmo de antes.'],
+        testar: ['Baixar o PDF de uma NF de dezembro escolhendo o modelo antigo e conferir que sai no antigo.', 'Baixar o PDF de uma NF de novembro escolhendo o modelo novo e conferir que sai no novo.', 'Tocar em Cancelar na escolha e conferir que nenhum PDF é gerado.', 'Nos três pontos de download (Entrada de NF, Editor de NF e tela de salvamento): a opção automática vem marcada.', 'Modo Desenvolvedor → Testes automáticos: rodar o grupo "DANFE — escolha do modelo".']
     },
 ];
 
@@ -30,11 +30,11 @@ const HISTORICO_FASES = [
 // a entrada atual no código, os arquivos de versões antigas perderiam a versão esperada.
 // Ao fazer uma versão nova, acrescente aqui cada arquivo da entrada nova com a versão nova.
 const HISTORICO_ARQUIVOS = {
-    'index.html': '2.96.20',
-    'style.css': '2.96.20',
-    'js/14-historico-mudancas.js': '2.96.20',
+    'index.html': '2.96.21',
+    'style.css': '2.96.21',
+    'js/14-historico-mudancas.js': '2.96.21',
     'js/23-conferencia-automatica.js': '2.96.17',
-    'js/70-testes-automaticos.js': '2.96.20',
+    'js/70-testes-automaticos.js': '2.96.21',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.19',
     'js/10-entrada-nf-xml.js': '2.96.20',
@@ -49,7 +49,7 @@ const HISTORICO_ARQUIVOS = {
     'js/72-buscar-xml-chave.js': '2.96.7',
     'js/13-relatorios-divergencias.js': '2.96.6',
     'js/16-spdata-textos.js': '2.96.6',
-    'js/49-danfe.js': '2.96.4',
+    'js/49-danfe.js': '2.96.21',
     'js/59-historico-smartcompras.js': '2.96.2',
     'favorito-cotacao.html': '2.95.2',
     'favorito-historico.html': '2.95.2',
@@ -69,9 +69,9 @@ const HISTORICO_ARQUIVOS = {
     'js/30-navegacao.js': '2.88.0',
     'js/58-assistente-associacoes.js': '2.88.0',
     'js/17-historico-controle-nfs.js': '2.96.20',
-    'js/20-editor-nf.js': '2.80.3',
+    'js/20-editor-nf.js': '2.96.21',
     'js/32-auditoria-retroativa.js': '2.80.3',
-    'js/31-ajuda.js': '2.80.1',
+    'js/31-ajuda.js': '2.96.21',
     'js/18-erp-fornecedores-spdata.js': '2.80.0',
     'js/19-erp-reconciliacao.js': '2.80.0',
     'js/67-saude-cadastros.js': '2.79.2',
@@ -88,7 +88,7 @@ const HISTORICO_ARQUIVOS = {
     'js/36-visao-nf.js': '2.73.15',
     'js/07-login-conta-backup.js': '2.73.9',
     'novo-visual.css': '2.73.0',
-    'js/64-novo-visual.js': '2.72.0',
+    'js/64-novo-visual.js': '2.96.21',
     'js/03-dados-notas.js': '2.70.0',
     'js/29-busca-ajustes.js': '2.68.0',
     'js/63-modo-dev.js': '2.68.0',
@@ -113,7 +113,7 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.24.6',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.23.0',
-    'sw.js': '2.96.20',
+    'sw.js': '2.96.21',
     'js/74-historico-legado.js': '2.96.18',
 };
 
@@ -591,4 +591,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.20';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.21';
