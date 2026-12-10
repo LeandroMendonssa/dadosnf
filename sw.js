@@ -1,6 +1,48 @@
-// sw.js — recebe os avisos (push) mesmo com o app fechado. Não guarda nada em cache.
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+// sw.js — avisos (push) + cache do esqueleto do app para abrir sem internet (2.96.18).
+// O nome do cache inclui a versão do app: quando uma versão nova chega, o service worker novo
+// apaga o cache da antiga, então nunca fica versão velha presa. A cada versão nova, este arquivo
+// precisa entrar no ZIP da atualização (o nome do cache abaixo muda junto com a versão).
+// Regras: HTML abre pela rede e cai para o cache quando não há internet (a versão nova aparece
+// na hora quando há rede); CSS/JS/manifest/ícones abrem do cache (a versão muda junto com o
+// service worker). Pedidos com cache:'reload' (o recarregamento forçado do atualizador) sempre
+// vão para a rede. Firebase, CDNs e outros sites nunca passam pelo cache.
+const APP_VERSAO_SW = '2.96.18';
+const CACHE_NOME = 'dadosnf-shell-' + APP_VERSAO_SW;
+const SHELL_ESSENCIAL = ['./', './index.html', './style.css', './manifest.webmanifest', './icones/icone-192.png', './icones/icone-512.png'];
+self.addEventListener('install', e => {
+    self.skipWaiting();
+    e.waitUntil(caches.open(CACHE_NOME).then(c => c.addAll(SHELL_ESSENCIAL).catch(() => {})).catch(() => {}));
+});
+self.addEventListener('activate', e => {
+    e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE_NOME && k.indexOf('dadosnf-shell-') === 0).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+function swEhShell(url) {
+    const p = url.pathname;
+    // O app vive num subcaminho (/dadosnf/): a navegação é '/dadosnf/', não '/'.
+    if (p.endsWith('/') || p.endsWith('/index.html') || p.endsWith('/atualizar.html') || p.endsWith('/importar.html') || p.endsWith('/lotes.html')) return 'html';
+    if (/\.css$/.test(p) || /\.js$/.test(p) || p.endsWith('/manifest.webmanifest') || p.indexOf('/icones/') !== -1) return 'estatico';
+    return null;
+}
+self.addEventListener('fetch', e => {
+    const req = e.request;
+    if (req.method !== 'GET') return;
+    const url = new URL(req.url);
+    if (url.origin !== self.location.origin) return; // Firebase, CDNs, Meu Danfe: nunca passam pelo cache
+    const tipo = swEhShell(url);
+    if (!tipo) return;
+    // Recarregamento forçado do atualizador: sempre da rede (e renova o cache).
+    if (req.cache === 'reload' || req.cache === 'no-store') {
+        e.respondWith(fetch(req).then(r => { if (r && r.ok) { const c = r.clone(); caches.open(CACHE_NOME).then(cc => cc.put(req, c)).catch(() => {}); } return r; }).catch(() => caches.match(req)));
+        return;
+    }
+    if (tipo === 'html') {
+        // Rede primeiro: a versão nova aparece na hora quando há rede; sem rede, abre do cache.
+        e.respondWith(fetch(req).then(r => { if (r && r.ok) { const c = r.clone(); caches.open(CACHE_NOME).then(cc => cc.put(req, c)).catch(() => {}); } return r; }).catch(() => caches.match(req)));
+        return;
+    }
+    // CSS/JS/manifest/ícones: do cache; se não estiver lá, busca e guarda.
+    e.respondWith(caches.match(req).then(cached => cached || fetch(req).then(r => { if (r && r.ok) { const c = r.clone(); caches.open(CACHE_NOME).then(cc => cc.put(req, c)).catch(() => {}); } return r; })));
+});
 self.addEventListener('push', e => {
     let d = {}; try { d = e.data ? e.data.json() : {}; } catch (_) { d = { titulo: 'Aviso', corpo: e.data ? e.data.text() : '' }; }
     e.waitUntil(self.registration.showNotification(d.titulo || 'Minhas Notas', { body: d.corpo || '', tag: d.tag || undefined, data: { url: d.url || './index.html' } }));

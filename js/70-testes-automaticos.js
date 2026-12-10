@@ -39,7 +39,9 @@ teste('Buscar XML pela chave', 'Bloco de busca fora das abas: aparece tratando X
 });
 
 // ---- Validade curta ou vencida (2.96.8)
-function _isoDiasValidade(dias) { const d = new Date(); d.setDate(d.getDate() + dias); return d.toISOString().slice(0, 10); }
+// 2.96.18: data LOCAL (mesma base do dataLocalISO() usado pelo app), não toISOString (UTC):
+// entre 21h e 00h o dia UTC já virou e o teste falhava por 1 dia.
+function _isoDiasValidade(dias) { const d = new Date(); d.setDate(d.getDate() + dias); const p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
 teste('Validade curta ou vencida', 'Dias até a validade: hoje, futuro e vencida', () => {
     _ok(diasParaValidadeISO('2026-12-10', '2026-12-08') === 2, '2 dias');
     _ok(diasParaValidadeISO('2026-12-08', '2026-12-08') === 0, 'hoje');
@@ -855,6 +857,69 @@ teste('Atualizar pelo zip', 'Tela tem a lista de commits e o botão de recarrega
     _ok(document.getElementById('atz-versao-atual'), 'falta #atz-versao-atual');
 });
 
+// ---- Modo offline (2.96.18)
+teste('Modo offline', 'Faixa offline existe e fica escondida com internet', () => {
+    if (typeof document === 'undefined' || !document.getElementById) return; // fora do app não há DOM real
+    const bar = document.getElementById('offline-bar');
+    if (!bar) return; // sem a faixa na tela, nada a medir
+    _ok(typeof offlineAtualizar === 'function', 'sem offlineAtualizar');
+    offlineAtualizar();
+    if (navigator.onLine !== false) _ok(bar.hidden === true, 'faixa visível com internet');
+});
+teste('Modo offline', 'sw.js entra no ZIP da versão (o cache leva a versão)', () => {
+    _ok((HISTORICO_FASES[0].arquivos || []).indexOf('sw.js') >= 0, 'sw.js fora dos arquivos da versão atual');
+});
+
+// ---- Histórico no Firebase (2.96.18)
+teste('Histórico no Firebase', 'Entrada atual completa (8 campos)', () => {
+    const f = HISTORICO_FASES[0];
+    ['numero', 'nome', 'data', 'novidades', 'implementado', 'arquivos', 'mudou', 'testar'].forEach(c => _ok(f[c] && (!Array.isArray(f[c]) || f[c].length), `falta ${c}`));
+    _ok(!(f.arquivos || []).some(a => /\(/.test(a)), '"arquivos" com parênteses');
+});
+teste('Histórico no Firebase', 'Só a entrada atual fica no código', () => {
+    _ok(HISTORICO_FASES.length === 1, HISTORICO_FASES.length + ' entradas no código');
+    _ok(HISTORICO_FASES[0].status === 'atual', 'entrada atual sem status atual');
+    const m = (typeof document !== 'undefined' && document.querySelector) ? document.querySelector('meta[name="app-versao"]') : null;
+    if (m) _ok(HISTORICO_FASES[0].numero === m.content, 'entrada atual diferente da meta');
+});
+teste('Histórico no Firebase', 'Mapa arquivo → versão cobre os arquivos da versão atual', () => {
+    _ok(typeof HISTORICO_ARQUIVOS !== 'undefined' && HISTORICO_ARQUIVOS, 'sem HISTORICO_ARQUIVOS');
+    (HISTORICO_FASES[0].arquivos || []).forEach(a => _ok(HISTORICO_ARQUIVOS[a] === HISTORICO_FASES[0].numero, `${a}: ${HISTORICO_ARQUIVOS[a]}`));
+});
+teste('Histórico no Firebase', 'Mapa sem versão inválida', () => {
+    Object.entries(HISTORICO_ARQUIVOS).forEach(([a, v]) => _ok(/^\d+\.\d+\.\d+$/.test(v), `${a}: ${v}`));
+    _ok(Object.keys(HISTORICO_ARQUIVOS).length >= 80, Object.keys(HISTORICO_ARQUIVOS).length + ' arquivos no mapa');
+});
+teste('Histórico no Firebase', 'Ordem: atual acima da anterior, fase antiga abaixo da 2.x', () => {
+    _ok(typeof histOrdem === 'function', 'sem histOrdem');
+    _ok(histOrdem(HISTORICO_FASES[0], 0, 371) > histOrdem({ numero: '2.96.17' }, 0, 371), 'atual não está acima da 2.96.17');
+    _ok(histOrdem({ numero: 44 }, 315, 371) < histOrdem({ numero: '2.0.1' }, 0, 371), 'fase antiga acima da 2.x');
+    const ordens = ['2.96.18', '2.96.17', '2.96.16', '2.10.0', '2.0.1'].map((n, i) => histOrdem({ numero: n }, i, 371));
+    for (let i = 1; i < ordens.length; i++) _ok(ordens[i - 1] > ordens[i], 'ordem fora de sequência');
+});
+teste('Histórico no Firebase', 'Doc da versão usa o número como id e guarda a ordem', () => {
+    _ok(typeof histDocVersao === 'function', 'sem histDocVersao');
+    const d = histDocVersao(HISTORICO_FASES[0], 0, 371);
+    _ok(d.numero === String(HISTORICO_FASES[0].numero), 'numero: ' + d.numero);
+    _ok(typeof d.ordem === 'number' && d.ordem > 0, 'ordem: ' + d.ordem);
+    ['nome', 'data', 'novidades', 'implementado', 'arquivos', 'mudou', 'testar'].forEach(c => _ok(d[c] !== undefined, 'falta ' + c));
+});
+teste('Histórico no Firebase', 'Lotes da migração respeitam o limite do Firestore', () => {
+    _ok(typeof histLotes === 'function', 'sem histLotes');
+    const um = histLotes(new Array(371).fill(0), 400);
+    _ok(um.length === 1 && um[0].length === 371, '371 itens deviam dar 1 lote');
+    const tres = histLotes(new Array(1000).fill(0), 400);
+    _ok(tres.length === 3 && tres[0].length === 400 && tres[1].length === 400 && tres[2].length === 200, '1000 itens deviam dar 3 lotes');
+    const vazio = histLotes([], 400);
+    _ok(vazio.length === 0, 'lista vazia devia dar 0 lotes');
+});
+teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
+    _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
+    const esp = arqEsperado();
+    _ok(esp['js/23-conferencia-automatica.js'] === '2.96.17', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.18', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+});
+
 async function testesRodar() {
     const el = document.getElementById('testes-auto-conteudo'); if (!el) return;
     const res = TESTES.map(t => { const ini = performance.now(); try { t.fn(); return { ...t, ok: true, ms: Math.round(performance.now() - ini) }; } catch (e) { return { ...t, ok: false, erro: (e && e.message) || String(e), ms: Math.round(performance.now() - ini) }; } });
@@ -877,4 +942,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.17';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.18';

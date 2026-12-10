@@ -289,9 +289,9 @@ function atzArquivosRecarregar() {
     } catch (e) { }
     return lista;
 }
-// O app não guarda nada em cache no service worker (sw.js só recebe avisos). O que segura a versão
-// velha é o cache do navegador/GitHub Pages. Buscar cada arquivo com cache:'reload' renova esse cache
-// e o recarregamento já abre a versão nova. Sem conexão, não recarrega (não perde nada).
+// 2.96.18: o sw.js agora guarda o esqueleto do app em cache (nome do cache com a versão; versão nova
+// apaga o cache da antiga). Buscar cada arquivo com cache:'reload' passa pela rede no service worker
+// e renova o cache, então o recarregamento já abre a versão nova. Sem conexão, não recarrega (não perde nada).
 function atzRecarregarForcado() {
     const fazer = () => {
         const btns = document.querySelectorAll('[data-atz-recarregar]');
@@ -311,4 +311,4 @@ function atzRecarregarForcado() {
     }
     fazer();
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/73-atualizar-zip.js'] = '2.96.16';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/73-atualizar-zip.js'] = '2.96.18';

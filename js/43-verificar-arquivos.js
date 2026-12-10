@@ -3,7 +3,17 @@
 // no final do próprio arquivo (ARQ_V['js/xx.js'] = 'x.y.z'); index.html e style.css registram pela meta "app-versao" e pela variável CSS --css-versao.
 // Aqui comparamos: se um arquivo carregou com versão menor do que a última atualização que o citou (ou nem carregou), aparece o aviso no topo.
 // Só há aviso quando o index.html e este arquivo estão no lugar. Vale para atualizações a partir da 2.20.8.
+// 2.96.18: o histórico completo saiu do código (só a entrada atual fica em js/14); o mapa
+// arquivo → última versão agora é HISTORICO_ARQUIVOS (js/14), gerado a partir do histórico completo.
 function arqVerNum(v) { const p = String(v || '0').split('.').map(n => parseInt(n, 10) || 0); return p[0] * 1e6 + (p[1] || 0) * 1e3 + (p[2] || 0); }
+// Arquivo → maior versão que o citou. Prefere o mapa (sempre completo); sem ele, lê as entradas
+// do histórico como antes (versão antiga do js/14).
+function arqEsperado() {
+    if (typeof HISTORICO_ARQUIVOS !== 'undefined' && HISTORICO_ARQUIVOS) return { ...HISTORICO_ARQUIVOS };
+    const esp = {};
+    (typeof HISTORICO_FASES !== 'undefined' ? HISTORICO_FASES : []).forEach(f => (f.arquivos || []).map(arqNome).forEach(a => { if (!esp[a] || arqVerNum(f.numero) > arqVerNum(esp[a])) esp[a] = f.numero; }));
+    return esp;
+}
 // 2.73.21: o campo "arquivos" às vezes traz anotação ("js/67-x.js (novo)"): só o nome do arquivo conta.
 // 2.90.1 (leandromendonssa): só se confere o que ESTE index.html carrega. Arquivo de página leve (ex.: js/61 só no importar.html) não gera falso alarme.
 function arqConferivel(a) {
@@ -13,8 +23,7 @@ function arqConferivel(a) {
 }
 function arqNome(a) { return String(a || '').replace(/\s*\(.*\)\s*$/, '').trim(); }
 function arqVerificar() {
-    const esperado = {};   // arquivo → maior versão que o citou
-    (typeof HISTORICO_FASES !== 'undefined' ? HISTORICO_FASES : []).forEach(f => (f.arquivos || []).map(arqNome).forEach(a => { if (!esperado[a] || arqVerNum(f.numero) > arqVerNum(esperado[a])) esperado[a] = f.numero; }));
+    const esperado = arqEsperado();
     const tem = {}, reg = window.ARQ_V || {};
     try { const m = document.querySelector('meta[name="app-versao"]'); tem['index.html'] = m ? m.content : '0'; } catch (e) { tem['index.html'] = '0'; }
     try { tem['style.css'] = (getComputedStyle(document.documentElement).getPropertyValue('--css-versao') || '').replace(/['"\s]/g, '') || '0'; } catch (e) { tem['style.css'] = '0'; }
@@ -58,12 +67,11 @@ window.addEventListener('error', e => {
 });
 // Lista com a versão que cada arquivo carregou (aparece no topo do Histórico de Mudanças)
 function arqRelatorio() {
-    const esperado = {};
-    (typeof HISTORICO_FASES !== 'undefined' ? HISTORICO_FASES : []).forEach(f => (f.arquivos || []).map(arqNome).forEach(a => { if (!arqConferivel(a)) return; if (!esperado[a] || arqVerNum(f.numero) > arqVerNum(esperado[a])) esperado[a] = f.numero; }));
+    const esperado = arqEsperado();
     const reg = window.ARQ_V || {};
     const meta = document.querySelector('meta[name="app-versao"]');
     const css = (getComputedStyle(document.documentElement).getPropertyValue('--css-versao') || '').replace(/['"\s]/g, '');
-    return Object.entries(esperado).map(([arq, ver]) => {
+    return Object.entries(esperado).filter(([a]) => arqConferivel(a)).map(([arq, ver]) => {
         const atual = arq === 'index.html' ? (meta ? meta.content : '0') : arq === 'style.css' ? (css || '0') : (reg[arq] || '0');
         return { arq, atual, ver, ok: arqVerNum(atual) >= arqVerNum(ver) };
     }).sort((a, b) => (a.ok - b.ok) || a.arq.localeCompare(b.arq));
@@ -81,4 +89,4 @@ function arqDesenharVersoes() {
     const orig = switchToScreen;
     switchToScreen = function (id, t) { const r = orig.apply(this, arguments); if (id === 'screen-historico-mudancas') setTimeout(arqDesenharVersoes, 50); return r; };
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/43-verificar-arquivos.js'] = '2.90.1';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/43-verificar-arquivos.js'] = '2.96.18';

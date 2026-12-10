@@ -337,4 +337,18 @@ function reordenarMenusDOM(order) {
         }).observe(tela, { attributes: true, attributeFilter: ['class'] });
     }
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/02-layout-setup.js'] = '2.50.0';
+// ---- 2.96.18: faixa de modo offline ----
+// Mostra a faixa #offline-bar (abaixo do cabeçalho) quando o aparelho fica sem internet e
+// esconde quando volta. O service worker (sw.js) é o que deixa o app abrir offline; aqui é só
+// o aviso visual. Sem DOM real (testes offline), não faz nada.
+function offlineAtualizar() {
+    try {
+        const bar = document.getElementById('offline-bar'); if (!bar) return;
+        bar.hidden = navigator.onLine !== false;
+    } catch (e) { /* sem DOM: nada a mostrar */ }
+}
+window.addEventListener('online', offlineAtualizar);
+window.addEventListener('offline', offlineAtualizar);
+window.addEventListener('load', offlineAtualizar);
+offlineAtualizar();
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/02-layout-setup.js'] = '2.96.18';

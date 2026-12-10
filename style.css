@@ -196,6 +196,8 @@ body[data-transition="none"] .t-ent, body[data-transition="none"] .saindo { anim
 .header-action.back-button .icon-wrapper { font-size:var(--fs-xl); }
 .header-action.back-button:active { background-color: transparent; color: var(--accent-text); opacity: .5; }
 .header-action:active { background-color: var(--bg-primary); }
+/* 2.96.18 — faixa de modo offline (abaixo do cabeçalho, some quando volta a internet) */
+.offline-bar { margin: var(--space-3) var(--space-3) 0; padding: 10px var(--space-3); border-radius: var(--r-md); background: var(--warning-bg); color: var(--text-dark); font-size: var(--fs-aux); font-weight: 600; line-height: 1.4; text-align: center; }
 
 .tab-bar { display: flex; justify-content: space-around; align-items: center; background-color: var(--bg-secondary); border-top: 1px solid var(--border-color); padding: 8px 6px; flex-shrink: 0; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
 /* Teclado aberto: a barra de navegação some em vez de subir por cima do teclado,
@@ -1919,7 +1921,7 @@ body.keyboard-open .dock-selecao{opacity:0;pointer-events:none}
 .uso-lin i{position:absolute;left:0;bottom:0;height:2px;background:var(--accent-color);opacity:.5}
 
 /* 2.20.8 — versão do CSS (lida por js/43 para avisar se o arquivo ficou antigo) e aviso de arquivos desatualizados */
-:root { --css-versao: '2.96.17'; }
+:root { --css-versao: '2.96.18'; }
 #aviso-arquivos{position:fixed;left:var(--space-4);right:var(--space-4);top:calc(env(safe-area-inset-top,0px) + var(--space-3));z-index:10003;display:flex;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-4);border-radius:var(--r-lg);background:var(--bg-secondary);border:1.5px solid var(--danger);box-shadow:var(--shadow-lg);color:var(--text-dark)}
 #aviso-arquivos div{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--space-1);font-size:var(--fs-aux);text-align:left;overflow-wrap:anywhere}
 #aviso-arquivos b{color:var(--danger);font-size:var(--fs-md)}

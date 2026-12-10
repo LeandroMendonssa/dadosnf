@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="author" content="Leandro Mendonça">
-    <meta name="app-versao" content="2.96.17">
+    <meta name="app-versao" content="2.96.18">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Minhas Notas</title>
     <meta name="mobile-web-app-capable" content="yes">
@@ -156,6 +156,8 @@
                 <button class="header-action" id="hdr-assistente" onclick="abrirAssistenteJanela()" title="Assistente" aria-label="Abrir o Assistente"><span class="icon-wrapper"><i class="fa-solid fa-comments"></i></span></button>
             </div>
         </header>
+
+        <div id="offline-bar" class="offline-bar" hidden>Sem internet — modo offline. Os dados que já estavam carregados continuam disponíveis.</div>
 
         <div class="screen-wrapper">
             
@@ -1243,6 +1245,7 @@
   <script src="js/12-recurso-lote-rastro.js"></script>
   <script src="js/13-relatorios-divergencias.js"></script>
   <script src="js/14-historico-mudancas.js"></script>
+  <script src="js/74-historico-legado.js"></script>
   <script src="js/15-ganhadores-cotacoes.js"></script>
   <script src="js/16-spdata-textos.js"></script>
   <script src="js/17-historico-controle-nfs.js"></script>
