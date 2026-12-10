@@ -265,6 +265,15 @@ async function confirmarRecolhimentoDevolucao(nfId, idx) {
     } catch (e) { console.error('Erro ao confirmar recolhimento:', e); toast('✕ Erro ao salvar. Tente novamente.'); }
 }
 window.abrirRecolhimentoDevolucao = abrirRecolhimentoDevolucao; window.confirmarRecolhimentoDevolucao = confirmarRecolhimentoDevolucao;
+// 2.96.20: o que o toque no cartão faz — 'editar' abre o Editor da NF,
+// 'selecionar' marca o cartão (só em modo seleção, NF em aberto),
+// null quando não há editor (sem XML nem ERP). Os botões e os links de
+// pendência têm stopPropagation próprio e não passam por aqui.
+function alvoToqueCardControle(it) {
+    if (selecaoControleAtiva && it.tipo === 'nf' && abaDoItemControle(it) === 'aberto') return { acao: 'selecionar' };
+    const id = it.nf ? String(it.nf.id) : (it.erp ? String(it.erp.id) : '');
+    return id ? { acao: 'editar', id } : null;
+}
 function renderCardControleNf(it) {
     const chaveJs = it.chave.replace(/'/g, "\\'");
     const aba = abaDoItemControle(it);
@@ -306,9 +315,12 @@ function renderCardControleNf(it) {
     const obsCtl = notaVincCtl && notaVincCtl.obs && String(notaVincCtl.obs).trim();
     const obsBoxControle = (aba === 'aberto') ? `<div class="ctl-inf">${it.tipo === 'nota' ? 'Nota manual · ' : ''}Observação: ${escRel(obsCtl || 'não definida')}</div>` : '';
     const sel = selecaoControleAtiva && it.tipo === 'nf' && aba === 'aberto';
+    // 2.96.20: tocar no cartão abre o editor — em modo seleção, seleciona; sem editor, sem toque.
+    const alvoToque = alvoToqueCardControle(it);
+    const toqueCard = alvoToque ? (alvoToque.acao === 'selecionar' ? ` onclick="toggleSelecionadaControle('${chaveJs}')"` : ` onclick="abrirEditorNf('${String(alvoToque.id).replace(/'/g, "\\'")}')"`) : '';
     const marcado = sel && selecionadasControle.has(it.chave);
     const notaAdv = htmlPendenciaEntregaCard(it) + ((it.situacao === 'direta' && it.subtipo === 'fornecedor') ? '<div class="ctl-inf">Fornecedor ignorado no ERP — para voltar, libere o fornecedor em Fornecedores.</div>' : '');
-    return `<div class="ctl-card controle-item${marcado ? ' sel' : ''}${sel ? ' selecionavel' : ''}" data-controle-chave="${escRel(it.chave)}"${sel ? ` onclick="toggleSelecionadaControle('${chaveJs}')"` : ''}>
+    return `<div class="ctl-card controle-item${marcado ? ' sel' : ''}${sel ? ' selecionavel' : ''}${alvoToque && alvoToque.acao === 'editar' ? ' tocavel' : ''}" data-controle-chave="${escRel(it.chave)}"${toqueCard}>
         <div class="ctl-top"><div class="ctl-av">${avatarFornConteudo(it.nomeFornecedor)}</div>
             <div class="ctl-nm"><b>${escRel(titulo)}</b><small>${sub}</small></div>
             <span class="ctl-st ${classeSt}">${rotuloSt}</span></div>
@@ -1076,7 +1088,7 @@ async function compartilharLista(){const texto=DOM.saida.value;if(!texto.trim())
 async function exportar(){if(DOM.saida.value==="")return toast("Nada para copiar.");await navigator.clipboard.writeText(DOM.saida.value);toast("✓ Lista copiada!")}
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/17-historico-controle-nfs.js'] = '2.80.3';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/17-historico-controle-nfs.js'] = '2.96.20';
 
 // 2.29.0: a nota do Gerenciar é uma cópia (valor/vencimento) feita no envio. Se a NF/ERP ligada mudar depois
 // (ERP reimportado, XML corrigido), a cópia ficava velha sem aviso. Aqui só se DETECTA e se oferece "Usar da NF":

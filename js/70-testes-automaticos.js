@@ -917,7 +917,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.17', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.19', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.20', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -972,6 +972,98 @@ teste('Publicação no GitHub', 'HTML dos arquivos: nome escapado e rótulo', ()
     _ok(atzHtmlArquivosCommit([]).indexOf('Nenhum arquivo') !== -1, 'vazio');
 });
 
+// ---- Cartão do Controle de NFs: tocar abre o editor (2.96.20)
+function itemControleTeste() {
+    return { chave: 'nf-teste-1', tipo: 'nf', situacao: 'recebida', nomeFornecedor: 'SOMA', cnpj: '12345678000195', numeroNf: '399382', serie: '1', dataISO: '2026-12-08', venc: '07/01/2027', valorTxt: 'R$ 1.234,56', pedido: '1764', emAberto: true, observacao: '', financeiro: null, arquivada: false, nf: { id: 'nf123', itens: [] }, erp: null };
+}
+teste('Cartão do Controle de NFs', 'Toque fora da seleção abre o editor', () => {
+    selecaoControleAtiva = false;
+    const it = itemControleTeste();
+    const alvo = alvoToqueCardControle(it);
+    _ok(alvo && alvo.acao === 'editar' && alvo.id === 'nf123', 'alvo: ' + JSON.stringify(alvo));
+    const h = renderCardControleNf(it);
+    _ok(h.indexOf('class="ctl-card controle-item tocavel"') !== -1, 'sem classe tocavel');
+    _ok(h.indexOf('onclick="abrirEditorNf(\'nf123\')"') !== -1 && h.indexOf('onclick="abrirEditorNf(\'nf123\')"') < h.indexOf('ctl-bar'), 'toque do cartão não abre o editor');
+});
+teste('Cartão do Controle de NFs', 'Em modo seleção o toque seleciona, não abre o editor', () => {
+    const it = itemControleTeste();
+    try {
+        selecaoControleAtiva = true;
+        const alvo = alvoToqueCardControle(it);
+        _ok(alvo && alvo.acao === 'selecionar', 'alvo: ' + JSON.stringify(alvo));
+        const h = renderCardControleNf(it);
+        _ok(h.indexOf('selecionavel') !== -1 && h.indexOf('tocavel') === -1, 'classe errada');
+        _ok(h.indexOf('onclick="toggleSelecionadaControle(\'nf-teste-1\')"') !== -1, 'sem toque de seleção');
+        _ok(h.indexOf('onclick="abrirEditorNf') === -1, 'abriu o editor em modo seleção');
+        _ok(h.indexOf('ctl-bar') === -1, 'botões apareceram em modo seleção');
+    } finally { selecaoControleAtiva = false; }
+});
+teste('Cartão do Controle de NFs', 'Sem XML nem ERP o cartão não tem toque', () => {
+    selecaoControleAtiva = false;
+    const it = itemControleTeste(); it.nf = null; it.erp = null;
+    _ok(alvoToqueCardControle(it) === null, 'tinha alvo sem editor');
+    const h = renderCardControleNf(it);
+    _ok(h.indexOf('tocavel') === -1, 'tocavel sem editor');
+    _ok(h.indexOf('onclick="abrirEditorNf') === -1, 'abrirEditorNf sem editor');
+});
+teste('Cartão do Controle de NFs', 'Pílula de observação é só exibição', () => {
+    selecaoControleAtiva = false;
+    const it = itemControleTeste();
+    const h = renderCardControleNf(it);
+    const i = h.indexOf('Observação: não definida');
+    _ok(i !== -1, 'sem pílula de observação');
+    const trecho = h.slice(Math.max(0, i - 40), i + 30);
+    _ok(trecho.indexOf('onclick') === -1, 'pílula com onclick: ' + trecho);
+    _ok(h.indexOf('onclick="abrirEditorNf(\'nf123\')"') !== -1, 'pílula tirou o toque do cartão');
+});
+
+// ---- Total do item na Entrada de NF (2.96.20)
+teste('Total do item na Entrada de NF', 'Total = quantidade × preço unitário', () => {
+    _ok(Math.abs(totalItemXml({ qComOriginal: 3, vUnComOriginal: 102.17 }) - 306.51) < 0.005, '3 × 102,17');
+    _ok(Math.abs(totalItemXml({ qComOriginal: 10, vUnComOriginal: 30.651 }) - 306.51) < 0.005, '10 × 30,651');
+    _ok(totalItemXml({ qComOriginal: 0, vUnComOriginal: 102.17 }) === 0, 'quantidade zero');
+});
+teste('Total do item na Entrada de NF', 'Texto do total em R$ pt-BR, sem preço mostra —', () => {
+    _ok(textoTotalItemXml({ qComOriginal: 3, vUnComOriginal: 102.17 }) === 'R$ 306,51', textoTotalItemXml({ qComOriginal: 3, vUnComOriginal: 102.17 }));
+    _ok(textoTotalItemXml({ qComOriginal: 5 }) === '—', 'sem preço');
+    _ok(textoTotalItemXml({}) === '—', 'vazio');
+    _ok(textoTotalItemXml({ qComOriginal: 0, vUnComOriginal: 10 }) === 'R$ 0,00', 'zero');
+});
+teste('Total do item na Entrada de NF', 'Preview mostra o total com e sem conversão', () => {
+    const base = { qComOriginal: 3, vUnComOriginal: 102.17, uComEl: { textContent: 'AMP' }, fator: 1 };
+    const sem = formatarPreviewXml(base);
+    _ok(sem.indexOf('Total: <b>R$ 306,51</b>') !== -1, 'sem conversão: ' + sem);
+    const com = formatarPreviewXml({ ...base, fator: 100 });
+    _ok(com.indexOf('Total: <b>R$ 306,51</b>') !== -1, 'com conversão: ' + com);
+    _ok(com.indexOf('Quantidade final:') !== -1, 'sem quantidade final');
+});
+teste('Total do item na Entrada de NF', 'Cartão do item agrupa em 5 seções, nessa ordem', () => {
+    const cEl = document.getElementById('xml-associacao-container'), sEl = document.getElementById('xml-associacao-pedido'), capEl = document.getElementById('xml-pedido-caption'), addEl = document.getElementById('xml-cotacao-adicional-box'), destEl = document.getElementById('xml-destino-sem-cotacao'), chkEl = document.getElementById('xml-sem-cotacao-nf');
+    _ok(cEl && sEl && capEl && addEl && destEl, 'sem elementos da Entrada de NF');
+    const antes = { c: cEl.innerHTML, s: sEl.innerHTML, sd: sEl.disabled, cap: capEl.textContent, add: addEl.innerHTML, ad: addEl.style.display, dest: destEl.style.display, chk: chkEl ? chkEl.checked : null };
+    const sv = { nf: nfeInfoAtual, itens: itensXmlDetectados, cot: listaCotacoes, ped: pedidoSelecionadoXml, adic: pedidosAdicionaisXml, sem: semCotacaoNfXml, filt: filtroItensXml, dest: destinoSemCotacaoXml, init: itemXmlNfInicializada, conf: conflitoPedidoXmlInfo, sug: pedidoSugestaoXmlInfo };
+    try {
+        nfeInfoAtual = { cnpjEmit: '12345678000195', nNF: '399382' };
+        itemXmlNfInicializada = nfeInfoAtual;
+        listaCotacoes = []; pedidoSelecionadoXml = null; pedidosAdicionaisXml = [];
+        semCotacaoNfXml = false; filtroItensXml = 'todos'; destinoSemCotacaoXml = '';
+        conflitoPedidoXmlInfo = null; pedidoSugestaoXmlInfo = null;
+        itensXmlDetectados = [{ xProd: 'AC.TRANEXAMICO 250MG/5ML', cProd: '322', ncm: '30049099', fator: 1, qComOriginal: 3, vUnComOriginal: 102.17, uComEl: { textContent: 'AMP' }, semCotacao: true, rastros: [], suspeito: false }];
+        renderAssociacaoCotacaoXml();
+        const h = cEl.innerHTML;
+        const ordem = ['Valores', 'Identificação', 'Cotação e SP Data', 'Recurso', 'Ações'].map(t => h.indexOf('>' + t + '<'));
+        _ok(ordem.every(i => i !== -1), 'falta seção: ' + ordem.join(','));
+        for (let i = 1; i < ordem.length; i++) _ok(ordem[i] > ordem[i - 1], 'ordem trocada: ' + ordem.join(','));
+        _ok(h.indexOf('Total: <b>R$ 306,51</b>') !== -1, 'sem total no cartão');
+        _ok(h.indexOf('Registrar divergência') !== -1, 'sem ação');
+        _ok(h.indexOf('Recurso: defina o destino') !== -1, 'sem recurso');
+        _ok(h.indexOf('Cód. fornecedor:') !== -1, 'sem identificação');
+    } finally {
+        nfeInfoAtual = sv.nf; itensXmlDetectados = sv.itens; listaCotacoes = sv.cot; pedidoSelecionadoXml = sv.ped; pedidosAdicionaisXml = sv.adic; semCotacaoNfXml = sv.sem; filtroItensXml = sv.filt; destinoSemCotacaoXml = sv.dest; itemXmlNfInicializada = sv.init; conflitoPedidoXmlInfo = sv.conf; pedidoSugestaoXmlInfo = sv.sug;
+        cEl.innerHTML = antes.c; sEl.innerHTML = antes.s; sEl.disabled = antes.sd; capEl.textContent = antes.cap; addEl.innerHTML = antes.add; addEl.style.display = antes.ad; destEl.style.display = antes.dest; if (chkEl) chkEl.checked = antes.chk;
+    }
+});
+
 async function testesRodar() {
     const el = document.getElementById('testes-auto-conteudo'); if (!el) return;
     const res = TESTES.map(t => { const ini = performance.now(); try { t.fn(); return { ...t, ok: true, ms: Math.round(performance.now() - ini) }; } catch (e) { return { ...t, ok: false, erro: (e && e.message) || String(e), ms: Math.round(performance.now() - ini) }; } });
@@ -994,4 +1086,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.19';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.20';

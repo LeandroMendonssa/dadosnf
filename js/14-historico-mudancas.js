@@ -16,12 +16,12 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.19', nome: 'Publicação no GitHub Pages na tela de atualização', status: 'atual', data: '09/12/2026 às 23:55',
-        novidades: ['Na tela de atualização, cada commit agora mostra o status da publicação no GitHub Pages: "Publicando…" enquanto o site está sendo gerado, "No ar ✓ 46s" quando termina, ou "Falhou" se der erro.', 'Tocando num commit, abre dentro do app as etapas da publicação (build e deploy, com os tempos) e os arquivos daquele commit, com o que foi adicionado, modificado ou removido. O link para abrir no GitHub continua lá.', 'O acompanhamento ao vivo do envio do zip continua igual.'],
-        implementado: ['js/73: busca dos runs do workflow pages-build-deployment na API pública do GitHub, sem token — o token guardado é só Contents e pode não ter a permissão Actions — casando cada run com o commit pelo head_sha; atualização automática a cada 30 segundos só enquanto houver publicação em andamento (no máximo 20 vezes); ao tocar no commit, busca as etapas do run e os arquivos do commit (só na hora, e guarda na sessão).', 'sw.js: APP_VERSAO_SW em 2.96.19 — o nome do cache acompanha a versão do app, senão o app abriria com os arquivos da versão anterior vindos do cache. Por isso o sw.js entra no zip de toda versão.', 'index.html: o texto da tela de commits agora diz para tocar no commit para ver a publicação e os arquivos.', 'style.css: estilos da linha de status, do painel expandido, das etapas e dos arquivos.'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/73-atualizar-zip.js'],
-        mudou: ['Só a lista de commits na tela de atualização. O envio do zip, o token e o recarregamento forçado não mudaram. O GitHub não mostra arquivo por arquivo sendo processado durante o build: os arquivos exibidos são os do commit, e o que é ao vivo é o status e as etapas.'],
-        testar: ['Tela de atualização: cada commit mostra o status da publicação; toque num commit e confira as etapas e os arquivos.', 'Suba um zip e acompanhe: enquanto publica, o status fica "Publicando…" e muda para "No ar ✓" sozinho.', 'Modo Desenvolvedor → Testes automáticos: rodar o grupo "Publicação no GitHub".']
+        numero: '2.96.20', nome: 'Toque no cartão abre o editor e total por item na Entrada de NF', status: 'atual', data: '10/12/2026 às 05:35',
+        novidades: ['No Controle de NFs, tocar em qualquer lugar do cartão — nome do fornecedor, número da NF, valores — abre o Editor da NF. Os botões de baixo continuam fazendo o que já faziam.', 'Em modo seleção, o toque no cartão continua selecionando, não abre o editor.', 'Na Entrada de NF, cada item agora mostra o valor total (quantidade × preço unitário) na mesma linha da quantidade, sem precisar abrir nada.', 'O cartão do item foi reorganizado em seções — Valores, Identificação, Cotação e SP Data, Recurso e Ações — com as mesmas informações e os mesmos botões de antes, só agrupados.'],
+        implementado: ['js/17: alvoToqueCardControle decide o toque do cartão — editar quando há editor, selecionar em modo seleção, nada quando não há XML nem ERP; os botões e os links de pendência já tinham stopPropagation e não mudaram; a pílula de observação é só exibição e entrou na área do toque; classe tocavel com cursor de ponteiro.', 'js/10: totalItemXml e textoTotalItemXml calculam o total do item (quantidade original × preço unitário original, o vProd do XML) e o formatarPreviewXml mostra na linha da quantidade, com e sem conversão; sem preço mostra —, nunca NaN; o corpo do cartão foi agrupado em 5 seções sem tirar nem esconder nenhuma informação.', 'style.css: estilos das seções do item e do cartão tocável; a regra que escondia o nome do produto dentro do cartão foi reescopada para a seção de Identificação, senão o nome sumia das sugestões de associação.', 'sw.js: APP_VERSAO_SW em 2.96.20 — o nome do cache acompanha a versão do app, senão o app abriria com os arquivos da versão anterior vindos do cache. Por isso o sw.js entra no zip de toda versão.'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/17-historico-controle-nfs.js', 'js/70-testes-automaticos.js'],
+        mudou: ['Só o toque no cartão do Controle de NFs e a apresentação dos itens na Entrada de NF. Nenhuma informação foi removida ou escondida, nenhum botão mudou de ação, e o editor, a associação e o salvamento não mudaram.'],
+        testar: ['Controle de NFs: toque no nome do fornecedor e no número da NF e confira se abre o Editor; toque num botão (Ao financeiro, Pendência) e confira se faz a ação dele.', 'Ligue o modo seleção e toque num cartão: tem que selecionar, não abrir o editor.', 'Entrada de NF: confira o total de cada item na linha da quantidade e o cartão reorganizado em seções no iPhone.', 'Modo Desenvolvedor → Testes automáticos: rodar os grupos "Cartão do Controle de NFs" e "Total do item na Entrada de NF".']
     },
 ];
 
@@ -30,14 +30,14 @@ const HISTORICO_FASES = [
 // a entrada atual no código, os arquivos de versões antigas perderiam a versão esperada.
 // Ao fazer uma versão nova, acrescente aqui cada arquivo da entrada nova com a versão nova.
 const HISTORICO_ARQUIVOS = {
-    'index.html': '2.96.19',
-    'style.css': '2.96.19',
-    'js/14-historico-mudancas.js': '2.96.19',
+    'index.html': '2.96.20',
+    'style.css': '2.96.20',
+    'js/14-historico-mudancas.js': '2.96.20',
     'js/23-conferencia-automatica.js': '2.96.17',
-    'js/70-testes-automaticos.js': '2.96.19',
+    'js/70-testes-automaticos.js': '2.96.20',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.19',
-    'js/10-entrada-nf-xml.js': '2.96.15',
+    'js/10-entrada-nf-xml.js': '2.96.20',
     'js/11-central-pedido.js': '2.96.14',
     'js/33-verificacoes-entrada.js': '2.96.14',
     'js/47-resumo-pendencias.js': '2.96.10',
@@ -68,7 +68,7 @@ const HISTORICO_ARQUIVOS = {
     'js/09-anotacoes.js': '2.88.0',
     'js/30-navegacao.js': '2.88.0',
     'js/58-assistente-associacoes.js': '2.88.0',
-    'js/17-historico-controle-nfs.js': '2.80.3',
+    'js/17-historico-controle-nfs.js': '2.96.20',
     'js/20-editor-nf.js': '2.80.3',
     'js/32-auditoria-retroativa.js': '2.80.3',
     'js/31-ajuda.js': '2.80.1',
@@ -113,7 +113,7 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.24.6',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.23.0',
-    'sw.js': '2.96.19',
+    'sw.js': '2.96.20',
     'js/74-historico-legado.js': '2.96.18',
 };
 
@@ -591,4 +591,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.19';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.20';

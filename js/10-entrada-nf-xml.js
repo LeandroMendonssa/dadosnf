@@ -428,15 +428,28 @@ function gerarAuditoriaNaoFaturadosXml(i) {
     const g = naoFaturadosXmlAtual[i]; if (!g || !g.codigos || !g.codigos.length) return toast('Nada para gerar.');
     gerarAuditoriaNaoFaturados(g.pedido, g.codigos, { cnpj: g.cnpj, nfs: nfeInfoAtual && nfeInfoAtual.nNF ? [nfeInfoAtual.nNF] : [] });
 }
+// 2.96.20: total do item = quantidade original × preço unitário original
+// (o vProd do XML). Não depende do fator: quantidade final × preço
+// convertido dá o mesmo valor. null quando não dá pra calcular (sem preço).
+function totalItemXml(item) {
+    const q = Number(item && item.qComOriginal), v = Number(item && item.vUnComOriginal);
+    if (!Number.isFinite(q) || !Number.isFinite(v)) return null;
+    return q * v;
+}
+function textoTotalItemXml(item) {
+    const t = totalItemXml(item);
+    return t === null ? '—' : 'R$ ' + formatValorBR(t);
+}
 function formatarPreviewXml(item) {
     const qtdFinal = item.fator === 1 ? item.qComOriginal : (item.qComOriginal * item.fator);
     const qtdFinalFmt = formatarQuantidadeXml(qtdFinal);
+    const totalTxt = textoTotalItemXml(item);
     if (item.fator === 1) {
-        return `Sem conversão · Quantidade final: <b>${qtdFinalFmt} ${item.uComEl.textContent}</b>`;
+        return `Sem conversão · Quantidade final: <b>${qtdFinalFmt} ${item.uComEl.textContent}</b> · Total: <b>${totalTxt}</b>`;
     }
     const unidadeDestino = document.getElementById('xml-unidade-destino').value;
     const novoValor = (item.vUnComOriginal / item.fator).toFixed(7);
-    return `${formatarQuantidadeXml(item.qComOriginal)} ${item.uComEl.textContent} → Quantidade final: <b>${qtdFinalFmt} ${unidadeDestino}</b> a R$ ${novoValor}`;
+    return `${formatarQuantidadeXml(item.qComOriginal)} ${item.uComEl.textContent} → Quantidade final: <b>${qtdFinalFmt} ${unidadeDestino}</b> a R$ ${novoValor} · Total: <b>${totalTxt}</b>`;
 }
 
 // Cruza o CNPJ da NF com o cadastro de fornecedores do SP Data (que já
@@ -1578,6 +1591,14 @@ function renderAssociacaoCotacaoXml() {
                 <i class="fa-solid fa-chevron-down xml-item-seta"></i>
             </button>
             <div class="xml-item-corpo"><div class="xml-item-corpo-int">
+            <div class="xml-secao xml-secao-valores"><div class="xml-secao-titulo">Valores</div>
+            <div class="xml-item-conversao">
+                Fator: <input type="text" inputmode="decimal" title="Multiplica a quantidade da NF. Para dividir, use fração (1/100) ou decimal (0,01)." class="fator-input ${item.suspeito ? 'suspeito' : ''}" value="${(item.fator > 0 && item.fator < 1 && Math.abs(1 / item.fator - Math.round(1 / item.fator)) < 1e-6) ? '1/' + Math.round(1 / item.fator) : item.fator}" onchange="atualizarFatorXml(${idx}, this.value)">
+                ${item.suspeito ? `<button type="button" class="central-status-toggle" onclick="confirmarFatorXml(${idx})">✓ Confirmar fator</button>` : ''}
+                <span class="xml-preview-linha">${formatarPreviewXml(item)}</span>
+            </div>
+            </div>
+            <div class="xml-secao xml-secao-ident"><div class="xml-secao-titulo">Identificação</div>
             <div class="xml-item-topo">
                 <div>
                     <div class="xml-produto-nome">${item.xProd}${item.deExcecao ? ' <span class="badge-excecao">lembrado</span>' : ''}${item.deFatorFixo ? ' <span class="badge-excecao">fator fixo do produto</span>' : ''}</div>
@@ -1586,16 +1607,14 @@ function renderAssociacaoCotacaoXml() {
                 </div>
                 <span class="xml-item-badge ${status.pronto ? 'pronto' : 'pendente'}">${status.pronto ? '✓ Pronto' : status.motivos.join(' · ')}</span>
             </div>
-            <div class="xml-item-conversao">
-                Fator: <input type="text" inputmode="decimal" title="Multiplica a quantidade da NF. Para dividir, use fração (1/100) ou decimal (0,01)." class="fator-input ${item.suspeito ? 'suspeito' : ''}" value="${(item.fator > 0 && item.fator < 1 && Math.abs(1 / item.fator - Math.round(1 / item.fator)) < 1e-6) ? '1/' + Math.round(1 / item.fator) : item.fator}" onchange="atualizarFatorXml(${idx}, this.value)">
-                ${item.suspeito ? `<button type="button" class="central-status-toggle" onclick="confirmarFatorXml(${idx})">✓ Confirmar fator</button>` : ''}
-                <span class="xml-preview-linha">${formatarPreviewXml(item)}</span>
-            </div>
-            <div class="xml-item-cotacao">${cotacaoSpDataHTML}</div>
-            ${acaoHTML ? `<div class="xml-item-acao">${acaoHTML}</div>` : ''}
-            ${recursoHTML ? `<div class="xml-item-cotacao">${recursoHTML}</div>` : ''}
             ${htmlLoteXml(item, idx)}
+            </div>
+            <div class="xml-secao xml-secao-cotacao"><div class="xml-secao-titulo">Cotação e SP Data</div>
+            <div class="xml-item-cotacao">${cotacaoSpDataHTML}</div>
             ${item.semCotacao ? renderReaproveitamentoCodigoXml(item, idx) : renderPainelAssociacoesConhecidasXml(item, idx)}
+            </div>
+            ${recursoHTML ? `<div class="xml-secao xml-secao-recurso"><div class="xml-secao-titulo">Recurso</div><div class="xml-item-cotacao">${recursoHTML}</div></div>` : ''}
+            ${acaoHTML ? `<div class="xml-secao xml-secao-acoes"><div class="xml-secao-titulo">Ações</div><div class="xml-item-acao">${acaoHTML}</div></div>` : ''}
             </div></div>
         </div>`;
     }).join('');
@@ -1772,4 +1791,4 @@ window.definirModoEntrada = definirModoEntrada;
         return orig.call(this, id, t);
     };
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.15';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.20';

@@ -611,6 +611,11 @@ body[data-theme="dark"] .actions-button.is-warning{color:var(--warning-text)}
 .xml-item-conversao{font-size:var(--fs-min);margin-top:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .xml-item-cotacao{font-size:var(--fs-min);margin-top:6px;color:var(--text-dark)}
 .xml-item-acao{margin-top:6px}
+/* 2.96.20: seções do cartão do item (Entrada de NF) — ritmo único de 12px entre elas */
+.xml-secao{margin-top:12px}
+.xml-secao:first-child{margin-top:0}
+.xml-secao-titulo{margin:0 0 8px 0;font-size:var(--fs-min);font-weight:700;line-height:1.25;color:var(--text-light);text-transform:uppercase;letter-spacing:.04em}
+.xml-secao > .xml-item-conversao,.xml-secao > .xml-item-cotacao,.xml-secao > .xml-item-acao{margin-top:0}
 .xml-item-badge{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-xs);font-weight:700;padding:3px 9px;border-radius:var(--r-pill);text-transform:uppercase;letter-spacing:.3px;}
 
 .xml-estado-card{border-radius:var(--r-md);padding:12px 14px;border:1px solid var(--border-color)}
@@ -924,7 +929,7 @@ details[open] > .filtros-resumo::before { transform: rotate(90deg); }
 .xml-item-corpo-int { overflow: hidden; min-height: 0; padding: 0 14px; }
 .xml-item-colapsavel.aberto .xml-item-corpo-int { padding-bottom: 14px; }
 /* o cabeçalho já mostra nome e estado — no corpo ficam só os campos */
-.xml-item-corpo-int > .xml-item-topo .xml-produto-nome, .xml-item-corpo-int > .xml-item-topo > .xml-item-badge { display: none; }
+.xml-secao-ident > .xml-item-topo .xml-produto-nome, .xml-secao-ident > .xml-item-topo > .xml-item-badge { display: none; }
 /* barra fixa de salvar */
 #xml-acoes-finais { flex-wrap: wrap; gap: 8px; margin: 20px 0; }
 .xml-acoes-status { flex: 0 0 100%; text-align: center; font-size:var(--fs-aux); color: var(--text-light); }
@@ -1403,6 +1408,7 @@ body[data-transition="ios"][data-aba-efeito="empurrar"] .saindo.t-troca.dir-neg 
 .ctl-mes .central-colapso-inner{padding-bottom:2px}
 .ctl-card{background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:var(--r-lg);padding:16px;margin-bottom:12px}
 .ctl-card.selecionavel{cursor:pointer}
+.ctl-card.tocavel{cursor:pointer}
 .cot-pin{font-size:.8em;color:var(--accent-text,var(--accent-color));margin-left:4px;transform:rotate(30deg)}
 .ctl-card.sel{border-color:var(--accent-color);background:color-mix(in srgb,var(--accent-color) 7%,var(--bg-secondary))}
 .ctl-top{display:flex;align-items:center;gap:12px}
@@ -1921,7 +1927,7 @@ body.keyboard-open .dock-selecao{opacity:0;pointer-events:none}
 .uso-lin i{position:absolute;left:0;bottom:0;height:2px;background:var(--accent-color);opacity:.5}
 
 /* 2.20.8 — versão do CSS (lida por js/43 para avisar se o arquivo ficou antigo) e aviso de arquivos desatualizados */
-:root { --css-versao: '2.96.19'; }
+:root { --css-versao: '2.96.20'; }
 #aviso-arquivos{position:fixed;left:var(--space-4);right:var(--space-4);top:calc(env(safe-area-inset-top,0px) + var(--space-3));z-index:10003;display:flex;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-4);border-radius:var(--r-lg);background:var(--bg-secondary);border:1.5px solid var(--danger);box-shadow:var(--shadow-lg);color:var(--text-dark)}
 #aviso-arquivos div{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--space-1);font-size:var(--fs-aux);text-align:left;overflow-wrap:anywhere}
 #aviso-arquivos b{color:var(--danger);font-size:var(--fs-md)}
