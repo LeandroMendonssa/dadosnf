@@ -264,13 +264,17 @@ function atzCarregarCommits() {
             if (!maisNovo && info.versao) maisNovo = info.versao;
             const data = c.commit && c.commit.committer && c.commit.committer.date ? new Date(c.commit.committer.date) : null;
             const autor = (c.commit && c.commit.author && c.commit.author.name) || (c.author && c.author.login) || '';
-            h += '<div class="atz-commit" onclick="window.open(\'https://github.com/' + atzRepoLista() + '/commit/' + c.sha + '\', \'_blank\')">' +
+            h += '<div class="atz-commit-bloco" data-atz-bloco="' + c.sha + '">' +
+                '<div class="atz-commit" data-atz-sha="' + c.sha + '" onclick="atzAlternarCommit(\'' + c.sha + '\')">' +
                 '<span class="atz-tag atz-' + est + '">' + rotulo[est] + '</span>' +
                 '<span class="atz-commit-corpo"><b>' + atzEsc(info.versao ? info.versao + ' — ' + info.titulo : info.titulo) + '</b>' +
-                '<span class="atz-commit-data">' + (data ? data.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '') + (autor ? ' · ' + atzEsc(autor) : '') + ' · ' + String(c.sha).slice(0, 7) + '</span></span></div>';
+                '<span class="atz-commit-data">' + (data ? data.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '') + (autor ? ' · ' + atzEsc(autor) : '') + ' · ' + String(c.sha).slice(0, 7) + '</span>' +
+                '<span class="atz-pub" data-atz-pub="' + c.sha + '"></span></span>' +
+                '<span class="atz-commit-seta" data-atz-seta="' + c.sha + '">▸</span></div></div>';
         });
         lista.innerHTML = h || '<p class="desc-tela">Nenhum commit encontrado.</p>';
         if (estado) estado.textContent = '';
+        atzPubAberto = null; atzCarregarRuns(); // 2.96.19: status da publicação por commit
         const aviso = document.getElementById('atz-commits-aviso');
         if (aviso) aviso.style.display = (maisNovo && atzComparar(maisNovo, atual) > 0) ? 'block' : 'none';
         if (aviso && aviso.style.display === 'block') aviso.textContent = 'Tem versão nova no GitHub (' + maisNovo + ') e este aparelho ainda está na ' + (atual || '?') + '. Use o botão abaixo para buscar a nova versão.';
@@ -278,6 +282,171 @@ function atzCarregarCommits() {
         if (estado) estado.textContent = 'Não consegui listar os commits: ' + atzTraduz(e);
         lista.innerHTML = '';
     }).then(() => { atzCommitsCarregando = false; });
+}
+
+/* ---------- Publicação no GitHub Pages (2.96.19) ---------- */
+// O que a tela mostra por commit: o run do workflow pages-build-deployment daquele
+// commit (casado por head_sha) e, ao tocar, as etapas do run e os arquivos do commit.
+// Tudo pela API pública do GitHub, sem token: o repositório é público e as três
+// chamadas (runs, jobs, arquivos do commit) respondem 200 sem autenticação.
+// O token guardado NÃO é usado aqui de propósito: ele é Contents read/write e pode
+// não ter a permissão Actions, o que daria 403 onde o acesso público dá 200.
+// Limite sem login: 60 requisições/hora — por isso runs só na abertura da tela
+// (mais 30s só enquanto houver publicação em andamento, no máximo 20 vezes) e
+// jobs/arquivos só ao expandir, guardados na sessão. Se a busca de runs falhar,
+// a lista de commits continua normal, só sem o status — nada trava.
+// Limite honesto: o GitHub não mostra arquivo por arquivo sendo processado durante
+// o build; os arquivos exibidos são os do commit, e o que é ao vivo é o status e as etapas.
+const ATZ_PUB_INTERVALO = 30000, ATZ_PUB_MAX_TENTATIVAS = 20;
+let atzRunsPorSha = {}, atzPubDetalhes = {}, atzPubTimer = null, atzPubTentativas = 0, atzPubAberto = null;
+function atzGhPublico(caminho) {
+    return fetch('https://api.github.com/repos/' + atzRepoLista() + caminho, { headers: { 'Accept': 'application/vnd.github+json' } }).then(r => { if (!r.ok) { const e = new Error('Erro ' + r.status); e.status = r.status; throw e; } return r.json(); });
+}
+function atzRunDoCommit(runs, sha) {
+    const lista = runs && runs.workflow_runs ? runs.workflow_runs : (Array.isArray(runs) ? runs : []);
+    return lista.find(r => r && r.head_sha === sha) || null;
+}
+function atzRunEmAndamento(run) { return !!run && (run.status === 'queued' || run.status === 'in_progress'); }
+function atzDuracaoRunSegs(run) {
+    if (!run || !run.created_at || !run.updated_at) return null;
+    const s = Math.round((new Date(run.updated_at) - new Date(run.created_at)) / 1000);
+    return Number.isFinite(s) && s >= 0 ? s : null;
+}
+function atzDuracaoTexto(s) {
+    if (s === null || s === undefined || !Number.isFinite(s) || s < 0) return '';
+    if (s < 60) return s + 's';
+    if (s < 3600) return Math.floor(s / 60) + 'min ' + String(s % 60).padStart(2, '0') + 's';
+    return Math.floor(s / 3600) + 'h ' + String(Math.floor((s % 3600) / 60)).padStart(2, '0') + 'min';
+}
+function atzRotuloPublicacao(run) {
+    if (!run) return null;
+    if (atzRunEmAndamento(run)) return { texto: 'Publicando…', classe: 'atz-pub-andamento' };
+    if (run.status === 'completed' && run.conclusion === 'success') {
+        const d = atzDuracaoTexto(atzDuracaoRunSegs(run));
+        return { texto: 'No ar ✓' + (d ? ' ' + d : ''), classe: 'atz-pub-ok' };
+    }
+    if (run.status === 'completed') return { texto: 'Falhou', classe: 'atz-pub-falha' };
+    return { texto: 'Publicando…', classe: 'atz-pub-andamento' };
+}
+function atzRotuloArquivo(status) {
+    return { added: 'Adicionado', modified: 'Modificado', removed: 'Removido', renamed: 'Renomeado', copied: 'Copiado', changed: 'Alterado' }[status] || String(status || '—');
+}
+function atzClasseArquivo(status) {
+    return { added: 'atz-mini-ok', modified: 'atz-mini-info', removed: 'atz-mini-falha', renamed: 'atz-mini-andamento', copied: 'atz-mini-info', changed: 'atz-mini-neutro' }[status] || 'atz-mini-neutro';
+}
+function atzJobRotulo(job) {
+    if (!job) return { texto: '—', classe: 'atz-mini-neutro' };
+    if (job.status === 'completed') return job.conclusion === 'success' ? { texto: '✓', classe: 'atz-mini-ok' } : { texto: 'Falhou', classe: 'atz-mini-falha' };
+    if (job.status === 'in_progress') return { texto: 'Em andamento', classe: 'atz-mini-andamento' };
+    if (job.status === 'queued') return { texto: 'Na fila', classe: 'atz-mini-andamento' };
+    return { texto: job.status || '—', classe: 'atz-mini-neutro' };
+}
+function atzJobDuracao(job) {
+    if (!job || !job.started_at) return '';
+    if (!job.completed_at) return '…';
+    const s = Math.round((new Date(job.completed_at) - new Date(job.started_at)) / 1000);
+    return Number.isFinite(s) && s >= 0 ? atzDuracaoTexto(s) : '';
+}
+function atzHtmlJob(job) {
+    const r = atzJobRotulo(job), tempo = atzJobDuracao(job);
+    return '<div class="atz-job"><span class="atz-job-nome">' + atzEsc(job.name || 'etapa') + '</span><span class="atz-mini-tag ' + r.classe + '">' + atzEsc(r.texto) + '</span>' + (tempo ? '<span class="atz-job-tempo">' + atzEsc(tempo) + '</span>' : '') + '</div>';
+}
+function atzHtmlJobs(jobs) { return (jobs || []).map(atzHtmlJob).join(''); }
+function atzHtmlArquivosCommit(files) {
+    if (!files || !files.length) return '<div class="xml-item-meta">Nenhum arquivo neste commit.</div>';
+    return files.map(f => '<div class="atz-arquivo"><span class="atz-arquivo-nome">' + atzEsc(f.filename || '') + '</span><span class="atz-mini-tag ' + atzClasseArquivo(f.status) + '">' + atzEsc(atzRotuloArquivo(f.status)) + '</span></div>').join('');
+}
+function atzHtmlDetalheLink(sha) {
+    return '<a class="atz-detalhe-link" href="https://github.com/' + atzRepoLista() + '/commit/' + sha + '" target="_blank" rel="noopener">Abrir no GitHub ↗</a>';
+}
+function atzHtmlDetalhe(sha, det) {
+    let h = '<div class="atz-detalhe-titulo">Publicação no GitHub Pages</div>';
+    if (det.jobs === null) h += '<div class="xml-item-meta">Sem publicação registrada para este commit.</div>';
+    else if (!det.jobs.length) h += '<div class="xml-item-meta">Publicação sem etapas registradas.</div>';
+    else h += '<div class="atz-detalhe-jobs">' + atzHtmlJobs(det.jobs) + '</div>';
+    h += '<div class="atz-detalhe-titulo atz-detalhe-titulo--secao">Arquivos deste commit</div>';
+    h += atzHtmlArquivosCommit(det.files || []);
+    h += atzHtmlDetalheLink(sha);
+    return h;
+}
+function atzPararPollPublicacao() { if (atzPubTimer) { clearTimeout(atzPubTimer); atzPubTimer = null; } }
+function atzAtualizarLinhasPublicacao() {
+    document.querySelectorAll('.atz-pub').forEach(el => {
+        const sha = el.getAttribute('data-atz-pub');
+        const r = atzRotuloPublicacao(atzRunsPorSha[sha] || null);
+        el.textContent = r ? r.texto : '';
+        el.className = 'atz-pub' + (r ? ' ' + r.classe : '');
+    });
+}
+function atzCarregarRuns() {
+    atzPararPollPublicacao(); atzPubTentativas = 0;
+    const lista = document.getElementById('atz-commits-lista'); if (!lista) return;
+    atzGhPublico('/actions/runs?per_page=20&branch=' + encodeURIComponent((atzCfg && atzCfg.branch) || 'main')).then(d => {
+        atzRunsPorSha = {};
+        const runs = (d && d.workflow_runs) || [];
+        runs.forEach(r => { if (r && r.head_sha && !atzRunsPorSha[r.head_sha]) atzRunsPorSha[r.head_sha] = r; });
+        atzAtualizarLinhasPublicacao();
+        if (runs.some(atzRunEmAndamento)) atzAgendarPollPublicacao();
+    }).catch(e => { console.warn('Publicação no GitHub: não consegui listar os runs:', e && e.status); });
+}
+function atzAgendarPollPublicacao() {
+    atzPararPollPublicacao();
+    if (atzPubTentativas >= ATZ_PUB_MAX_TENTATIVAS) return;
+    atzPubTimer = setTimeout(() => {
+        atzPubTentativas++;
+        const lista = document.getElementById('atz-commits-lista'); if (!lista || !lista.children.length) { atzPararPollPublicacao(); return; }
+        const mapaAntes = atzRunsPorSha;
+        const abertoEstavaAndando = atzPubAberto ? atzRunEmAndamento(mapaAntes[atzPubAberto]) : false;
+        atzGhPublico('/actions/runs?per_page=20&branch=' + encodeURIComponent((atzCfg && atzCfg.branch) || 'main')).then(d => {
+            atzRunsPorSha = {};
+            const runs = (d && d.workflow_runs) || [];
+            runs.forEach(r => { if (r && r.head_sha && !atzRunsPorSha[r.head_sha]) atzRunsPorSha[r.head_sha] = r; });
+            atzAtualizarLinhasPublicacao();
+            if (runs.some(atzRunEmAndamento)) atzAgendarPollPublicacao();
+            if (atzPubAberto && abertoEstavaAndando) atzAtualizarDetalheJobs(atzPubAberto);
+        }).catch(() => { /* sem conexão ou limite: para de tentar, o status fica como estava */ });
+    }, ATZ_PUB_INTERVALO);
+}
+function atzAtualizarDetalheJobs(sha) {
+    const bloco = document.querySelector('.atz-commit-bloco[data-atz-bloco="' + sha + '"]');
+    if (!bloco) return;
+    const det = bloco.querySelector('.atz-commit-detalhe'); if (!det) return;
+    const run = atzRunsPorSha[sha]; if (!run) return;
+    atzGhPublico('/actions/runs/' + run.id + '/jobs?per_page=10').then(j => {
+        const jobs = (j && j.jobs) || [];
+        if (atzPubDetalhes[sha]) atzPubDetalhes[sha].jobs = jobs;
+        const area = det.querySelector('.atz-detalhe-jobs'); if (area) area.innerHTML = atzHtmlJobs(jobs);
+    }).catch(() => { /* mantém as etapas como estavam */ });
+}
+function atzCarregarDetalhe(sha, el) {
+    const emCache = atzPubDetalhes[sha];
+    if (emCache && emCache.jobs !== undefined && emCache.files) { el.innerHTML = atzHtmlDetalhe(sha, emCache); return; }
+    const run = atzRunsPorSha[sha] || null;
+    const pJobs = run ? atzGhPublico('/actions/runs/' + run.id + '/jobs?per_page=10').then(j => (j && j.jobs) || []) : Promise.resolve(null);
+    const pFiles = atzGhPublico('/commits/' + sha).then(c => (c && c.files) || []);
+    Promise.all([pJobs, pFiles]).then(res => {
+        atzPubDetalhes[sha] = { jobs: res[0], files: res[1] };
+        if (!document.body.contains(el)) return;
+        el.innerHTML = atzHtmlDetalhe(sha, atzPubDetalhes[sha]);
+    }).catch(() => {
+        if (!document.body.contains(el)) return;
+        el.innerHTML = '<div class="atz-detalhe-titulo">Publicação no GitHub Pages</div><div class="xml-item-meta">Não consegui carregar os detalhes agora. Confira a internet e toque de novo.</div>' + atzHtmlDetalheLink(sha);
+    });
+}
+function atzAlternarCommit(sha) {
+    const bloco = document.querySelector('.atz-commit-bloco[data-atz-bloco="' + sha + '"]');
+    if (!bloco) return;
+    const aberto = bloco.querySelector('.atz-commit-detalhe');
+    document.querySelectorAll('.atz-commit-detalhe').forEach(d => { if (d.parentElement !== bloco) d.remove(); });
+    document.querySelectorAll('.atz-commit-seta').forEach(s => { if (s.getAttribute('data-atz-seta') !== sha) s.textContent = '▸'; });
+    if (aberto) { aberto.remove(); atzPubAberto = null; const seta = bloco.querySelector('.atz-commit-seta'); if (seta) seta.textContent = '▸'; return; }
+    atzPubAberto = sha;
+    const seta = bloco.querySelector('.atz-commit-seta'); if (seta) seta.textContent = '▾';
+    const d = document.createElement('div');
+    d.className = 'atz-commit-detalhe';
+    d.innerHTML = '<div class="atz-detalhe-titulo">Publicação no GitHub Pages</div><div class="xml-item-meta">Carregando…</div>';
+    bloco.appendChild(d);
+    atzCarregarDetalhe(sha, d);
 }
 
 // O que o recarregamento forçado busca de novo, sem usar o cache: a página, o css e os arquivos da versão mais nova.
@@ -311,4 +480,4 @@ function atzRecarregarForcado() {
     }
     fazer();
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/73-atualizar-zip.js'] = '2.96.18';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/73-atualizar-zip.js'] = '2.96.19';

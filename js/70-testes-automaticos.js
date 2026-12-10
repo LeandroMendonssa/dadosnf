@@ -917,7 +917,59 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.17', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.18', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.19', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+});
+
+// ---- Publicação no GitHub (2.96.19)
+teste('Publicação no GitHub', 'Casa run com commit pelo head_sha', () => {
+    const runs = { workflow_runs: [{ id: 1, head_sha: 'aaa', status: 'completed', conclusion: 'success' }, { id: 2, head_sha: 'bbb', status: 'in_progress', conclusion: null }] };
+    _ok(atzRunDoCommit(runs, 'bbb') && atzRunDoCommit(runs, 'bbb').id === 2, 'não achou o run');
+    _ok(atzRunDoCommit(runs, 'ccc') === null, 'achou run inexistente');
+    _ok(atzRunDoCommit({ workflow_runs: [] }, 'aaa') === null, 'lista vazia');
+    _ok(atzRunDoCommit(null, 'aaa') === null, 'sem runs');
+});
+teste('Publicação no GitHub', 'Rótulo: publicando, no ar e falhou', () => {
+    _ok(atzRotuloPublicacao({ status: 'in_progress' }).texto === 'Publicando…', 'in_progress');
+    _ok(atzRotuloPublicacao({ status: 'queued' }).texto === 'Publicando…', 'queued');
+    const ok = atzRotuloPublicacao({ status: 'completed', conclusion: 'success', created_at: '2026-12-09T23:47:00Z', updated_at: '2026-12-09T23:47:46Z' });
+    _ok(ok.texto === 'No ar ✓ 46s', 'no ar: ' + ok.texto);
+    _ok(atzRotuloPublicacao({ status: 'completed', conclusion: 'success' }).texto === 'No ar ✓', 'no ar sem datas');
+    _ok(atzRotuloPublicacao({ status: 'completed', conclusion: 'failure' }).texto === 'Falhou', 'failure');
+    _ok(atzRotuloPublicacao({ status: 'completed', conclusion: 'cancelled' }).texto === 'Falhou', 'cancelled');
+    _ok(atzRotuloPublicacao(null) === null, 'sem run');
+});
+teste('Publicação no GitHub', 'Duração: segundos, minutos e horas', () => {
+    _ok(atzDuracaoTexto(46) === '46s', '46s');
+    _ok(atzDuracaoTexto(80) === '1min 20s', '80s: ' + atzDuracaoTexto(80));
+    _ok(atzDuracaoTexto(3661) === '1h 01min', '3661s: ' + atzDuracaoTexto(3661));
+    _ok(atzDuracaoTexto(null) === '', 'nulo');
+    _ok(atzDuracaoRunSegs({ created_at: '2026-12-09T23:47:00Z', updated_at: '2026-12-09T23:47:46Z' }) === 46, 'run 46s');
+    _ok(atzDuracaoRunSegs({}) === null, 'sem datas');
+});
+teste('Publicação no GitHub', 'Em andamento só para queued e in_progress', () => {
+    _ok(atzRunEmAndamento({ status: 'in_progress' }), 'in_progress');
+    _ok(atzRunEmAndamento({ status: 'queued' }), 'queued');
+    _ok(!atzRunEmAndamento({ status: 'completed' }), 'completed');
+    _ok(!atzRunEmAndamento(null), 'nulo');
+});
+teste('Publicação no GitHub', 'Rótulo do arquivo: adicionado, modificado, removido', () => {
+    _ok(atzRotuloArquivo('added') === 'Adicionado', 'added');
+    _ok(atzRotuloArquivo('modified') === 'Modificado', 'modified');
+    _ok(atzRotuloArquivo('removed') === 'Removido', 'removed');
+    _ok(atzRotuloArquivo('renamed') === 'Renomeado', 'renamed');
+    _ok(atzRotuloArquivo('x') === 'x', 'desconhecido');
+});
+teste('Publicação no GitHub', 'HTML dos jobs: nome, status e tempo', () => {
+    const h = atzHtmlJobs([{ name: 'build', status: 'completed', conclusion: 'success', started_at: '2026-12-09T23:47:39Z', completed_at: '2026-12-09T23:47:47Z' }, { name: 'deploy', status: 'in_progress', conclusion: null, started_at: '2026-12-09T23:47:53Z', completed_at: null }]);
+    _ok(h.indexOf('build') !== -1 && h.indexOf('✓') !== -1, 'build ok');
+    _ok(h.indexOf('deploy') !== -1 && h.indexOf('Em andamento') !== -1, 'deploy andando');
+    _ok(h.indexOf('8s') !== -1, 'tempo do build');
+});
+teste('Publicação no GitHub', 'HTML dos arquivos: nome escapado e rótulo', () => {
+    const h = atzHtmlArquivosCommit([{ filename: 'js/<x>.js', status: 'added' }, { filename: 'style.css', status: 'modified' }]);
+    _ok(h.indexOf('&lt;x&gt;') !== -1, 'não escapou');
+    _ok(h.indexOf('Adicionado') !== -1 && h.indexOf('Modificado') !== -1, 'rótulos');
+    _ok(atzHtmlArquivosCommit([]).indexOf('Nenhum arquivo') !== -1, 'vazio');
 });
 
 async function testesRodar() {
@@ -942,4 +994,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.18';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.19';

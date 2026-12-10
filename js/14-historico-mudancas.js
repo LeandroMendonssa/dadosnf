@@ -16,12 +16,12 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.18', nome: 'Modo offline e histórico no Firebase com paginação', status: 'atual', data: '09/12/2026 às 23:36',
-        novidades: ['O app agora abre sem internet: se o Wi-Fi do almoxarifado cair, a tela abre com os dados que já estavam carregados, e aparece uma faixa "Sem internet — modo offline" no topo.', 'O histórico de mudanças saiu do código e foi para o Firebase: a tela mostra as 20 versões mais recentes e tem o botão "Carregar mais" para ver as antigas. O app ficou mais leve para abrir.', 'Na primeira abertura desta versão, o app grava as 370 versões antigas no Firebase (uma vez só).'],
-        implementado: ['sw.js: cache do esqueleto do app (index.html, style.css, js, manifest, ícones) com o nome do cache incluindo a versão — versão nova apaga o cache da antiga; os avisos (push) continuam iguais. HTML abre pela rede e cai para o cache sem internet; CSS/JS abrem do cache. O recarregamento forçado do atualizador continua buscando da rede.', 'js/02: faixa "Sem internet — modo offline" abaixo do cabeçalho, ligada aos eventos online/offline do navegador.', 'js/14: só a entrada atual fica no código; as 370 antigas vão para a coleção historicoVersoes no Firebase (doc id = número da versão, campo ordem para ordenar do mais novo ao mais antigo); js/74-historico-legado.js (novo, só nesta versão) guarda as entradas antigas para a migração de primeira abertura, em um lote só e sem duplicar (mesmo doc id); na primeira abertura de cada versão nova, o app grava a própria entrada se ela ainda não estiver lá.', 'js/43: a conferência de arquivos passa a usar o mapa HISTORICO_ARQUIVOS (arquivo → última versão), gerado a partir do histórico completo, em vez de ler as 370 entradas.', 'js/70: grupos novos "Modo offline" e "Histórico no Firebase".'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/02-layout-setup.js', 'js/14-historico-mudancas.js', 'js/43-verificar-arquivos.js', 'js/70-testes-automaticos.js', 'js/73-atualizar-zip.js', 'js/74-historico-legado.js'],
-        mudou: ['Só o modo offline e a tela de Histórico de Mudanças. O resto do app não mudou. A primeira abertura desta versão grava 371 documentos no Firebase (uma vez só); depois disso, cada versão nova grava só a própria entrada. É preciso liberar a coleção historicoVersoes nas regras do Firestore — sem isso, o histórico antigo não aparece (a versão atual continua aparecendo) e o app mostra o aviso na tela.'],
-        testar: ['Desligue o Wi-Fi (ou ative o modo avião), feche e abra o app: ele abre e mostra a faixa "Sem internet — modo offline". Ligue o Wi-Fi de novo: a faixa some.', 'Ajustes → Histórico de Mudanças: aparecem as 20 versões mais recentes; toque em "Carregar mais" para ver as antigas.', 'Modo Desenvolvedor → Testes automáticos: rodar os grupos "Modo offline" e "Histórico no Firebase".']
+        numero: '2.96.19', nome: 'Publicação no GitHub Pages na tela de atualização', status: 'atual', data: '09/12/2026 às 23:55',
+        novidades: ['Na tela de atualização, cada commit agora mostra o status da publicação no GitHub Pages: "Publicando…" enquanto o site está sendo gerado, "No ar ✓ 46s" quando termina, ou "Falhou" se der erro.', 'Tocando num commit, abre dentro do app as etapas da publicação (build e deploy, com os tempos) e os arquivos daquele commit, com o que foi adicionado, modificado ou removido. O link para abrir no GitHub continua lá.', 'O acompanhamento ao vivo do envio do zip continua igual.'],
+        implementado: ['js/73: busca dos runs do workflow pages-build-deployment na API pública do GitHub, sem token — o token guardado é só Contents e pode não ter a permissão Actions — casando cada run com o commit pelo head_sha; atualização automática a cada 30 segundos só enquanto houver publicação em andamento (no máximo 20 vezes); ao tocar no commit, busca as etapas do run e os arquivos do commit (só na hora, e guarda na sessão).', 'sw.js: APP_VERSAO_SW em 2.96.19 — o nome do cache acompanha a versão do app, senão o app abriria com os arquivos da versão anterior vindos do cache. Por isso o sw.js entra no zip de toda versão.', 'index.html: o texto da tela de commits agora diz para tocar no commit para ver a publicação e os arquivos.', 'style.css: estilos da linha de status, do painel expandido, das etapas e dos arquivos.'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/73-atualizar-zip.js'],
+        mudou: ['Só a lista de commits na tela de atualização. O envio do zip, o token e o recarregamento forçado não mudaram. O GitHub não mostra arquivo por arquivo sendo processado durante o build: os arquivos exibidos são os do commit, e o que é ao vivo é o status e as etapas.'],
+        testar: ['Tela de atualização: cada commit mostra o status da publicação; toque num commit e confira as etapas e os arquivos.', 'Suba um zip e acompanhe: enquanto publica, o status fica "Publicando…" e muda para "No ar ✓" sozinho.', 'Modo Desenvolvedor → Testes automáticos: rodar o grupo "Publicação no GitHub".']
     },
 ];
 
@@ -30,13 +30,13 @@ const HISTORICO_FASES = [
 // a entrada atual no código, os arquivos de versões antigas perderiam a versão esperada.
 // Ao fazer uma versão nova, acrescente aqui cada arquivo da entrada nova com a versão nova.
 const HISTORICO_ARQUIVOS = {
-    'index.html': '2.96.18',
-    'style.css': '2.96.18',
-    'js/14-historico-mudancas.js': '2.96.18',
+    'index.html': '2.96.19',
+    'style.css': '2.96.19',
+    'js/14-historico-mudancas.js': '2.96.19',
     'js/23-conferencia-automatica.js': '2.96.17',
-    'js/70-testes-automaticos.js': '2.96.18',
+    'js/70-testes-automaticos.js': '2.96.19',
     'atualizar.html': '2.96.16',
-    'js/73-atualizar-zip.js': '2.96.18',
+    'js/73-atualizar-zip.js': '2.96.19',
     'js/10-entrada-nf-xml.js': '2.96.15',
     'js/11-central-pedido.js': '2.96.14',
     'js/33-verificacoes-entrada.js': '2.96.14',
@@ -113,7 +113,7 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.24.6',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.23.0',
-    'sw.js': '2.96.18',
+    'sw.js': '2.96.19',
     'js/74-historico-legado.js': '2.96.18',
 };
 
@@ -591,4 +591,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.18';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.19';

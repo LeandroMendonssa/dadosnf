@@ -1921,7 +1921,7 @@ body.keyboard-open .dock-selecao{opacity:0;pointer-events:none}
 .uso-lin i{position:absolute;left:0;bottom:0;height:2px;background:var(--accent-color);opacity:.5}
 
 /* 2.20.8 — versão do CSS (lida por js/43 para avisar se o arquivo ficou antigo) e aviso de arquivos desatualizados */
-:root { --css-versao: '2.96.18'; }
+:root { --css-versao: '2.96.19'; }
 #aviso-arquivos{position:fixed;left:var(--space-4);right:var(--space-4);top:calc(env(safe-area-inset-top,0px) + var(--space-3));z-index:10003;display:flex;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-4);border-radius:var(--r-lg);background:var(--bg-secondary);border:1.5px solid var(--danger);box-shadow:var(--shadow-lg);color:var(--text-dark)}
 #aviso-arquivos div{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--space-1);font-size:var(--fs-aux);text-align:left;overflow-wrap:anywhere}
 #aviso-arquivos b{color:var(--danger);font-size:var(--fs-md)}
@@ -2826,6 +2826,27 @@ input[type="date"].form-field::-webkit-date-and-time-value, input[type="time"].f
 .atz-commit-corpo b{word-break:break-word}
 .atz-commit-data{font-size:12px;color:var(--text-light)}
 .atz-aviso{color:#0a84ff;font-weight:600;font-size:var(--fs-sm,14px);margin:12px 0;line-height:1.4}
+
+/* 2.96.19: publicação no GitHub Pages na lista de commits */
+.atz-commit-bloco{margin:0;padding:0}
+.atz-commit-seta{flex:0 0 auto;margin-left:auto;font-size:14px;line-height:1.4;font-weight:700;color:var(--text-light)}
+.atz-pub{display:block;font-size:12px;line-height:1.4;font-weight:600;margin:2px 0 0;padding:0;color:var(--text-light)}
+.atz-pub:empty{display:none}
+.atz-pub-andamento{color:var(--warning-text)}
+.atz-pub-ok{color:var(--success-text)}
+.atz-pub-falha{color:var(--danger-solid)}
+.atz-commit-detalhe{margin:8px 0 0;padding:10px 12px;border-radius:12px;background:var(--bg-primary);font-size:13px;line-height:1.45;font-weight:400;color:var(--text-dark)}
+.atz-detalhe-titulo{margin:0 0 8px;padding:0;font-size:13px;line-height:1.4;font-weight:700;color:var(--text-dark)}
+.atz-detalhe-titulo--secao{margin:12px 0 8px}
+.atz-detalhe-jobs{margin:0;padding:0}
+.atz-job{display:flex;gap:8px;align-items:center;margin:0 0 6px;padding:0;font-size:13px;line-height:1.4;font-weight:400;color:var(--text-dark)}
+.atz-job-nome{flex:1 1 auto;min-width:0;word-break:break-word}
+.atz-job-tempo{flex:0 0 auto;font-size:12px;line-height:1.4;font-weight:400;color:var(--text-light)}
+.atz-arquivo{display:flex;gap:8px;align-items:center;margin:0 0 6px;padding:0;font-size:13px;line-height:1.4;font-weight:400;color:var(--text-dark)}
+.atz-arquivo-nome{flex:1 1 auto;min-width:0;word-break:break-all}
+.atz-mini-tag{flex:0 0 auto;font-size:11px;line-height:1.4;font-weight:700;border-radius:8px;padding:2px 7px;color:#fff}
+.atz-mini-ok{background:#34c759}.atz-mini-andamento{background:#ff9500}.atz-mini-falha{background:#ff3b30}.atz-mini-info{background:#0a84ff}.atz-mini-neutro{background:#8e8e93}
+.atz-detalhe-link{display:inline-block;margin:6px 0 0;padding:0;font-size:13px;line-height:1.4;font-weight:600;color:var(--accent-color)}
 .atz-erro{color:#ff3b30;font-weight:600;font-size:var(--fs-sm,14px);margin:12px 0 0;line-height:1.4}
 .atz-ok-titulo{color:#1c9c3f;font-weight:700;font-size:var(--fs-lg,17px);margin-bottom:6px}
 .atz-prog{height:8px;border-radius:4px;background:var(--bg-tertiary,#e5e5ea);overflow:hidden;margin-top:12px}
