@@ -538,8 +538,8 @@ function danfeModeloAbrir(auto, emissao, aoEscolher) {
   const rotulo = mod => mod === 'novo' ? 'Modelo novo' : 'Modelo antigo';
   m.innerHTML = `<div class="modal-content"><h2>Modelo do DANFE</h2>
     <p class="danfe-modelo-sub">Automático para esta NF: ${rotulo(auto)}${emissao ? ' (emitida em ' + emissao + ')' : ''}. A escolha vale só para este PDF — a chave em Ajustes não muda.</p>
-    <label class="danfe-modelo-op"><input type="radio" name="danfe-modelo" value="novo" ${auto === 'novo' ? 'checked' : ''}> ${rotulo('novo')}${tag('novo')}</label>
-    <label class="danfe-modelo-op"><input type="radio" name="danfe-modelo" value="antigo" ${auto === 'antigo' ? 'checked' : ''}> ${rotulo('antigo')}${tag('antigo')}</label>
+    <label class="danfe-modelo-op"><input type="radio" name="danfe-modelo" value="novo" ${auto === 'novo' ? 'checked' : ''}> <span>${rotulo('novo')}${tag('novo')}</span></label>
+    <label class="danfe-modelo-op"><input type="radio" name="danfe-modelo" value="antigo" ${auto === 'antigo' ? 'checked' : ''}> <span>${rotulo('antigo')}${tag('antigo')}</span></label>
     <div class="confirm-actions"><button type="button" class="actions-button is-ghost" onclick="closeAllModals()">Cancelar</button><button type="button" class="actions-button" onclick="danfeModeloConfirmar()">Baixar PDF</button></div></div>`;
   m.classList.add('active');
 }
@@ -585,4 +585,4 @@ if (typeof document !== 'undefined') {
   document.addEventListener('DOMContentLoaded', danfeModeloNovoSincronizar); danfeModeloNovoSincronizar();
 }
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/49-danfe.js'] = '2.96.21';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/49-danfe.js'] = '2.96.22';

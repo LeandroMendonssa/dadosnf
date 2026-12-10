@@ -741,6 +741,42 @@ teste('DANFE — escolha do modelo', 'PDF sem escolha segue a data de emissão',
         _ok(danfeTextos(rA.bytes).some(o => o.txt === 'VALOR DO PIS'), 'novembro sem o rótulo antigo');
     } finally { window.danfeModeloNovo.definir(antes); }
 });
+teste('DANFE — escolha do modelo', 'Radio da opção fica junto do rótulo, com largura fixa (2.96.22)', () => {
+    if (typeof document === 'undefined' || !document.body) return; // fora do app não há DOM real
+    danfeModeloAbrir('antigo', '07/12/2026', () => {});
+    try {
+        const op = document.querySelector('.danfe-modelo-op');
+        _ok(!!op, 'sem opção no modal');
+        if (!op) return;
+        _ok(getComputedStyle(op).display === 'flex', 'rótulo display: ' + getComputedStyle(op).display);
+        _ok(getComputedStyle(op).columnGap === '8px', 'rótulo gap: ' + getComputedStyle(op).columnGap);
+        const r = op.querySelector('input');
+        _ok(!!r, 'sem radio na opção');
+        if (r) _ok(getComputedStyle(r).width === '18px', 'radio width: ' + getComputedStyle(r).width);
+        _ok(!!op.querySelector('span'), 'texto da opção sem span');
+    } finally { closeAllModals(); }
+});
+teste('DANFE — escolha do modelo', 'Ritmo de 12px entre título, texto, opções e botões (2.96.22)', () => {
+    if (typeof document === 'undefined' || !document.body) return; // fora do app não há DOM real
+    danfeModeloAbrir('antigo', '07/12/2026', () => {});
+    try {
+        const m = document.getElementById('danfe-modelo-modal');
+        _ok(!!m, 'sem modal');
+        if (!m) return;
+        const h2 = m.querySelector('h2');
+        if (h2) _ok(getComputedStyle(h2).marginBottom === '12px', 'h2 margin-bottom: ' + getComputedStyle(h2).marginBottom);
+        const sub = m.querySelector('.danfe-modelo-sub');
+        if (sub) _ok(getComputedStyle(sub).marginBottom === '12px', 'sub margin-bottom: ' + getComputedStyle(sub).marginBottom);
+        const ops = m.querySelectorAll('.danfe-modelo-op');
+        _ok(ops.length === 2, 'opções: ' + ops.length);
+        ops.forEach((op, i) => {
+            const cs = getComputedStyle(op);
+            _ok(cs.paddingTop === '6px' && cs.paddingBottom === '6px', 'opção ' + (i + 1) + ' padding: ' + cs.paddingTop + ' ' + cs.paddingBottom);
+        });
+        const ca = m.querySelector('.confirm-actions');
+        if (ca) _ok(getComputedStyle(ca).marginTop === '6px', 'botões margin-top: ' + getComputedStyle(ca).marginTop);
+    } finally { closeAllModals(); }
+});
 
 // ---- Auditoria — cotação pendente (2.96.6: NF do cabeçalho vale como nfRef)
 teste('Auditoria — cotação pendente', 'NF do cabeçalho preenche o campo ao escolher o tipo', () => {
@@ -984,7 +1020,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.17', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.21', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.22', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -1153,4 +1189,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.21';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.22';

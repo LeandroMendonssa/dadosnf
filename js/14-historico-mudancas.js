@@ -16,12 +16,12 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.21', nome: 'Escolha do modelo do DANFE na hora de baixar o PDF', status: 'atual', data: '10/12/2026 às 11:03',
-        novidades: ['Ao tocar em "Baixar PDF (DANFE)", o app pergunta o modelo — novo ou antigo — e já deixa marcado o automático daquela NF.', 'A escolha vale só para aquele PDF: não muda a chave em Ajustes nem a regra da data de emissão.', 'O modelo automático continua sendo o da regra: nota a partir de 01/12/2026 sai no novo, até 30/11/2026 sai no antigo (quando a chave está ligada).'],
-        implementado: ['js/49: layoutNovo aceita modelo forçado; gerarDanfePdf, baixarDanfePdf e baixarDanfePdfDaNf recebem o modelo; modal "Modelo do DANFE" com as duas opções, o automático marcado e Cancelar; pedirModeloDanfe (Entrada de NF) e pedirModeloDanfeDaNf (Editor de NF e tela de salvamento).', 'js/20 e js/64: os botões de baixar PDF passam a pedir o modelo antes de gerar.', 'index.html: o botão da Entrada de NF passa a pedir o modelo.', 'style.css: estilos do modal de escolha do modelo.', 'js/31: a ajuda da Entrada de NF menciona a escolha do modelo.', 'sw.js: APP_VERSAO_SW em 2.96.21 — o nome do cache acompanha a versão do app, senão o app abriria com os arquivos da versão anterior vindos do cache. Por isso o sw.js entra no zip de toda versão.'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/20-editor-nf.js', 'js/31-ajuda.js', 'js/49-danfe.js', 'js/64-novo-visual.js', 'js/70-testes-automaticos.js'],
-        mudou: ['Só o download do PDF do DANFE: antes de gerar, o app pergunta o modelo. O PDF em si, o nome do arquivo, a folha de compartilhamento no iPhone, a chave em Ajustes e a regra da data não mudaram; sem escolha explícita, o modelo é o mesmo de antes.'],
-        testar: ['Baixar o PDF de uma NF de dezembro escolhendo o modelo antigo e conferir que sai no antigo.', 'Baixar o PDF de uma NF de novembro escolhendo o modelo novo e conferir que sai no novo.', 'Tocar em Cancelar na escolha e conferir que nenhum PDF é gerado.', 'Nos três pontos de download (Entrada de NF, Editor de NF e tela de salvamento): a opção automática vem marcada.', 'Modo Desenvolvedor → Testes automáticos: rodar o grupo "DANFE — escolha do modelo".']
+        numero: '2.96.22', nome: 'Modal "Modelo do DANFE" no ritmo de 12px', status: 'atual', data: '10/12/2026 às 12:49',
+        novidades: ['O modal "Modelo do DANFE" agora segue o ritmo de 12px: título, texto, opções e botões com o mesmo espaçamento.', 'A bolinha da opção voltou para junto do nome do modelo, à esquerda — antes ela ficava solta na direita do modal.'],
+        implementado: ['style.css: regra do modal reescrita e completa — o radio com largura fixa de 18px (o input global vazava width:100% para ele), rótulo em flex com gap de 8px, linhas com 6px em cima e embaixo (12px entre elas), título com margem de 12px e botões a 12px da última opção.', 'js/49: o texto da opção passa a ficar dentro de um span, para o gap do flex não separar o "(automático)" do nome do modelo.', 'sw.js: APP_VERSAO_SW em 2.96.22 — o nome do cache acompanha a versão do app, senão o app abriria com os arquivos da versão anterior vindos do cache. Por isso o sw.js entra no zip de toda versão.'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/49-danfe.js', 'js/70-testes-automaticos.js'],
+        mudou: ['Só o visual do modal "Modelo do DANFE": o comportamento, as opções e o PDF gerado não mudaram.'],
+        testar: ['Abrir o modal "Modelo do DANFE" e conferir que a bolinha fica junto do nome do modelo, à esquerda.', 'Conferir que título, texto, opções e botões seguem o mesmo ritmo de 12px.', 'Modo Desenvolvedor → Testes automáticos: rodar o grupo "DANFE — escolha do modelo".']
     },
 ];
 
@@ -30,11 +30,11 @@ const HISTORICO_FASES = [
 // a entrada atual no código, os arquivos de versões antigas perderiam a versão esperada.
 // Ao fazer uma versão nova, acrescente aqui cada arquivo da entrada nova com a versão nova.
 const HISTORICO_ARQUIVOS = {
-    'index.html': '2.96.21',
-    'style.css': '2.96.21',
-    'js/14-historico-mudancas.js': '2.96.21',
+    'index.html': '2.96.22',
+    'style.css': '2.96.22',
+    'js/14-historico-mudancas.js': '2.96.22',
     'js/23-conferencia-automatica.js': '2.96.17',
-    'js/70-testes-automaticos.js': '2.96.21',
+    'js/70-testes-automaticos.js': '2.96.22',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.19',
     'js/10-entrada-nf-xml.js': '2.96.20',
@@ -49,7 +49,7 @@ const HISTORICO_ARQUIVOS = {
     'js/72-buscar-xml-chave.js': '2.96.7',
     'js/13-relatorios-divergencias.js': '2.96.6',
     'js/16-spdata-textos.js': '2.96.6',
-    'js/49-danfe.js': '2.96.21',
+    'js/49-danfe.js': '2.96.22',
     'js/59-historico-smartcompras.js': '2.96.2',
     'favorito-cotacao.html': '2.95.2',
     'favorito-historico.html': '2.95.2',
@@ -113,7 +113,7 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.24.6',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.23.0',
-    'sw.js': '2.96.21',
+    'sw.js': '2.96.22',
     'js/74-historico-legado.js': '2.96.18',
 };
 
@@ -591,4 +591,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.21';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.22';

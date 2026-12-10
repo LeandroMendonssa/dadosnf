@@ -6,7 +6,7 @@
 // na hora quando há rede); CSS/JS/manifest/ícones abrem do cache (a versão muda junto com o
 // service worker). Pedidos com cache:'reload' (o recarregamento forçado do atualizador) sempre
 // vão para a rede. Firebase, CDNs e outros sites nunca passam pelo cache.
-const APP_VERSAO_SW = '2.96.21';
+const APP_VERSAO_SW = '2.96.22';
 const CACHE_NOME = 'dadosnf-shell-' + APP_VERSAO_SW;
 const SHELL_ESSENCIAL = ['./', './index.html', './style.css', './manifest.webmanifest', './icones/icone-192.png', './icones/icone-512.png'];
 self.addEventListener('install', e => {

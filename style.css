@@ -1243,11 +1243,13 @@ body[data-theme="dark"]{ --glass-tint: rgba(44,44,46,.56); --glass-tint-strong: 
 .dup-nf-alerta.ok{border-color:var(--success,#2e7d32);background:var(--bg-card,#fff)}
 .dup-nf-alerta.ok .dup-nf-tit{color:var(--success,#2e7d32)}
 .dup-op{display:block;padding:6px 0}
-/* 2.96.21: escolha do modelo do DANFE na hora de baixar (mesma folha dos outros modais de escolha) */
-.danfe-modelo-sub{margin:0 0 12px 0;font-size:12px;font-weight:400;line-height:1.5;color:var(--text-light)}
-.danfe-modelo-op{display:block;margin:0;padding:10px 0;font-size:var(--fs-body);font-weight:400;line-height:1.4;color:var(--text-dark)}
-.danfe-modelo-op input{margin:0 8px 0 0;padding:0}
+/* 2.96.22: modal "Modelo do DANFE" no ritmo de 12px — a regra do input zerava margin/padding mas não o width, e o input global vazava width:100% para o radio, que ficava solto na direita; o h2 não tinha a margem zerada e as linhas tinham 20px entre elas */
+#danfe-modelo-modal h2{margin:0 0 12px 0;padding:0;font-weight:700;line-height:1.3;color:var(--text-dark)}
+.danfe-modelo-sub{margin:0 0 12px 0;padding:0;font-size:12px;font-weight:400;line-height:1.5;color:var(--text-light)}
+.danfe-modelo-op{display:flex;align-items:center;gap:8px;margin:0;padding:6px 0;font-size:var(--fs-body);font-weight:400;line-height:1.4;color:var(--text-dark);cursor:pointer}
+.danfe-modelo-op input{width:18px;height:18px;min-height:0;margin:0;padding:0;flex-shrink:0;accent-color:var(--button-primary);cursor:pointer}
 .danfe-modelo-auto{font-weight:700;color:var(--text-dark)}
+#danfe-modelo-modal .confirm-actions{margin-top:6px}
 .dup-nf-obs{margin-top:8px;opacity:.85}
 .nfe-acoes .central-status-toggle{margin-left:0}
 
@@ -1932,7 +1934,7 @@ body.keyboard-open .dock-selecao{opacity:0;pointer-events:none}
 .uso-lin i{position:absolute;left:0;bottom:0;height:2px;background:var(--accent-color);opacity:.5}
 
 /* 2.20.8 — versão do CSS (lida por js/43 para avisar se o arquivo ficou antigo) e aviso de arquivos desatualizados */
-:root { --css-versao: '2.96.21'; }
+:root { --css-versao: '2.96.22'; }
 #aviso-arquivos{position:fixed;left:var(--space-4);right:var(--space-4);top:calc(env(safe-area-inset-top,0px) + var(--space-3));z-index:10003;display:flex;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-4);border-radius:var(--r-lg);background:var(--bg-secondary);border:1.5px solid var(--danger);box-shadow:var(--shadow-lg);color:var(--text-dark)}
 #aviso-arquivos div{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--space-1);font-size:var(--fs-aux);text-align:left;overflow-wrap:anywhere}
 #aviso-arquivos b{color:var(--danger);font-size:var(--fs-md)}
