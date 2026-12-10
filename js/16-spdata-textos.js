@@ -140,15 +140,32 @@ async function alternarAtivoProdutoSpData(codigo) {
     }
 }
 
+// 2.96.23: busca por palavras com unidade normalizada — "ceftriaxona 1g"
+// acha "CEFTRIAXONA, DISSODICA 1GR FRS/AMP (I.M)". Antes era o texto inteiro
+// como trecho do nome, então "1g" nunca casava com "1GR" (nem com "1 gr"
+// separado) e a busca voltava vazia. Cada palavra digitada precisa aparecer
+// (como trecho) em alguma palavra do nome; "1GR" e "1G" viram o mesmo token.
+function normTokenUnidade(tok) {
+    let t = String(tok || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (t === 'GR') return 'G';
+    return t.replace(/(\d)GR$/, '$1G'); // 1GR -> 1G; 500MG não muda
+}
+function buscaCasaEmTexto(texto, busca) {
+    const toks = String(busca || '').split(/\s+/).map(normTokenUnidade).filter(Boolean);
+    if (!toks.length) return true;
+    const alvo = String(texto || '').split(/[^A-Za-z0-9]+/).map(normTokenUnidade).filter(Boolean);
+    return toks.every(q => alvo.some(a => a.includes(q)));
+}
+
 function renderListaProdutosSpData() {
     const totalEl = document.getElementById('spdata-total-cadastrados');
     const container = document.getElementById('spdata-lista-produtos');
     if (totalEl) totalEl.textContent = `${listaProdutosSpData.length} produto(s) cadastrado(s) atualmente.`;
     if (!container) return;
 
-    const termo = normalizarBuscaRel(filtroProdutosSpData);
+    const termo = String(filtroProdutosSpData || '').trim();
     const filtrados = listaProdutosSpData
-        .filter(p => !termo || normalizarBuscaRel(p.codigo).includes(termo) || normalizarBuscaRel(p.nome).includes(termo))
+        .filter(p => !termo || normalizarBuscaRel(p.codigo).includes(normalizarBuscaRel(termo)) || buscaCasaEmTexto(p.nome, termo))
         .sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
 
     if (filtrados.length === 0) {
@@ -747,5 +764,5 @@ async function salvarAuditoriaComoAnotacao() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/16-spdata-textos.js'] = '2.96.6';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/16-spdata-textos.js'] = '2.96.23';
 // leandromendonssa

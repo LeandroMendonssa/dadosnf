@@ -1020,7 +1020,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.17', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.22', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.23', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -1167,6 +1167,160 @@ teste('Total do item na Entrada de NF', 'Cartão do item agrupa em 5 seções, n
     }
 });
 
+// ---- Aviso do Firebase (2.96.23)
+teste('Aviso do Firebase', 'Negação no início da sessão é transitória', () => {
+    _ok(classificarErroFirebase('permission-denied', true, 10000, 0) === 'transitorio', 'devia ser transitória');
+});
+teste('Aviso do Firebase', 'Negação depois de 3 tentativas é confirmada', () => {
+    _ok(classificarErroFirebase('permission-denied', true, 10000, 3) === 'confirmado', 'devia ser confirmada');
+});
+teste('Aviso do Firebase', 'Negação fora da janela inicial é confirmada', () => {
+    _ok(classificarErroFirebase('permission-denied', true, 120000, 0) === 'confirmado', 'devia ser confirmada');
+});
+teste('Aviso do Firebase', 'Negação sem usuário logado é confirmada', () => {
+    _ok(classificarErroFirebase('permission-denied', false, 10000, 0) === 'confirmado', 'devia ser confirmada');
+});
+teste('Aviso do Firebase', 'Limite diário não é transitório', () => {
+    _ok(classificarErroFirebase('resource-exhausted', true, 10000, 0) === 'confirmado', 'devia ser confirmado');
+});
+teste('Aviso do Firebase', 'Negação no início da sessão agenda retry sem mostrar o aviso', () => {
+    if (typeof document === 'undefined' || !document.body) return; // fora do app não há DOM real
+    if (typeof firebase === 'undefined' || !firebase.auth || !firebase.auth().currentUser) return; // sem login não há como testar o retry
+    const ini = inicioSessaoDadosEm, tent = firebaseRetryTentativas;
+    inicioSessaoDadosEm = Date.now(); firebaseRetryTentativas = 0;
+    try {
+        erroFirebase('Teste', { code: 'permission-denied' });
+        _ok(!!firebaseRetryTimer, 'não agendou o retry');
+        _ok(!document.getElementById('aviso-firebase'), 'mostrou o aviso numa negação transitória');
+    } finally {
+        if (firebaseRetryTimer) { clearTimeout(firebaseRetryTimer); firebaseRetryTimer = null; }
+        firebaseRetryTentativas = tent; inicioSessaoDadosEm = ini;
+    }
+});
+teste('Aviso do Firebase', 'Negação confirmada mostra o aviso com botão Tentar de novo', () => {
+    if (typeof document === 'undefined' || !document.body) return; // fora do app não há DOM real
+    const ini = inicioSessaoDadosEm, cod0 = _avisoFirebaseCod;
+    const b0 = document.getElementById('aviso-firebase'); if (b0) b0.remove();
+    inicioSessaoDadosEm = Date.now() - 120000; _avisoFirebaseCod = '';
+    try {
+        erroFirebase('Teste', { code: 'permission-denied' });
+        const b = document.getElementById('aviso-firebase');
+        _ok(!!b, 'aviso não apareceu');
+        _ok(b.innerHTML.indexOf('Tentar de novo') !== -1 && b.innerHTML.indexOf('tentarNovamenteFirebase') !== -1, 'sem botão Tentar de novo');
+    } finally {
+        const b = document.getElementById('aviso-firebase'); if (b) b.remove();
+        inicioSessaoDadosEm = ini; _avisoFirebaseCod = cod0;
+    }
+});
+
+// ---- Busca de produtos SP Data (2.96.23)
+teste('Busca de produtos SP Data', '"ceftriaxona 1g" acha "1GR"', () => {
+    _ok(buscaCasaEmTexto('CEFTRIAXONA, DISSODICA 1GR FRS/AMP (I.M)', 'ceftriaxona 1g'), 'não achou 1g em 1GR');
+});
+teste('Busca de produtos SP Data', '"ceftriaxona 1 gr" acha "1GR"', () => {
+    _ok(buscaCasaEmTexto('CEFTRIAXONA, DISSODICA 1GR FRS/AMP (I.M)', 'ceftriaxona 1 gr'), 'não achou 1 gr em 1GR');
+});
+teste('Busca de produtos SP Data', '"ceftriaxona 1kg" não acha "1GR"', () => {
+    _ok(!buscaCasaEmTexto('CEFTRIAXONA, DISSODICA 1GR FRS/AMP (I.M)', 'ceftriaxona 1kg'), 'achou 1kg em 1GR');
+});
+teste('Busca de produtos SP Data', '"ceftriaxona 1g" não acha cefalotina', () => {
+    _ok(!buscaCasaEmTexto('CEFALOTINA 1GR INJ FRS/AMP', 'ceftriaxona 1g'), 'achou ceftriaxona em cefalotina');
+});
+teste('Busca de produtos SP Data', '"dipirona 500 mg" acha "500MG"', () => {
+    _ok(buscaCasaEmTexto('DIPIRONA SODICA 500MG COMP', 'dipirona 500 mg'), 'não achou 500 mg em 500MG');
+});
+teste('Busca de produtos SP Data', 'busca vazia casa com tudo', () => {
+    _ok(buscaCasaEmTexto('QUALQUER NOME', ''), 'vazia não casou');
+});
+
+// ---- Assistente interno (2.96.23)
+teste('Assistente interno', '"onde está a ceftriaxona" vira busca pelo material', () => {
+    const p = iaEntender('onde está a ceftriaxona');
+    _ok(p.length && p[0][0] === 'buscar_produto' && p[0][1].texto === 'CEFTRIAXONA', JSON.stringify(p));
+});
+teste('Assistente interno', '"qual o preço da ceftriaxona" vira busca pelo material', () => {
+    const p = iaEntender('qual o preço da ceftriaxona');
+    _ok(p.length && p[0][0] === 'buscar_produto' && p[0][1].texto === 'CEFTRIAXONA', JSON.stringify(p));
+});
+teste('Assistente interno', '"quem ganhou a ceftriaxona" vira busca pelo material', () => {
+    const p = iaEntender('quem ganhou a ceftriaxona');
+    _ok(p.length && p[0][0] === 'buscar_produto' && p[0][1].texto === 'CEFTRIAXONA', JSON.stringify(p));
+});
+teste('Assistente interno', '"quantas ceftriaxonas vieram" vira busca pelo material', () => {
+    const p = iaEntender('quantas ceftriaxonas vieram');
+    _ok(p.length && p[0][0] === 'buscar_produto', JSON.stringify(p));
+});
+teste('Assistente interno', 'resumo de preços aparece na resposta da busca', () => {
+    const h = IA_RENDER.buscar_produto({ cotacoes: { total: 0, mostrando: 0, itens: [] }, nfs_xml: { total: 0, mostrando: 0, itens: [] }, erp: { total: 0, mostrando: 0, itens: [] }, resumo_precos: [{ produto: 'CEFTRIAXONA 1GR', compras: 2, ultima_data: '10/12/2026', ultima_nf: '189486', ultimo_preco: 3.4698, media: 3.87, minimo: 3.4698, maximo: 4.2818 }] });
+    _ok(h.indexOf('Preços (NFs e ERP)') !== -1, 'sem seção de preços');
+    _ok(h.indexOf('189486') !== -1, 'sem NF do último preço');
+    _ok(h.indexOf('R$ 3,47') !== -1, 'sem último preço: ' + h);
+});
+teste('Assistente interno', 'pergunta sem resposta fica guardada neste aparelho', () => {
+    const chave = IA_SEM_RESPOSTA_CHAVE;
+    const antes = (typeof localStorage !== 'undefined') ? localStorage.getItem(chave) : null;
+    try {
+        const r = iaResponderBasico('o que foi?');
+        _ok(r.html.indexOf('Não entendi') === 0, 'devia não entender: ' + r.html.slice(0, 60));
+        const lista = iaSemRespostaLista();
+        _ok(lista.length && lista[0].texto === 'o que foi?', 'não guardou a pergunta: ' + JSON.stringify(lista));
+    } finally {
+        try { if (antes === null) localStorage.removeItem(chave); else localStorage.setItem(chave, antes); } catch (e) {}
+    }
+});
+teste('Assistente interno', 'linha de perguntas sem resposta aparece e some', () => {
+    if (typeof document === 'undefined' || !document.body) return; // fora do app não há DOM real
+    const chave = IA_SEM_RESPOSTA_CHAVE;
+    const antes = localStorage.getItem(chave);
+    const d = document.createElement('div'); d.id = 'ia-sem-resp'; d.className = 'ia-sem-resp'; document.body.appendChild(d);
+    try {
+        localStorage.setItem(chave, JSON.stringify([{ texto: 'teste?', motivo: 'não entendi', em: '2026-12-10T00:00:00.000Z' }]));
+        iaRenderSemResposta();
+        _ok(d.classList.contains('on'), 'não marcou como ativa');
+        _ok(d.textContent.indexOf('1 pergunta(s) sem resposta') !== -1, 'sem contador: ' + d.textContent);
+        localStorage.removeItem(chave);
+        iaRenderSemResposta();
+        _ok(!d.classList.contains('on') && !d.textContent, 'não sumiu ao limpar');
+    } finally {
+        d.remove();
+        try { if (antes === null) localStorage.removeItem(chave); else localStorage.setItem(chave, antes); } catch (e) {}
+    }
+});
+
+// ---- Observação no Controle de NFs (2.96.23)
+teste('Observação no Controle de NFs', 'recurso único da NF é sugerido no cartão', () => {
+    const svNf = listaNfsProcessadas, svCot = listaCotacoes;
+    try {
+        listaNfsProcessadas = [{ nf: '189486', serie: '1', cnpjFornecedor: '10571984000114', itens: [{ codigoSmartCompras: '144', pedidoItem: '1770' }] }];
+        listaCotacoes = [{ pedido: '1770', recursosPorItem: { '144': 'C/C CTI' } }];
+        _cacheRecursoControle = null;
+        _ok(recursoSugeridoControle({ tipo: 'nf', numeroNf: '189486', serie: '1', cnpj: '10571984000114', erp: null }) === 'C/C CTI', 'não sugeriu o recurso único');
+    } finally { listaNfsProcessadas = svNf; listaCotacoes = svCot; _cacheRecursoControle = null; }
+});
+teste('Observação no Controle de NFs', 'dois recursos diferentes não são adivinhados', () => {
+    const svNf = listaNfsProcessadas, svCot = listaCotacoes;
+    try {
+        listaNfsProcessadas = [{ nf: '189486', serie: '1', cnpjFornecedor: '10571984000114', itens: [{ codigoSmartCompras: '144', pedidoItem: '1770' }, { codigoSmartCompras: '145', pedidoItem: '1770' }] }];
+        listaCotacoes = [{ pedido: '1770', recursosPorItem: { '144': 'C/C CTI', '145': 'C/C UTI' } }];
+        _cacheRecursoControle = null;
+        _ok(recursoSugeridoControle({ tipo: 'nf', numeroNf: '189486', serie: '1', cnpj: '10571984000114', erp: null }) === '', 'adivinhou com dois recursos');
+    } finally { listaNfsProcessadas = svNf; listaCotacoes = svCot; _cacheRecursoControle = null; }
+});
+teste('Observação no Controle de NFs', '"À relação" continua preenchendo a observação com o sugerido', () => {
+    const svNf = listaNfsProcessadas, svCot = listaCotacoes;
+    try {
+        listaNfsProcessadas = [{ nf: '189486', serie: '1', cnpjFornecedor: '10571984000114', itens: [{ codigoSmartCompras: '144', pedidoItem: '1770' }] }];
+        listaCotacoes = [{ pedido: '1770', recursosPorItem: { '144': 'C/C CTI' } }];
+        _cacheRecursoControle = null;
+        const d = dadosEnvioNfParaRelacao({ tipo: 'nf', numeroNf: '189486', serie: '1', cnpj: '10571984000114', nomeFornecedor: 'ASTRA FARMA', valorTxt: 'R$ 5.170,43', venc: '06/01/2027', erp: null });
+        _ok(d.obs === 'C/C CTI', 'obs não veio com o sugerido: ' + d.obs);
+    } finally { listaNfsProcessadas = svNf; listaCotacoes = svCot; _cacheRecursoControle = null; }
+});
+teste('Observação no Controle de NFs', 'nota manual não tem recurso sugerido', () => {
+    _cacheRecursoControle = null;
+    _ok(recursoSugeridoControle({ tipo: 'nota', numeroNf: '123', serie: '', cnpj: null, erp: null }) === '', 'sugeriu recurso para nota manual');
+});
+
 async function testesRodar() {
     const el = document.getElementById('testes-auto-conteudo'); if (!el) return;
     const res = TESTES.map(t => { const ini = performance.now(); try { t.fn(); return { ...t, ok: true, ms: Math.round(performance.now() - ini) }; } catch (e) { return { ...t, ok: false, erro: (e && e.message) || String(e), ms: Math.round(performance.now() - ini) }; } });
@@ -1189,4 +1343,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.22';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.23';

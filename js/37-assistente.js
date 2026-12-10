@@ -266,7 +266,7 @@ async function iaPerguntar(texto, aoUsarConsulta) {
 // ---------------- modo básico: grátis, sem IA e sem instalação (2.13.1) ----------------
 // Entende a pergunta por palavras-chave (número de pedido, número de NF, fornecedor, material, "divergência", "pendente", "sem pedido"...)
 // e responde com as MESMAS consultas que a IA usaria. Não conversa livremente, mas responde as perguntas do dia a dia na hora e de graça.
-const IA_PARADAS = new Set(['QUAL', 'QUAIS', 'QUANTO', 'QUANTOS', 'QUANTA', 'QUANTAS', 'TEM', 'TEMOS', 'HA', 'EXISTE', 'SITUACAO', 'STATUS', 'DO', 'DA', 'DE', 'DOS', 'DAS', 'NO', 'NA', 'NOS', 'NAS', 'UM', 'UMA', 'O', 'A', 'OS', 'AS', 'E', 'EM', 'COM', 'PARA', 'POR', 'SOBRE', 'ME', 'MOSTRE', 'MOSTRA', 'MOSTRAR', 'LISTE', 'LISTA', 'VER', 'QUERO', 'PROCURE', 'BUSQUE', 'BUSCAR', 'MATERIAL', 'MATERIAIS', 'PRODUTO', 'PRODUTOS', 'COTADO', 'COTADA', 'RECEBIDO', 'RECEBIDA', 'ESTA', 'ESTAO', 'FORAM', 'FOI', 'SAO', 'QUE', 'DE', 'ULTIMAS', 'ULTIMA', 'TODAS', 'TODOS', 'ESTOQUE', 'CHEGOU', 'CHEGARAM', 'FORNECEDOR', 'FORNECEDORES', 'BOM', 'DIA', 'TARDE', 'NOITE', 'OI', 'OLA', 'OBRIGADO', 'POR', 'FAVOR', 'COMO', 'ESTAMOS', 'VEZ', 'VEZES', 'COMPRA', 'COMPRAS', 'COMPRADO', 'COMPRADA', 'MARCA', 'POSSIVEL', 'SE', 'SEI', 'QUIS', 'DIZER', 'EU', 'ENTRADA', 'ENTRADAS', 'ULTIMAMENTE', 'ULTIMO', 'ULTIMOS', 'QUANDO', 'CHEGADA', 'ESTA', 'DIGA', 'FALE', 'EXPLIQUE', 'PORQUE', 'POR', 'QUE', 'ESTAO']);
+const IA_PARADAS = new Set(['QUAL', 'QUAIS', 'QUANTO', 'QUANTOS', 'QUANTA', 'QUANTAS', 'TEM', 'TEMOS', 'HA', 'EXISTE', 'SITUACAO', 'STATUS', 'DO', 'DA', 'DE', 'DOS', 'DAS', 'NO', 'NA', 'NOS', 'NAS', 'UM', 'UMA', 'O', 'A', 'OS', 'AS', 'E', 'EM', 'COM', 'PARA', 'POR', 'SOBRE', 'ME', 'MOSTRE', 'MOSTRA', 'MOSTRAR', 'LISTE', 'LISTA', 'VER', 'QUERO', 'PROCURE', 'BUSQUE', 'BUSCAR', 'MATERIAL', 'MATERIAIS', 'PRODUTO', 'PRODUTOS', 'COTADO', 'COTADA', 'RECEBIDO', 'RECEBIDA', 'ESTA', 'ESTAO', 'FORAM', 'FOI', 'SAO', 'QUE', 'DE', 'ULTIMAS', 'ULTIMA', 'TODAS', 'TODOS', 'ESTOQUE', 'CHEGOU', 'CHEGARAM', 'FORNECEDOR', 'FORNECEDORES', 'BOM', 'DIA', 'TARDE', 'NOITE', 'OI', 'OLA', 'OBRIGADO', 'POR', 'FAVOR', 'COMO', 'ESTAMOS', 'VEZ', 'VEZES', 'COMPRA', 'COMPRAS', 'COMPRADO', 'COMPRADA', 'MARCA', 'POSSIVEL', 'SE', 'SEI', 'QUIS', 'DIZER', 'EU', 'ENTRADA', 'ENTRADAS', 'ULTIMAMENTE', 'ULTIMO', 'ULTIMOS', 'QUANDO', 'CHEGADA', 'ESTA', 'DIGA', 'FALE', 'EXPLIQUE', 'PORQUE', 'POR', 'QUE', 'ESTAO', 'ONDE', 'QUEM', 'PRECO', 'GANHOU', 'GANHARAM', 'VENCEU', 'VENCEDOR', 'VIERAM', 'VEIO', 'CUSTA', 'CUSTOU', 'VALOR']);
 const IA_GENERICAS_FORN = new Set(['COMERCIO', 'COMERCIAL', 'DISTRIBUIDORA', 'PRODUTOS', 'HOSPITALARES', 'HOSPITALAR', 'MEDICAMENTOS', 'MEDICOS', 'MEDICO', 'LTDA', 'EIRELI', 'IMPORTACAO', 'EXPORTACAO', 'INDUSTRIA', 'SERVICOS', 'MATERIAIS', 'EQUIPAMENTOS', 'FARMACEUTICA', 'FARMACEUTICOS', 'SAUDE', 'ARTEFATOS', 'DROGARIA']);
 function iaFornecedoresConhecidos() {
     const nomes = new Set();
@@ -338,6 +338,9 @@ const IA_RENDER = {
             sec('Lançado no ERP', r.erp, e => `• NF ${e.nf} · ${e.fornecedor} · ${e.produto} · ${e.quantidade} × ${IA_BRL(e.valor_unitario)}${e.data ? ' · ' + iaBR(e.data) : ''}`)].filter(Boolean);
         if (r.quis_dizer) return `Não achei "${escRel(r.quis_dizer.map(x => x.digitado).join(' ')).toLowerCase()}" no cadastro. Você quis dizer:<br>` + r.quis_dizer.map(x => '• ' + x.parecidas.map(escRel).join(' / ')).join('<br>');
         if (r.nao_existe_exato) return `Não existe "${escRel(r.nao_existe_exato)}" em cotações, NFs ou ERP.` + (r.parecidos.length ? '<br>Existem produtos parecidos:<br>' + r.parecidos.map(n => '• ' + escRel(n)).join('<br>') : '');
+        // 2.96.23: o resumo de preços já era calculado, mas não aparecia — é
+        // ele que responde "qual o preço" e "quantas vieram" sem fazer contas.
+        if (r.resumo_precos && r.resumo_precos.length) partes.push('<b>Preços (NFs e ERP)</b><br>' + r.resumo_precos.map(g => `• ${escRel(g.produto)} · último ${IA_BRL(g.ultimo_preco)}${g.ultima_nf ? ' (NF ' + escRel(g.ultima_nf) + (g.ultima_data ? ', ' + escRel(g.ultima_data) : '') + ')' : ''} · média ${IA_BRL(g.media)} · menor ${IA_BRL(g.minimo)} · maior ${IA_BRL(g.maximo)} · ${g.compras} compra(s)`).join('<br>'));
         return partes.length ? partes.join('<br><br>') : 'Não achei esse material em cotações, NFs ou lançamentos do ERP.';
     },
     divergencias(r) {
@@ -356,9 +359,62 @@ const IA_RENDER = {
 };
 function iaResponderBasico(texto) {
     const plano = iaEntender(texto);
-    if (!plano.length) return { html: 'Não entendi a pergunta. No modo básico, tente assim:<br>• <i>situação do pedido 1726</i><br>• <i>NF 1067970</i><br>• <i>divergências do pedido 1726</i><br>• <i>NFs sem pedido</i> / <i>o que está pendente?</i><br>• <i>fornecedor SUPERMED</i><br>• <i>lanceta</i> (material)', usadas: [] };
+    if (!plano.length) { iaRegistrarSemResposta(texto, 'não entendi'); return { html: 'Não entendi a pergunta. No modo básico, tente assim:<br>• <i>situação do pedido 1726</i><br>• <i>NF 1067970</i><br>• <i>divergências do pedido 1726</i><br>• <i>NFs sem pedido</i> / <i>o que está pendente?</i><br>• <i>fornecedor SUPERMED</i><br>• <i>lanceta</i> (material)', usadas: [] }; }
     const usadas = [], html = plano.map(([nome, args]) => { usadas.push(nome); return IA_RENDER[nome](iaExecutar(nome, args), args); }).join('<hr>');
     return { html, usadas };
+}
+
+// ---------------- 2.96.23: perguntas sem resposta e teste da IA ----------------
+// Perguntas que o assistente não soube responder ficam guardadas NESTE aparelho
+// (localStorage; nada vai para o Firebase), para ver o que ensinar na próxima versão.
+const IA_SEM_RESPOSTA_CHAVE = 'iaSemRespostaV1';
+function iaSemRespostaLista() { try { return JSON.parse(localStorage.getItem(IA_SEM_RESPOSTA_CHAVE) || '[]'); } catch (e) { return []; } }
+function iaRegistrarSemResposta(texto, motivo) {
+    try {
+        const lista = iaSemRespostaLista();
+        lista.unshift({ texto: String(texto || '').slice(0, 200), motivo: motivo || '', em: new Date().toISOString() });
+        localStorage.setItem(IA_SEM_RESPOSTA_CHAVE, JSON.stringify(lista.slice(0, 50)));
+    } catch (e) {}
+    iaRenderSemResposta();
+}
+function iaRenderSemResposta() {
+    const el = document.getElementById('ia-sem-resp'); if (!el) return;
+    const lista = iaSemRespostaLista();
+    el.classList.toggle('on', !!lista.length);
+    el.innerHTML = lista.length ? `<span>${lista.length} pergunta(s) sem resposta</span><button type="button" class="ia-mini" onclick="iaVerSemResposta()">Ver</button><button type="button" class="ia-mini" onclick="iaLimparSemResposta()">Limpar</button>` : '';
+}
+function iaVerSemResposta() {
+    const lista = iaSemRespostaLista();
+    if (!lista.length) return;
+    iaAdicionarBolha('ia', `<div class="ia-corpo"><b>Perguntas sem resposta (${lista.length})</b><br>` + lista.map(x => `• ${escRel(x.texto)} <small>(${escRel(String(x.em || '').slice(0, 10).split('-').reverse().join('/'))}${x.motivo ? ' · ' + escRel(x.motivo) : ''})</small>`).join('<br>') + `</div>`);
+    iaSalvarHistorico();
+}
+function iaLimparSemResposta() {
+    try { localStorage.removeItem(IA_SEM_RESPOSTA_CHAVE); } catch (e) {}
+    iaRenderSemResposta();
+    toast('✓ Perguntas sem resposta apagadas.');
+}
+// Testa o Worker da IA com uma pergunta mínima (gasta 1 chamada do limite
+// grátis do dia) e mostra se ele está no ar, se o token foi aceito e quanto
+// demorou — para não ficar adivinhando por que a IA "não respondeu nada".
+async function iaTestarConexao() {
+    const t0 = Date.now();
+    try {
+        const user = (typeof firebase !== 'undefined' && firebase.auth) ? firebase.auth().currentUser : null;
+        if (!user) throw new Error('Você precisa estar logado.');
+        const token = await user.getIdToken();
+        const ctl = new AbortController(), tempo = setTimeout(() => ctl.abort(), 30000);
+        let r;
+        try { r = await fetch(assistenteUrl, { method: 'POST', signal: ctl.signal, headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ system: 'Responda só: ok', messages: [{ role: 'user', content: 'ok' }] }) }); }
+        finally { clearTimeout(tempo); }
+        const dados = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error((dados.error && (dados.error.message || dados.error)) || ('Erro ' + r.status));
+        const txt = String(dados.text || '').trim();
+        iaAdicionarBolha('ia', `<div class="ia-corpo">✓ IA no ar — respondeu em ${iaFmtSeg(Date.now() - t0)}${txt ? ' (' + escRel(txt.slice(0, 80)) + ')' : ''}.</div>`);
+    } catch (e) {
+        iaAdicionarBolha('ia', `<div class="ia-corpo">✕ IA fora do ar: ${escRel((e && e.name === 'AbortError') ? 'demorou mais de 30 segundos' : (e && e.message) || 'erro')}. O modo básico continua funcionando.</div>`);
+    }
+    iaSalvarHistorico();
 }
 
 // ---------------- tela ----------------
@@ -434,13 +490,14 @@ function prepararAssistente(alvo) {
     if (!alvo) { const j = document.getElementById('assistente-conteudo-jan'); if (j && !assistenteOcupado) j.innerHTML = ''; fecharAssistenteJanela(); }
     else { const s = document.getElementById('assistente-conteudo'); if (s) s.innerHTML = ''; }
     const el = document.getElementById(alvo || 'assistente-conteudo'); if (!el) return;
-    el.innerHTML = `<div class="ia-barra"><button type="button" class="ia-mini" onclick="iaNovaConversa()">+ Nova conversa</button></div>
+    el.innerHTML = `<div class="ia-barra"><button type="button" class="ia-mini" onclick="iaNovaConversa()">+ Nova conversa</button><button type="button" class="ia-mini" onclick="iaTestarConexao()">Testar IA</button><span class="ia-sem-resp" id="ia-sem-resp"></span></div>
         <div class="ia-log" id="ia-log"></div>
         <div class="retro-chips" id="ia-sugestoes">${IA_SUGESTOES.map(s => `<button type="button" class="retro-chip" onclick="iaUsarSugestao(this)">${escRel(s)}</button>`).join('')}</div>
         <div class="ia-entrada"><input type="text" id="ia-texto" class="input-box" placeholder="Pergunte sobre NFs, pedidos, materiais, fornecedores..." onkeydown="if(event.key==='Enter'&&!assistenteOcupado)enviarAssistente()"><button type="button" class="ia-enviar" id="ia-enviar" onclick="enviarAssistente()" aria-label="Enviar">${IA_ICO_ENVIAR}</button></div>
         <div class="ia-rodape-chat"><div class="ia-modo-wrap"><button type="button" class="ia-modo" id="ia-modo" onclick="iaToggleMenuModo(event)"></button>
             <div class="ia-modo-menu" id="ia-modo-menu" style="display:none"></div></div><span class="ia-aviso">Só lê os dados do app e pode errar: confira os números.</span></div>`;
     iaRenderConfig();
+    iaRenderSemResposta();
     if (!assistenteOcupado) iaRestaurarHistorico();
 }
 function iaUsaIA() { return !!assistenteUrl && !assistenteModoBasico; }
@@ -521,4 +578,4 @@ function fecharAssistenteJanela() {
     if (j) j.classList.remove('on'); if (v) v.classList.remove('on');
     const t = document.getElementById('ia-texto'); if (t && document.activeElement === t) t.blur();
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/37-assistente.js'] = '2.44.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/37-assistente.js'] = '2.96.23';

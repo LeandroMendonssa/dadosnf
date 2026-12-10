@@ -313,7 +313,11 @@ function renderCardControleNf(it) {
     const nfIdCtl = it.nf ? String(it.nf.id) : (it.erp ? String(it.erp.id) : '');
     const notaVincCtl = it.nota || (nfIdCtl && typeof notasPendentes !== 'undefined' ? notasPendentes.find(n => idEditorNfDaNota(n) === nfIdCtl) : null);
     const obsCtl = notaVincCtl && notaVincCtl.obs && String(notaVincCtl.obs).trim();
-    const obsBoxControle = (aba === 'aberto') ? `<div class="ctl-inf">${it.tipo === 'nota' ? 'Nota manual · ' : ''}Observação: ${escRel(obsCtl || 'não definida')}</div>` : '';
+    // 2.96.23: sem nota ligada, o cartão mostrava "não definida" mesmo com o
+    // recurso já conhecido desde a Entrada de NF — mostra o sugerido, marcado
+    // como sugerido, sem gravar nada. A confirmação continua sendo o "À relação".
+    const obsSugeridoCtl = !obsCtl ? recursoSugeridoControle(it) : '';
+    const obsBoxControle = (aba === 'aberto') ? `<div class="ctl-inf">${it.tipo === 'nota' ? 'Nota manual · ' : ''}Observação: ${escRel(obsCtl || (obsSugeridoCtl ? obsSugeridoCtl + ' (sugerido)' : 'não definida'))}</div>` : '';
     const sel = selecaoControleAtiva && it.tipo === 'nf' && aba === 'aberto';
     // 2.96.20: tocar no cartão abre o editor — em modo seleção, seleciona; sem editor, sem toque.
     const alvoToque = alvoToqueCardControle(it);
@@ -357,6 +361,7 @@ function htmlDiasControle(itens) {
     }).join('');
 }
 function renderControleNfs() {
+    _cacheRecursoControle = null; // 2.96.23: o recurso sugerido é recalculado a cada render
     const lista = document.getElementById('controle-lista');
     if (!lista) return;
     if (typeof renderBannerAtencao === 'function') renderBannerAtencao(); // 2.11.3
@@ -527,6 +532,23 @@ function marcarSelecionadasDiretas() {
 // direto em notasPendentes (com a checagem de duplicidade) e a NF/ERP já fica ligada a ela. Só abre o formulário
 // quando falta um dado que o app não tem como saber (aí explica qual).
 let envioControleEmAndamento = false;
+// 2.96.23: o recurso sugerido para um item do Controle — o mesmo que o
+// "À relação" já usava ao criar a nota (sugestão da Entrada de NF pelas
+// cotações, ou o recurso manual do ERP). Cache zerado a cada render do
+// Controle: sugerirRecursoImportacaoErp varre as NFs processadas, e o cartão
+// é renderizado dezenas de vezes por tela.
+let _cacheRecursoControle = null;
+function recursoSugeridoControle(it) {
+    if (!it || it.tipo === 'nota') return '';
+    if (!_cacheRecursoControle) _cacheRecursoControle = new Map();
+    const chave = `${it.numeroNf || ''}|${it.serie || ''}|${it.cnpj || (it.erp && it.erp.cnpjFornecedor) || ''}`;
+    if (_cacheRecursoControle.has(chave)) return _cacheRecursoControle.get(chave);
+    let r = '';
+    try { r = sugerirRecursoImportacaoErp({ nf: it.numeroNf, serie: it.serie, cnpj: it.cnpj || (it.erp && it.erp.cnpjFornecedor) || '' }) || (it.erp && it.erp.recursoManual) || ''; } catch (e) { r = ''; }
+    if (_cacheRecursoControle.size > 500) _cacheRecursoControle.clear();
+    _cacheRecursoControle.set(chave, r);
+    return r;
+}
 function dadosEnvioNfParaRelacao(it) {
     let fornecedor = nomeTextoSeguro(it.nomeFornecedor).toUpperCase();
     if (fornecedor && !(it.cnpj && docFornecedorSpDataPorCnpj(it.cnpj))) {
@@ -539,7 +561,7 @@ function dadosEnvioNfParaRelacao(it) {
         nf: String(it.numeroNf || '').trim(),
         valor: it.valorTxt ? String(it.valorTxt).replace(/^R\$\s*/, '').trim() : '',
         vencimento: String(it.venc || '').trim(),
-        obs: sugerirRecursoImportacaoErp({ nf: it.numeroNf, serie: it.serie, cnpj: it.cnpj || (it.erp && it.erp.cnpjFornecedor) || '' }) || (it.erp && it.erp.recursoManual) || '',
+        obs: recursoSugeridoControle(it),
         data: `${String(hoje.getDate()).padStart(2, '0')}/${String(hoje.getMonth() + 1).padStart(2, '0')}/${hoje.getFullYear()}`
     };
 }
@@ -1088,7 +1110,7 @@ async function compartilharLista(){const texto=DOM.saida.value;if(!texto.trim())
 async function exportar(){if(DOM.saida.value==="")return toast("Nada para copiar.");await navigator.clipboard.writeText(DOM.saida.value);toast("✓ Lista copiada!")}
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/17-historico-controle-nfs.js'] = '2.96.20';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/17-historico-controle-nfs.js'] = '2.96.23';
 
 // 2.29.0: a nota do Gerenciar é uma cópia (valor/vencimento) feita no envio. Se a NF/ERP ligada mudar depois
 // (ERP reimportado, XML corrigido), a cópia ficava velha sem aviso. Aqui só se DETECTA e se oferece "Usar da NF":

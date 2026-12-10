@@ -16,12 +16,12 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.22', nome: 'Modal "Modelo do DANFE" no ritmo de 12px', status: 'atual', data: '10/12/2026 às 12:49',
-        novidades: ['O modal "Modelo do DANFE" agora segue o ritmo de 12px: título, texto, opções e botões com o mesmo espaçamento.', 'A bolinha da opção voltou para junto do nome do modelo, à esquerda — antes ela ficava solta na direita do modal.'],
-        implementado: ['style.css: regra do modal reescrita e completa — o radio com largura fixa de 18px (o input global vazava width:100% para ele), rótulo em flex com gap de 8px, linhas com 6px em cima e embaixo (12px entre elas), título com margem de 12px e botões a 12px da última opção.', 'js/49: o texto da opção passa a ficar dentro de um span, para o gap do flex não separar o "(automático)" do nome do modelo.', 'sw.js: APP_VERSAO_SW em 2.96.22 — o nome do cache acompanha a versão do app, senão o app abriria com os arquivos da versão anterior vindos do cache. Por isso o sw.js entra no zip de toda versão.'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/49-danfe.js', 'js/70-testes-automaticos.js'],
-        mudou: ['Só o visual do modal "Modelo do DANFE": o comportamento, as opções e o PDF gerado não mudaram.'],
-        testar: ['Abrir o modal "Modelo do DANFE" e conferir que a bolinha fica junto do nome do modelo, à esquerda.', 'Conferir que título, texto, opções e botões seguem o mesmo ritmo de 12px.', 'Modo Desenvolvedor → Testes automáticos: rodar o grupo "DANFE — escolha do modelo".']
+        numero: '2.96.23', nome: 'Aviso do Firebase, busca de produtos, assistente e Controle de NFs', status: 'atual', data: '10/12/2026 às 12:24',
+        novidades: ['O aviso vermelho do Firebase não pede mais reload: o app garante o login antes de carregar os dados e, se negar no início, tenta de novo sozinho. Só aparece o aviso quando a negação é confirmada — e o aviso agora tem "Tentar de novo".', 'Buscar produto no cadastro SP Data agora é por palavras e entende unidade: "ceftriaxona 1g" acha "CEFTRIAXONA 1GR".', 'O assistente interno agora tem o botão "Testar IA" (diz se o Worker está no ar e quanto demorou), entende perguntas do dia a dia ("onde está a ceftriaxona", "qual o preço", "quem ganhou", "quantas vieram") e mostra o resumo de preços nas respostas. Perguntas sem resposta ficam guardadas neste aparelho para ensinar depois.', 'No Controle de NFs, o cartão já mostra o recurso sugerido — "C/C CTI (sugerido)" — antes mesmo de clicar em "À relação". A confirmação continua sendo o envio.'],
+        implementado: ['js/05: iniciarDadosAppSeNecessario espera o token do Firebase antes de assinar os listeners; erroFirebase classifica "permission-denied" no início da sessão como transitório e agenda até 3 tentativas sozinho (2s, 6s, 15s) sem aviso e sem reload; o aviso confirmado ganhou o botão "Tentar de novo".', 'js/16: buscaCasaEmTexto com normTokenUnidade — cada palavra digitada precisa aparecer em alguma palavra do nome e "1GR" vira "1G"; a lista de Produtos SP Data passa a usar essa busca.', 'js/37: palavras de pergunta (onde, quem, preço, ganhou, vieram, custa...) saíram do caminho da busca; o resumo de preços já calculado passou a aparecer na resposta; botão "Testar IA" com chamada mínima ao Worker; perguntas sem resposta guardadas em localStorage com contador, Ver e Limpar na barra do assistente.', 'js/17: recursoSugeridoControle com cache por render — o mesmo cálculo que o "À relação" já usava — e o cartão do Controle mostra o sugerido marcado como sugerido quando não há nota ligada.', 'style.css: regra do contador de perguntas sem resposta, completa e sem vazar estilo.', 'sw.js: APP_VERSAO_SW em 2.96.23 — o nome do cache acompanha a versão do app, senão o app abriria com os arquivos da versão anterior vindos do cache. Por isso o sw.js entra no zip de toda versão.'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/05-listeners-dados.js', 'js/16-spdata-textos.js', 'js/17-historico-controle-nfs.js', 'js/37-assistente.js', 'js/70-testes-automaticos.js'],
+        mudou: ['O aviso do Firebase só aparece quando a negação é confirmada; negações no início da sessão são tentadas de novo sozinhas. A busca de produtos e o assistente entendem mais perguntas; o cartão do Controle mostra o recurso sugerido. Nada mudou em como os dados são gravados.'],
+        testar: ['Abrir o app num navegador novo e conferir que não aparece o aviso vermelho e não precisa recarregar; se aparecer, tocar em "Tentar de novo".', 'Produtos SP Data: buscar "ceftriaxona 1g" e conferir que acha o 1GR.', 'Assistente: tocar em "Testar IA" e conferir o resultado; perguntar "onde está a ceftriaxona" e "qual o preço da ceftriaxona".', 'Controle de NFs: abrir uma NF recebida sem nota e conferir "Observação: C/C ... (sugerido)".', 'Modo Desenvolvedor → Testes automáticos: rodar os grupos "Aviso do Firebase", "Busca de produtos SP Data", "Assistente interno" e "Observação no Controle de NFs".']
     },
 ];
 
@@ -30,11 +30,11 @@ const HISTORICO_FASES = [
 // a entrada atual no código, os arquivos de versões antigas perderiam a versão esperada.
 // Ao fazer uma versão nova, acrescente aqui cada arquivo da entrada nova com a versão nova.
 const HISTORICO_ARQUIVOS = {
-    'index.html': '2.96.22',
-    'style.css': '2.96.22',
-    'js/14-historico-mudancas.js': '2.96.22',
+    'index.html': '2.96.23',
+    'style.css': '2.96.23',
+    'js/14-historico-mudancas.js': '2.96.23',
     'js/23-conferencia-automatica.js': '2.96.17',
-    'js/70-testes-automaticos.js': '2.96.22',
+    'js/70-testes-automaticos.js': '2.96.23',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.19',
     'js/10-entrada-nf-xml.js': '2.96.20',
@@ -48,7 +48,7 @@ const HISTORICO_ARQUIVOS = {
     'js/26-equipamentos.js': '2.96.7',
     'js/72-buscar-xml-chave.js': '2.96.7',
     'js/13-relatorios-divergencias.js': '2.96.6',
-    'js/16-spdata-textos.js': '2.96.6',
+    'js/16-spdata-textos.js': '2.96.23',
     'js/49-danfe.js': '2.96.22',
     'js/59-historico-smartcompras.js': '2.96.2',
     'favorito-cotacao.html': '2.95.2',
@@ -61,14 +61,14 @@ const HISTORICO_ARQUIVOS = {
     'js/62-linguagem.js': '2.92.1',
     'js/40-agenda-trabalho.js': '2.92.0',
     'js/41-notificacoes-push.js': '2.92.0',
-    'js/05-listeners-dados.js': '2.91.1',
+    'js/05-listeners-dados.js': '2.96.23',
     'js/43-verificar-arquivos.js': '2.96.18',
     'importar.html': '2.90.0',
     'js/61-cotacao-leve.js': '2.90.0',
     'js/09-anotacoes.js': '2.88.0',
     'js/30-navegacao.js': '2.88.0',
     'js/58-assistente-associacoes.js': '2.88.0',
-    'js/17-historico-controle-nfs.js': '2.96.20',
+    'js/17-historico-controle-nfs.js': '2.96.23',
     'js/20-editor-nf.js': '2.96.21',
     'js/32-auditoria-retroativa.js': '2.80.3',
     'js/31-ajuda.js': '2.96.21',
@@ -105,7 +105,7 @@ const HISTORICO_ARQUIVOS = {
     'js/46-uso-aparelhos.js': '2.54.0',
     'js/54-acoes-telas.js': '2.52.0',
     'js/02-layout-setup.js': '2.96.18',
-    'js/37-assistente.js': '2.44.0',
+    'js/37-assistente.js': '2.96.23',
     'js/22-vidro-liquido.js': '2.42.0',
     'js/53-nf-duplicada.js': '2.33.0',
     'js/52-danfe-fonte-propria.js': '2.31.0',
@@ -113,7 +113,7 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.24.6',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.23.0',
-    'sw.js': '2.96.22',
+    'sw.js': '2.96.23',
     'js/74-historico-legado.js': '2.96.18',
 };
 
@@ -591,4 +591,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.22';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.23';

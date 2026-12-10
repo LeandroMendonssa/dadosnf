@@ -138,7 +138,8 @@ function iniciarListenerConfiguracoes() {
         popularListaApelidos(); 
         
         
-        aplicarPersonalizacoes(); 
+        aplicarPersonalizacoes();
+        firebaseRetryTentativas = 0; // 2.96.23: o acesso voltou — zera o orçamento de tentativas
       } catch (e) {
         // Nunca deixa a tela de carregamento travada por causa de um erro
         // inesperado aqui — loga o erro pra investigar, mas libera a tela.
@@ -163,10 +164,60 @@ function iniciarListenerConfiguracoes() {
 let dataUnsubscribers = [];
 let dadosAppInscritos = false;
 
-function iniciarDadosAppSeNecessario() {
+// 2.96.23: em navegador novo o primeiro carregamento pode negar o acesso mesmo
+// com conta autorizada (o token ainda não está pronto quando os listeners
+// assinam) — recarregar resolve, mas relê tudo de novo. Agora o app garante o
+// token antes de assinar e, se negar no início da sessão, tenta de novo
+// sozinho, sem aviso e sem reload. A tentativa negada em si não é cobrada;
+// o gasto que some é o do reload, que relia tudo.
+let inicioSessaoDadosEm = 0; // quando os listeners subiram pela primeira vez
+let firebaseRetryTentativas = 0, firebaseRetryTimer = null;
+const FIREBASE_RETRY_MAX = 3, FIREBASE_RETRY_JANELA_MS = 90000;
+const FIREBASE_RETRY_ESPERAS = [2000, 6000, 15000];
+
+async function iniciarDadosAppSeNecessario() {
     if (dadosAppInscritos) return;
     dadosAppInscritos = true;
+    if (!inicioSessaoDadosEm) inicioSessaoDadosEm = Date.now();
+    try {
+        const u = (typeof firebase !== 'undefined' && firebase.auth) ? firebase.auth().currentUser : null;
+        if (u) await u.getIdToken(); // garante o token antes de assinar os listeners
+    } catch (e) { /* sem token, os listeners vão mostrar o erro como antes */ }
     carregarEstado();
+}
+
+function reiniciarAssinaturasDados() {
+    firebaseRetryTimer = null;
+    dataUnsubscribers.forEach(unsub => { try { unsub(); } catch (e) {} });
+    dataUnsubscribers = [];
+    assinaturasFeitas = {};
+    try { clearTimeout(timerSegundoPlano); } catch (e) {}
+    dadosAppInscritos = false;
+    isInitialLoad = true;
+    iniciarDadosAppSeNecessario();
+}
+
+function agendarRetryFirebase() {
+    if (firebaseRetryTimer) return;
+    const espera = FIREBASE_RETRY_ESPERAS[Math.min(firebaseRetryTentativas, FIREBASE_RETRY_ESPERAS.length - 1)];
+    firebaseRetryTentativas++;
+    firebaseRetryTimer = setTimeout(() => { firebaseRetryTimer = null; reiniciarAssinaturasDados(); }, espera);
+}
+
+// Decisão pura (testável): 'transitorio' = negação logo no início da sessão,
+// com usuário logado — vale tentar de novo sozinho; 'confirmado' = mostra o aviso.
+function classificarErroFirebase(cod, temUsuario, msDesdeInicio, tentativas) {
+    if (cod !== 'permission-denied') return 'confirmado';
+    if (!temUsuario) return 'confirmado';
+    if (tentativas >= FIREBASE_RETRY_MAX) return 'confirmado';
+    return msDesdeInicio <= FIREBASE_RETRY_JANELA_MS ? 'transitorio' : 'confirmado';
+}
+
+function tentarNovamenteFirebase() {
+    const b = document.getElementById('aviso-firebase'); if (b) b.remove();
+    _avisoFirebaseCod = ''; _avisoFirebaseEm = 0; // deixa o aviso aparecer de novo se negar outra vez
+    firebaseRetryTentativas = 0;
+    reiniciarAssinaturasDados();
 }
 
 function pararDadosApp() {
@@ -206,11 +257,22 @@ function erroFirebase(msg, error) {
     const cod = String((error && error.code) || '').replace(/^firestore\//, '');
     const t = TEXTOS_ERRO_FIREBASE[cod];
     if (!t) return;
+    // 2.96.23: negação de LEITURA no início da sessão, com usuário logado, é
+    // transitória (token ainda não pronto) — tenta de novo sozinho, sem aviso
+    // e sem reload. Gravação recusada não entra aqui: o usuário precisa saber.
+    const ehGravacao = /^grava/i.test(String(msg || ''));
+    if (!ehGravacao && cod === 'permission-denied') {
+        const temUsuario = !!(typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser);
+        if (classificarErroFirebase(cod, temUsuario, Date.now() - (inicioSessaoDadosEm || Date.now()), firebaseRetryTentativas) === 'transitorio') {
+            agendarRetryFirebase();
+            return;
+        }
+    }
     if (cod === _avisoFirebaseCod && Date.now() - _avisoFirebaseEm < 60000) return; // um aviso por minuto por tipo
     _avisoFirebaseCod = cod; _avisoFirebaseEm = Date.now();
     let b = document.getElementById('aviso-firebase');
     if (!b) { b = document.createElement('div'); b.id = 'aviso-firebase'; b.setAttribute('role', 'alert'); document.body.appendChild(b); }
-    b.innerHTML = `<div><b>${t[0]}</b><span>${t[1]}</span></div><button type="button" aria-label="Fechar" onclick="this.parentNode.remove()">Fechar</button>`;
+    b.innerHTML = `<div><b>${t[0]}</b><span>${t[1]}</span></div><button type="button" onclick="tentarNovamenteFirebase()">Tentar de novo</button><button type="button" aria-label="Fechar" onclick="this.parentNode.remove()">Fechar</button>`;
 }
 // gravações sem tratamento próprio que o Firebase recusar também geram o aviso
 window.addEventListener('unhandledrejection', e => { const r = e && e.reason; if (r && typeof r.code === 'string' && /permission-denied|resource-exhausted/.test(r.code)) erroFirebase('Gravação recusada:', r); });
@@ -666,4 +728,4 @@ function historicoBannerHTML() {
     if (historicoCarregando) return `<div class="acao-legado"><div class="ctl-card" style="margin:0"><div class="uso-barra" style="margin:4px 0 8px"><i style="width:40%;opacity:.5"></i></div><div class="xml-item-meta">Carregando as notas arquivadas…</div></div></div>`;
     return `<div class="acao-legado"><div class="ctl-card" style="margin:0"><div class="xml-item-meta">Mostrando as notas arquivadas dos últimos ${HISTORICO_JANELA_MESES} meses. As mais antigas ficam no servidor e são buscadas quando precisar.</div><div class="xml-item-acao"><button type="button" class="central-status-toggle" onclick="historicoCarregarTudo()">Carregar todas as arquivadas</button></div></div></div>`;
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/05-listeners-dados.js'] = '2.91.1';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/05-listeners-dados.js'] = '2.96.23';
