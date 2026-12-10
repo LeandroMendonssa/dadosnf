@@ -512,6 +512,55 @@ function baixarXmlDaNf(nfId) {
   toast('✓ XML baixado!');
 }
 window.baixarXmlDaNf = baixarXmlDaNf;
+// 2.96.25: correção do XML de UMA NF já salva (editor, aba XML), por item — devolve só o que muda
+// (null = deixa como está): qCom/vUnCom = valores salvos (já na unidade da cotação), qTrib/vUnTrib
+// seguem o fator, cProd = código salvo, rastro nLote/dVal = lote/validade salvos. Pura (sem DOM): dá para testar.
+function correcaoXmlItem(itemNf, orig) {
+  const fator = Number(itemNf.fatorAplicado) || 1;
+  const qtd = Number(itemNf.quantidade), vUn = Number(itemNf.valorUnitario);
+  const r = { cProd: (itemNf.cProd && itemNf.cProd !== orig.cProd) ? itemNf.cProd : null, qCom: null, vUnCom: null, qTrib: null, vUnTrib: null, nLote: null, dVal: null };
+  if (Number.isFinite(qtd) && qtd !== Number(orig.qCom)) r.qCom = qtd.toFixed(4);
+  if (Number.isFinite(vUn) && vUn !== Number(orig.vUnCom)) r.vUnCom = vUn.toFixed(7);
+  const qTribOrig = Number(orig.qTrib), vUnTribOrig = Number(orig.vUnTrib);
+  if (fator !== 1 && Number.isFinite(qTribOrig)) r.qTrib = (qTribOrig * fator).toFixed(4);
+  if (fator !== 1 && Number.isFinite(vUnTribOrig)) r.vUnTrib = (vUnTribOrig / fator).toFixed(7);
+  if (itemNf.lote && itemNf.lote !== orig.nLote) r.nLote = String(itemNf.lote);
+  if (itemNf.validade && itemNf.validade !== orig.dVal) r.dVal = String(itemNf.validade);
+  return r;
+}
+// 2.96.25: baixa o XML corrigido da NF salva (editor, aba XML): XML original com as correções
+// feitas no editor (lote/validade, código, quantidades/valores na unidade da cotação).
+function baixarXmlCorrigidoDaNf(nfId) {
+  const nf = (typeof listaNfsProcessadas !== 'undefined' ? listaNfsProcessadas : []).find(n => n.id === nfId);
+  const xml = nf && nf.xmlDados && nf.xmlDados.xmlOriginal;
+  if (!xml) { toast('O XML original desta NF não está guardado (NF antiga ou arquivo muito grande).'); return; }
+  let doc;
+  try { doc = new DOMParser().parseFromString(xml, 'application/xml'); if (doc.querySelector('parsererror')) throw new Error('xml'); }
+  catch (e) { toast('Não foi possível ler o XML original desta NF.'); return; }
+  const txtEl = (el, tag) => { const n = el && el.getElementsByTagName(tag)[0]; return n ? n.textContent : ''; };
+  const porEl = (el, tag, valor) => { if (valor == null) return false; const n = el && el.getElementsByTagName(tag)[0]; if (!n) return false; n.textContent = valor; return true; };
+  let alteracoes = 0;
+  Array.from(doc.getElementsByTagName('det')).forEach((det, i) => {
+    const item = (nf.itens || []).find(x => String(x.nItem) === String(det.getAttribute('nItem'))) || (nf.itens || [])[i];
+    if (!item) return;
+    const prod = det.getElementsByTagName('prod')[0]; if (!prod) return;
+    const rast = prod.getElementsByTagName('rastro')[0];
+    const corr = correcaoXmlItem(item, { qCom: txtEl(prod, 'qCom'), vUnCom: txtEl(prod, 'vUnCom'), qTrib: txtEl(prod, 'qTrib'), vUnTrib: txtEl(prod, 'vUnTrib'), cProd: txtEl(prod, 'cProd'), nLote: txtEl(rast, 'nLote'), dVal: txtEl(rast, 'dVal') });
+    ['cProd', 'qCom', 'vUnCom', 'qTrib', 'vUnTrib'].forEach(t => { if (porEl(prod, t, corr[t])) alteracoes++; });
+    if (rast) ['nLote', 'dVal'].forEach(t => { if (porEl(rast, t, corr[t])) alteracoes++; });
+  });
+  const serializer = new XMLSerializer();
+  let xmlString = serializer.serializeToString(doc);
+  if (!xmlString.startsWith('<?xml')) xmlString = '<?xml version="1.0" encoding="UTF-8"?>' + xmlString;
+  const nome = (window.nomePadraoDeXml && nomePadraoDeXml(xmlString, ' corrigido')) || ('NF ' + (nf.nf || '') + '-corrigido.xml').replace(/\s+/g, ' ');
+  const blob = new Blob([xmlString], { type: 'application/xml' });
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = nome; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  toast(alteracoes ? '✓ XML corrigido baixado!' : 'O XML já estava com os dados atuais — baixado sem alterações.');
+}
+window.baixarXmlCorrigidoDaNf = baixarXmlCorrigidoDaNf;
+window.correcaoXmlItem = correcaoXmlItem;   // 2.96.25: exposto para os testes automáticos (js/70)
 // 2.40.0: mesmo padrão "APELIDO + nº da NF" para o XML corrigido da Entrada de NF (recebe o texto do XML; devolve null se não conseguir ler)
 window.nomePadraoDeXml = function (texto, sufixo) {
   try { return nomeArquivoDanfe(lerNFe(String(texto))).replace(/\.pdf$/, '') + (sufixo || '') + '.xml'; } catch (e) { return null; }
@@ -585,4 +634,4 @@ if (typeof document !== 'undefined') {
   document.addEventListener('DOMContentLoaded', danfeModeloNovoSincronizar); danfeModeloNovoSincronizar();
 }
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/49-danfe.js'] = '2.96.22';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/49-danfe.js'] = '2.96.25';

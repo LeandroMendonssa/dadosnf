@@ -82,10 +82,8 @@ function montarControleNfs() {
         const cnpj = (nf && nf.cnpjFornecedor) || (erp && erp.cnpjFornecedor) || null;
         const docForn = cnpj ? docFornecedorSpDataPorCnpj(cnpj) : null;
         const nomeFornecedor = nomeTextoSeguro((erp && erp.fornecedorNomeEditado) || (nf && nf.fornecedorNomeEditado) || (docForn ? (apelidoFornecedorDoc(docForn).nome || docForn.nomeReal) : ((nf && nf.fornecedor) || (erp && erp.fornecedorNomeRelatorio) || '')));
-        let dataISO = null;
-        if (erp && erp.data) dataISO = converterDataBRparaISO(erp.data);
-        if (!dataISO && nf && nf.emissao) dataISO = nf.emissao.slice(0, 10);
-        if (!dataISO && nf && nf.processadoEm) dataISO = nf.processadoEm.slice(0, 10);
+        // 2.96.25: mesma regra da data de entrada do editor (dataEntradaNf).
+        let dataISO = dataEntradaNf(nf, erp);
 
         let situacao = 'recebida', subtipo = null, nota = null;
         const notaId = (erp && erp.notaVinculadaId) || (nf && nf.notaVinculadaId) || null;
@@ -199,6 +197,14 @@ function iniciaisControle(nome) {
 }
 function dataCurtaControle(iso) {
     return iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}` : '—';
+}
+// 2.96.25: data de entrada da NF — a mesma do "Lançada" do Controle: data real do ERP quando o
+// relatório já subiu, senão a emissão, senão o dia que a NF entrou no app (processadoEm).
+function dataEntradaNf(nf, erp) {
+    if (erp && erp.data) { const iso = (typeof converterDataBRparaISO === 'function') ? converterDataBRparaISO(erp.data) : ''; if (iso) return iso; }
+    if (nf && nf.emissao) return String(nf.emissao).slice(0, 10);
+    if (nf && nf.processadoEm) return String(nf.processadoEm).slice(0, 10);
+    return null;
 }
 function vencCurtoControle(br) {
     const m = String(br || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
@@ -483,6 +489,8 @@ async function cancelarNfControle(chave) {
         onConfirm: async () => {
             try {
                 await nfsProcessadasCollection.doc(nf.id).update({ cancelada: true, canceladaEm: dataLocalISO() });
+                nf.cancelada = true;   // 2.96.25: vale na hora, sem esperar o listener — os avisos de duplicidade somem já
+                if (typeof dupInvalidar === 'function') dupInvalidar();
                 toast('✓ NF cancelada. Ela não conta mais nas cotações.');
             } catch (e) { console.error('Erro ao cancelar NF:', e); toast('✕ Erro ao cancelar a NF.'); }
         }
@@ -492,6 +500,8 @@ async function desfazerCancelamentoNf(chave) {
     const it = itemControlePorChave(chave); if (!it || it.tipo !== 'nf' || !it.nf) return;
     try {
         await nfsProcessadasCollection.doc(it.nf.id).update({ cancelada: false });
+        it.nf.cancelada = false;
+        if (typeof dupInvalidar === 'function') dupInvalidar();
         toast('✓ Cancelamento desfeito. A NF voltou para Em aberto.');
     } catch (e) { console.error('Erro ao desfazer cancelamento:', e); toast('✕ Erro ao desfazer o cancelamento.'); }
 }
@@ -784,10 +794,8 @@ function montarHistoricoNfs() {
         // Data de organização: prioriza a data de lançamento no ERP (mais
         // fiel a "entrada"), depois a emissão real da NF-e, e só em último
         // caso a data em que foi processada dentro do app. Nunca vencimento.
-        let dataISO = null;
-        if (erp && erp.data) dataISO = converterDataBRparaISO(erp.data);
-        if (!dataISO && nf && nf.emissao) dataISO = nf.emissao.slice(0, 10);
-        if (!dataISO && nf && nf.processadoEm) dataISO = nf.processadoEm.slice(0, 10);
+        // 2.96.25: mesma regra da data de entrada do editor (dataEntradaNf).
+        let dataISO = dataEntradaNf(nf, erp);
         const [ano, mes] = dataISO ? dataISO.split('-') : [null, null];
 
         // Ocorrências/divergências do pedido que mencionam esta NF
@@ -1145,7 +1153,7 @@ async function compartilharLista(){const texto=DOM.saida.value;if(!texto.trim())
 async function exportar(){if(DOM.saida.value==="")return toast("Nada para copiar.");await navigator.clipboard.writeText(DOM.saida.value);toast("✓ Lista copiada!")}
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/17-historico-controle-nfs.js'] = '2.96.24';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/17-historico-controle-nfs.js'] = '2.96.25';
 
 // 2.29.0: a nota do Gerenciar é uma cópia (valor/vencimento) feita no envio. Se a NF/ERP ligada mudar depois
 // (ERP reimportado, XML corrigido), a cópia ficava velha sem aviso. Aqui só se DETECTA e se oferece "Usar da NF":

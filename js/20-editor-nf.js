@@ -247,6 +247,12 @@ function blocoEndereco(p) {
 }
 const MODFRETE_XML = { '0': 'Por conta do emitente', '1': 'Por conta do destinatário', '2': 'Por conta de terceiros', '3': 'Próprio por conta do remetente', '4': 'Próprio por conta do destinatário', '9': 'Sem frete' };
 
+// 2.96.25: célula da data de entrada no editor — a mesma do "Lançada" do Controle
+// (ERP > emissão > dia no app); sem campo novo, só exibição.
+function htmlCelulaEntradaEditorNf(nf, erp) {
+    const iso = (typeof dataEntradaNf === 'function') ? dataEntradaNf(nf, erp) : null;
+    return `<div><span class="nfe-rot">Entrada</span><strong>${escRel(iso ? dataCurtaControle(iso) : '—')}</strong></div>`;
+}
 function renderEditorNf() {
     const el = document.getElementById('nf-editor-conteudo'); if (!el) return;
     const nf = listaNfsProcessadas.find(n => n.id === nfEditorId);
@@ -299,6 +305,7 @@ function renderEditorNf() {
         </div>
         <div class="nfe-grade">
             <div><span class="nfe-rot">Emissão</span><strong>${escRel(fmtDataXml(nf.emissao || (xd && xd.dhEmi)))}</strong></div>
+            ${htmlCelulaEntradaEditorNf(nf, erp)}
             <div><span class="nfe-rot">1º vencimento</span><strong>${escRel(fmtDataXml(vencPrim))}</strong></div>
             <div><span class="nfe-rot">Pedido</span><strong>${escRel(nf.pedido || '—')}</strong></div>
         </div>
@@ -504,7 +511,8 @@ function renderEditorNf() {
         <div class="card"><div class="xml-produto-nome">PDF da NF (DANFE)</div>
             ${xd.xmlOriginal ? `<div class="xml-item-meta" style="margin-bottom:10px;">Gera o PDF no padrão da Sefaz a partir do XML original, como o fornecedor emitiu (sem conversão de unidade).</div>
             <div class="actions-row"><button type="button" class="actions-button is-neutral" onclick="pedirModeloDanfeDaNf('${escRel(nf.id)}')"><span class="icon-wrapper"><i class="fa-solid fa-file-pdf"></i></span> Baixar PDF (DANFE)</button>
-            <button type="button" class="actions-button is-neutral" onclick="baixarXmlDaNf('${escRel(nf.id)}')"><span class="icon-wrapper"><i class="fa-solid fa-file-code"></i></span> Baixar XML</button></div>`
+            <button type="button" class="actions-button is-neutral" onclick="baixarXmlDaNf('${escRel(nf.id)}')"><span class="icon-wrapper"><i class="fa-solid fa-file-code"></i></span> Baixar XML</button>
+            <button type="button" class="actions-button is-neutral" onclick="baixarXmlCorrigidoDaNf('${escRel(nf.id)}')"><span class="icon-wrapper"><i class="fa-solid fa-file-code"></i></span> Baixar XML Corrigido</button></div>`
             : `<div class="xml-item-meta">O XML original desta NF não ficou guardado (NF antiga ou arquivo muito grande), então não dá para gerar o PDF por aqui. Abra o XML na Entrada de NF.</div>`}
         </div>
         <div class="card"><div class="xml-produto-nome">Identificação</div>
@@ -883,4 +891,4 @@ function alertaCodigosRepetidosNf(nf) {
     return `<div class="card nfe-alerta"><div class="nfe-alerta-tit">⚠ Itens diferentes com o mesmo produto da cotação</div>
         <div class="nfe-alerta-txt">Estes itens desta NF estão associados ao mesmo produto e suas quantidades são somadas na comparação (pode gerar divergência falsa): ${txt}. Confira a associação na aba Itens.</div></div>`;
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/20-editor-nf.js'] = '2.96.21';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/20-editor-nf.js'] = '2.96.25';

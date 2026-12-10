@@ -1020,7 +1020,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.24', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.25', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -1218,6 +1218,143 @@ teste('Cancelar NF', 'NF cancelada não fornece o pedido no vínculo ERP', () =>
         _ok(vincularEntradaErpComNf(bloco).pedido === '1770', 'controle: pedido não veio da NF');
         listaNfsProcessadas[0].cancelada = true;
         _ok(vincularEntradaErpComNf(bloco).pedido === null, 'cancelada fornecendo pedido');
+    } finally { restaurarCancelarNf(ctx); }
+});
+
+// ---- Duplicidade e NF cancelada (2.96.25)
+teste('Duplicidade e NF cancelada', 'NF original cancelada não gera duplicidade na NF nova', () => {
+    const ctx = cenarioCancelarNf();
+    try {
+        const alvo = { nf: '189500', cnpj: CNPJ_CANCELAR_TESTE, pedidos: ['1770'], itens: [{ cod: '144', cProd: 'ANTI0019', q: 200, nome: 'CEFTRIAXONA 1G' }] };
+        const orig = { ...listaNfsProcessadas[0] };   // NF 189486, não cancelada
+        const r = dupAnalisar(alvo, [orig]);
+        _ok(r && r.orig.indexOf('189486') !== -1, 'controle: sem resultado sem cancelamento');
+        orig.cancelada = true;
+        _ok(dupAnalisar(alvo, [orig]) === null, 'cancelada ainda gerando duplicidade');
+    } finally { restaurarCancelarNf(ctx); }
+});
+teste('Duplicidade e NF cancelada', 'dupInfo não aponta a NF cancelada nem a nova quando a original foi cancelada', () => {
+    const ctx = cenarioCancelarNf();
+    try {
+        listaNfsProcessadas.push({ id: 'nf-nova', nf: '189500', serie: '1', cnpjFornecedor: CNPJ_CANCELAR_TESTE, pedido: '1770', processadoEm: '2026-12-08T10:00:00', itens: [
+            { cProd: 'ANTI0019', xProd: 'CEFTRIAXONA 1G FRASCO', codigoSmartCompras: '144', quantidade: 200, valorUnitario: 3.4698 }
+        ] });
+        dupInvalidar();
+        const nova = listaNfsProcessadas[1];
+        _ok(dupInfo(nova) && dupInfo(nova).orig.indexOf('189486') !== -1, 'controle: nova sem duplicidade apontada');
+        listaNfsProcessadas[0].cancelada = true;
+        dupInvalidar();
+        _ok(dupInfo(nova) === null, 'nova ainda apontada com original cancelada');
+        _ok(dupInfo(listaNfsProcessadas[0]) === null, 'cancelada apontada como alvo');
+        _ok(dupExcluida(nova) === false, 'nova excluída do recebido com original cancelada');
+    } finally { restaurarCancelarNf(ctx); dupInvalidar(); }
+});
+teste('Duplicidade e NF cancelada', 'NF cancelada aberta na tela não gera aviso', () => {
+    const ctx = cenarioCancelarNf();
+    const salvoMontar = montarNfProcessadaAtual, salvoNfe = (typeof nfeInfoAtual === 'undefined') ? undefined : nfeInfoAtual, salvoItens = itensXmlDetectados.slice();
+    try {
+        montarNfProcessadaAtual = () => ({ doc: { nf: '189486', cnpjFornecedor: CNPJ_CANCELAR_TESTE, pedido: '1770', cancelada: true, itens: [
+            { cProd: 'ANTI0019', xProd: 'CEFTRIAXONA 1G FRASCO', codigoSmartCompras: '144', quantidade: 200 }
+        ] }, chave: 'nf-canc' });
+        nfeInfoAtual = {};
+        itensXmlDetectados.length = 0; itensXmlDetectados.push({});
+        _ok(dupDaTela() === null, 'tela com NF cancelada gerando aviso');
+    } finally {
+        montarNfProcessadaAtual = salvoMontar; nfeInfoAtual = salvoNfe;
+        itensXmlDetectados.length = 0; itensXmlDetectados.push(...salvoItens);
+        restaurarCancelarNf(ctx);
+    }
+});
+
+// ---- Busca com entrega (2.96.25)
+teste('Busca com entrega', 'Acha a NF que entregou o item e ignora a cancelada', () => {
+    const ctx = cenarioCancelarNf();
+    try {
+        _ok(JSON.stringify(nfsEntregaDoItemCotacao('1770', '144', CNPJ_CANCELAR_TESTE)) === '["189486"]', 'controle: ' + JSON.stringify(nfsEntregaDoItemCotacao('1770', '144', CNPJ_CANCELAR_TESTE)));
+        listaNfsProcessadas[0].cancelada = true;
+        _ok(nfsEntregaDoItemCotacao('1770', '144', CNPJ_CANCELAR_TESTE).length === 0, 'cancelada como entrega');
+        _ok(nfsEntregaDoItemCotacao('1770', '9999', CNPJ_CANCELAR_TESTE).length === 0, 'item sem entrega');
+    } finally { restaurarCancelarNf(ctx); }
+});
+teste('Busca com entrega', 'Observação do fornecedor só quando é comentário, não o nome', () => {
+    _ok(obsFornecedorDoItemCotacao({ nomeOficial: 'MASCARA DESCARTAVEL TRIPLA', descricao: 'ENTREGA EM 5 DIAS UTEIS' }) === 'ENTREGA EM 5 DIAS UTEIS', 'comentário sumiu');
+    _ok(obsFornecedorDoItemCotacao({ nomeOficial: 'MASCARA DESCARTAVEL TRIPLA', descricao: 'MASCARA DESCARTAVEL TRIPLA' }) === '', 'nome repetido como obs');
+    _ok(obsFornecedorDoItemCotacao({ descricao: 'ENTREGA EM 5 DIAS UTEIS' }) === '', 'sem nome oficial, descricao é o nome');
+    _ok(obsFornecedorDoItemCotacao({ nomeOficial: 'MASCARA DESCARTAVEL TRIPLA', descricao: '---' }) === '', '--- como obs');
+    _ok(obsFornecedorDoItemCotacao({ nomeOficial: 'MASCARA DESCARTAVEL TRIPLA' }) === '', 'sem descricao');
+});
+teste('Busca com entrega', 'Cartão da busca mostra observação e NF entregue', () => {
+    const ctx = cenarioCancelarNf();
+    const salvoAssoc = listaAssociacoesSpData.slice(), salvoProd = listaProdutosSpData.slice();
+    try {
+        listaAssociacoesSpData.length = 0; listaProdutosSpData.length = 0;
+        const cot = { pedido: '1770', origem: 'CTI', fornecedores: [{ cnpj: CNPJ_CANCELAR_TESTE, razaoSocial: 'ASTRA FARMA' }], itens: [] };
+        const item = { codProduto: '144', cnpjFornecedor: CNPJ_CANCELAR_TESTE, nomeOficial: 'CEFTRIAXONA 1G', descricao: 'ENTREGA EM 5 DIAS UTEIS', fabricante: 'TEUTO', embalagem: 'UNIDADE', quantidade: '200', precoUnitario: '3,4698' };
+        const h = renderCardResultadoItem(cot, item);
+        _ok(h.indexOf('Obs.: ENTREGA EM 5 DIAS UTEIS') !== -1, 'sem observação no cartão');
+        _ok(h.indexOf('Entregue na NF 189486') !== -1, 'sem NF entregue no cartão');
+        listaNfsProcessadas[0].cancelada = true;
+        const h2 = renderCardResultadoItem(cot, item);
+        _ok(h2.indexOf('Entregue na NF') === -1, 'NF cancelada como entrega no cartão');
+    } finally { restaurarCancelarNf(ctx); listaAssociacoesSpData.length = 0; listaAssociacoesSpData.push(...salvoAssoc); listaProdutosSpData.length = 0; listaProdutosSpData.push(...salvoProd); }
+});
+
+// ---- XML corrigido do editor (2.96.25)
+teste('XML corrigido do editor', 'Fator converte qTrib/vUnTrib e quantidades só quando diferem', () => {
+    const C = window.correcaoXmlItem;
+    _ok(typeof C === 'function', 'correcaoXmlItem não exposto');
+    const c = C(
+        { quantidade: 200, valorUnitario: 3.4698, fatorAplicado: 50, cProd: 'ANTI0019', lote: 'L123', validade: '2026-06-30' },
+        { qCom: '4', vUnCom: '173.49', qTrib: '4', vUnTrib: '173.49', cProd: 'ANTI0019', nLote: 'L999', dVal: '2027-06-30' });
+    _ok(c.qCom === '200.0000', 'qCom: ' + c.qCom);
+    _ok(c.vUnCom === '3.4698000', 'vUnCom: ' + c.vUnCom);
+    _ok(c.qTrib === '200.0000', 'qTrib: ' + c.qTrib);
+    _ok(c.vUnTrib === '3.4698000', 'vUnTrib: ' + c.vUnTrib);
+    _ok(c.cProd === null, 'cProd igual sendo reescrito');
+    _ok(c.nLote === 'L123', 'nLote: ' + c.nLote);
+    _ok(c.dVal === '2026-06-30', 'dVal: ' + c.dVal);
+});
+teste('XML corrigido do editor', 'Fator 1 e valores iguais não tocam nada', () => {
+    const C = window.correcaoXmlItem;
+    _ok(typeof C === 'function', 'correcaoXmlItem não exposto');
+    const c = C(
+        { quantidade: 4, valorUnitario: 173.49, fatorAplicado: 1, cProd: 'ANTI0019' },
+        { qCom: '4', vUnCom: '173.49', qTrib: '4', vUnTrib: '173.49', cProd: 'ANTI0019', nLote: '', dVal: '' });
+    _ok(c.qCom === null && c.vUnCom === null && c.qTrib === null && c.vUnTrib === null && c.cProd === null && c.nLote === null && c.dVal === null, 'mudança sem necessidade: ' + JSON.stringify(c));
+});
+teste('XML corrigido do editor', 'Código corrigido vai para o XML', () => {
+    const C = window.correcaoXmlItem;
+    _ok(typeof C === 'function', 'correcaoXmlItem não exposto');
+    const c = C(
+        { quantidade: 4, valorUnitario: 173.49, fatorAplicado: 1, cProd: 'ANTI0020' },
+        { qCom: '4', vUnCom: '173.49', qTrib: '4', vUnTrib: '173.49', cProd: 'ANTI0019', nLote: '', dVal: '' });
+    _ok(c.cProd === 'ANTI0020', 'cProd: ' + c.cProd);
+});
+
+// ---- Data de entrada no editor (2.96.25)
+teste('Data de entrada no editor', 'dataEntradaNf: ERP > emissão > dia no app', () => {
+    _ok(typeof dataEntradaNf === 'function', 'dataEntradaNf não definido');
+    const nf = { emissao: '2026-12-07', processadoEm: '2026-12-08T10:00:00' };
+    _ok(dataEntradaNf(nf, { data: '09/12/2026' }) === '2026-12-09', 'ERP vence: ' + dataEntradaNf(nf, { data: '09/12/2026' }));
+    _ok(dataEntradaNf(nf, null) === '2026-12-07', 'sem ERP usa emissão');
+    _ok(dataEntradaNf({ processadoEm: '2026-12-08T10:00:00' }, null) === '2026-12-08', 'sem emissão usa o dia no app');
+    _ok(dataEntradaNf({ processadoEm: '2026-12-08T10:00:00' }, { data: 'xx' }) === '2026-12-08', 'ERP inválida cai para o app');
+    _ok(dataEntradaNf({}, null) === null, 'sem nada = null');
+});
+teste('Data de entrada no editor', 'Célula do editor mostra a data e o traço sem data', () => {
+    _ok(typeof htmlCelulaEntradaEditorNf === 'function', 'htmlCelulaEntradaEditorNf não definido');
+    const c1 = htmlCelulaEntradaEditorNf({ emissao: '2026-12-07', processadoEm: '2026-12-08T10:00:00' }, { data: '09/12/2026' });
+    _ok(c1.includes('Entrada') && c1.includes('09/12/26'), 'célula com ERP: ' + c1);
+    const c2 = htmlCelulaEntradaEditorNf({ emissao: '2026-12-07' }, null);
+    _ok(c2.includes('07/12/26'), 'célula sem ERP: ' + c2);
+    _ok(htmlCelulaEntradaEditorNf({}, null).includes('—'), 'sem data mostra traço');
+});
+teste('Data de entrada no editor', 'Controle usa a mesma data do editor', () => {
+    const ctx = cenarioCancelarNf();
+    try {
+        const it = montarControleNfs().find(x => x.numeroNf === '189486');
+        _ok(it && it.dataISO === '2026-12-07', 'dataISO do Controle: ' + (it && it.dataISO));
+        _ok(it && dataEntradaNf(it.nf, it.erp) === it.dataISO, 'editor e Controle divergem');
     } finally { restaurarCancelarNf(ctx); }
 });
 
@@ -1444,4 +1581,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.24';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.25';

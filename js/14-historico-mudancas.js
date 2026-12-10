@@ -16,12 +16,12 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.24', nome: 'Cancelar NF no Controle de NFs', status: 'atual', data: '10/12/2026 às 15:39',
-        novidades: ['No Controle de NFs, a NF recebida agora tem o botão "Cancelar NF". Cancelada, ela sai de Em aberto e vai para Arquivadas com o selo "Cancelada", e deixa de contar nas cotações: Central do Pedido e conferência passam a ignorá-la, e o vínculo ERP→pedido não usa mais ela para achar o pedido. Os dados e as associações ficam gravados na NF — nada é apagado — e dá para desfazer o cancelamento em Arquivadas, que devolve a NF para Em aberto com tudo como estava.'],
-        implementado: ['js/17: situação nova "cancelada" no Controle de NFs (vence qualquer outra situação), aba Arquivadas, selo "Cancelada", botão "Cancelar NF" só para NF recebida (a que já foi para a relação tem nota ligada), botão "Desfazer cancelamento" em Arquivadas e confirmação antes de cancelar; a devolução pendente não aparece mais no cartão cancelado.', 'js/11: nfPertenceAoPedido e o nfPertence do cálculo de entrega ignoram NF cancelada — ela não soma no recebido nem na comparação do pedido.', 'js/23: itensForaDoPedido ignora NF cancelada.', 'js/19: vincularEntradaErpComNf não usa NF cancelada para achar o pedido, e a marca "não vai ao financeiro" de uma NF cancelada não governa mais a entrada do ERP.', 'js/70: grupo novo "Cancelar NF" com 7 testes (situação e aba, cartão cancelado e recebido, fora do pedido, entrega, comparação e vínculo ERP).', 'sw.js: APP_VERSAO_SW em 2.96.24 — o nome do cache acompanha a versão do app, senão o app abriria com os arquivos da versão anterior vindos do cache. Por isso o sw.js entra no zip de toda versão.'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/11-central-pedido.js', 'js/17-historico-controle-nfs.js', 'js/19-erp-reconciliacao.js', 'js/23-conferencia-automatica.js', 'js/70-testes-automaticos.js'],
-        mudou: ['NF cancelada não conta mais nas cotações (Central do Pedido, conferência e vínculo ERP→pedido a ignoram). Nada é apagado da NF: os itens e as associações com a cotação ficam gravados, só deixam de contar — por isso o cancelamento pode ser desfeito. O botão só aparece para NF recebida.'],
-        testar: ['Controle de NFs: abrir uma NF recebida e conferir o botão "Cancelar NF"; cancelar e conferir que ela some de Em aberto e aparece em Arquivadas com o selo "Cancelada".', 'Central do Pedido: conferir que os itens da NF cancelada voltam a aparecer como não recebidos.', 'Em Arquivadas, tocar em "Desfazer cancelamento" e conferir que a NF volta para Em aberto.', 'Modo Desenvolvedor → Testes automáticos: rodar o grupo "Cancelar NF".']
+        numero: '2.96.25', nome: 'NF cancelada sem duplicidade, busca com entrega, XML corrigido e data de entrada no editor', status: 'atual', data: '10/12/2026 às 17:13',
+        novidades: ['Quando uma NF é cancelada, os avisos de duplicidade dela somem em todos os lugares: na Entrada de NF, na Central do Pedido e na tela de Atenção. A NF nova que veio para substituir a cancelada também não é mais apontada como duplicada da antiga.', 'Na busca da tela inicial, o cartão do produto agora mostra a observação do fornecedor (o comentário dele na cotação) e a NF em que o item foi entregue, quando já foi entregue.', 'No editor da NF, na aba XML, agora tem o botão "Baixar XML Corrigido", igual ao da Entrada de NF: baixa o XML original com as correções feitas no editor — lote e validade corrigidos, código corrigido e quantidades e valores na unidade da cotação.', 'No editor da NF, o cabeçalho agora mostra a data de entrada — a mesma do "Lançada" do Controle de NFs. Quando o relatório do ERP já subiu, aparece a data de entrada real do SP Data; antes disso, aparece o dia que a NF entrou no app. Não tem campo novo para digitar.'],
+        implementado: ['js/53: dupAnalisar ignora NF cancelada como original, dupInfo não aponta NF cancelada como alvo e dupDaTela não aponta NF cancelada aberta na tela — com isso o aviso some na Entrada de NF, na Central do Pedido e na Atenção.', 'js/17: ao cancelar e ao desfazer o cancelamento, a NF já muda na hora no aparelho e o cache da duplicidade é limpo, sem esperar o Firebase. dataEntradaNf (ERP > emissão > dia no app) é a regra única da data de entrada, usada pelo Controle e pelo editor.', 'js/13: o cartão do resultado da busca (renderCardResultadoItem) mostra a observação do fornecedor (obsFornecedorDoItemCotacao: o Comentario da resposta, só quando é comentário de verdade e não o nome do produto) e as NFs que entregaram o item (nfsEntregaDoItemCotacao: só NFs não canceladas do mesmo pedido e fornecedor).', 'js/49: correcaoXmlItem (pura) calcula o que muda em cada item do XML — qCom e vUnCom com os valores salvos, qTrib e vUnTrib seguindo o fator, cProd com o código salvo e rastro nLote e dVal com lote e validade salvos — e baixarXmlCorrigidoDaNf aplica no XML original e baixa como "-corrigido.xml".', 'js/20: botão "Baixar XML Corrigido" na aba XML do editor, ao lado de "Baixar XML"; cabeçalho do editor ganhou a célula "Entrada" (htmlCelulaEntradaEditorNf), com a grade passando de 3 para 4 colunas no style.css.', 'js/70: grupos novos "Duplicidade e NF cancelada" com 3 testes, "Busca com entrega" com 3 testes, "XML corrigido do editor" com 3 testes e "Data de entrada no editor" com 3 testes.', 'sw.js: APP_VERSAO_SW em 2.96.25 — o nome do cache acompanha a versão do app, senão o app abriria com os arquivos da versão anterior vindos do cache. Por isso o sw.js entra no zip de toda versão.'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/13-relatorios-divergencias.js', 'js/17-historico-controle-nfs.js', 'js/20-editor-nf.js', 'js/49-danfe.js', 'js/53-nf-duplicada.js', 'js/70-testes-automaticos.js'],
+        mudou: ['NF cancelada não gera mais aviso de duplicidade em lugar nenhum, e a NF nova que substitui a cancelada também não é apontada como duplicada. O cartão da busca mostra a observação do fornecedor e a NF da entrega. O editor da NF ganhou o botão de baixar o XML corrigido. O editor da NF mostra a data de entrada no cabeçalho, igual à do Controle, e ela vira a data real do SP Data quando o ERP sobe. Nada é apagado ou regravado no Firebase por essas mudanças: o XML corrigido só é baixado, não é salvo na NF.'],
+        testar: ['Central do Pedido e Atenção: depois de cancelar a NF, conferir que o aviso de duplicidade dela sumiu; abrir a NF nova e conferir que ela não é apontada como duplicada da cancelada.', 'Busca na tela inicial: pesquisar "MASCA" e conferir a observação do fornecedor e a linha "Entregue na NF" no cartão do produto.', 'Editor da NF, aba XML: tocar em "Baixar XML Corrigido" e conferir que o arquivo vem com a validade e o lote corrigidos.', 'Editor da NF: abrir a NF 399382 e conferir "Entrada 08/12/26" no cabeçalho; depois de subir o ERP, conferir que vira a data de entrada do SP Data.', 'Modo Desenvolvedor → Testes automáticos: rodar os grupos "Duplicidade e NF cancelada", "Busca com entrega", "XML corrigido do editor" e "Data de entrada no editor".']
     },
 ];
 
@@ -30,11 +30,11 @@ const HISTORICO_FASES = [
 // a entrada atual no código, os arquivos de versões antigas perderiam a versão esperada.
 // Ao fazer uma versão nova, acrescente aqui cada arquivo da entrada nova com a versão nova.
 const HISTORICO_ARQUIVOS = {
-    'index.html': '2.96.24',
-    'style.css': '2.96.24',
-    'js/14-historico-mudancas.js': '2.96.24',
+    'index.html': '2.96.25',
+    'style.css': '2.96.25',
+    'js/14-historico-mudancas.js': '2.96.25',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.24',
+    'js/70-testes-automaticos.js': '2.96.25',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.19',
     'js/10-entrada-nf-xml.js': '2.96.20',
@@ -47,9 +47,9 @@ const HISTORICO_ARQUIVOS = {
     'js/12-recurso-lote-rastro.js': '2.96.8',
     'js/26-equipamentos.js': '2.96.7',
     'js/72-buscar-xml-chave.js': '2.96.7',
-    'js/13-relatorios-divergencias.js': '2.96.6',
+    'js/13-relatorios-divergencias.js': '2.96.25',
     'js/16-spdata-textos.js': '2.96.23',
-    'js/49-danfe.js': '2.96.22',
+    'js/49-danfe.js': '2.96.25',
     'js/59-historico-smartcompras.js': '2.96.2',
     'favorito-cotacao.html': '2.95.2',
     'favorito-historico.html': '2.95.2',
@@ -68,8 +68,8 @@ const HISTORICO_ARQUIVOS = {
     'js/09-anotacoes.js': '2.88.0',
     'js/30-navegacao.js': '2.88.0',
     'js/58-assistente-associacoes.js': '2.88.0',
-    'js/17-historico-controle-nfs.js': '2.96.24',
-    'js/20-editor-nf.js': '2.96.21',
+    'js/17-historico-controle-nfs.js': '2.96.25',
+    'js/20-editor-nf.js': '2.96.25',
     'js/32-auditoria-retroativa.js': '2.80.3',
     'js/31-ajuda.js': '2.96.21',
     'js/18-erp-fornecedores-spdata.js': '2.80.0',
@@ -107,13 +107,13 @@ const HISTORICO_ARQUIVOS = {
     'js/02-layout-setup.js': '2.96.18',
     'js/37-assistente.js': '2.96.23',
     'js/22-vidro-liquido.js': '2.42.0',
-    'js/53-nf-duplicada.js': '2.33.0',
+    'js/53-nf-duplicada.js': '2.96.25',
     'js/52-danfe-fonte-propria.js': '2.31.0',
     'js/50-danfe-fontes.js': '2.27.0',
     'js/00-uso-firebase.js': '2.24.6',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.23.0',
-    'sw.js': '2.96.24',
+    'sw.js': '2.96.25',
     'js/74-historico-legado.js': '2.96.18',
 };
 
@@ -591,4 +591,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.24';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.25';

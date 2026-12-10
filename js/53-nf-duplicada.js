@@ -20,9 +20,9 @@ function dupAnalisar(alvo, candidatas) {
     const ent = cnpjsDaMesmaEntidadeFornecedor(alvo.cnpj), num = normNfNumero(alvo.nf);
     const ped = new Set(alvo.pedidos.filter(Boolean).map(String));
     if (candidatas.some(n => normNfNumero(n.nf) === num)) return null;   // mesmo número = atualização, nunca duplicidade
-    const outras = candidatas.filter(n => normNfNumero(n.nf) !== num && Array.isArray(n.itens) && n.itens.length
+    const outras = candidatas.filter(n => !n.cancelada && normNfNumero(n.nf) !== num && Array.isArray(n.itens) && n.itens.length
         && (mesmoCnpj(n.cnpjFornecedor, alvo.cnpj) || cnpjEmLista(ent, n.cnpjFornecedor))
-        && dupPedidosDaNf(n).some(p => ped.has(p)));
+        && dupPedidosDaNf(n).some(p => ped.has(p)));   // 2.96.25: NF cancelada não conta como original — sem ela, a NF nova seguia sendo "duplicada" da antiga mesmo depois do cancelamento
     if (!outras.length) return null;
     const m = new Map();
     outras.forEach(o => o.itens.forEach(i => {
@@ -50,6 +50,7 @@ function dupItensDeNfSalva(nf) {
 // NF já salva: compara só com as salvas ANTES dela (a mais antiga é a original; assim as duas nunca se acusam).
 function dupInfo(nf) {
     if (!nf || !Array.isArray(nf.itens)) return null;
+    if (nf.cancelada) return null;   // 2.96.25: NF cancelada não gera aviso de duplicidade (nem como alvo)
     if (_dupCache.ref !== listaNfsProcessadas || _dupCache.n !== listaNfsProcessadas.length) _dupCache = { ref: listaNfsProcessadas, n: listaNfsProcessadas.length, map: new Map() };
     const k = String(nf.id || nf.nf), semCache = k.endsWith('#tela');
     if (!semCache && _dupCache.map.has(k)) return _dupCache.map.get(k);
@@ -71,6 +72,7 @@ function dupDaTela() {
     if (typeof nfeInfoAtual === 'undefined' || !nfeInfoAtual || !itensXmlDetectados.length) return null;
     const mont = montarNfProcessadaAtual(); if (!mont) return null;
     const d = mont.doc;
+    if (d.cancelada) return null;   // 2.96.25: NF cancelada aberta na tela não gera aviso
     const r = dupAnalisar({ nf: d.nf, cnpj: d.cnpjFornecedor, pedidos: dupPedidosDaNf(d), itens: dupItensDeNfSalva(d) }, listaNfsProcessadas.filter(o => o.id !== mont.chave));
     return r ? { ...r, chave: mont.chave, nf: d.nf } : null;
 }
@@ -189,4 +191,4 @@ function dupGerarAuditoria(pedido, nfId) {
     switchToScreen('screen-auditoria-nova', 'Nova Auditoria');
     toast('Auditoria de NF duplicada preparada — confira e salve.');
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/53-nf-duplicada.js'] = '2.33.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/53-nf-duplicada.js'] = '2.96.25';

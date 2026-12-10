@@ -342,12 +342,33 @@ function renderCardCotacao(c) {
 // qual fornecedor", sem abrir fornecedor por fornecedor manualmente. Se o
 // mesmo produto aparecer com mais de um fornecedor na cotação, cada um vira
 // uma linha separada (um por item correspondente).
+// 2.96.25: observação do fornecedor no cartão da busca = o Comentario da resposta dele no SmartCompras,
+// guardado em item.descricao. Só vale como observação quando o nome oficial existe — sem ele, a descricao É o nome.
+function obsFornecedorDoItemCotacao(item) {
+    if (!item || !item.nomeOficial) return '';
+    const d = String(item.descricao || '').trim();
+    if (!d || d === '---') return '';
+    if (typeof upAud === 'function' && upAud(d) === upAud(String(item.nomeOficial))) return '';
+    return d;
+}
+// 2.96.25: números das NFs (não canceladas) em que este item da cotação já foi entregue.
+function nfsEntregaDoItemCotacao(pedido, codProduto, cnpjFornecedor) {
+    if (!codProduto) return [];
+    const ent = cnpjFornecedor ? cnpjsDaMesmaEntidadeFornecedor(cnpjFornecedor) : null;
+    return (typeof listaNfsProcessadas !== 'undefined' ? listaNfsProcessadas : [])
+        .filter(n => !n.cancelada && [n.pedido, ...(n.pedidos || [])].filter(Boolean).map(String).includes(String(pedido))
+            && (!cnpjFornecedor || mesmoCnpj(n.cnpjFornecedor, cnpjFornecedor) || (ent && cnpjEmLista(ent, n.cnpjFornecedor)))
+            && (n.itens || []).some(x => String(x.codigoSmartCompras) === String(codProduto)))
+        .map(n => String(n.nf));
+}
 function renderCardResultadoItem(cotacao, item) {
     const fornecedor = (cotacao.fornecedores || []).find(f => mesmoCnpj(f.cnpj, item.cnpjFornecedor));
     const nomeProduto = item.nomeOficial ? upAud(item.nomeOficial) : (item.descricao ? upAud(item.descricao) : 'Produto sem nome identificado');
     const nomeFornecedor = fornecedor ? nomeExibicaoFornecedor(fornecedor.razaoSocial, fornecedor.cnpj) : (item.cnpjFornecedor || 'Fornecedor não identificado');
     const associacao = item.codProduto ? listaAssociacoesSpData.find(a => a.codigoSmartCompras === item.codProduto) : null;
     const produtoSpData = associacao ? listaProdutosSpData.find(p => p.codigo === associacao.spDataCodigo) : null;
+    const obsForn = obsFornecedorDoItemCotacao(item);   // 2.96.25
+    const nfsEntrega = nfsEntregaDoItemCotacao(cotacao.pedido, item.codProduto, item.cnpjFornecedor);   // 2.96.25
     const detalhes = [
         item.codProduto ? `Cód. SmartCompras ${item.codProduto}` : '',
         item.fabricante && item.fabricante !== '---' ? item.fabricante : '',
@@ -362,6 +383,8 @@ function renderCardResultadoItem(cotacao, item) {
             <div class="ctl-nm"><b>${escRel(nomeProduto)}</b><small>Pedido ${escRel(cotacao.pedido)}${cotacao.origem ? ' · ' + escRel(cotacao.origem) : ''}</small></div></div>
         <div class="ctl-dd"><div><span>Quantidade</span><strong>${escRel(item.quantidade || '—')}</strong></div><div><span>Valor unit.</span><strong>${item.precoUnitario ? 'R$ ' + escRel(item.precoUnitario) : '—'}</strong></div><div><span>Cód.</span><strong>${escRel(item.codProduto || '—')}</strong></div></div>
         <div class="ctl-inf">${escRel([nomeFornecedor, item.fabricante && item.fabricante !== '---' ? item.fabricante : '', item.embalagem || '', produtoSpData ? 'SP Data ' + produtoSpData.codigo : ''].filter(Boolean).join(' · '))}</div>
+        ${obsForn ? `<div class="ctl-inf">Obs.: ${escRel(obsForn)}</div>` : ''}
+        ${nfsEntrega.length ? `<div class="ctl-inf">Entregue na NF ${nfsEntrega.map(x => escRel(x)).join(', ')}</div>` : ''}
     </div>`;
 }
 
@@ -626,4 +649,4 @@ function calcularRecursoOficial(origemPedido, tipo) {
 // existe pra dar um "condição atendida/verificar" com base real, nunca um
 // número inventado pelo sistema. Fica vazio até o usuário definir.
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/13-relatorios-divergencias.js'] = '2.96.6';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/13-relatorios-divergencias.js'] = '2.96.25';
