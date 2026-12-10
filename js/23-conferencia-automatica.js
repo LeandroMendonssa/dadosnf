@@ -44,7 +44,8 @@ function itensForaDoPedido(pedido) {
     // principal e não pode ser acusado aqui (era o que fazia a Central do 1764 apontar
     // CLOREXIDINA, CURATIVO e IPRATROPIO da NF 588358, que são do 1770). NF antiga sem
     // escopo vale pelo pedidoItem; sem nenhum dos dois, vale o comportamento de antes.
-    listaNfsProcessadas.filter(n => String(n.pedido) === String(pedido) || (n.pedidos || []).map(String).includes(String(pedido)))
+    // 2.96.24: NF cancelada não conta como faturada neste pedido — desassociação lógica do cancelamento (js/17).
+    listaNfsProcessadas.filter(n => !n.cancelada && (String(n.pedido) === String(pedido) || (n.pedidos || []).map(String).includes(String(pedido))))
         .forEach(nf => {
             const principal = String(nf.pedido) === String(pedido);
             const escopo = (!principal && nf.escopoAdicional && nf.escopoAdicional[String(pedido)]) ? nf.escopoAdicional[String(pedido)].map(String) : null;
@@ -138,4 +139,4 @@ function htmlNfExistenteAdicionar() {
         <div class="aviso-nf-dica">Se for a mesma nota, envie pelo Controle de NFs ("Enviar para a relação"): os dados já estão lá. Se salvar aqui, a nota será ligada a essa NF automaticamente.</div></div>`;
 }
 if (DOM.forn) DOM.forn.addEventListener('input', () => { if (typeof atualizarSugestoesNf === 'function') atualizarSugestoesNf(); });
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/23-conferencia-automatica.js'] = '2.96.17';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/23-conferencia-automatica.js'] = '2.96.24';

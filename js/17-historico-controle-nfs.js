@@ -89,7 +89,10 @@ function montarControleNfs() {
 
         let situacao = 'recebida', subtipo = null, nota = null;
         const notaId = (erp && erp.notaVinculadaId) || (nf && nf.notaVinculadaId) || null;
-        if (erp && erp.statusFluxo === 'arquivada') situacao = 'arquivada';
+        // 2.96.24: NF cancelada é estado final — vence qualquer outro (arquivada, na relação...). O botão só aparece
+        // para NF recebida, então na prática ela não tem nota ligada; a checagem primeiro aqui é só garantia.
+        if (nf && nf.cancelada) situacao = 'cancelada';
+        else if (erp && erp.statusFluxo === 'arquivada') situacao = 'arquivada';
         else if (erp && erp.statusFluxo === 'historico_direto') { situacao = 'direta'; subtipo = erp.bloqueioFornecedor ? 'fornecedor' : (erp.marcadaDireta ? 'marcada' : 'fornecedor'); }
         else if (!erp && nf && nf.semFinanceiro) { situacao = 'direta'; subtipo = 'marcada'; }
         else if (!erp && nf && nf.enviadoFinanceiro) situacao = 'arquivada'; // 2.9.0: "Enviada ao financeiro" marcada direto no Controle
@@ -164,7 +167,8 @@ function montarControleNfs() {
 
 function abaDoItemControle(it) {
     // 2.9.0: a aba "Diretas" saiu — as diretas ficam em Arquivadas, com a etiqueta "Direta".
-    if (it.situacao === 'arquivada' || it.situacao === 'direta') return 'arquivadas';
+    // 2.96.24: a cancelada também vai para Arquivadas, com a etiqueta "Cancelada".
+    if (it.situacao === 'arquivada' || it.situacao === 'direta' || it.situacao === 'cancelada') return 'arquivadas';
     return 'aberto';
 }
 
@@ -277,7 +281,7 @@ function alvoToqueCardControle(it) {
 function renderCardControleNf(it) {
     const chaveJs = it.chave.replace(/'/g, "\\'");
     const aba = abaDoItemControle(it);
-    const rotulos = { recebida: ['', 'Recebida'], na_relacao: ['', 'Na relação'], em_espera: ['m', 'Em espera'], arquivada: ['ok', 'Enviada ao financeiro'], direta: ['m', 'Direta'] };
+    const rotulos = { recebida: ['', 'Recebida'], na_relacao: ['', 'Na relação'], em_espera: ['m', 'Em espera'], arquivada: ['ok', 'Enviada ao financeiro'], direta: ['m', 'Direta'], cancelada: ['m', 'Cancelada'] };
     const [classeSt, rotuloSt] = rotulos[it.situacao];
     const titulo = tituloFornNf(it.nomeFornecedor || '(sem fornecedor)', it.cnpj, it.numeroNf);
     const sub = it.tipo === 'nota' ? 'Nota manual' : it.tipo === 'legado' ? 'Registro simples' : (it.serie ? 'Série ' + escRel(it.serie) : 'Sem série');
@@ -295,6 +299,8 @@ function renderCardControleNf(it) {
         if (it.tipo === 'nf' && it.situacao === 'recebida') {
             botoes.push(btn('dir', 'Sem financeiro', `marcarNfDireta('${chaveJs}')`));
             botoes.push(it.possivelNota ? btn('rel', 'Vincular nota', `vincularNfANota('${chaveJs}')`) : btn('rel', 'À relação', `enviarNfParaRelacao('${chaveJs}')`));
+            // 2.96.24: só NF recebida pode ser cancelada — a que já foi para a relação tem nota ligada e não pode sumir da conta.
+            botoes.push(btn('del', 'Cancelar NF', `cancelarNfControle('${chaveJs}')`));
         } else if (it.nota && notaRetidaPorPendencia(it.nota)) {   // 2.75.0: retida por pendência — só volta à relação quando o usuário mandar
             if (!pendEntregaDe(it.nf, it.erp, it.nota)) botoes.push(btn('rel', 'À relação', `liberarNotaParaRelacao('${chaveJs}')`));
         } else if (it.situacao === 'na_relacao' || it.situacao === 'em_espera') {
@@ -303,8 +309,10 @@ function renderCardControleNf(it) {
     } else {
         const modo = modoReabrirControle(it);
         if (modo) botoes.push(btn('reab', 'Reabrir', `voltarNfParaAberto('${chaveJs}')`));
+        // 2.96.24: desfazer o cancelamento volta a NF para Em aberto — as associações com a cotação estavam só ignoradas, não apagadas.
+        if (it.situacao === 'cancelada') botoes.push(btn('reab', 'Desfazer cancelamento', `desfazerCancelamentoNf('${chaveJs}')`));
     }
-    const devPend = it.nf ? devolucaoPendenteDaNf(it.nf) : null;
+    const devPend = (it.nf && it.situacao !== 'cancelada') ? devolucaoPendenteDaNf(it.nf) : null;
     if (devPend) botoes.unshift(btn('reab', 'Recolhido', `abrirRecolhimentoDevolucao('${String(it.nf.id).replace(/'/g, "\\'")}', ${devPend.idx})`));
     if (aba === 'aberto' && it.tipo === 'nf' && (it.nf || it.erp)) { const pe = pendEntregaDe(it.nf, it.erp); botoes.push(btn('pend', 'Pendência', `abrirPendenciaEntrega('${String((it.nf || it.erp).id).replace(/'/g, "\\'")}')`)); }   // 2.73.0
     if (aba === 'aberto' && it.tipo === 'nota' && it.nota) { const pe = pendEntregaDe(null, null, it.nota); botoes.push(btn('pend', 'Pendência', `abrirPendenciaEntrega('nota:${String(it.nota.id).replace(/'/g, "\\'")}')`)); }   // 2.77.0: NF manual também
@@ -386,10 +394,10 @@ function renderControleNfs() {
         const fin = document.getElementById('controle-sel-fin'); if (fin) fin.disabled = selecionadasControle.size === 0;
         if (typeof dockSelecaoAtualizar === 'function') dockSelecaoAtualizar('controle', selecaoControleAtiva, selecionadasControle.size, false);   // dock de seleção (js/38)
     }
-    const subtitulos = { aberto: 'Tudo que ainda não foi para o financeiro', arquivadas: 'NFs que já foram para o financeiro ou que não vão a ele (diretas)' };
+    const subtitulos = { aberto: 'Tudo que ainda não foi para o financeiro', arquivadas: 'NFs que já foram para o financeiro, que não vão a ele (diretas) ou que foram canceladas' };
     const vazios = {
         aberto: `Nada em aberto. Processe um XML na Entrada de NF ou importe o relatório do ERP.<div class="actions-row"><button type="button" class="action-chip edit-chip" onclick="switchToScreen('screen-xml-editor', 'Entrada de NF')">Entrada de NF</button></div>`,
-        arquivadas: 'Nenhuma NF arquivada ainda. As NFs aparecem aqui depois que são enviadas ao financeiro.'
+        arquivadas: 'Nenhuma NF arquivada ainda. As NFs aparecem aqui depois que vão para o financeiro, são marcadas como diretas ou são canceladas.'
     };
     const pagina = visiveis.slice(0, limiteControle);
     const nProvaveis = todos.filter(it => it.possivelNota).length;
@@ -459,6 +467,33 @@ async function marcarNfDireta(chave) {
         else if (it.nf) await nfsProcessadasCollection.doc(it.nf.id).update({ semFinanceiro: true });
         toast('✓ NF marcada como "Não vai ao financeiro" — está em Arquivadas, com a etiqueta Direta.');
     } catch (e) { console.error('Erro ao marcar NF direta:', e); toast('✕ Erro ao marcar a NF.'); }
+}
+// 2.96.24: cancelar NF — a NF sai de Em aberto e vai para Arquivadas como "Cancelada".
+// Desassociação lógica das cotações: nada é apagado da NF (itens, códigos da cotação e tratamentos ficam
+// gravados como estavam); a NF só passa a ser ignorada onde ela contaria como recebida de um pedido —
+// Central do Pedido (js/11), conferência/itens fora do pedido (js/23) e vínculo ERP→pedido (js/19).
+// Por isso dá para desfazer: limpar a flag devolve a NF para Em aberto com tudo como estava.
+async function cancelarNfControle(chave) {
+    const it = itemControlePorChave(chave); if (!it || it.tipo !== 'nf' || !it.nf) return;
+    const nf = it.nf;
+    showConfirmModal({
+        title: 'Cancelar esta NF?',
+        message: `NF ${nf.nf} — ${it.nomeFornecedor || ''}\nEla sai de Em aberto e vai para Arquivadas como Cancelada. Deixa de contar nas cotações — Central do Pedido e conferência passam a ignorá-la — e os dados ficam gravados na NF. Dá para desfazer em Arquivadas.`,
+        confirmText: 'Cancelar NF', confirmClass: 'danger',
+        onConfirm: async () => {
+            try {
+                await nfsProcessadasCollection.doc(nf.id).update({ cancelada: true, canceladaEm: dataLocalISO() });
+                toast('✓ NF cancelada. Ela não conta mais nas cotações.');
+            } catch (e) { console.error('Erro ao cancelar NF:', e); toast('✕ Erro ao cancelar a NF.'); }
+        }
+    });
+}
+async function desfazerCancelamentoNf(chave) {
+    const it = itemControlePorChave(chave); if (!it || it.tipo !== 'nf' || !it.nf) return;
+    try {
+        await nfsProcessadasCollection.doc(it.nf.id).update({ cancelada: false });
+        toast('✓ Cancelamento desfeito. A NF voltou para Em aberto.');
+    } catch (e) { console.error('Erro ao desfazer cancelamento:', e); toast('✕ Erro ao desfazer o cancelamento.'); }
 }
 async function voltarNfParaAberto(chave) {
     const it = itemControlePorChave(chave); if (!it || it.tipo !== 'nf') return;
@@ -1110,7 +1145,7 @@ async function compartilharLista(){const texto=DOM.saida.value;if(!texto.trim())
 async function exportar(){if(DOM.saida.value==="")return toast("Nada para copiar.");await navigator.clipboard.writeText(DOM.saida.value);toast("✓ Lista copiada!")}
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/17-historico-controle-nfs.js'] = '2.96.23';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/17-historico-controle-nfs.js'] = '2.96.24';
 
 // 2.29.0: a nota do Gerenciar é uma cópia (valor/vencimento) feita no envio. Se a NF/ERP ligada mudar depois
 // (ERP reimportado, XML corrigido), a cópia ficava velha sem aviso. Aqui só se DETECTA e se oferece "Usar da NF":

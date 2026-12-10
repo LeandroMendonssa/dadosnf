@@ -1019,8 +1019,8 @@ teste('Histórico no Firebase', 'Lotes da migração respeitam o limite do Fires
 teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
-    _ok(esp['js/23-conferencia-automatica.js'] === '2.96.17', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.23', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.24', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -1118,6 +1118,107 @@ teste('Cartão do Controle de NFs', 'Pílula de observação é só exibição',
     const trecho = h.slice(Math.max(0, i - 40), i + 30);
     _ok(trecho.indexOf('onclick') === -1, 'pílula com onclick: ' + trecho);
     _ok(h.indexOf('onclick="abrirEditorNf(\'nf123\')"') !== -1, 'pílula tirou o toque do cartão');
+});
+
+// ---- Cancelar NF (2.96.24)
+const CNPJ_CANCELAR_TESTE = '10571984000114';
+function cenarioCancelarNf() {
+    const salvo = {
+        cotacoes: listaCotacoes.slice(), nfs: listaNfsProcessadas.slice(), erps: listaEntradasErp.slice(),
+        banco: { ...bancoAssociacoesFornecedor },
+        resolver: (typeof resolverCnpjsFornecedorSpData === 'undefined') ? undefined : resolverCnpjsFornecedorSpData,
+        dup: (typeof dupExcluida === 'undefined') ? undefined : dupExcluida
+    };
+    listaCotacoes.length = 0;
+    listaCotacoes.push({ pedido: '1770', origem: 'CTI', fornecedores: [{ cnpj: CNPJ_CANCELAR_TESTE, razaoSocial: 'ASTRA FARMA' }], itens: [
+        { codProduto: '144', cnpjFornecedor: CNPJ_CANCELAR_TESTE, nomeOficial: 'CEFTRIAXONA 1G', quantidade: '200', precoUnitario: '3,4698' }
+    ] });
+    listaNfsProcessadas.length = 0;
+    listaNfsProcessadas.push({ id: 'nf-canc', nf: '189486', serie: '1', fornecedor: 'ASTRA FARMA', cnpjFornecedor: CNPJ_CANCELAR_TESTE, pedido: '1770', emissao: '2026-12-07', processadoEm: '2026-12-07T10:00:00', valorTotal: 693.96, itens: [
+        { cProd: 'ANTI0019', xProd: 'CEFTRIAXONA 1G FRASCO', codigoSmartCompras: '144', quantidade: 200, valorUnitario: 3.4698 }
+    ] });
+    listaEntradasErp.length = 0;
+    return salvo;
+}
+function restaurarCancelarNf(s) {
+    listaCotacoes.length = 0; listaCotacoes.push(...s.cotacoes);
+    listaNfsProcessadas.length = 0; listaNfsProcessadas.push(...s.nfs);
+    listaEntradasErp.length = 0; listaEntradasErp.push(...s.erps);
+    bancoAssociacoesFornecedor = s.banco;
+    resolverCnpjsFornecedorSpData = s.resolver;
+    dupExcluida = s.dup;
+}
+teste('Cancelar NF', 'NF cancelada vira situação cancelada e vai para Arquivadas', () => {
+    const ctx = cenarioCancelarNf();
+    try {
+        listaNfsProcessadas[0].cancelada = true;
+        const itens = montarControleNfs();
+        const it = itens.find(x => x.numeroNf === '189486');
+        _ok(it && it.situacao === 'cancelada', 'situação: ' + (it && it.situacao));
+        _ok(abaDoItemControle(it) === 'arquivadas', 'aba: ' + abaDoItemControle(it));
+        _ok(!itens.some(x => x.numeroNf === '189486' && abaDoItemControle(x) === 'aberto'), 'cancelada em aberto');
+    } finally { restaurarCancelarNf(ctx); }
+});
+teste('Cancelar NF', 'Cartão da NF cancelada mostra Cancelada e Desfazer, sem À relação', () => {
+    selecaoControleAtiva = false;
+    const it = itemControleTeste(); it.situacao = 'cancelada';
+    const h = renderCardControleNf(it);
+    _ok(h.indexOf('Cancelada') !== -1, 'sem selo Cancelada');
+    _ok(h.indexOf('Desfazer cancelamento') !== -1, 'sem Desfazer cancelamento');
+    _ok(h.indexOf('À relação') === -1, 'À relação numa NF cancelada');
+    _ok(h.indexOf('Cancelar NF') === -1, 'Cancelar NF numa NF cancelada');
+});
+teste('Cancelar NF', 'Cartão da NF recebida mostra Cancelar NF', () => {
+    selecaoControleAtiva = false;
+    const h = renderCardControleNf(itemControleTeste());
+    _ok(h.indexOf('Cancelar NF') !== -1, 'sem botão Cancelar NF');
+    _ok(h.indexOf('À relação') !== -1, 'sem botão À relação');
+});
+teste('Cancelar NF', 'NF cancelada não aparece como fora do pedido', () => {
+    if (typeof itensForaDoPedido !== 'function') return;
+    const ctx = cenarioCancelarNf();
+    try {
+        const nf = listaNfsProcessadas[0];
+        nf.itens = [{ cProd: 'X1', xProd: 'DIPIRONA 500MG', codigoSmartCompras: '9999' }];
+        const fora = itensForaDoPedido('1770');
+        _ok(fora.length === 1 && fora[0].tipo === 'fora_cotacao' && fora[0].nf === '189486', 'controle: ' + JSON.stringify(fora));
+        nf.cancelada = true;
+        _ok(itensForaDoPedido('1770').length === 0, 'cancelada ainda apontada');
+    } finally { restaurarCancelarNf(ctx); }
+});
+teste('Cancelar NF', 'NF cancelada não entra na entrega do pedido', () => {
+    const ctx = cenarioCancelarNf();
+    try {
+        const forn = { cnpj: CNPJ_CANCELAR_TESTE };
+        const r = calcularEntregaFornecedorPedido('1770', forn, []);
+        _ok(r.nfsApp.length === 1 && r.nfsApp[0].id === 'nf-canc', 'controle: ' + JSON.stringify(r.nfsApp));
+        listaNfsProcessadas[0].cancelada = true;
+        _ok(calcularEntregaFornecedorPedido('1770', forn, []).nfsApp.length === 0, 'cancelada na entrega');
+    } finally { restaurarCancelarNf(ctx); }
+});
+teste('Cancelar NF', 'NF cancelada não soma no recebido da comparação', () => {
+    const ctx = cenarioCancelarNf();
+    try {
+        dupExcluida = () => false;
+        const item = _compararFontesPedidoCalc('1770').find(x => x.codProduto === '144');
+        _ok(item && item.quantidadeFaturada === 200, 'controle: ' + (item && item.quantidadeFaturada));
+        listaNfsProcessadas[0].cancelada = true;
+        const item2 = _compararFontesPedidoCalc('1770').find(x => x.codProduto === '144');
+        _ok(item2 && item2.quantidadeFaturada === null, 'cancelada somando: ' + (item2 && item2.quantidadeFaturada));
+    } finally { restaurarCancelarNf(ctx); }
+});
+teste('Cancelar NF', 'NF cancelada não fornece o pedido no vínculo ERP', () => {
+    if (typeof vincularEntradaErpComNf !== 'function') return;
+    const ctx = cenarioCancelarNf();
+    try {
+        bancoAssociacoesFornecedor = { a1: { nfNumero: '189486', cnpjFornecedor: CNPJ_CANCELAR_TESTE, codigoSmartCompras: '144' } };
+        resolverCnpjsFornecedorSpData = (cod) => cod === 'SP1' ? [CNPJ_CANCELAR_TESTE] : [];
+        listaCotacoes.length = 0; // sem cotação: o pedido só pode vir da NF
+        const bloco = { nf: '189486', codigoFornecedorSpData: 'SP1', valor: '693,96', data: '07/12/2026' };
+        _ok(vincularEntradaErpComNf(bloco).pedido === '1770', 'controle: pedido não veio da NF');
+        listaNfsProcessadas[0].cancelada = true;
+        _ok(vincularEntradaErpComNf(bloco).pedido === null, 'cancelada fornecendo pedido');
+    } finally { restaurarCancelarNf(ctx); }
 });
 
 // ---- Total do item na Entrada de NF (2.96.20)
@@ -1343,4 +1444,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.23';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.24';

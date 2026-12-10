@@ -653,7 +653,8 @@ function _compararFontesPedidoCalc(pedido, opcoes) {
     // NF de mais de um pedido: nf.pedido é sempre o principal (compatível com
     // toda NF já salva antes desta funcionalidade); nf.pedidos (plural) só
     // existe quando a NF tem itens de mais de uma cotação.
-    const nfPertenceAoPedido = nf => nf.pedido === pedido || (nf.pedidos && nf.pedidos.includes(pedido));
+    // 2.96.24: NF cancelada não conta como recebida do pedido — desassociação lógica do cancelamento (js/17).
+    const nfPertenceAoPedido = nf => !nf.cancelada && (nf.pedido === pedido || (nf.pedidos && nf.pedidos.includes(pedido)));
     // opcoes.nfExtra = a NF que está sendo tratada na tela (ainda não salva, ou
     // já salva): entra na conta no lugar da gravada, sem gravar nada.
     const nfExtra = opcoes && opcoes.nfExtra && nfPertenceAoPedido(opcoes.nfExtra) ? opcoes.nfExtra : null;
@@ -906,7 +907,7 @@ function calcularEntregaFornecedorPedido(pedido, fornecedor, compItens) {
     const entidade = cnpjsDaMesmaEntidadeFornecedor(fornecedor.cnpj);
     const manual = (cotacao.chegadasPorFornecedor || {})[chave] || null;
     const codigos = new Set(produtos.map(p => p.codProduto));
-    const nfPertence = nf => nf.pedido === pedido || (nf.pedidos && nf.pedidos.includes(pedido));
+    const nfPertence = nf => !nf.cancelada && (nf.pedido === pedido || (nf.pedidos && nf.pedidos.includes(pedido))); // 2.96.24: NF cancelada não conta
 
     const nfsApp = listaNfsProcessadas
         .filter(nf => nfPertence(nf) && (nf.itens || []).some(it => codigos.has(it.codigoSmartCompras) && (!it.pedidoItem || it.pedidoItem === pedido)))
@@ -2012,4 +2013,4 @@ function marcarFalsoPositivoUnidade(codigoSpData) {
     if (!produto.ignorarDivergenciaUnidade) alternarIgnorarDivergenciaProdutoSpData(codigoSpData);
 }
 function multiPedidoAtivo() { return pedidosAdicionaisXml.length > 0; }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.14';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.24';

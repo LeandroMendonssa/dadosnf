@@ -16,12 +16,12 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.23', nome: 'Aviso do Firebase, busca de produtos, assistente e Controle de NFs', status: 'atual', data: '10/12/2026 às 12:24',
-        novidades: ['O aviso vermelho do Firebase não pede mais reload: o app garante o login antes de carregar os dados e, se negar no início, tenta de novo sozinho. Só aparece o aviso quando a negação é confirmada — e o aviso agora tem "Tentar de novo".', 'Buscar produto no cadastro SP Data agora é por palavras e entende unidade: "ceftriaxona 1g" acha "CEFTRIAXONA 1GR".', 'O assistente interno agora tem o botão "Testar IA" (diz se o Worker está no ar e quanto demorou), entende perguntas do dia a dia ("onde está a ceftriaxona", "qual o preço", "quem ganhou", "quantas vieram") e mostra o resumo de preços nas respostas. Perguntas sem resposta ficam guardadas neste aparelho para ensinar depois.', 'No Controle de NFs, o cartão já mostra o recurso sugerido — "C/C CTI (sugerido)" — antes mesmo de clicar em "À relação". A confirmação continua sendo o envio.'],
-        implementado: ['js/05: iniciarDadosAppSeNecessario espera o token do Firebase antes de assinar os listeners; erroFirebase classifica "permission-denied" no início da sessão como transitório e agenda até 3 tentativas sozinho (2s, 6s, 15s) sem aviso e sem reload; o aviso confirmado ganhou o botão "Tentar de novo".', 'js/16: buscaCasaEmTexto com normTokenUnidade — cada palavra digitada precisa aparecer em alguma palavra do nome e "1GR" vira "1G"; a lista de Produtos SP Data passa a usar essa busca.', 'js/37: palavras de pergunta (onde, quem, preço, ganhou, vieram, custa...) saíram do caminho da busca; o resumo de preços já calculado passou a aparecer na resposta; botão "Testar IA" com chamada mínima ao Worker; perguntas sem resposta guardadas em localStorage com contador, Ver e Limpar na barra do assistente.', 'js/17: recursoSugeridoControle com cache por render — o mesmo cálculo que o "À relação" já usava — e o cartão do Controle mostra o sugerido marcado como sugerido quando não há nota ligada.', 'style.css: regra do contador de perguntas sem resposta, completa e sem vazar estilo.', 'sw.js: APP_VERSAO_SW em 2.96.23 — o nome do cache acompanha a versão do app, senão o app abriria com os arquivos da versão anterior vindos do cache. Por isso o sw.js entra no zip de toda versão.'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/05-listeners-dados.js', 'js/16-spdata-textos.js', 'js/17-historico-controle-nfs.js', 'js/37-assistente.js', 'js/70-testes-automaticos.js'],
-        mudou: ['O aviso do Firebase só aparece quando a negação é confirmada; negações no início da sessão são tentadas de novo sozinhas. A busca de produtos e o assistente entendem mais perguntas; o cartão do Controle mostra o recurso sugerido. Nada mudou em como os dados são gravados.'],
-        testar: ['Abrir o app num navegador novo e conferir que não aparece o aviso vermelho e não precisa recarregar; se aparecer, tocar em "Tentar de novo".', 'Produtos SP Data: buscar "ceftriaxona 1g" e conferir que acha o 1GR.', 'Assistente: tocar em "Testar IA" e conferir o resultado; perguntar "onde está a ceftriaxona" e "qual o preço da ceftriaxona".', 'Controle de NFs: abrir uma NF recebida sem nota e conferir "Observação: C/C ... (sugerido)".', 'Modo Desenvolvedor → Testes automáticos: rodar os grupos "Aviso do Firebase", "Busca de produtos SP Data", "Assistente interno" e "Observação no Controle de NFs".']
+        numero: '2.96.24', nome: 'Cancelar NF no Controle de NFs', status: 'atual', data: '10/12/2026 às 15:39',
+        novidades: ['No Controle de NFs, a NF recebida agora tem o botão "Cancelar NF". Cancelada, ela sai de Em aberto e vai para Arquivadas com o selo "Cancelada", e deixa de contar nas cotações: Central do Pedido e conferência passam a ignorá-la, e o vínculo ERP→pedido não usa mais ela para achar o pedido. Os dados e as associações ficam gravados na NF — nada é apagado — e dá para desfazer o cancelamento em Arquivadas, que devolve a NF para Em aberto com tudo como estava.'],
+        implementado: ['js/17: situação nova "cancelada" no Controle de NFs (vence qualquer outra situação), aba Arquivadas, selo "Cancelada", botão "Cancelar NF" só para NF recebida (a que já foi para a relação tem nota ligada), botão "Desfazer cancelamento" em Arquivadas e confirmação antes de cancelar; a devolução pendente não aparece mais no cartão cancelado.', 'js/11: nfPertenceAoPedido e o nfPertence do cálculo de entrega ignoram NF cancelada — ela não soma no recebido nem na comparação do pedido.', 'js/23: itensForaDoPedido ignora NF cancelada.', 'js/19: vincularEntradaErpComNf não usa NF cancelada para achar o pedido, e a marca "não vai ao financeiro" de uma NF cancelada não governa mais a entrada do ERP.', 'js/70: grupo novo "Cancelar NF" com 7 testes (situação e aba, cartão cancelado e recebido, fora do pedido, entrega, comparação e vínculo ERP).', 'sw.js: APP_VERSAO_SW em 2.96.24 — o nome do cache acompanha a versão do app, senão o app abriria com os arquivos da versão anterior vindos do cache. Por isso o sw.js entra no zip de toda versão.'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/11-central-pedido.js', 'js/17-historico-controle-nfs.js', 'js/19-erp-reconciliacao.js', 'js/23-conferencia-automatica.js', 'js/70-testes-automaticos.js'],
+        mudou: ['NF cancelada não conta mais nas cotações (Central do Pedido, conferência e vínculo ERP→pedido a ignoram). Nada é apagado da NF: os itens e as associações com a cotação ficam gravados, só deixam de contar — por isso o cancelamento pode ser desfeito. O botão só aparece para NF recebida.'],
+        testar: ['Controle de NFs: abrir uma NF recebida e conferir o botão "Cancelar NF"; cancelar e conferir que ela some de Em aberto e aparece em Arquivadas com o selo "Cancelada".', 'Central do Pedido: conferir que os itens da NF cancelada voltam a aparecer como não recebidos.', 'Em Arquivadas, tocar em "Desfazer cancelamento" e conferir que a NF volta para Em aberto.', 'Modo Desenvolvedor → Testes automáticos: rodar o grupo "Cancelar NF".']
     },
 ];
 
@@ -30,15 +30,15 @@ const HISTORICO_FASES = [
 // a entrada atual no código, os arquivos de versões antigas perderiam a versão esperada.
 // Ao fazer uma versão nova, acrescente aqui cada arquivo da entrada nova com a versão nova.
 const HISTORICO_ARQUIVOS = {
-    'index.html': '2.96.23',
-    'style.css': '2.96.23',
-    'js/14-historico-mudancas.js': '2.96.23',
-    'js/23-conferencia-automatica.js': '2.96.17',
-    'js/70-testes-automaticos.js': '2.96.23',
+    'index.html': '2.96.24',
+    'style.css': '2.96.24',
+    'js/14-historico-mudancas.js': '2.96.24',
+    'js/23-conferencia-automatica.js': '2.96.24',
+    'js/70-testes-automaticos.js': '2.96.24',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.19',
     'js/10-entrada-nf-xml.js': '2.96.20',
-    'js/11-central-pedido.js': '2.96.14',
+    'js/11-central-pedido.js': '2.96.24',
     'js/33-verificacoes-entrada.js': '2.96.14',
     'js/47-resumo-pendencias.js': '2.96.10',
     'js/48-inicio-lote.js': '2.96.10',
@@ -68,12 +68,12 @@ const HISTORICO_ARQUIVOS = {
     'js/09-anotacoes.js': '2.88.0',
     'js/30-navegacao.js': '2.88.0',
     'js/58-assistente-associacoes.js': '2.88.0',
-    'js/17-historico-controle-nfs.js': '2.96.23',
+    'js/17-historico-controle-nfs.js': '2.96.24',
     'js/20-editor-nf.js': '2.96.21',
     'js/32-auditoria-retroativa.js': '2.80.3',
     'js/31-ajuda.js': '2.96.21',
     'js/18-erp-fornecedores-spdata.js': '2.80.0',
-    'js/19-erp-reconciliacao.js': '2.80.0',
+    'js/19-erp-reconciliacao.js': '2.96.24',
     'js/67-saude-cadastros.js': '2.79.2',
     'js/65-notas-pendentes.js': '2.79.0',
     'js/08-fornecedores-logo.js': '2.77.0',
@@ -113,7 +113,7 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.24.6',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.23.0',
-    'sw.js': '2.96.23',
+    'sw.js': '2.96.24',
     'js/74-historico-legado.js': '2.96.18',
 };
 
@@ -591,4 +591,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.23';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.24';

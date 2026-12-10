@@ -94,7 +94,7 @@ function vincularEntradaErpComNf(bloco) {
         const codigosSmartCompras = [...new Set(associacoesCorrespondentes.map(a => a.codigoSmartCompras))];
         // 2.0.8 (causa das "divergências fantasma"): o pedido de uma NF com XML processado é o que está gravado NA NF. Antes o app
         // pegava a primeira cotação (a mais recente) que tivesse QUALQUER item em comum — e era frequente cair no pedido errado.
-        const nfDoXml = listaNfsProcessadas.find(n => n.pedido && normNfNumero(n.nf) === normNfNumero(bloco.nf) && cnpjsFornecedor.includes(n.cnpjFornecedor));
+        const nfDoXml = listaNfsProcessadas.find(n => !n.cancelada && n.pedido && normNfNumero(n.nf) === normNfNumero(bloco.nf) && cnpjsFornecedor.includes(n.cnpjFornecedor)); // 2.96.24: NF cancelada não fornece o pedido
         let pedido = nfDoXml ? String(nfDoXml.pedido) : null;
         if (!pedido) { // sem NF encontrada: escolhe a cotação que cobre MAIS itens associados (não a primeira)
             let melhor = 0;
@@ -416,7 +416,8 @@ function resolverStatusFluxoEntradaErp(bloco, vinculo, docExistente) {
         return { statusFluxo: 'historico_direto', notaVinculadaId: null, avisoJaExisteNotaManual: false, bloqueioFornecedor: true };
     }
     // Fase 38: NF só de XML que já foi marcada como "não vai ao financeiro" — a entrada do ERP herda a marca.
-    const nfXmlMarcada = listaNfsProcessadas.find(n => n.semFinanceiro && n.nf === bloco.nf && (n.serie || '') === (bloco.serie || ''));
+    // 2.96.24: NF cancelada não governa o fluxo da entrada do ERP — a marca dela não vale mais.
+    const nfXmlMarcada = listaNfsProcessadas.find(n => !n.cancelada && n.semFinanceiro && n.nf === bloco.nf && (n.serie || '') === (bloco.serie || ''));
     if (nfXmlMarcada) return { statusFluxo: 'historico_direto', notaVinculadaId: null, avisoJaExisteNotaManual: false, marcadaDireta: true };
 
     // Reaproveita a checagem de duplicidade já existente (fluxo manual de
@@ -893,4 +894,4 @@ async function confirmarImportacaoLote() {
         }
     });
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/19-erp-reconciliacao.js'] = '2.80.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/19-erp-reconciliacao.js'] = '2.96.24';
