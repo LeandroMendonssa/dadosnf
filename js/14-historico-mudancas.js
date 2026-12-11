@@ -16,12 +16,12 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.25', nome: 'NF cancelada sem duplicidade, busca com entrega, XML corrigido e data de entrada no editor', status: 'atual', data: '10/12/2026 às 17:13',
-        novidades: ['Quando uma NF é cancelada, os avisos de duplicidade dela somem em todos os lugares: na Entrada de NF, na Central do Pedido e na tela de Atenção. A NF nova que veio para substituir a cancelada também não é mais apontada como duplicada da antiga.', 'Na busca da tela inicial, o cartão do produto agora mostra a observação do fornecedor (o comentário dele na cotação) e a NF em que o item foi entregue, quando já foi entregue.', 'No editor da NF, na aba XML, agora tem o botão "Baixar XML Corrigido", igual ao da Entrada de NF: baixa o XML original com as correções feitas no editor — lote e validade corrigidos, código corrigido e quantidades e valores na unidade da cotação.', 'No editor da NF, o cabeçalho agora mostra a data de entrada — a mesma do "Lançada" do Controle de NFs. Quando o relatório do ERP já subiu, aparece a data de entrada real do SP Data; antes disso, aparece o dia que a NF entrou no app. Não tem campo novo para digitar.'],
-        implementado: ['js/53: dupAnalisar ignora NF cancelada como original, dupInfo não aponta NF cancelada como alvo e dupDaTela não aponta NF cancelada aberta na tela — com isso o aviso some na Entrada de NF, na Central do Pedido e na Atenção.', 'js/17: ao cancelar e ao desfazer o cancelamento, a NF já muda na hora no aparelho e o cache da duplicidade é limpo, sem esperar o Firebase. dataEntradaNf (ERP > emissão > dia no app) é a regra única da data de entrada, usada pelo Controle e pelo editor.', 'js/13: o cartão do resultado da busca (renderCardResultadoItem) mostra a observação do fornecedor (obsFornecedorDoItemCotacao: o Comentario da resposta, só quando é comentário de verdade e não o nome do produto) e as NFs que entregaram o item (nfsEntregaDoItemCotacao: só NFs não canceladas do mesmo pedido e fornecedor).', 'js/49: correcaoXmlItem (pura) calcula o que muda em cada item do XML — qCom e vUnCom com os valores salvos, qTrib e vUnTrib seguindo o fator, cProd com o código salvo e rastro nLote e dVal com lote e validade salvos — e baixarXmlCorrigidoDaNf aplica no XML original e baixa como "-corrigido.xml".', 'js/20: botão "Baixar XML Corrigido" na aba XML do editor, ao lado de "Baixar XML"; cabeçalho do editor ganhou a célula "Entrada" (htmlCelulaEntradaEditorNf), com a grade passando de 3 para 4 colunas no style.css.', 'js/70: grupos novos "Duplicidade e NF cancelada" com 3 testes, "Busca com entrega" com 3 testes, "XML corrigido do editor" com 3 testes e "Data de entrada no editor" com 3 testes.', 'sw.js: APP_VERSAO_SW em 2.96.25 — o nome do cache acompanha a versão do app, senão o app abriria com os arquivos da versão anterior vindos do cache. Por isso o sw.js entra no zip de toda versão.'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/13-relatorios-divergencias.js', 'js/17-historico-controle-nfs.js', 'js/20-editor-nf.js', 'js/49-danfe.js', 'js/53-nf-duplicada.js', 'js/70-testes-automaticos.js'],
-        mudou: ['NF cancelada não gera mais aviso de duplicidade em lugar nenhum, e a NF nova que substitui a cancelada também não é apontada como duplicada. O cartão da busca mostra a observação do fornecedor e a NF da entrega. O editor da NF ganhou o botão de baixar o XML corrigido. O editor da NF mostra a data de entrada no cabeçalho, igual à do Controle, e ela vira a data real do SP Data quando o ERP sobe. Nada é apagado ou regravado no Firebase por essas mudanças: o XML corrigido só é baixado, não é salvo na NF.'],
-        testar: ['Central do Pedido e Atenção: depois de cancelar a NF, conferir que o aviso de duplicidade dela sumiu; abrir a NF nova e conferir que ela não é apontada como duplicada da cancelada.', 'Busca na tela inicial: pesquisar "MASCA" e conferir a observação do fornecedor e a linha "Entregue na NF" no cartão do produto.', 'Editor da NF, aba XML: tocar em "Baixar XML Corrigido" e conferir que o arquivo vem com a validade e o lote corrigidos.', 'Editor da NF: abrir a NF 399382 e conferir "Entrada 08/12/26" no cabeçalho; depois de subir o ERP, conferir que vira a data de entrada do SP Data.', 'Modo Desenvolvedor → Testes automáticos: rodar os grupos "Duplicidade e NF cancelada", "Busca com entrega", "XML corrigido do editor" e "Data de entrada no editor".']
+        numero: '2.96.26', nome: 'Nome do arquivo baixado da NF em Configurações', status: 'atual', data: '11/12/2026 às 09:18',
+        novidades: ['Em Ajustes › Personalização › Arquivos baixados, agora dá para escolher o nome do arquivo baixado da NF: "Apelido + número", como hoje, ou só "NF". Vale para o XML, o XML corrigido e o PDF da DANFE. A escolha é só da sua conta e acompanha você em qualquer aparelho.'],
+        implementado: ['js/49: nomeArquivoDanfe passa a respeitar a escolha, com padraoNomeArquivoNf e nomeArquivoDanfeComPadrao, pura e testável: com "NF", o arquivo sai como NF.xml, NF corrigido.xml ou NF.pdf; com "Apelido + número", continua como hoje. Os nomes de reserva, quando o XML não pode ser lido, seguem a mesma escolha.', 'index.html: Ajustes › Personalização ganhou "Arquivos baixados", com o seletor do nome do arquivo; a tela nova está no mapa de telas em js/01 e na busca de Ajustes em js/29.', 'js/28: escolherNomeArquivoNf grava a escolha em appConfig.personalizacao e aplicarTransicoesExtras deixa o seletor com o valor salvo ao abrir o app.', 'js/70: grupo novo "Nome do arquivo baixado" com 3 testes.', 'sw.js: APP_VERSAO_SW em 2.96.26 — o nome do cache acompanha a versão do app, senão o app abriria com os arquivos da versão anterior vindos do cache. Por isso o sw.js entra no zip de toda versão.'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/01-nucleo-config-estado.js', 'js/14-historico-mudancas.js', 'js/28-transicoes-ios.js', 'js/29-busca-ajustes.js', 'js/49-danfe.js', 'js/70-testes-automaticos.js'],
+        mudou: ['O arquivo baixado da NF agora pode sair só como "NF" quando você escolhe assim em Personalização › Arquivos baixados; sem mudar nada, continua "Apelido + número", como hoje. Nada é apagado ou regravado no Firebase por essa mudança: só muda o nome do arquivo que baixa.'],
+        testar: ['Ajustes › Personalização › Arquivos baixados: trocar para "Só NF", baixar o XML de uma NF e conferir que o arquivo sai como NF.xml; baixar o PDF da DANFE e conferir NF.pdf; voltar para "Apelido + número" e conferir que volta a sair com o apelido e o número.', 'Modo Desenvolvedor → Testes automáticos: rodar o grupo "Nome do arquivo baixado".']
     },
 ];
 
@@ -30,11 +30,11 @@ const HISTORICO_FASES = [
 // a entrada atual no código, os arquivos de versões antigas perderiam a versão esperada.
 // Ao fazer uma versão nova, acrescente aqui cada arquivo da entrada nova com a versão nova.
 const HISTORICO_ARQUIVOS = {
-    'index.html': '2.96.25',
-    'style.css': '2.96.25',
-    'js/14-historico-mudancas.js': '2.96.25',
+    'index.html': '2.96.26',
+    'style.css': '2.96.26',
+    'js/14-historico-mudancas.js': '2.96.26',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.25',
+    'js/70-testes-automaticos.js': '2.96.26',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.19',
     'js/10-entrada-nf-xml.js': '2.96.20',
@@ -49,7 +49,7 @@ const HISTORICO_ARQUIVOS = {
     'js/72-buscar-xml-chave.js': '2.96.7',
     'js/13-relatorios-divergencias.js': '2.96.25',
     'js/16-spdata-textos.js': '2.96.23',
-    'js/49-danfe.js': '2.96.25',
+    'js/49-danfe.js': '2.96.26',
     'js/59-historico-smartcompras.js': '2.96.2',
     'favorito-cotacao.html': '2.95.2',
     'favorito-historico.html': '2.95.2',
@@ -57,7 +57,7 @@ const HISTORICO_ARQUIVOS = {
     'icones/fav-historico.svg': '2.95.2',
     'js/60-novos-finalizados.js': '2.95.2',
     'js/24-novidades-versao.js': '2.95.1',
-    'js/01-nucleo-config-estado.js': '2.93.1',
+    'js/01-nucleo-config-estado.js': '2.96.26',
     'js/62-linguagem.js': '2.92.1',
     'js/40-agenda-trabalho.js': '2.92.0',
     'js/41-notificacoes-push.js': '2.92.0',
@@ -80,7 +80,7 @@ const HISTORICO_ARQUIVOS = {
     'js/39-central-auditoria.js': '2.76.0',
     'js/71-divergencias-cards.js': '2.76.0',
     'js/06-exportar-pdf.js': '2.75.3',
-    'js/28-transicoes-ios.js': '2.73.31',
+    'js/28-transicoes-ios.js': '2.96.26',
     'js/69-unir-fornecedores.js': '2.73.30',
     'js/34-atencao.js': '2.73.28',
     'js/68-conflito-edicao.js': '2.73.22',
@@ -90,7 +90,7 @@ const HISTORICO_ARQUIVOS = {
     'novo-visual.css': '2.73.0',
     'js/64-novo-visual.js': '2.96.21',
     'js/03-dados-notas.js': '2.70.0',
-    'js/29-busca-ajustes.js': '2.68.0',
+    'js/29-busca-ajustes.js': '2.96.26',
     'js/63-modo-dev.js': '2.68.0',
     'style-vidro.css': '2.64.0',
     'js/45-exportar-cotacao.js': '2.61.0',
@@ -113,7 +113,7 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.24.6',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.23.0',
-    'sw.js': '2.96.25',
+    'sw.js': '2.96.26',
     'js/74-historico-legado.js': '2.96.18',
 };
 
@@ -591,4 +591,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.25';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.26';

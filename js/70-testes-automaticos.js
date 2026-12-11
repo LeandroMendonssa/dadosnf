@@ -1020,7 +1020,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.25', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.26', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -1358,6 +1358,34 @@ teste('Data de entrada no editor', 'Controle usa a mesma data do editor', () => 
     } finally { restaurarCancelarNf(ctx); }
 });
 
+// ---- Nome do arquivo baixado (2.96.26)
+teste('Nome do arquivo baixado', 'com "NF", o arquivo sai como NF.pdf', () => {
+    const N = window.nomeArquivoDanfeComPadrao;
+    _ok(typeof N === 'function', 'nomeArquivoDanfeComPadrao não exposto');
+    const d = { emit: { nome: 'SUPERMED', doc: '10571984000114' }, nNF: '1097601' };
+    _ok(N(d, 'nf') === 'NF.pdf', 'nome com NF: ' + N(d, 'nf'));
+});
+teste('Nome do arquivo baixado', 'com "Apelido + número", o arquivo sai com o apelido e o número', () => {
+    const N = window.nomeArquivoDanfeComPadrao;
+    _ok(typeof N === 'function', 'nomeArquivoDanfeComPadrao não exposto');
+    const d = { emit: { nome: 'SUPERMED', doc: '10571984000114' }, nNF: '1097601' };
+    _ok(N(d, 'apelido') === 'SUPERMED 1097601.pdf', 'nome com apelido: ' + N(d, 'apelido'));
+});
+teste('Nome do arquivo baixado', 'a escolha lida da configuração vale "nf" só quando marcada', () => {
+    const P = window.padraoNomeArquivoNf;
+    _ok(typeof P === 'function', 'padraoNomeArquivoNf não exposto');
+    const pz = (typeof appConfig !== 'undefined' && appConfig.personalizacao) || {};
+    const antes = pz.nomeArquivoNf;
+    try {
+        pz.nomeArquivoNf = 'nf';
+        _ok(P() === 'nf', 'nf marcado e não lido');
+        pz.nomeArquivoNf = 'apelido';
+        _ok(P() === 'apelido', 'apelido marcado e não lido');
+        delete pz.nomeArquivoNf;
+        _ok(P() === 'apelido', 'sem escolha devia ser apelido');
+    } finally { if (antes === undefined) delete pz.nomeArquivoNf; else pz.nomeArquivoNf = antes; }
+});
+
 // ---- Total do item na Entrada de NF (2.96.20)
 teste('Total do item na Entrada de NF', 'Total = quantidade × preço unitário', () => {
     _ok(Math.abs(totalItemXml({ qComOriginal: 3, vUnComOriginal: 102.17 }) - 306.51) < 0.005, '3 × 102,17');
@@ -1581,4 +1609,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.25';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.26';

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="author" content="Leandro Mendonça">
-    <meta name="app-versao" content="2.96.25">
+    <meta name="app-versao" content="2.96.26">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Minhas Notas</title>
     <meta name="mobile-web-app-capable" content="yes">
@@ -805,6 +805,7 @@
                     <li><a data-screen="screen-pz-menus" data-title="Menus e Barra Inferior"><i class="icon fa-solid fa-bars-staggered" style="background-color: #34c759;"></i> <span class="pz-txt">Menus e Barra Inferior<small>Ordem e o que fica na barra ou em "Mais"</small></span> <i class="fa-solid fa-chevron-right"></i></a></li>
                     <li><a data-screen="screen-pz-assinatura" data-title="Assinatura dos relatórios"><i class="icon fa-solid fa-signature" style="background-color: #5856d6;"></i> <span class="pz-txt">Assinatura dos relatórios<small>Nome, cargo e contatos no fim do resumo de pendências</small></span> <i class="fa-solid fa-chevron-right"></i></a></li>
                     <li><a data-screen="screen-pz-logo" data-title="Logo da Instituição"><i class="icon fa-solid fa-image" style="background-color: #f5a623;"></i> <span class="pz-txt">Logo da Instituição<small>Aparece nos PDFs e é a mesma para todos</small></span> <i class="fa-solid fa-chevron-right"></i></a></li>
+                    <li><a data-screen="screen-pz-arquivos" data-title="Arquivos baixados"><i class="icon fa-solid fa-file-arrow-down" style="background-color: #0a84ff;"></i> <span class="pz-txt">Arquivos baixados<small>Nome do XML, do XML corrigido e do PDF da DANFE</small></span> <i class="fa-solid fa-chevron-right"></i></a></li>
                 </ul>
             </div>
             <div class="app-screen" id="screen-pz-aparencia">
@@ -912,6 +913,11 @@
                     <div class="campo"><label>Posição horizontal</label><input type="range" id="logo-aj-x" min="-100" max="100" step="2" value="0" oninput="logoAjusteMudou(false)" onchange="logoAjusteMudou(true)" style="width:100%"></div>
                     <div class="campo"><label>Posição vertical</label><input type="range" id="logo-aj-y" min="-100" max="100" step="2" value="0" oninput="logoAjusteMudou(false)" onchange="logoAjusteMudou(true)" style="width:100%"></div>
                     <div class="actions-row"><button class="actions-button is-neutral" onclick="logoAjusteRestaurar()"><span class="icon-wrapper"><i class="fa-solid fa-rotate-left"></i></span> Restaurar padrão</button></div>
+                </div>
+            </div>
+            <div class="app-screen" id="screen-pz-arquivos">
+                <div class="card">
+                    <div class="campo"> <label for="nome-arquivo-nf-select">Nome do arquivo baixado</label> <select id="nome-arquivo-nf-select" onchange="escolherNomeArquivoNf(this.value)"> <option value="apelido">Apelido + número (como hoje)</option> <option value="nf">Só “NF”</option> </select> <div class="campo-dica">Vale para o XML, o XML corrigido e o PDF da DANFE baixados de uma NF. Com “Só NF”, o arquivo sai sempre como NF.xml ou NF.pdf.</div> </div>
                 </div>
             </div>
 

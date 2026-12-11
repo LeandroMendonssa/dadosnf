@@ -458,7 +458,14 @@ function desenharDanfe(d, S, opt) {
 
 
 /* ============ Integração com a Entrada de NF ============ */
-function nomeArquivoDanfe(d) {
+// 2.96.26: nome do arquivo baixado da NF (XML, XML corrigido e PDF da DANFE) —
+// 'apelido' (padrão, como hoje) ou 'nf' (só "NF"). A escolha fica em
+// Personalização › Arquivos baixados e vale só para a sua conta.
+function padraoNomeArquivoNf() {
+  try { const pz = (typeof appConfig !== 'undefined' && appConfig.personalizacao) || {}; return pz.nomeArquivoNf === 'nf' ? 'nf' : 'apelido'; } catch (e) { return 'apelido'; }
+}
+function nomeArquivoDanfeComPadrao(d, padrao) {
+  if (padrao === 'nf') return 'NF.pdf';
   // 2.39.0: padrão do app, "APELIDO DO FORNECEDOR + número da NF" (sem apelido, usa o nome do XML)
   const limpa = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, ' ').trim();
   let forn = '';
@@ -466,6 +473,11 @@ function nomeArquivoDanfe(d) {
   forn = limpa(forn || d.emit.nome).split(' ').slice(0, 4).join(' ');
   return ((forn ? forn + ' ' : '') + (d.nNF || 'sem numero') + '.pdf').replace(/\s+/g, ' ');
 }
+function nomeArquivoDanfe(d) {
+  return nomeArquivoDanfeComPadrao(d, padraoNomeArquivoNf());
+}
+window.padraoNomeArquivoNf = padraoNomeArquivoNf;   // 2.96.26: exposto para os testes automáticos (js/70)
+window.nomeArquivoDanfeComPadrao = nomeArquivoDanfeComPadrao;   // 2.96.26: idem
 function gerarDanfePdf(texto, modelo) {
   const d = lerNFe(texto);
   const pdf = new PdfOut(); desenharDanfe(d, pdf, { nLiteral: false, modeloForcado: modelo || null });
@@ -504,7 +516,7 @@ function baixarXmlDaNf(nfId) {
   const xml = nf && nf.xmlDados && nf.xmlDados.xmlOriginal;
   if (!xml) { toast('O XML original desta NF não está guardado (NF antiga ou arquivo muito grande).'); return; }
   let nome = 'NF.xml';
-  try { nome = nomeArquivoDanfe(lerNFe(String(xml))).replace(/\.pdf$/, '.xml'); } catch (e) { nome = ('NF ' + (nf.nf || '') + '.xml').replace(/\s+/g, ' '); }
+  try { nome = nomeArquivoDanfe(lerNFe(String(xml))).replace(/\.pdf$/, '.xml'); } catch (e) { nome = padraoNomeArquivoNf() === 'nf' ? 'NF.xml' : ('NF ' + (nf.nf || '') + '.xml').replace(/\s+/g, ' '); }
   const blob = new Blob([xml], { type: 'application/xml' });
   const url = URL.createObjectURL(blob), a = document.createElement('a');
   a.href = url; a.download = nome; document.body.appendChild(a); a.click(); document.body.removeChild(a);
@@ -552,7 +564,7 @@ function baixarXmlCorrigidoDaNf(nfId) {
   const serializer = new XMLSerializer();
   let xmlString = serializer.serializeToString(doc);
   if (!xmlString.startsWith('<?xml')) xmlString = '<?xml version="1.0" encoding="UTF-8"?>' + xmlString;
-  const nome = (window.nomePadraoDeXml && nomePadraoDeXml(xmlString, ' corrigido')) || ('NF ' + (nf.nf || '') + '-corrigido.xml').replace(/\s+/g, ' ');
+  const nome = (window.nomePadraoDeXml && nomePadraoDeXml(xmlString, ' corrigido')) || (padraoNomeArquivoNf() === 'nf' ? 'NF corrigido.xml' : ('NF ' + (nf.nf || '') + '-corrigido.xml').replace(/\s+/g, ' '));
   const blob = new Blob([xmlString], { type: 'application/xml' });
   const url = URL.createObjectURL(blob), a = document.createElement('a');
   a.href = url; a.download = nome; document.body.appendChild(a); a.click(); document.body.removeChild(a);
@@ -634,4 +646,4 @@ if (typeof document !== 'undefined') {
   document.addEventListener('DOMContentLoaded', danfeModeloNovoSincronizar); danfeModeloNovoSincronizar();
 }
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/49-danfe.js'] = '2.96.25';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/49-danfe.js'] = '2.96.26';

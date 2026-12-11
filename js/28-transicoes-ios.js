@@ -26,6 +26,7 @@
         if (document.documentElement.getAttribute('data-mov-total') !== (rm === 'ignorar' ? '1' : '0')) document.documentElement.setAttribute('data-mov-total', rm === 'ignorar' ? '1' : '0');
         const rs = document.getElementById('reduzir-mov-select'); if (rs) rs.value = rm;
         const cs = document.getElementById('cascata-select'); if (cs) cs.value = pz.cascata === 'nao' ? 'nao' : 'sim';
+        const na = document.getElementById('nome-arquivo-nf-select'); if (na) na.value = pz.nomeArquivoNf === 'nf' ? 'nf' : 'apelido';   // 2.96.26
         const modo = pz.carregamento === 'texto' ? 'texto' : 'blocos';
         document.querySelectorAll('#carregamento-options .transition-option').forEach(b => b.classList.toggle('active', b.dataset.value === modo));
     };
@@ -48,6 +49,11 @@
 // leandromendonssa
     window.escolherCascata = function (v) {
         appConfig.personalizacao.cascata = v === 'nao' ? 'nao' : 'sim';
+        salvarPersonalizacao();
+    };
+    // 2.96.26: nome do arquivo baixado da NF (Personalização › Arquivos baixados)
+    window.escolherNomeArquivoNf = function (v) {
+        appConfig.personalizacao.nomeArquivoNf = v === 'nf' ? 'nf' : 'apelido';
         salvarPersonalizacao();
     };
     window.escolherCarregamento = function (modo) {
@@ -229,4 +235,4 @@
         mostrarCarregando(screenId);
     };
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/28-transicoes-ios.js'] = '2.73.31';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/28-transicoes-ios.js'] = '2.96.26';
