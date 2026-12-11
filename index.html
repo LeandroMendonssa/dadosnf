@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="author" content="Leandro Mendonça">
-    <meta name="app-versao" content="2.96.26">
+    <meta name="app-versao" content="2.96.27">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Minhas Notas</title>
     <meta name="mobile-web-app-capable" content="yes">
@@ -620,6 +620,26 @@
                     <span id="cotacoes-selecao-contador" class="anotacoes-selecao-contador">Toque nas cotações para selecionar</span>
                 </div>
                 <input type="file" id="cotacao-xml-file-input" accept=".xml,.txt,text/xml,application/xml,text/plain" style="display:none;" onchange="handleArquivoXmlSmartCompras(this.files[0])">
+
+                <div class="card mb-3" id="card-importar-cotacao-xml">
+                    <h3 class="card-titulo card-titulo-sm">Importar cotação (XML)</h3>
+                    <div class="xml-dropzone" id="cotacao-xml-dropzone" onclick="document.getElementById('cotacao-xml-file-input').click()">
+                        <i class="fa-solid fa-file-arrow-up" style="font-size:22px;color:var(--text-light);"></i>
+                        <div>Arraste o XML da cotação aqui ou toque para escolher o arquivo</div>
+                        <div id="cotacao-xml-nome-arquivo" style="font-size:12px;color:var(--accent-color);font-weight:600;"></div>
+                    </div>
+                    <div class="actions-row mt-3">
+                        <button class="actions-button is-neutral" onclick="alternarColarXmlCotacao()"><span class="icon-wrapper"><i class="fa-solid fa-paste"></i></span> Colar XML</button>
+                    </div>
+                    <div id="cotacao-xml-colado-campo" style="display:none;" class="mt-3">
+                        <div class="campo">
+                            <textarea id="cotacao-xml-colado" class="form-field import-textarea" placeholder="Cole aqui o XML exportado do SmartCompras..."></textarea>
+                        </div>
+                        <div class="actions-row mt-3">
+                            <button class="actions-button" onclick="importarXmlCotacaoColado()"><span class="icon-wrapper"><i class="fa-solid fa-check"></i></span> Importar XML colado</button>
+                        </div>
+                    </div>
+                </div>
 
                 <div class="card" id="card-preview-importacao-xml" style="display:none; margin-bottom:16px;">
                     <h3 class="card-titulo card-titulo-sm">Prévia da Importação</h3>

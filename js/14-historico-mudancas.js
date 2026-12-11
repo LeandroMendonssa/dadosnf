@@ -16,12 +16,12 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.26', nome: 'Nome do arquivo baixado da NF em Configurações', status: 'atual', data: '11/12/2026 às 09:18',
-        novidades: ['Em Ajustes › Personalização › Arquivos baixados, agora dá para escolher o nome do arquivo baixado da NF: "Apelido + número", como hoje, ou só "NF". Vale para o XML, o XML corrigido e o PDF da DANFE. A escolha é só da sua conta e acompanha você em qualquer aparelho.'],
-        implementado: ['js/49: nomeArquivoDanfe passa a respeitar a escolha, com padraoNomeArquivoNf e nomeArquivoDanfeComPadrao, pura e testável: com "NF", o arquivo sai como NF.xml, NF corrigido.xml ou NF.pdf; com "Apelido + número", continua como hoje. Os nomes de reserva, quando o XML não pode ser lido, seguem a mesma escolha.', 'index.html: Ajustes › Personalização ganhou "Arquivos baixados", com o seletor do nome do arquivo; a tela nova está no mapa de telas em js/01 e na busca de Ajustes em js/29.', 'js/28: escolherNomeArquivoNf grava a escolha em appConfig.personalizacao e aplicarTransicoesExtras deixa o seletor com o valor salvo ao abrir o app.', 'js/70: grupo novo "Nome do arquivo baixado" com 3 testes.', 'sw.js: APP_VERSAO_SW em 2.96.26 — o nome do cache acompanha a versão do app, senão o app abriria com os arquivos da versão anterior vindos do cache. Por isso o sw.js entra no zip de toda versão.'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/01-nucleo-config-estado.js', 'js/14-historico-mudancas.js', 'js/28-transicoes-ios.js', 'js/29-busca-ajustes.js', 'js/49-danfe.js', 'js/70-testes-automaticos.js'],
-        mudou: ['O arquivo baixado da NF agora pode sair só como "NF" quando você escolhe assim em Personalização › Arquivos baixados; sem mudar nada, continua "Apelido + número", como hoje. Nada é apagado ou regravado no Firebase por essa mudança: só muda o nome do arquivo que baixa.'],
-        testar: ['Ajustes › Personalização › Arquivos baixados: trocar para "Só NF", baixar o XML de uma NF e conferir que o arquivo sai como NF.xml; baixar o PDF da DANFE e conferir NF.pdf; voltar para "Apelido + número" e conferir que volta a sair com o apelido e o número.', 'Modo Desenvolvedor → Testes automáticos: rodar o grupo "Nome do arquivo baixado".']
+        numero: '2.96.27', nome: 'Importar cotação sem arquivo: arrastar ou colar o XML', status: 'atual', data: '11/12/2026 às 10:20',
+        novidades: ['Na tela de Cotações, a importação do XML agora tem um campo de arrastar-e-soltar, igual ao da entrada da NF, e um botão "Colar XML": dá para colar o texto do XML exportado do SmartCompras e importar sem baixar arquivo nem abrir o seletor.'],
+        implementado: ['index.html: a tela de Cotações ganhou o cartão "Importar cotação (XML)" com o campo de arrastar (xml-dropzone) e o campo de colar (textarea + botão), no mesmo padrão do cartão de relatório de ganhadores.', 'js/14: o parse do XML saiu de handleArquivoXmlSmartCompras para processarTextoXmlSmartCompras, que aceita o texto vindo de arquivo ou colado; textoPareceXmlCotacao barra vazio e texto comum antes de tentar o parse; importarXmlCotacaoColado importa o texto colado e alternarColarXmlCotacao mostra e esconde o campo.', 'js/06: o campo de arrastar da cotação usa o mesmo padrão do editor de XML (dragover/dragleave/drop) e chama handleArquivoXmlSmartCompras com o arquivo solto.', 'js/70: grupo novo "Importar cotação sem arquivo" com 3 testes.', 'sw.js: APP_VERSAO_SW em 2.96.27 — o nome do cache acompanha a versão do app, senão o app abriria com os arquivos da versão anterior vindos do cache. Por isso o sw.js entra no zip de toda versão.'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/06-exportar-pdf.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js'],
+        mudou: ['A importação da cotação aceita agora o XML arrastado para o campo ou colado como texto, além do arquivo escolhido no seletor, como hoje. Nada muda no que é importado: o mesmo parse, a mesma prévia e a mesma confirmação. Nada é apagado ou regravado no Firebase por essa mudança.'],
+        testar: ['Cotações: arrastar um XML exportado do SmartCompras para o campo e conferir que abre a prévia; tocar em "Colar XML", colar o texto do XML e tocar em "Importar XML colado" e conferir que abre a mesma prévia; importar pelo seletor, como hoje, e conferir que continua igual.', 'Modo Desenvolvedor → Testes automáticos: rodar o grupo "Importar cotação sem arquivo".']
     },
 ];
 
@@ -30,11 +30,11 @@ const HISTORICO_FASES = [
 // a entrada atual no código, os arquivos de versões antigas perderiam a versão esperada.
 // Ao fazer uma versão nova, acrescente aqui cada arquivo da entrada nova com a versão nova.
 const HISTORICO_ARQUIVOS = {
-    'index.html': '2.96.26',
-    'style.css': '2.96.26',
-    'js/14-historico-mudancas.js': '2.96.26',
+    'index.html': '2.96.27',
+    'style.css': '2.96.27',
+    'js/14-historico-mudancas.js': '2.96.27',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.26',
+    'js/70-testes-automaticos.js': '2.96.27',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.19',
     'js/10-entrada-nf-xml.js': '2.96.20',
@@ -79,7 +79,7 @@ const HISTORICO_ARQUIVOS = {
     'js/08-fornecedores-logo.js': '2.77.0',
     'js/39-central-auditoria.js': '2.76.0',
     'js/71-divergencias-cards.js': '2.76.0',
-    'js/06-exportar-pdf.js': '2.75.3',
+    'js/06-exportar-pdf.js': '2.96.27',
     'js/28-transicoes-ios.js': '2.96.26',
     'js/69-unir-fornecedores.js': '2.73.30',
     'js/34-atencao.js': '2.73.28',
@@ -113,7 +113,7 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.24.6',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.23.0',
-    'sw.js': '2.96.26',
+    'sw.js': '2.96.27',
     'js/74-historico-legado.js': '2.96.18',
 };
 
@@ -541,16 +541,30 @@ function calcularDiffCotacao(antiga, nova) {
     return diffs;
 }
 
+// 2.96.27: o texto do XML pode vir de arquivo ou colado — o parse é o mesmo.
+// textoPareceXmlCotacao só barra vazio e texto comum antes de tentar o parse.
+function textoPareceXmlCotacao(texto) {
+    if (typeof texto !== 'string') return false;
+    const t = texto.replace(/^\uFEFF/, '').trim();
+    return t.length >= 10 && t[0] === '<' && t.indexOf('>') > 0;
+}
+
+function processarTextoXmlSmartCompras(texto) {
+    const limpo = String(texto || '').replace(/^\uFEFF/, '').replace(/^[\s\u0000]+/, '');
+    const parsed = parseXmlSmartCompras(limpo);
+    const existente = listaCotacoes.find(c => c.pedido === parsed.pedido) || null;
+    const diff = existente ? calcularDiffCotacao(existente, parsed) : [];
+    importacaoXmlPendente = { parsed, existente, diff };
+    renderPreviewImportacaoXml();
+    return parsed;
+}
+
 function handleArquivoXmlSmartCompras(file) {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = (e) => {
         try {
-            const parsed = parseXmlSmartCompras(String(e.target.result || '').replace(/^\uFEFF/, '').replace(/^[\s\u0000]+/, ''));   // 2.25.4: aceita .txt/BOM
-            const existente = listaCotacoes.find(c => c.pedido === parsed.pedido) || null;
-            const diff = existente ? calcularDiffCotacao(existente, parsed) : [];
-            importacaoXmlPendente = { parsed, existente, diff };
-            renderPreviewImportacaoXml();
+            processarTextoXmlSmartCompras(String(e.target.result || ''));
         } catch (err) {
             console.error('Erro ao importar XML SmartCompras:', err);
             toast('✕ ' + (err.message || 'Erro ao ler o XML.'));
@@ -558,6 +572,30 @@ function handleArquivoXmlSmartCompras(file) {
     };
     reader.readAsText(file, 'UTF-8');
     document.getElementById('cotacao-xml-file-input').value = '';
+}
+
+// 2.96.27: importa o XML colado no campo, sem passar pelo seletor de arquivo.
+function importarXmlCotacaoColado() {
+    const ta = document.getElementById('cotacao-xml-colado');
+    const texto = ta ? ta.value : '';
+    if (!textoPareceXmlCotacao(texto)) { toast('Cole o XML exportado do SmartCompras antes de importar.'); return; }
+    try {
+        processarTextoXmlSmartCompras(texto);
+        if (ta) ta.value = '';
+        const campo = document.getElementById('cotacao-xml-colado-campo');
+        if (campo) campo.style.display = 'none';
+    } catch (err) {
+        console.error('Erro ao importar XML colado:', err);
+        toast('✕ ' + (err.message || 'Erro ao ler o XML.'));
+    }
+}
+
+function alternarColarXmlCotacao() {
+    const campo = document.getElementById('cotacao-xml-colado-campo');
+    if (!campo) return;
+    const abrir = campo.style.display === 'none';
+    campo.style.display = abrir ? 'block' : 'none';
+    if (abrir) { const ta = document.getElementById('cotacao-xml-colado'); if (ta) ta.focus(); }
 }
 
 function renderPreviewImportacaoXml() {
@@ -591,4 +629,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.26';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.27';

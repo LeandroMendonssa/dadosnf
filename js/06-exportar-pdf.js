@@ -396,6 +396,23 @@ document.addEventListener('DOMContentLoaded', () => {
             if (e.dataTransfer.files[0]) handleArquivoXml(e.dataTransfer.files[0]);
         });
     }
+
+    // 2.96.27: arrastar-e-soltar na importação de cotação — mesmo padrão do
+    // editor de XML; o arquivo solto entra por handleArquivoXmlSmartCompras.
+    const cotDropzone = document.getElementById('cotacao-xml-dropzone');
+    if (cotDropzone) {
+        cotDropzone.addEventListener('dragover', e => { e.preventDefault(); cotDropzone.classList.add('drag'); });
+        cotDropzone.addEventListener('dragleave', () => cotDropzone.classList.remove('drag'));
+        cotDropzone.addEventListener('drop', e => {
+            e.preventDefault();
+            cotDropzone.classList.remove('drag');
+            if (e.dataTransfer.files[0]) {
+                const nomeEl = document.getElementById('cotacao-xml-nome-arquivo');
+                if (nomeEl) nomeEl.textContent = e.dataTransfer.files[0].name;
+                handleArquivoXmlSmartCompras(e.dataTransfer.files[0]);
+            }
+        });
+    }
     
     document.querySelectorAll('.settings-list-group a[data-screen]').forEach(link => { link.addEventListener('click', (e) => { e.preventDefault(); switchToScreen(link.dataset.screen, link.dataset.title); }); });
     document.getElementById('close-btn').addEventListener('click', () => {
@@ -465,4 +482,4 @@ function marcaAutoriaPdf(doc) {
 // Assinatura discreta no console do navegador.
 try { console.log('%cAlmoxarifado · desenvolvido por Leandro Mendonça', 'color:#8a97a8;font-size:11px'); } catch (e) { }
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/06-exportar-pdf.js'] = '2.75.3';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/06-exportar-pdf.js'] = '2.96.27';

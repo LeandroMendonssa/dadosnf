@@ -1020,7 +1020,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.26', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.27', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -1386,6 +1386,40 @@ teste('Nome do arquivo baixado', 'a escolha lida da configuração vale "nf" só
     } finally { if (antes === undefined) delete pz.nomeArquivoNf; else pz.nomeArquivoNf = antes; }
 });
 
+// ---- Importar cotação sem arquivo (2.96.27)
+teste('Importar cotação sem arquivo', 'textoPareceXmlCotacao aceita XML e rejeita vazio ou texto comum', () => {
+    _ok(typeof textoPareceXmlCotacao === 'function', 'textoPareceXmlCotacao não definida');
+    _ok(textoPareceXmlCotacao('<?xml version="1.0"?><Cotacao><Cabecalho><PDC>1773</PDC></Cabecalho></Cotacao>'), 'XML com prólogo não aceito');
+    _ok(textoPareceXmlCotacao('<Cotacao><Cabecalho><PDC>1773</PDC></Cabecalho></Cotacao>'), 'XML sem prólogo não aceito');
+    _ok(!textoPareceXmlCotacao(''), 'vazio devia ser rejeitado');
+    _ok(!textoPareceXmlCotacao('   '), 'só espaços devia ser rejeitado');
+    _ok(!textoPareceXmlCotacao('relatório de fornecedores ganhadores'), 'texto comum devia ser rejeitado');
+    _ok(!textoPareceXmlCotacao(null), 'null devia ser rejeitado');
+});
+teste('Importar cotação sem arquivo', 'colar vazio não importa nada', () => {
+    const ta = document.getElementById('cotacao-xml-colado');
+    if (!ta) return; // sem o campo no DOM, roda no app
+    const antes = importacaoXmlPendente;
+    ta.value = '';
+    importarXmlCotacaoColado();
+    _ok(importacaoXmlPendente === antes, 'pendência mudou com texto vazio');
+});
+teste('Importar cotação sem arquivo', 'XML colado abre a prévia do pedido', () => {
+    if (typeof DOMParser === 'undefined') return; // sem DOMParser offline, roda no app
+    const card = document.getElementById('card-preview-importacao-xml');
+    const resumo = document.getElementById('resumo-importacao-xml');
+    if (!card || !resumo) return; // sem DOM no harness, roda no app
+    const xml = '<?xml version="1.0" encoding="UTF-8"?><Cotacao><Cabecalho><PDC>1773</PDC><Data_Vencimento>09/12/2026</Data_Vencimento><Hora_Vencimento>08:00</Hora_Vencimento></Cabecalho><Fornecedores><Fornecedor><CNPJ>12345678000190</CNPJ><Razao_Social>BIOLINE FIOS CIRURGICOS LTDA</Razao_Social></Fornecedor></Fornecedores><Itens><Item><Cod_Produto>1</Cod_Produto><Quantidade>10</Quantidade><Resposta><CNPJ>12345678000190</CNPJ><Fabricante>BIOLINE</Fabricante><Embalagem>UN</Embalagem><Preco_Unitario>10,00</Preco_Unitario><Preco_Total>100,00</Preco_Total><Comentario>FIO TESTE</Comentario></Resposta></Item></Itens></Cotacao>';
+    const parsed = processarTextoXmlSmartCompras(xml);
+    _ok(parsed.pedido === '1773', 'pedido lido: ' + parsed.pedido);
+    _ok(parsed.fornecedores.length === 1 && parsed.itens.length === 1, 'fornecedor/item lidos');
+    _ok(importacaoXmlPendente && importacaoXmlPendente.parsed.pedido === '1773', 'prévia não ficou pendente');
+    _ok(card.style.display === 'block', 'prévia não apareceu');
+    _ok(String(resumo.innerHTML).indexOf('1773') >= 0, 'resumo sem o pedido');
+    importacaoXmlPendente = null;
+    card.style.display = 'none';
+});
+
 // ---- Total do item na Entrada de NF (2.96.20)
 teste('Total do item na Entrada de NF', 'Total = quantidade × preço unitário', () => {
     _ok(Math.abs(totalItemXml({ qComOriginal: 3, vUnComOriginal: 102.17 }) - 306.51) < 0.005, '3 × 102,17');
@@ -1609,4 +1643,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.26';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.27';
