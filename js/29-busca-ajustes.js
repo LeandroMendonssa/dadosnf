@@ -25,7 +25,7 @@
     const PZ = 'Personalização';
     // opções da Personalização: [título, palavras, tela, título da tela, id do campo, caminho]
     const OPCOES = [
-        ['Tema do Aplicativo', 'claro escuro oceano por do sol floresta ameixa vinho cor', 'screen-pz-aparencia', 'Aparência', 'theme-select'],
+        ['Tema do Aplicativo', 'claro escuro oceano por do sol floresta ameixa vinho cor prototipo novo visual', 'screen-pz-aparencia', 'Aparência', 'theme-select'],
         ['Estilo dos Ícones', 'icone solido material contorno duplo tom', 'screen-pz-aparencia', 'Aparência', 'icon-theme-select'],
         ['Fonte do Aplicativo', 'fonte letra arial inter serif mono montserrat tipografia', 'screen-pz-aparencia', 'Aparência', 'font-select'],
         ['Densidade das Listas', 'densidade confortavel compacta espacamento', 'screen-pz-aparencia', 'Aparência', 'density-select'],
@@ -100,4 +100,4 @@
     window.buscaAjustes = { procurar };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/29-busca-ajustes.js'] = '2.96.26';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/29-busca-ajustes.js'] = '2.96.30';

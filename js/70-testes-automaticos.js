@@ -1640,4 +1640,60 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.29';
+// ---- Tema Protótipo (2.96.30): o visual do protótipo como tema à parte
+function protoCssTexto() {
+    const textos = [];
+    const andar = rs => { for (const r of rs) { try { textos.push(r.cssText || ''); if (r.cssRules) andar(r.cssRules); } catch (e) { } } };
+    for (const folha of document.styleSheets) { try { andar(folha.cssRules || []); } catch (e) { } }
+    return textos.join('\n');
+}
+teste('Tema Protótipo', 'Opções Protótipo existem no seletor de tema', () => {
+    const sel = document.getElementById('theme-select');
+    _ok(!!sel, 'sem #theme-select');
+    const vals = Array.from(sel.options || []).map(o => o.value);
+    _ok(vals.indexOf('prototipo') !== -1 && vals.indexOf('prototipo-escuro') !== -1, 'faltam: ' + vals.join(','));
+    const rot = Array.from(sel.options || []).map(o => o.textContent || '');
+    _ok(rot.some(t => /Protótipo \(claro\)/.test(t)) && rot.some(t => /Protótipo \(escuro\)/.test(t)), 'rótulos: ' + rot.join(' | '));
+});
+teste('Tema Protótipo', 'Paleta OKLCH do tema claro está no CSS', () => {
+    const tudo = protoCssTexto();
+    _ok(/body\[data-theme="prototipo"\]\s*\{[^}]*--accent-color:\s*oklch\(52% 0\.16 255\)/.test(tudo), 'sem --accent-color oklch(52% 0.16 255) no claro');
+    _ok(/body\[data-theme="prototipo"\]\s*\{[^}]*--bg-primary:\s*oklch\(97\.5% 0\.008 240\)/.test(tudo), 'sem --bg-primary oklch(97.5% 0.008 240)');
+    _ok(/body\[data-theme="prototipo"\]\s*\{[^}]*--border-color:\s*oklch\(22% 0\.02 250 \/ 0\.09\)/.test(tudo), 'sem --border-color com alfa no claro');
+});
+teste('Tema Protótipo', 'Paleta OKLCH do tema escuro está no CSS', () => {
+    const tudo = protoCssTexto();
+    _ok(/body\[data-theme="prototipo-escuro"\]\s*\{[^}]*--bg-primary:\s*oklch\(16% 0\.015 250\)/.test(tudo), 'sem --bg-primary oklch(16% 0.015 250) no escuro');
+    _ok(/body\[data-theme="prototipo-escuro"\]\s*\{[^}]*--accent-color:\s*oklch\(68% 0\.13 255\)/.test(tudo), 'sem --accent-color oklch(68% 0.13 255) no escuro');
+    _ok(/body\[data-theme="prototipo-escuro"\]\s*\{[^}]*--bg-tertiary:\s*oklch\(24% 0\.015 250\)/.test(tudo), 'sem --bg-tertiary oklch(24% 0.015 250) no escuro');
+});
+teste('Tema Protótipo', 'Cartão do tema: raio 20px e sombra do protótipo', () => {
+    const tudo = protoCssTexto();
+    _ok(/body\[data-theme="prototipo"\] \.card[^{]*\{[^}]*border-radius:\s*20px/.test(tudo), 'sem .card 20px no tema');
+    _ok(/body\[data-theme="prototipo"\] \.card[^{]*\{[^}]*box-shadow:\s*var\(--shadow-md\)/.test(tudo), 'sem box-shadow var(--shadow-md) no .card do tema');
+});
+teste('Tema Protótipo', 'Altura do app em dvh e filtro ativo na tinta (CSS)', () => {
+    const tudo = protoCssTexto();
+    _ok(/body\[data-theme="prototipo"\] \.app-container[^{]*\{[^}]*height:\s*100dvh/.test(tudo), 'sem height 100dvh no tema');
+    _ok(/body\[data-theme="prototipo"\] \.xml-filtro-btn\.active[^{]*\{[^}]*background:\s*var\(--text-dark\)/.test(tudo), 'sem filtro ativo com background var(--text-dark)');
+});
+teste('Tema Protótipo', 'Tema claro aplicado resolve as variáveis OKLCH e os raios', () => {
+    const temaAntes = document.body.getAttribute('data-theme');
+    const probe = document.createElement('div'); probe.className = 'card';
+    const probeInput = document.createElement('input');
+    try {
+        document.body.setAttribute('data-theme', 'prototipo');
+        document.body.appendChild(probe); document.body.appendChild(probeInput);
+        const cs = getComputedStyle(document.body);
+        const accent = (cs.getPropertyValue('--accent-color') || '').replace(/\s+/g, '');
+        _ok(accent.indexOf('52%') !== -1 && accent.indexOf('255') !== -1, '--accent-color: ' + accent);
+        const borda = (cs.getPropertyValue('--border-color') || '').replace(/\s+/g, '');
+        _ok(borda.indexOf('22%') !== -1 && borda.indexOf('0.09') !== -1, '--border-color: ' + borda);
+        _ok(getComputedStyle(probe).borderRadius === '20px', 'cartão: ' + getComputedStyle(probe).borderRadius);
+        _ok(getComputedStyle(probeInput).borderRadius === '10px', 'campo: ' + getComputedStyle(probeInput).borderRadius);
+    } finally {
+        probe.remove(); probeInput.remove();
+        if (temaAntes === null) document.body.removeAttribute('data-theme'); else document.body.setAttribute('data-theme', temaAntes);
+    }
+});
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.30';

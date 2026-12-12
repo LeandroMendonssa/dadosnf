@@ -1,0 +1,182 @@
+/* style-prototipo.css — Tema Protótipo (2.96.30).
+   O visual do protótipo como tema à parte (Personalização > Aparência > Tema: "Protótipo (claro/escuro)").
+   O tema atual continua sendo o padrão; nada aqui vale fora de body[data-theme="prototipo"] ou
+   body[data-theme="prototipo-escuro"]. Valores copiados do protótipo: paleta toda em OKLCH,
+   raio externo 20px / interno 12px, bordas com alfa, sombra em duas camadas, altura em dvh.
+   O que o protótipo NÃO tinha e por isso NÃO entra aqui: gradiente em OKLCH, fade com máscara
+   nos filtros, multiply e blur na troca de ícone. Fonte continua a do app (o protótipo usava
+   Plus Jakarta Sans via Google Fonts, que nem carregou na captura; o app é offline).
+   Decisão explícita: no escuro, --brand-dark (hover do botão primário) não existe no protótipo;
+   aqui vale oklch(58% 0.14 255), um passo abaixo do brand escuro (68%). */
+
+/* --- Protótipo (claro): tokens --- */
+body[data-theme="prototipo"] {
+    --bg-primary: oklch(97.5% 0.008 240);
+    --bg-secondary: oklch(100% 0 0);
+    --bg-tertiary: oklch(96.5% 0.01 240);
+    --text-dark: oklch(22% 0.02 250);
+    --text-light: oklch(48% 0.02 250);
+    --text-faint: oklch(64% 0.015 250);
+    --border-color: oklch(22% 0.02 250 / 0.09);
+    --accent-color: oklch(52% 0.16 255);
+    --accent-color-hover: oklch(42% 0.15 255);
+    --accent-text: oklch(52% 0.16 255);
+    --accent-contrast: #ffffff;
+    --brand-soft: oklch(95% 0.04 255);
+    --button-success: oklch(60% 0.15 155);
+    --button-danger: oklch(58% 0.19 25);
+    --button-warning: oklch(68% 0.15 75);
+    --success-text: oklch(42% 0.13 155);
+    --warning-text: oklch(48% 0.12 70);
+    --info: oklch(52% 0.16 255);
+    --info-text: oklch(52% 0.16 255);
+    --success-bg: oklch(95% 0.045 155);
+    --danger-bg: oklch(96% 0.04 25);
+    --warning-bg: oklch(96% 0.05 85);
+    --info-bg: oklch(95% 0.04 255);
+    --danger-solid: oklch(58% 0.19 25);
+    --on-solid: #ffffff;
+    --radius: 20px; --r-sm: 8px; --r-md: 12px; --r-lg: 20px; --r-pill: 999px;
+    --shadow: oklch(22% 0.02 250 / 0.05);
+    --shadow-sm: 0 1px 2px oklch(22% 0.02 250 / 0.05);
+    --shadow-md: 0 1px 2px oklch(22% 0.02 250 / 0.05), 0 8px 24px oklch(22% 0.02 250 / 0.06);
+    --shadow-lg: 0 1px 2px oklch(22% 0.02 250 / 0.06), 0 12px 32px oklch(22% 0.02 250 / 0.08);
+    --glass-tint: var(--bg-secondary);
+    --glass-tint-strong: color-mix(in oklch, var(--bg-primary) 88%, transparent);
+    --glass-edge: oklch(22% 0.02 250 / 0.09);
+    --glass-edge-soft: oklch(100% 0 0 / 0.25);
+    --glass-shadow: 0 12px 32px oklch(0% 0 0 / 0.14), 0 2px 6px oklch(0% 0 0 / 0.08);
+}
+
+/* --- Protótipo (escuro): tokens — profundidade por superfícies mais claras, não por sombra --- */
+body[data-theme="prototipo-escuro"] {
+    --bg-primary: oklch(16% 0.015 250);
+    --bg-secondary: oklch(20.5% 0.015 250);
+    --bg-tertiary: oklch(24% 0.015 250);
+    --text-dark: oklch(94% 0.01 250);
+    --text-light: oklch(74% 0.012 250);
+    --text-faint: oklch(58% 0.012 250);
+    --border-color: oklch(100% 0 0 / 0.09);
+    --accent-color: oklch(68% 0.13 255);
+    --accent-color-hover: oklch(58% 0.14 255);
+    --accent-text: oklch(68% 0.13 255);
+    --accent-contrast: #ffffff;
+    --brand-soft: oklch(28% 0.06 255);
+    --button-success: oklch(60% 0.15 155);
+    --button-danger: oklch(58% 0.19 25);
+    --button-warning: oklch(68% 0.15 75);
+    --success-text: oklch(78% 0.12 155);
+    --warning-text: oklch(82% 0.12 85);
+    --info: oklch(68% 0.13 255);
+    --info-text: oklch(68% 0.13 255);
+    --success-bg: oklch(27% 0.05 155);
+    --danger-bg: oklch(28% 0.06 25);
+    --warning-bg: oklch(28% 0.05 85);
+    --info-bg: oklch(28% 0.06 255);
+    --danger-solid: oklch(58% 0.19 25);
+    --on-solid: #ffffff;
+    --radius: 20px; --r-sm: 8px; --r-md: 12px; --r-lg: 20px; --r-pill: 999px;
+    --shadow: oklch(0% 0 0 / 0.25);
+    --shadow-sm: 0 1px 2px oklch(0% 0 0 / 0.25);
+    --shadow-md: 0 1px 2px oklch(0% 0 0 / 0.25), 0 12px 28px oklch(0% 0 0 / 0.22);
+    --shadow-lg: 0 1px 2px oklch(0% 0 0 / 0.3), 0 16px 36px oklch(0% 0 0 / 0.28);
+    --glass-tint: var(--bg-secondary);
+    --glass-tint-strong: color-mix(in oklch, var(--bg-primary) 88%, transparent);
+    --glass-edge: oklch(100% 0 0 / 0.09);
+    --glass-edge-soft: oklch(100% 0 0 / 0.08);
+    --glass-shadow: 0 12px 32px oklch(0% 0 0 / 0.5), 0 2px 6px oklch(0% 0 0 / 0.35);
+}
+
+/* --- Altura do app em dvh: a barra do Safari não corta mais o conteúdo --- */
+body[data-theme="prototipo"] .app-container,
+body[data-theme="prototipo-escuro"] .app-container { height: 100vh; height: 100dvh; }
+
+/* --- Cartão externo: raio 20px, sombra do protótipo. O padding 18px/14px reproduz o
+   padding 8px do cartão do protótipo + 10px do conteúdo interno (o app não tem o
+   embrulho interno do protótipo, então o vão efetivo é o mesmo). --- */
+body[data-theme="prototipo"] .card,
+body[data-theme="prototipo-escuro"] .card {
+    border-radius: 20px; padding: 18px 18px 14px;
+    border: 1px solid var(--border-color); box-shadow: var(--shadow-md);
+}
+
+/* --- Grade de KPIs: cartão externo como o do protótipo (20px); as células seguem o raio interno de 12px via --r-md --- */
+body[data-theme="prototipo"] .kpi-grid,
+body[data-theme="prototipo-escuro"] .kpi-grid { border-radius: 20px; }
+
+/* --- Rótulo do KPI como no protótipo: versalete, 700, tinta fraca --- */
+body[data-theme="prototipo"] .kpi-label,
+body[data-theme="prototipo-escuro"] .kpi-label {
+    margin: 0; font-size: var(--fs-min); font-weight: 700; line-height: 1.4;
+    color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.02em;
+}
+
+/* --- Campos: raio 10px e anel de foco na cor suave da marca (protótipo) --- */
+body[data-theme="prototipo"] input, body[data-theme="prototipo"] select, body[data-theme="prototipo"] textarea,
+body[data-theme="prototipo-escuro"] input, body[data-theme="prototipo-escuro"] select, body[data-theme="prototipo-escuro"] textarea {
+    width: 100%; margin: 0; padding: 14px 16px; border: 1px solid transparent; border-radius: 10px;
+    font-size: var(--fs-body); font-weight: 400; line-height: 1.4;
+    background: var(--bg-tertiary); color: var(--text-dark);
+}
+body[data-theme="prototipo"] input:focus, body[data-theme="prototipo"] select:focus, body[data-theme="prototipo"] textarea:focus,
+body[data-theme="prototipo-escuro"] input:focus, body[data-theme="prototipo-escuro"] select:focus, body[data-theme="prototipo-escuro"] textarea:focus {
+    border-color: var(--accent-color); box-shadow: 0 0 0 3px var(--brand-soft); outline: 0;
+}
+
+/* --- Filtros: pílulas soltas sobre a superfície (sem o controle segmentado atual).
+   Ativo: fundo na tinta, texto no fundo — como no protótipo. --- */
+body[data-theme="prototipo"] .xml-filtro-toggle, body[data-theme="prototipo"] .output-tabs,
+body[data-theme="prototipo-escuro"] .xml-filtro-toggle, body[data-theme="prototipo-escuro"] .output-tabs {
+    gap: 8px; padding: 0; margin: 0 0 var(--space-3); background: transparent; border-radius: 0;
+}
+body[data-theme="prototipo"] .xml-filtro-btn, body[data-theme="prototipo"] .output-tab,
+body[data-theme="prototipo-escuro"] .xml-filtro-btn, body[data-theme="prototipo-escuro"] .output-tab {
+    flex: 1 1 auto; min-height: 38px; margin: 0; padding: 0 14px;
+    border: 1px solid var(--border-color); border-radius: 999px;
+    background: var(--bg-secondary); color: var(--text-light);
+    font-size: 13px; font-weight: 700; line-height: 1; box-shadow: none;
+    white-space: nowrap; text-align: center;
+}
+body[data-theme="prototipo"] .xml-filtro-btn.active, body[data-theme="prototipo"] .output-tab.active,
+body[data-theme="prototipo-escuro"] .xml-filtro-btn.active, body[data-theme="prototipo-escuro"] .output-tab.active {
+    background: var(--text-dark); color: var(--bg-primary); border-color: var(--text-dark); box-shadow: none;
+}
+
+/* --- Cabeçalho de vidro do protótipo: 88% do fundo + blur 14px (o conteúdo rola por baixo) --- */
+body[data-theme="prototipo"] .main-content > .header,
+body[data-theme="prototipo-escuro"] .main-content > .header {
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+
+/* --- Aviso (toast) como no protótipo: fundo na tinta, texto no fundo --- */
+body[data-theme="prototipo"] .toast,
+body[data-theme="prototipo-escuro"] .toast {
+    margin: 0; padding: 12px 16px; font-weight: 600; line-height: 1.4;
+    background: var(--text-dark); color: var(--bg-primary);
+}
+
+/* --- Dock: raio 18px como a barra inferior do protótipo (só no mobile; no desktop a barra é o menu lateral) --- */
+@media (max-width: 899px) {
+    body[data-theme="prototipo"] .tab-bar,
+    body[data-theme="prototipo-escuro"] .tab-bar { border-radius: 18px; }
+}
+
+/* --- Acessibilidade: sem suporte a blur ou com transparência reduzida, o vidro vira cor sólida --- */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    body[data-theme="prototipo"], body[data-theme="prototipo-escuro"] {
+        --glass-tint: var(--bg-secondary); --glass-tint-strong: var(--bg-secondary);
+    }
+}
+@media (prefers-reduced-transparency: reduce) {
+    body[data-theme="prototipo"], body[data-theme="prototipo-escuro"] {
+        --glass-tint: var(--bg-secondary); --glass-tint-strong: var(--bg-secondary);
+    }
+    body[data-theme="prototipo"] .main-content > .header,
+    body[data-theme="prototipo-escuro"] .main-content > .header {
+        -webkit-backdrop-filter: none; backdrop-filter: none;
+    }
+}
+@media (prefers-contrast: more) {
+    body[data-theme="prototipo"] { --text-light: #48484a; --border-color: #8e8e93; }
+    body[data-theme="prototipo-escuro"] { --text-light: #d1d1d6; }
+}
