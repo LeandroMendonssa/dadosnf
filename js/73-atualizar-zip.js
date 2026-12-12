@@ -13,6 +13,7 @@ function atzRender() {
     const est = document.getElementById('atz-estado'); if (!est) return;
     atzMsg(''); atzCancelar();
     atzCarregarCommits();
+    atzRetomarUltimo();
     if (!atzMestre()) { est.textContent = 'Só a conta mestre usa esta função.'; return; }
     est.textContent = 'Conferindo o token guardado…';
     atzDocRef().get().then(d => {
@@ -207,10 +208,10 @@ function atzSubir() {
         .then(t => { atzStatusSubindo('Atualizando o ramo ' + (atzCfg.branch || 'main') + '…'); atzProgresso(0.92); return atzGh('/git/commits', 'POST', { message: msg, tree: t.sha, parents: [p.commit] }); })
         .then(c => { atzProgresso(0.97); return atzGh('/git/refs/heads/' + encodeURIComponent(atzCfg.branch || 'main'), 'PATCH', { sha: c.sha }).then(() => c); })
         .then(c => {
-            atzProgresso(1); atzStatusSubindo(''); atzUltimoCommit = 'https://github.com/' + atzCfg.repo + '/commit/' + c.sha;
+            atzProgresso(1); atzStatusSubindo(''); atzUltimoCommit = 'https://github.com/' + atzCfg.repo + '/commit/' + c.sha; atzGuardarUltimoSha(c.sha);
             document.getElementById('atz-ok-titulo').textContent = '✓ Subiu! ' + (enviar.length + p.apagar.length) + ' arquivo(s) em um commit só.';
-            document.getElementById('atz-ok-texto').textContent = 'Espere cerca de um minuto pelo GitHub Pages e toque em Recarregar o app agora. O botão busca a versão nova sem depender do cache do navegador.';
-            document.getElementById('atz-conferir').style.display = 'none'; document.getElementById('atz-ok').style.display = 'block'; atzPend = null;
+            document.getElementById('atz-ok-texto').textContent = 'Acompanhe a publicação logo abaixo. Quando aparecer "No ar ✓", toque em Recarregar o app.';
+            document.getElementById('atz-conferir').style.display = 'none'; document.getElementById('atz-ok').style.display = 'block'; atzPend = null; atzAcompanharUltimo(c.sha);
         })
         .catch(e => { atzStatusSubindo(''); atzErro('atz-erro-subir', atzTraduz(e)); btn.disabled = false; rot.textContent = ' Tentar de novo'; document.getElementById('atz-prog').style.display = 'none'; });
 }
@@ -462,17 +463,18 @@ function atzArquivosRecarregar() {
 // apaga o cache da antiga). Buscar cada arquivo com cache:'reload' passa pela rede no service worker
 // e renova o cache, então o recarregamento já abre a versão nova. Sem conexão, não recarrega (não perde nada).
 function atzRecarregarForcado() {
+    // 2.96.28: recarregamento mais leve (o anterior buscava ~10 arquivos com cache:'reload' e podia derrubar o login no iPhone).
+    // Agora: pede ao service worker a versão nova (o nome do cache muda junto com a versão, então os arquivos novos vêm sozinhos),
+    // espera ele assumir por no máximo 4 s e recarrega uma vez. Só o index.html é buscado direto da rede. — leandromendonssa
     const fazer = () => {
         const btns = document.querySelectorAll('[data-atz-recarregar]');
         btns.forEach(b => { b.disabled = true; });
-        const estado = document.getElementById('atz-recarregar-estado'); if (estado) estado.textContent = 'Buscando a versão nova do GitHub…';
-        const passoSW = (typeof navigator !== 'undefined' && navigator.serviceWorker && navigator.serviceWorker.getRegistration) ? navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => null) : Promise.resolve();
-        passoSW.then(() => Promise.allSettled(atzArquivosRecarregar().map(u => fetch(u, { cache: 'reload' }).then(r => { if (!r.ok) throw new Error(u); return r.text(); }))))
-            .then(rs => {
-                const falhou = rs.filter(r => r.status === 'rejected');
-                if (falhou.length && falhou.length === rs.length) { toast('✕ Sem conexão com o GitHub. O app não foi recarregado.'); btns.forEach(b => { b.disabled = false; }); if (estado) estado.textContent = ''; return; }
-                location.reload();
-            });
+        const estado = document.getElementById('atz-recarregar-estado'); if (estado) estado.textContent = 'Buscando a versão nova…';
+        const limite = new Promise(res => setTimeout(res, 4000));
+        const passoSW = (navigator.serviceWorker && navigator.serviceWorker.getRegistration) ? navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => null) : Promise.resolve();
+        Promise.race([passoSW.then(() => fetch('index.html', { cache: 'reload' })).catch(() => null), limite])
+            .then(() => new Promise(res => setTimeout(res, 600)))
+            .then(() => { location.reload(); });
     };
     if (atzPend) {
         showConfirmModal({ title: 'Recarregar o app agora?', message: 'Você está conferindo um zip. Recarregar descarta essa conferência (o zip não se perde: é só escolher ele de novo).', confirmText: 'Recarregar', onConfirm: fazer });
@@ -480,4 +482,38 @@ function atzRecarregarForcado() {
     }
     fazer();
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/73-atualizar-zip.js'] = '2.96.19';
+// 2.96.28: acompanhamento do último commit enviado pela tela, que sobrevive a sair e voltar da tela.
+const ATZ_ULT_CHAVE = 'atzUltimoSha', ATZ_ULT_VALIDADE = 30 * 60 * 1000;
+let atzUltTimer = null, atzUltSha = '';
+function atzGuardarUltimoSha(sha) { try { localStorage.setItem(ATZ_ULT_CHAVE, JSON.stringify({ sha, t: Date.now(), repo: (atzCfg && atzCfg.repo) || '' })); } catch (e) { } }
+function atzLerUltimoSha() { try { const o = JSON.parse(localStorage.getItem(ATZ_ULT_CHAVE) || 'null'); return o && o.sha && (Date.now() - o.t) < ATZ_ULT_VALIDADE ? o : null; } catch (e) { return null; } }
+function atzRetomarUltimo() {
+    const o = atzLerUltimoSha(); if (!o) return;
+    const ok = document.getElementById('atz-ok'); if (!ok) return;
+    atzUltimoCommit = 'https://github.com/' + (o.repo || atzRepoLista()) + '/commit/' + o.sha;
+    document.getElementById('atz-ok-titulo').textContent = '✓ Último envio: ' + o.sha.slice(0, 7);
+    document.getElementById('atz-ok-texto').textContent = 'Acompanhe a publicação logo abaixo. Quando aparecer "No ar ✓", toque em Recarregar o app.';
+    ok.style.display = 'block'; atzAcompanharUltimo(o.sha);
+}
+function atzPintarUltimo(run, esperou) {
+    const el = document.getElementById('atz-ok-pub'); if (!el) return;
+    const r = atzRotuloPublicacao(run);
+    el.textContent = r ? 'Publicação: ' + r.texto : (esperou ? 'Publicação: o GitHub ainda não começou…' : 'Publicação: consultando o GitHub…');
+    el.className = 'atz-pub ' + (r ? r.classe : 'atz-pub-andamento');
+}
+function atzAcompanharUltimo(sha) {
+    if (atzUltTimer) { clearTimeout(atzUltTimer); atzUltTimer = null; }
+    atzUltSha = sha; let n = 0;
+    const volta = () => {
+        if (atzUltSha !== sha) return;
+        atzGhPublico('/actions/runs?per_page=20&branch=' + encodeURIComponent((atzCfg && atzCfg.branch) || 'main')).then(d => {
+            const runs = (d && d.workflow_runs) || [];
+            const run = runs.find(r => r && r.head_sha === sha) || null;
+            atzPintarUltimo(run, n > 0);
+            if (run) { atzRunsPorSha[sha] = run; atzAtualizarLinhasPublicacao(); }
+            if (!run || atzRunEmAndamento(run)) { if (++n < 90) atzUltTimer = setTimeout(volta, 8000); }
+        }).catch(() => { if (++n < 90) atzUltTimer = setTimeout(volta, 12000); });
+    };
+    atzPintarUltimo(null, false); volta();
+}
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/73-atualizar-zip.js'] = '2.96.28';
