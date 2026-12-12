@@ -16,12 +16,12 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.31', nome: 'Tema Protótipo: o Início no layout do protótipo (dashboard)', status: 'atual', data: '12/12/2026 às 19:58',
-        novidades: ['No tema Protótipo, o Início virou o dashboard do protótipo: cabeçalho de página com saudação e resumo do dia, 4 cartões de KPI (Notas no mês, Aguardando ERP, Divergências, Valor auditado), Notas recentes com status do cruzamento, Entrada rápida pela chave (com escanear) e Atividade, e o Resumo de pendências em largura total.', 'Os números dos KPIs são os dados reais do app — nenhum valor do protótipo (128, 23, 4, R$ 486 mil) entra como dado fixo.', 'O tema atual continua sendo o padrão: nada muda para quem não trocar o tema.'],
-        implementado: ['js/75-visual-prototipo.js (novo): segue o padrão do tema Operacional (js/64) — o tema liga a classe e o módulo reestrutura o Início (envolve renderInicio); cabeçalho com título, descrição e botões "Importar cotação" e "Ver pendências"; KPIs calculados de montarControleNfs (notas no mês, aguardando ERP = sem par no ERP e sem decisão final, divergências por tipo, valor auditado = NFs do mês com par no ERP e sem divergência); Notas recentes (4 últimas, com chip Conferida/Divergência/Não importada); chave com o mesmo fluxo da tela "Buscar XML pela chave" (validar, copiar, Meu Danfe) + escanear pelo EQP; Atividade com a mesma janela do Início atual (hoje + último dia útil); Resumo com os blocos do Resumo de pendências (pedido em negrito, linha separando).', 'style-prototipo.css: regras do Início Protótipo (cabeçalho, KPIs em dois andares, grid 1.65fr/1fr, linhas de nota/atividade, chips, chave, pendências) + --danger-text nos dois temas para o chip vermelho.', 'index.html: script js/75-visual-prototipo.js; style.css?v=2.96.31; style-prototipo.css?v=2.96.31; meta app-versao 2.96.31.', 'style.css e sw.js: só o número de versão.', 'js/70: testes do Início Protótipo — regras do layout no CSS e DOM ao vivo com o tema aplicado e restaurado (4 KPIs, cabeçalho, grid, chave, resumo).', 'Decisões: a sidebar do protótipo (menu lateral com selos e cartão de leituras do Firebase) NÃO entra nesta versão — a navegação do app continua a mesma; Atalhos e "Próximos vencimentos" não existem no Início do protótipo e não aparecem no tema Protótipo; o relógio do Início não aparece no layout do protótipo (a data continua na linha abaixo da descrição); o subtítulo da Atividade é o do Início atual (a lista é a mesma), não o "No seu tom" do protótipo — as frases em modo Leandro não existem para os eventos reais; a meta das notas não mostra a chave (o app não guarda a chave de 44 dígitos na NF) e mostra a emissão quando existe.'],
-        arquivos: ['index.html', 'style.css', 'style-prototipo.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/75-visual-prototipo.js'],
-        mudou: ['Personalização > Aparência (Tema Protótipo) > Início. Nada muda no que é salvo nem no fluxo de entrada, cotação, relatório ou DANFE; o tema atual continua o padrão.'],
-        testar: ['Personalização > Aparência > Tema: trocar para "Protótipo (claro)" e conferir o Início — cabeçalho com saudação, 4 KPIs com números reais, Notas recentes com chip, chave com Buscar e escanear, Atividade e Resumo de pendências abaixo.', 'Trocar para "Protótipo (escuro)" e conferir o mesmo Início.', 'Tocar num KPI (ex.: Aguardando ERP) e conferir se abre a tela certa; tocar numa nota recente e conferir se abre a NF.', 'Digitar uma chave no cartão e tocar Buscar: deve copiar e abrir o Meu Danfe; com chave válida, a linha abaixo mostra NF, série, UF, emissão e CNPJ.', 'Voltar para "Claro" e conferir que o Início está como antes (Atenção agora, Atalhos, Atividade recente, Próximos vencimentos).', 'Testes automáticos: devem passar todos.']
+        numero: '2.96.32', nome: 'Tema Protótipo removido: o app volta ao estado da 2.96.29', status: 'atual', data: '12/12/2026 às 20:23',
+        novidades: ['O tema Protótipo (claro e escuro) foi removido: o Início volta ao layout atual, com Atenção agora, Atalhos, Atividade recente e Próximos vencimentos.', 'O conteúdo do app é o mesmo da 2.96.29 — nada do tema permanece. A versão é 2.96.32 (e não 2.96.29) porque o atualizador só aplica versão maior que a instalada; voltando o número, o celular continuaria na 2.96.31 com o tema.'],
+        implementado: ['index.html, style.css, sw.js, js/14, js/29 e js/70 voltaram ao conteúdo da 2.96.29, com os marcadores de versão em 2.96.32.', 'style-prototipo.css e js/75-visual-prototipo.js excluídos do repositório.', 'js/29: sem as palavras de busca do tema Protótipo. js/70: sem os testes do tema Protótipo (189 testes).'],
+        arquivos: ['index.html', 'style.css', 'style-prototipo.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/29-busca-ajustes.js', 'js/70-testes-automaticos.js', 'js/75-visual-prototipo.js'],
+        mudou: ['Personalização > Aparência (Tema): as opções "Protótipo (claro)" e "Protótipo (escuro)" não existem mais. O Início volta ao layout atual. Nada muda no que é salvo.'],
+        testar: ['Abrir o app e conferir que o Início está como antes do tema (Atenção agora, Atalhos, Atividade recente, Próximos vencimentos).', 'Personalização > Aparência > Tema: conferir que não há mais as opções Protótipo.', 'Testes automáticos: devem passar todos (189).']
     },
 ];
 
@@ -30,11 +30,11 @@ const HISTORICO_FASES = [
 // a entrada atual no código, os arquivos de versões antigas perderiam a versão esperada.
 // Ao fazer uma versão nova, acrescente aqui cada arquivo da entrada nova com a versão nova.
 const HISTORICO_ARQUIVOS = {
-    'index.html': '2.96.31',
-    'style.css': '2.96.31',
-    'js/14-historico-mudancas.js': '2.96.31',
+    'index.html': '2.96.32',
+    'style.css': '2.96.32',
+    'js/14-historico-mudancas.js': '2.96.32',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.31',
+    'js/70-testes-automaticos.js': '2.96.32',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.28',
@@ -90,11 +90,9 @@ const HISTORICO_ARQUIVOS = {
     'novo-visual.css': '2.73.0',
     'js/64-novo-visual.js': '2.96.21',
     'js/03-dados-notas.js': '2.70.0',
-    'js/29-busca-ajustes.js': '2.96.30',
+    'js/29-busca-ajustes.js': '2.96.32',
     'js/63-modo-dev.js': '2.68.0',
     'style-vidro.css': '2.64.0',
-    'style-prototipo.css': '2.96.31',
-    'js/75-visual-prototipo.js': '2.96.31',
     'js/45-exportar-cotacao.js': '2.61.0',
     'style-xp.css': '2.60.0',
     'js/61-lotes-antigos.js': '2.58.1',
@@ -115,7 +113,7 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.24.6',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.23.0',
-    'sw.js': '2.96.31',
+    'sw.js': '2.96.32',
     'js/74-historico-legado.js': '2.96.29',
 };
 
@@ -646,4 +644,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.30';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.32';
