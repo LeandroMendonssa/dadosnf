@@ -125,13 +125,18 @@
         const t = typeof telaAtivaId === 'function' ? telaAtivaId() : null;
         const tem = ['screen-cotacoes', 'screen-anotacoes', 'screen-manage'].includes(t);
         const f = $('fab-acoes'); f.classList.toggle('visivel', tem);
-        f.setAttribute('aria-label', t === 'screen-cotacoes' ? 'Adicionar cotação (XML)' : t === 'screen-manage' ? 'Adicionar NF, exportar ou importar' : 'Nova anotação ou auditoria');
+        f.setAttribute('aria-label', t === 'screen-cotacoes' ? 'Importar cotação (XML)' : t === 'screen-manage' ? 'Adicionar NF, exportar ou importar' : 'Nova anotação ou auditoria');
         if (!tem) fecharLeque();
     }
     function fabClique() {
         const t = typeof telaAtivaId === 'function' ? telaAtivaId() : null;
         if ($('fab-leque').classList.contains('on')) return fecharLeque();
-        if (t === 'screen-cotacoes') { const i = $('cotacao-xml-file-input'); if (i) i.click(); }
+        if (t === 'screen-cotacoes') {
+            const l = $('fab-leque');
+            l.innerHTML = '<button type="button" data-a="arq"><i class="fa-solid fa-file-arrow-up"></i>Escolher arquivo XML</button><button type="button" data-a="colar"><i class="fa-solid fa-paste"></i>Colar XML</button>';
+            l.querySelectorAll('button').forEach(b => b.onclick = () => { fecharLeque(); if (b.dataset.a === 'arq') { const i = $('cotacao-xml-file-input'); if (i) i.click(); } else if (typeof abrirImportarCotacaoXml === 'function') abrirImportarCotacaoXml(); });
+            requestAnimationFrame(() => { l.classList.add('on'); $('fab-veu').classList.add('on'); $('fab-acoes').classList.add('aberto'); });
+        }
         else if (t === 'screen-manage') {
             const l = $('fab-leque');
             l.innerHTML = '<button type="button" data-a="nf"><i class="fa-solid fa-file-circle-plus"></i>Adicionar NF</button><button type="button" data-a="imp"><i class="fa-solid fa-file-import"></i>Importar relatório (ERP)</button>';
@@ -163,4 +168,4 @@
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ligar); else ligar();
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/54-acoes-telas.js'] = '2.52.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/54-acoes-telas.js'] = '2.96.28';

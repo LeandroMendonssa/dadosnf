@@ -155,6 +155,14 @@ function atzMensagemSugerida(p) {
     if (!m) return Promise.resolve(fallback);
     return m.dados().then(b => { const r = new TextDecoder().decode(b).match(/numero:\s*'([\d.]+)',\s*nome:\s*'([^']+)'/); return r ? r[1] + ' ' + r[2] : fallback; }).catch(() => fallback);
 }
+// 2.96.28: "Enviar também os arquivos IGUAIS" — sobe todos os arquivos do zip mesmo sem diferença (cria um commit novo e dispara nova publicação) — leandromendonssa
+function atzForcar() { const c = document.getElementById('atz-forcar'); return !!(c && c.checked); }
+function atzForcarMudou() {
+    const p = atzPend; if (!p) return;
+    const mudam = p.itens.filter(i => i.estado !== 'igual').length + p.apagar.length, forcar = atzForcar();
+    const b = document.getElementById('atz-btn-subir'); b.disabled = !(mudam || (forcar && p.itens.length));
+    b.lastChild.textContent = (mudam || forcar) ? ' Subir para o GitHub' : ' Nada para subir (tudo já está igual)';
+}
 function atzMostrarLista() {
     const p = atzPend, mudam = p.itens.filter(i => i.estado !== 'igual').length + p.apagar.length;
     const tag = (c, t) => '<span class="atz-tag atz-' + c + '">' + t + '</span>';
@@ -164,8 +172,8 @@ function atzMostrarLista() {
     if (p.truncado) h += '<div class="atz-erro" style="display:block">O repositório é grande: não consegui comparar tudo, por isso os arquivos existentes aparecem como alterados.</div>';
     document.getElementById('atz-lista').innerHTML = h;
     document.getElementById('atz-conferir-titulo').textContent = 'Conferir — ' + mudam + (mudam === 1 ? ' arquivo muda' : ' arquivos mudam');
-    const b = document.getElementById('atz-btn-subir'); b.disabled = !mudam;
-    b.lastChild.textContent = mudam ? ' Subir para o GitHub' : ' Nada para subir (tudo já está igual)';
+    const fc = document.getElementById('atz-forcar'); if (fc) fc.checked = false;
+    atzForcarMudou();
     atzMensagemSugerida(p).then(m => { document.getElementById('atz-msg-commit').value = m; });
     atzErro('atz-erro-subir', ''); atzStatusSubindo(''); document.getElementById('atz-prog').style.display = 'none';
     document.getElementById('atz-conferir').style.display = 'block';
@@ -194,7 +202,7 @@ function atzLote(fila, n, fn) {
 function atzSubir() {
     const p = atzPend; if (!p || !atzCfg) return;
     const msg = (document.getElementById('atz-msg-commit').value || '').trim(); if (!msg) return atzErro('atz-erro-subir', 'Escreva a mensagem do commit.');
-    const enviar = p.itens.filter(i => i.estado !== 'igual'), btn = document.getElementById('atz-btn-subir'), rot = btn.lastChild;
+    const forcar = atzForcar(), enviar = p.itens.filter(i => forcar || i.estado !== 'igual'), btn = document.getElementById('atz-btn-subir'), rot = btn.lastChild;
     btn.disabled = true; rot.textContent = ' Enviando…'; atzErro('atz-erro-subir', ''); atzProgresso(0.02);
     const tree = []; let subindo = 0;
     // Um arquivo por vez (antes eram 4 em paralelo): assim a frase abaixo do botão sempre diz

@@ -1396,7 +1396,8 @@ teste('Importar cotação sem arquivo', 'colar vazio não importa nada', () => {
     if (!ta) return; // sem o campo no DOM, roda no app
     const antes = importacaoXmlPendente;
     ta.value = '';
-    importarXmlCotacaoColado();
+    window.__testeSilencioso = true;
+    try { importarXmlCotacaoColado(); } finally { window.__testeSilencioso = false; }
     _ok(importacaoXmlPendente === antes, 'pendência mudou com texto vazio');
 });
 teste('Importar cotação sem arquivo', 'XML colado abre a prévia do pedido', () => {
@@ -1405,7 +1406,8 @@ teste('Importar cotação sem arquivo', 'XML colado abre a prévia do pedido', (
     const resumo = document.getElementById('resumo-importacao-xml');
     if (!card || !resumo) return; // sem DOM no harness, roda no app
     const xml = '<?xml version="1.0" encoding="UTF-8"?><Cotacao><Cabecalho><PDC>1773</PDC><Data_Vencimento>09/12/2026</Data_Vencimento><Hora_Vencimento>08:00</Hora_Vencimento></Cabecalho><Fornecedores><Fornecedor><CNPJ>12345678000190</CNPJ><Razao_Social>BIOLINE FIOS CIRURGICOS LTDA</Razao_Social></Fornecedor></Fornecedores><Itens><Item><Cod_Produto>1</Cod_Produto><Quantidade>10</Quantidade><Resposta><CNPJ>12345678000190</CNPJ><Fabricante>BIOLINE</Fabricante><Embalagem>UN</Embalagem><Preco_Unitario>10,00</Preco_Unitario><Preco_Total>100,00</Preco_Total><Comentario>FIO TESTE</Comentario></Resposta></Item></Itens></Cotacao>';
-    const parsed = processarTextoXmlSmartCompras(xml);
+    window.__testeSilencioso = true;   // 2.96.28: não troca de tela nem avisa na tela do usuário
+    let parsed; try { parsed = processarTextoXmlSmartCompras(xml); } finally { window.__testeSilencioso = false; }
     _ok(parsed.pedido === '1773', 'pedido lido: ' + parsed.pedido);
     _ok(parsed.fornecedores.length === 1 && parsed.itens.length === 1, 'fornecedor/item lidos');
     _ok(importacaoXmlPendente && importacaoXmlPendente.parsed.pedido === '1773', 'prévia não ficou pendente');

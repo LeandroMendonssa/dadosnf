@@ -2871,4 +2871,9 @@ input[type="date"].form-field::-webkit-date-and-time-value, input[type="time"].f
 /* 2.96.28 — Entrada de NF: associação da cotação dentro da seção "Cotação e SP Data"; descrição original do SmartCompras; caixa de importar cotação no fim da lista. leandromendonssa */
 .xml-secao-cotacao .xml-item-assoc{margin-top:8px}
 .xml-desc-sc{margin-top:4px}
-#lista-cotacoes-container + .busca-xml-box{margin-top:12px}
+
+
+/* 2.96.28 folha de importar cotação por XML (aberta pelo +) — leandromendonssa */
+.cot-xml-overlay{position:fixed;inset:0;z-index:9000;background:rgba(15,23,42,.45);align-items:flex-end;justify-content:center}
+.cot-xml-folha{width:100%;max-width:560px;max-height:85vh;overflow:auto;background:var(--card-bg,#fff);border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));box-sizing:border-box}
+.cot-xml-folha .actions-row{display:flex;gap:10px;flex-wrap:wrap}
