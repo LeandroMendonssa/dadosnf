@@ -55,7 +55,7 @@ function _itensDeAtencaoCalc() {
     listaCotacoes.forEach(c => {
         const p = String(c.pedido); if (!nfPorPedido.has(p) && !erpPorPedido.has(p)) return; // sem NF não há o que comparar
         let comp = []; try { comp = compararFontesPedido(c.pedido); } catch (e) { return; }
-        const abertas = comp.filter(x => x.estado === 'detectada' && !x.soNaoChegou);
+        const abertas = comp.filter(x => x.estado === 'detectada' && !x.soNaoChegou && !ocorrenciaComAuditoriaGerada(x));   // 2.96.33: auditoria gerada tira o aviso do topo
         if (abertas.length) semRelato.push({ c, abertas });
         const nc = comp.filter(x => x.estado === 'detectada' && x.soNaoChegou); // 2.19.1: "não chegou" é um aviso à parte, discreto
         if (nc.length) naoChegou.push({ c, nc });
@@ -245,4 +245,4 @@ function renderBannerAtencao() {
 // 2.73.28: na Central, o pedido sugerido que "bate em tudo" pode ser confirmado direto na linha (mesma função do editor da NF; para mover para outro pedido, toque na linha).
 async function confirmarSugeridoCentral(erpId, pedido) { try { await confirmarVinculoErpComPedido(erpId, pedido); } catch (e) { console.error('Confirmar sugerido', e); toast('✕ Não consegui confirmar. Tente de novo.'); } }
 window.confirmarSugeridoCentral = confirmarSugeridoCentral;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/34-atencao.js'] = '2.73.28';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/34-atencao.js'] = '2.96.33';

@@ -87,8 +87,9 @@ function recursoPrevistoItemXml(item, status) {
         const rasc = recursosRascunhoXml[chaveRec] || null;
         const proprio = calcularRecursoOficial(destino, 'proprio');
         const fixo = recursoFixoDoFornecedorNfXml(); // 2.56.0: fornecedor com recurso fixo vem com ele (editável)
-        const padrao = fixo || proprio;
-        return { chaveRec, direto: true, cc: calcularRecursoOficial(destino, 'cc'), proprio, valor: rasc || padrao, motivo: rasc ? 'definido manualmente' : (fixo ? 'recurso fixo do fornecedor' : 'sem cotação do SmartCompras → Recurso Próprio') };
+        const ccDireto = calcularRecursoOficial(destino, 'cc');
+        const padrao = fixo || (item.cotacaoExterna ? ccDireto : proprio);   // 2.96.33: cotação externa → C/C
+        return { chaveRec, direto: true, cc: ccDireto, proprio, valor: rasc || padrao, motivo: rasc ? 'definido manualmente' : (fixo ? 'recurso fixo do fornecedor' : (item.cotacaoExterna ? 'cotação externa → C/C' : 'sem cotação do SmartCompras → Recurso Próprio')) };
     }
     const assocRec = (status && (status.associacao || status.associacaoRecurso)) || null; // 2.17.3: item trocado herda o recurso do item pedido
     if (!assocRec) return null;
@@ -733,4 +734,4 @@ function garantirDatalistSpDataAuditoria() {
 function audListaFocar(el) { el.dataset.anterior = el.value; el.dataset.tocou = ''; el.value = ''; }
 function audListaSair(el) { if (!el.dataset.tocou && el.dataset.anterior !== undefined && !el.value) el.value = el.dataset.anterior; delete el.dataset.anterior; }
 // leandromendonssa
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/12-recurso-lote-rastro.js'] = '2.96.8';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/12-recurso-lote-rastro.js'] = '2.96.33';

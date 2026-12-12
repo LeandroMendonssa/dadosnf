@@ -324,6 +324,7 @@ function confirmarSelecaoAssociacaoFornecedor(chave, valorDireto) {
     const valor = valorDireto != null ? valorDireto : (select ? select.value : '');
     if (!valor) return toast('✕ Selecione um item da cotação antes de confirmar.');
     if (valor === SEM_COTACAO_VALOR) return marcarItemSemCotacaoXml(chave, true);
+    if (valor === COTACAO_EXTERNA_VALOR) return marcarItemSemCotacaoXml(chave, true, true);
     // Valor "pedido::código" só existe quando há mais de uma cotação
     // selecionada (evita ambiguidade quando o mesmo código do SmartCompras
     // existe em pedidos diferentes); com uma só cotação, o valor é o código puro.
@@ -333,14 +334,22 @@ function confirmarSelecaoAssociacaoFornecedor(chave, valorDireto) {
     confirmarAssociacaoFornecedor(chave, codigoSmartCompras, pedidoDaAssociacao);
 }
 
+// 2.96.33: liga/desliga "cotação externa" num item já marcado como compra direta.
+function alternarCotacaoExternaXml(idx) {
+    const item = itensXmlDetectados[idx]; if (!item || !item.semCotacao) return;
+    item.cotacaoExterna = !item.cotacaoExterna;
+    toast(item.cotacaoExterna ? '✓ Cotação externa marcada: o recurso sugerido passa a ser C/C.' : 'Cotação externa desmarcada.');
+    renderAssociacaoCotacaoXml();
+}
 // Compra direta: o item não passa pela associação com a cotação (só SP Data).
-function marcarItemSemCotacaoXml(chave, valor) {
+function marcarItemSemCotacaoXml(chave, valor, externa) {
     if (!nfeInfoAtual) return;
     const item = itensXmlDetectados.find(i => chaveAssociacaoFornecedor(nfeInfoAtual.cnpjEmit, i.cProd) === chave);
     if (!item) return;
     item.semCotacao = !!valor;
+    item.cotacaoExterna = !!(valor && externa);
     associacaoFornecedorBuscaAberta.delete(chave);
-    if (valor) toast('Item marcado como compra direta (sem cotação do SmartCompras).');
+    if (valor) toast(externa ? '✓ Item marcado como cotação externa (conta como C/C).' : 'Item marcado como compra direta (sem cotação do SmartCompras).');
     renderAssociacaoCotacaoXml();
 }
 
@@ -470,7 +479,7 @@ function montarNfProcessadaAtual(opcoes) {
                     : (item.rastros.length && item.rastros[0].nLote ? { lote: item.rastros[0].nLote, ...(item.rastros[0].dVal ? { validade: item.rastros[0].dVal } : {}) } : {})),
                 // Fase 30: só quando o código de saída difere do original (NFs antigas não têm o campo).
                 ...((item.cProdNovo && item.cProdNovo !== item.cProd) ? { cProdSaida: item.cProdNovo } : {}),
-                ...(direto ? { semCotacao: true, recurso: (rec && rec.valor) || null } : {}),
+                ...(direto ? { semCotacao: true, recurso: (rec && rec.valor) || null, ...(item.cotacaoExterna ? { cotacaoExterna: true } : {}) } : {}),
                 ...(trat ? { tratamento: trat.tipo, ...(trat.tipo === 'trocado' ? { substituiCodigo: trat.codigo } : {}) } : {}), // 2.17.3
                 ...((trat && trat.devolver) ? { devolucao: trat.devolucaoSalva || { qtd: parseFloat((item.qComOriginal * item.fator).toFixed(4)), status: 'aguardando' } } : {}), // 2.66.0: item será devolvido
                 ...(pedidoItem ? { pedidoItem } : {})
@@ -591,6 +600,8 @@ function resolucaoItemComparacao(cotacao, codProduto, auditorias, chegou) {
 // 2.19.0: gerar/salvar a auditoria NÃO é relatar. Auditoria nova nasce com relatado:false e só vira "relatada" quando você marca
 // (relatadoManual = marca em cotacao.relatadosPorItem). Auditoria antiga (sem o campo) segue valendo como relatada, sem reescrever nada.
 // Diferença só de unidade já aplicada (fator) = resolvida.
+// 2.96.33: ocorrência que já tem auditoria gerada (mesmo ainda não "relatada") não precisa mais aparecer como aviso no topo — leandromendonssa
+function ocorrenciaComAuditoriaGerada(x) { return !!(x && x.auditorias && x.auditorias.length); }
 function estadoOcorrenciaItem(divergencias, resolvido, auditorias, relatadoManual) {
     const divs = divergencias || [];
     const auds = auditorias || [];
@@ -2013,4 +2024,4 @@ function marcarFalsoPositivoUnidade(codigoSpData) {
     if (!produto.ignorarDivergenciaUnidade) alternarIgnorarDivergenciaProdutoSpData(codigoSpData);
 }
 function multiPedidoAtivo() { return pedidosAdicionaisXml.length > 0; }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.24';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.33';

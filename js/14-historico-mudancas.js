@@ -16,12 +16,12 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.32', nome: 'Tema Protótipo removido: o app volta ao estado da 2.96.29', status: 'atual', data: '12/12/2026 às 20:23',
-        novidades: ['O tema Protótipo (claro e escuro) foi removido: o Início volta ao layout atual, com Atenção agora, Atalhos, Atividade recente e Próximos vencimentos.', 'O conteúdo do app é o mesmo da 2.96.29 — nada do tema permanece. A versão é 2.96.32 (e não 2.96.29) porque o atualizador só aplica versão maior que a instalada; voltando o número, o celular continuaria na 2.96.31 com o tema.'],
-        implementado: ['index.html, style.css, sw.js, js/14, js/29 e js/70 voltaram ao conteúdo da 2.96.29, com os marcadores de versão em 2.96.32.', 'style-prototipo.css e js/75-visual-prototipo.js excluídos do repositório.', 'js/29: sem as palavras de busca do tema Protótipo. js/70: sem os testes do tema Protótipo (189 testes).'],
-        arquivos: ['index.html', 'style.css', 'style-prototipo.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/29-busca-ajustes.js', 'js/70-testes-automaticos.js', 'js/75-visual-prototipo.js'],
-        mudou: ['Personalização > Aparência (Tema): as opções "Protótipo (claro)" e "Protótipo (escuro)" não existem mais. O Início volta ao layout atual. Nada muda no que é salvo.'],
-        testar: ['Abrir o app e conferir que o Início está como antes do tema (Atenção agora, Atalhos, Atividade recente, Próximos vencimentos).', 'Personalização > Aparência > Tema: conferir que não há mais as opções Protótipo.', 'Testes automáticos: devem passar todos (189).']
+        numero: '2.96.33', nome: 'Cotação externa na Entrada de NF; auditoria gerada tira o aviso do topo', status: 'atual', data: '12/12/2026 às 20:45',
+        novidades: ['Base: parte da 2.96.32 (o tema Protótipo já foi removido; esta versão só soma a cotação externa e o aviso do topo, e corrige o teste do mapa de arquivos que apontava style-prototipo.css).', 'Entrada de NF: item que não está em nenhuma cotação do SmartCompras agora pode ser marcado como "Cotação externa" (cotou por fora ou a cotação foi excluída). A nota salva inteira e o recurso sugerido do item é C/C.', 'Quando uma ocorrência já tem auditoria gerada, ela deixa de aparecer no aviso do topo da Início e no contador de divergências do cartão da cotação.'],
+        implementado: ['js/10: opção "Cotação externa (fora do SmartCompras)" na escolha da cotação do item e botão "Cotação externa" no item de compra direta (esconde "Registrar divergência"); flag cotacaoExterna guardada no item da NF e reaplicada ao reabrir', 'js/11: alternarCotacaoExternaXml, marcarItemSemCotacaoXml(chave, valor, externa) e ocorrenciaComAuditoriaGerada', 'js/12: recurso previsto do item de cotação externa = C/C (Recurso Próprio continua sendo o padrão da compra direta comum)', 'js/34 e js/13: ocorrência com auditoria gerada não conta no aviso "Ocorrências detectadas sem relato" nem no contador de divergências da cotação'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/11-central-pedido.js', 'js/12-recurso-lote-rastro.js', 'js/13-relatorios-divergencias.js', 'js/14-historico-mudancas.js', 'js/34-atencao.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Item sem cotação: botão/opção "Cotação externa"', 'Aviso do topo e contador de divergências ignoram ocorrência com auditoria gerada'],
+        testar: ['Na Entrada de NF, escolha "Cotação externa (fora do SmartCompras)" para um item e confira o recurso sugerido C/C ao salvar a NF', 'Gere a auditoria de uma ocorrência e confira se o aviso some do topo da Início']
     },
 ];
 
@@ -30,24 +30,24 @@ const HISTORICO_FASES = [
 // a entrada atual no código, os arquivos de versões antigas perderiam a versão esperada.
 // Ao fazer uma versão nova, acrescente aqui cada arquivo da entrada nova com a versão nova.
 const HISTORICO_ARQUIVOS = {
-    'index.html': '2.96.32',
-    'style.css': '2.96.32',
-    'js/14-historico-mudancas.js': '2.96.32',
+    'index.html': '2.96.33',
+    'style.css': '2.96.33',
+    'js/14-historico-mudancas.js': '2.96.33',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.32',
+    'js/70-testes-automaticos.js': '2.96.33',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
-    'js/10-entrada-nf-xml.js': '2.96.28',
-    'js/11-central-pedido.js': '2.96.24',
+    'js/10-entrada-nf-xml.js': '2.96.33',
+    'js/11-central-pedido.js': '2.96.33',
     'js/33-verificacoes-entrada.js': '2.96.14',
     'js/47-resumo-pendencias.js': '2.96.10',
     'js/48-inicio-lote.js': '2.96.10',
     'js/04-relatorios-base.js': '2.96.9',
     'js/55-hub-relatorios.js': '2.96.9',
-    'js/12-recurso-lote-rastro.js': '2.96.8',
+    'js/12-recurso-lote-rastro.js': '2.96.33',
     'js/26-equipamentos.js': '2.96.7',
     'js/72-buscar-xml-chave.js': '2.96.7',
-    'js/13-relatorios-divergencias.js': '2.96.25',
+    'js/13-relatorios-divergencias.js': '2.96.33',
     'js/16-spdata-textos.js': '2.96.23',
     'js/49-danfe.js': '2.96.29',
     'js/59-historico-smartcompras.js': '2.96.28',
@@ -82,7 +82,7 @@ const HISTORICO_ARQUIVOS = {
     'js/06-exportar-pdf.js': '2.96.27',
     'js/28-transicoes-ios.js': '2.96.26',
     'js/69-unir-fornecedores.js': '2.73.30',
-    'js/34-atencao.js': '2.73.28',
+    'js/34-atencao.js': '2.96.33',
     'js/68-conflito-edicao.js': '2.73.22',
     'js/66-logos-fornecedores.js': '2.73.16',
     'js/36-visao-nf.js': '2.73.15',
@@ -90,7 +90,7 @@ const HISTORICO_ARQUIVOS = {
     'novo-visual.css': '2.73.0',
     'js/64-novo-visual.js': '2.96.21',
     'js/03-dados-notas.js': '2.70.0',
-    'js/29-busca-ajustes.js': '2.96.32',
+    'js/29-busca-ajustes.js': '2.96.26',
     'js/63-modo-dev.js': '2.68.0',
     'style-vidro.css': '2.64.0',
     'js/45-exportar-cotacao.js': '2.61.0',
@@ -113,8 +113,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.24.6',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.23.0',
-    'sw.js': '2.96.32',
-    'js/74-historico-legado.js': '2.96.29',
+    'sw.js': '2.96.33',
+    'js/74-historico-legado.js': '2.96.33',
 };
 
 // ===================================================================
@@ -644,4 +644,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.32';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.33';

@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.29', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.33', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -1417,6 +1417,24 @@ teste('Importar cotação sem arquivo', 'XML colado abre a prévia do pedido', (
     card.style.display = 'none';
 });
 
+// ---- Cotação externa e aviso com auditoria gerada (2.96.33)
+teste('Cotação externa', 'Auditoria gerada tira a ocorrência do aviso; sem auditoria continua', () => {
+    _ok(typeof ocorrenciaComAuditoriaGerada === 'function', 'função ausente');
+    _ok(ocorrenciaComAuditoriaGerada({ auditorias: [{ d: {} }] }) === true, 'com auditoria devia sair do aviso');
+    _ok(ocorrenciaComAuditoriaGerada({ auditorias: [] }) === false && ocorrenciaComAuditoriaGerada({}) === false, 'sem auditoria devia continuar no aviso');
+});
+teste('Cotação externa', 'Item de cotação externa sugere C/C; compra direta comum sugere Recurso Próprio', () => {
+    _ok(typeof COTACAO_EXTERNA_VALOR === 'string' && typeof alternarCotacaoExternaXml === 'function', 'peças da cotação externa ausentes');
+    const antes = { n: nfeInfoAtual, d: destinoSemCotacaoXml, p: pedidoSelecionadoXml, r: recursosFixosCnpj };
+    try {
+        nfeInfoAtual = { cnpjEmit: '00000000000000' }; destinoSemCotacaoXml = 'Santa Casa'; pedidoSelecionadoXml = null; recursosFixosCnpj = {};
+        const normal = recursoPrevistoItemXml({ cProd: 'T1', semCotacao: true }, null);
+        const externa = recursoPrevistoItemXml({ cProd: 'T1', semCotacao: true, cotacaoExterna: true }, null);
+        _ok(normal && normal.valor === normal.proprio, 'compra direta comum devia ser Recurso Próprio');
+        _ok(externa && externa.valor === externa.cc && externa.cc !== externa.proprio, 'cotação externa devia ser C/C: ' + (externa && externa.valor));
+    } finally { nfeInfoAtual = antes.n; destinoSemCotacaoXml = antes.d; pedidoSelecionadoXml = antes.p; recursosFixosCnpj = antes.r; }
+});
+
 // ---- Total do item na Entrada de NF (2.96.20)
 teste('Total do item na Entrada de NF', 'Total = quantidade × preço unitário', () => {
     _ok(Math.abs(totalItemXml({ qComOriginal: 3, vUnComOriginal: 102.17 }) - 306.51) < 0.005, '3 × 102,17');
@@ -1640,4 +1658,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.32';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.33';

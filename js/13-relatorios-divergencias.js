@@ -274,7 +274,7 @@ function resumoEntregaCotacao(c) {
         const fornecedores = c.fornecedores || [];
         if (!fornecedores.length || !(c.itens || []).length) return r;
         const comp = compararFontesPedido(c.pedido);
-        r.divergencias = comp.filter(x => x.estado === 'detectada' && x.divergencias.some(d => d.tipo !== 'nao_faturado')).length; // Fase 36: "não faturado" já aparece como entrega parcial. 2.16.0: só conta a em aberto (sem relato); relatada tem o peso de resolvida.
+        r.divergencias = comp.filter(x => x.estado === 'detectada' && !ocorrenciaComAuditoriaGerada(x) && x.divergencias.some(d => d.tipo !== 'nao_faturado')).length; // Fase 36: "não faturado" já aparece como entrega parcial. 2.16.0: só conta a em aberto (sem relato); relatada tem o peso de resolvida.
         fornecedores.forEach(f => {
             const compForn = comp.filter(x => normalizarCnpj(x.cnpjFornecedor) === normalizarCnpj(f.cnpj));
             const e = calcularEntregaFornecedorPedido(c.pedido, f, compForn);
@@ -649,4 +649,4 @@ function calcularRecursoOficial(origemPedido, tipo) {
 // existe pra dar um "condição atendida/verificar" com base real, nunca um
 // número inventado pelo sistema. Fica vazio até o usuário definir.
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/13-relatorios-divergencias.js'] = '2.96.25';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/13-relatorios-divergencias.js'] = '2.96.33';
