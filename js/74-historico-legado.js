@@ -1,8 +1,16 @@
 // 74-historico-legado.js — Entradas antigas do histórico de mudanças (2.96.18)
 // Só existe para a migração de primeira abertura da 2.96.18: o app grava essas entradas na coleção
 // 'historicoVersoes' do Firebase (doc id = número da versão) e depois este arquivo sai do app.
-// Não edite: o conteúdo é a cópia exata do HISTORICO_FASES até a 2.96.17.
+// O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
+    {
+        numero: '2.96.27', nome: 'Importar cotação sem arquivo: arrastar ou colar o XML', status: 'concluida', data: '11/12/2026 às 10:20',
+        novidades: ['Na tela de Cotações, a importação do XML agora tem um campo de arrastar-e-soltar, igual ao da entrada da NF, e um botão "Colar XML": dá para colar o texto do XML exportado do SmartCompras e importar sem baixar arquivo nem abrir o seletor.'],
+        implementado: ['index.html: a tela de Cotações ganhou o cartão "Importar cotação (XML)" com o campo de arrastar (xml-dropzone) e o campo de colar (textarea + botão), no mesmo padrão do cartão de relatório de ganhadores.', 'js/14: o parse do XML saiu de handleArquivoXmlSmartCompras para processarTextoXmlSmartCompras, que aceita o texto vindo de arquivo ou colado; textoPareceXmlCotacao barra vazio e texto comum antes de tentar o parse; importarXmlCotacaoColado importa o texto colado e alternarColarXmlCotacao mostra e esconde o campo.', 'js/06: o campo de arrastar da cotação usa o mesmo padrão do editor de XML (dragover/dragleave/drop) e chama handleArquivoXmlSmartCompras com o arquivo solto.', 'js/70: grupo novo "Importar cotação sem arquivo" com 3 testes.', 'sw.js: APP_VERSAO_SW em 2.96.27 — o nome do cache acompanha a versão do app, senão o app abriria com os arquivos da versão anterior vindos do cache. Por isso o sw.js entra no zip de toda versão.'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/06-exportar-pdf.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js'],
+        mudou: ['A importação da cotação aceita agora o XML arrastado para o campo ou colado como texto, além do arquivo escolhido no seletor, como hoje. Nada muda no que é importado: o mesmo parse, a mesma prévia e a mesma confirmação. Nada é apagado ou regravado no Firebase por essa mudança.'],
+        testar: ['Cotações: arrastar um XML exportado do SmartCompras para o campo e conferir que abre a prévia; tocar em "Colar XML", colar o texto do XML e tocar em "Importar XML colado" e conferir que abre a mesma prévia; importar pelo seletor, como hoje, e conferir que continua igual.', 'Modo Desenvolvedor → Testes automáticos: rodar o grupo "Importar cotação sem arquivo".']
+    },
     {
         numero: '2.96.17', nome: 'Itens fora do pedido respeitam o escopo da adicional', status: 'atual', data: '09/12/2026 às 14:15',
         novidades: ['Na Central do pedido, o aviso "itens fora do pedido" agora respeita o escopo da cotação adicional: na NF 588358, CLOREXIDINA, CURATIVO e IPRATROPIO são do pedido principal (1770) e não aparecem mais como fora do pedido no 1764 — só os produtos que são daquela cotação são conferidos ali.'],
@@ -4316,4 +4324,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.18';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.28';

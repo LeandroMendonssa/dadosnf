@@ -292,7 +292,7 @@ function desenharDanfe(d, S, opt) {
     pg.push(atual);
     // a última página precisa caber os dados adicionais: se as linhas passam de 272, abre mais uma página só para eles
     const ultimaTop = pg.length === 1 ? FIRST_TOP : TOP_CONT; const ultimaH = pg[pg.length - 1].reduce((s, r) => s + r.h, 0);
-    if (pg.length > 1 && ultimaTop + ultimaH > BOT_FULL) pg.push([]);
+    if (ultimaTop + ultimaH > BOT_FULL) pg.push([]);   // 2.96.28: vale também para nota de 1 página que passou de 272 (invadia o rodapé) — leandromendonssa
   }
   const NP = pg.length;
 
@@ -588,7 +588,7 @@ window.gerarDanfePdf = gerarDanfePdf; window.nomeArquivoDanfe = nomeArquivoDanfe
 function danfeModeloInfo(texto) {
   try { const d = lerNFe(String(texto)); return { modelo: layoutNovo(d) ? 'novo' : 'antigo', emissao: mdate(d.dhEmi) }; } catch (e) { return null; }
 }
-function danfeModeloAbrir(auto, emissao, aoEscolher) {
+function danfeModeloAbrir(auto, emissao, aoEscolher) {   // 2.96.28: exposto no fim do bloco para os testes (js/70)
   let m = document.getElementById('danfe-modelo-modal');
   if (!m) {
     m = document.createElement('div'); m.id = 'danfe-modelo-modal'; m.className = 'modal-screen'; document.body.appendChild(m);
@@ -632,6 +632,7 @@ function pedirModeloDanfeDaNf(nfId) {
 window.pedirModeloDanfe = pedirModeloDanfe;
 window.pedirModeloDanfeDaNf = pedirModeloDanfeDaNf;
 window.danfeModeloConfirmar = danfeModeloConfirmar;
+window.danfeModeloAbrir = danfeModeloAbrir;   // 2.96.28: os testes automáticos (js/70) abrem o modal por aqui; leandromendonssa
 
 /* ============ Chave do Modo Desenvolvedor: DANFE modelo novo (2.96.4) ============ */
 // Ligado (padrão): nota de dezembro sai no modelo novo, nota até novembro sai no antigo (regra da data).
@@ -646,4 +647,4 @@ if (typeof document !== 'undefined') {
   document.addEventListener('DOMContentLoaded', danfeModeloNovoSincronizar); danfeModeloNovoSincronizar();
 }
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/49-danfe.js'] = '2.96.26';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/49-danfe.js'] = '2.96.28';

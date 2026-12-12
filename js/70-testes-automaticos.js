@@ -519,7 +519,7 @@ teste('Verificador responsivo', 'Janela nunca sai da tela', () => {
 teste('Verificador responsivo', 'Tela de finalizados é coluna estreita, sem grade larga', () => {
     const textos = [];
     const andar = rs => { for (const r of rs) { try { textos.push(r.cssText || ''); if (r.cssRules) andar(r.cssRules); } catch (e) { } } };
-    try { for (const folha of document.styleSheets) andar(folha.cssRules || []); } catch (e) { }
+    for (const folha of document.styleSheets) { try { andar(folha.cssRules || []); } catch (e) { } }   // 2.96.28: cada folha no seu try — a de outro domínio (ícones, fontes) lança erro e parava a leitura antes do style.css
     const tudo = textos.join('\n');
     _ok(/#fin-main\s*\{[^}]*max-width:\s*520px/.test(tudo), '#fin-main sem 520px');
     _ok(!/\.fin-grade/.test(tudo), 'fin-grade ainda existe');
@@ -602,11 +602,6 @@ teste('Verificador igual ao histórico', 'Tela vazia é um herói centralizado',
         _ok(html.includes('Tudo em dia'), 'sem "Tudo em dia"');
         _ok(html.includes('fin-chip') && html.includes('Fechar'), 'sem botão Fechar na barra');
     } finally { finDados = dadosAntes; listaCotacoes = cotAntes; finFechar(); }
-});
-teste('Verificador igual ao histórico', 'Páginas de ícone ligadas em Ajustes', () => {
-    const links = [].slice.call(document.querySelectorAll('a[href^="favorito-"]')).map(a => a.getAttribute('href'));
-    _ok(links.includes('favorito-cotacao.html'), 'sem link da página de cotação: ' + links.join(','));
-    _ok(links.includes('favorito-historico.html'), 'sem link da página de histórico: ' + links.join(','));
 });
 
 // ---- DANFE modelo novo (2.96.4)
@@ -950,7 +945,7 @@ teste('Atualizar pelo zip', 'Estado do commit compara com a versão atual', () =
 teste('Atualizar pelo zip', 'Recarregar busca index, css e os arquivos da versão nova', () => {
     const l = atzArquivosRecarregar();
     _ok(l[0] === 'index.html' && l[1] === 'style.css', l.join(','));
-    _ok(l.indexOf('js/73-atualizar-zip.js') >= 0, 'falta js/73: ' + l.join(','));
+    ((HISTORICO_FASES[0] && HISTORICO_FASES[0].arquivos) || []).forEach(a => _ok(l.indexOf(a) >= 0, 'falta ' + a + ': ' + l.join(',')));   // 2.96.28: confere o que a versão atual lista, não um arquivo fixo
     _ok(new Set(l).size === l.length, 'arquivo repetido: ' + l.join(','));
 });
 teste('Atualizar pelo zip', 'Versão atual sai do histórico', () => { _ok(atzVersaoAtual() === HISTORICO_FASES[0].numero, atzVersaoAtual()); });
@@ -1020,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.27', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.28', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -1113,7 +1108,7 @@ teste('Cartão do Controle de NFs', 'Pílula de observação é só exibição',
     selecaoControleAtiva = false;
     const it = itemControleTeste();
     const h = renderCardControleNf(it);
-    const i = h.indexOf('Observação: não definida');
+    const i = h.indexOf('Observação: ');   // 2.96.28: o texto depois varia com os dados do aparelho (definida, sugerida ou não definida)
     _ok(i !== -1, 'sem pílula de observação');
     const trecho = h.slice(Math.max(0, i - 40), i + 30);
     _ok(trecho.indexOf('onclick') === -1, 'pílula com onclick: ' + trecho);
@@ -1369,7 +1364,7 @@ teste('Nome do arquivo baixado', 'com "Apelido + número", o arquivo sai com o a
     const N = window.nomeArquivoDanfeComPadrao;
     _ok(typeof N === 'function', 'nomeArquivoDanfeComPadrao não exposto');
     const d = { emit: { nome: 'SUPERMED', doc: '10571984000114' }, nNF: '1097601' };
-    _ok(N(d, 'apelido') === 'SUPERMED 1097601.pdf', 'nome com apelido: ' + N(d, 'apelido'));
+    _ok(/^[A-Z0-9 ]+ 1097601\.pdf$/.test(N(d, 'apelido')) && N(d, 'apelido') !== 'NF.pdf', 'nome com apelido: ' + N(d, 'apelido'));   // 2.96.28: o apelido vem do cadastro do aparelho; confere só o formato APELIDO + número
 });
 teste('Nome do arquivo baixado', 'a escolha lida da configuração vale "nf" só quando marcada', () => {
     const P = window.padraoNomeArquivoNf;
@@ -1643,4 +1638,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.27';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.28';

@@ -1321,6 +1321,17 @@ function toggleCorrecaoAssociacaoFornecedor(chave) {
     renderAssociacaoCotacaoXml();
 }
 
+// 2.96.28: a descrição que veio do SmartCompras (a "observação original" do item) fica visível quando o app mostra o nome oficial no lugar dela.
+// Antes ela sumia assim que o item tinha nome oficial, e ficava difícil conferir qual item do SmartCompras era.
+function descricaoOriginalScTexto(it) {
+    if (!it || !it.nomeOficial || !it.descricao) return '';
+    const n = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
+    return n(it.nomeOficial) === n(it.descricao) ? '' : 'SmartCompras: ' + it.descricao;
+}
+function descricaoOriginalScHTML(it) {
+    const t = descricaoOriginalScTexto(it);
+    return t ? `<div class="xml-item-meta xml-desc-sc">Descrição original no SmartCompras: <strong>${escRel(it.descricao)}</strong></div>` : '';
+}
 function renderAssociacaoCotacaoXml() {
     const container = document.getElementById('xml-associacao-container');
     const seletorPedido = document.getElementById('xml-associacao-pedido');
@@ -1467,7 +1478,7 @@ function renderAssociacaoCotacaoXml() {
     const linhasItens = itensParaExibir.map(({ item, idx, status }) => {
         const itensLinha = mostrarJaAssociadosXml ? itensParaOpcoes : itensParaOpcoes.filter(it => !jaUsadoPorOutro(it, idx));
         const buscaAberta = associacaoFornecedorBuscaAberta.has(status.chave);
-        let cotacaoSpDataHTML, acaoHTML = '';
+        let cotacaoSpDataHTML, acaoHTML = '', assocHTML = '';   // 2.96.28: assocHTML = botão de associar/corrigir a cotação, que agora fica dentro da seção "Cotação e SP Data"
 
         if (item.semCotacao) {
             const spDataDiretoHTML = renderAssociacaoSpDataWidget({ codProduto: status.chaveDireta, nomeOficial: item.xProd }, 'nf-' + status.chave);
@@ -1485,7 +1496,7 @@ function renderAssociacaoCotacaoXml() {
                 // Valor da opção: só carrega o pedido quando há mais de uma cotação selecionada (evita ambiguidade).
                 const valorOpcao = multiPedido ? `${it._pedido}::${it.codProduto}` : it.codProduto;
                 const rotuloPedido = multiPedido ? `[Pedido ${it._pedido}] ` : '';
-                return { valor: valorOpcao, titulo: `${rotuloPedido}${it.codProduto} — ${it.nomeOficial || it.descricao || 'sem nome'}`, sub: [nomeForn, detalhes].filter(Boolean).join(' · ') };
+                return { valor: valorOpcao, titulo: `${rotuloPedido}${it.codProduto} — ${it.nomeOficial || it.descricao || 'sem nome'}`, sub: [nomeForn, detalhes, descricaoOriginalScTexto(it)].filter(Boolean).join(' · ') };
             }));
             // 2.1.2: seletor único (busca + lista no mesmo campo), igual ao do Editor da NF
             const buscaHTML = `<div class="central-spdata-busca" onclick="event.stopPropagation()">
@@ -1538,7 +1549,7 @@ function renderAssociacaoCotacaoXml() {
                     'nf-' + status.chave
                 );
 
-                cotacaoSpDataHTML = `${tratX && tratX.tipo === 'aceito' ? '<strong>Aceito como o item pedido, só nesta NF</strong> (a associação do fornecedor não é gravada).<br>' : ''}Cotação: ${nomeItem}${nomeFornecedorCotacao ? ` (${nomeFornecedorCotacao})` : ''}${pedidoDiferente ? ` <em style="color:var(--text-light);">(pedido ${cotacaoDoItem.pedido}, diferente do selecionado)</em>` : ''}${spDataWidgetHTML}`;
+                cotacaoSpDataHTML = `${tratX && tratX.tipo === 'aceito' ? '<strong>Aceito como o item pedido, só nesta NF</strong> (a associação do fornecedor não é gravada).<br>' : ''}Cotação: ${nomeItem}${nomeFornecedorCotacao ? ` (${nomeFornecedorCotacao})` : ''}${pedidoDiferente ? ` <em style="color:var(--text-light);">(pedido ${cotacaoDoItem.pedido}, diferente do selecionado)</em>` : ''}${descricaoOriginalScHTML(itemCotacao)}${spDataWidgetHTML}`;
             } else {
                 // Sugestão automática pelo nome do produto (o mesmo princípio já
                 // usado pra sugerir o SP Data, ver buscarSugestoesSpData): o
@@ -1572,7 +1583,8 @@ function renderAssociacaoCotacaoXml() {
                    <button type="button" class="central-status-toggle" onclick="event.stopPropagation(); abrirTratamentoXml('${status.chave}', 'trocado')">${abertoTrat === 'trocado' ? 'Cancelar' : 'Veio produto trocado'}</button>
                    <button type="button" class="central-status-toggle" onclick="event.stopPropagation(); abrirTratamentoXml('${status.chave}', 'aceito')">${abertoTrat === 'aceito' ? 'Cancelar' : 'Aceito como outro produto'}</button>
                    <button type="button" class="central-status-toggle" style="color:var(--warning-text)" onclick="event.stopPropagation(); abrirTratamentoXml('${status.chave}', 'devolver')">${abertoTrat === 'devolver' ? 'Cancelar' : 'Será devolvido'}</button>`;
-            acaoHTML = (tratX ? '' : `<button type="button" class="central-status-toggle" onclick="toggleCorrecaoAssociacaoFornecedor('${status.chave}')">${buscaAberta ? 'Cancelar' : (status.associacao ? 'Corrigir cotação' : 'Associar à cotação')}</button>${buscaAberta ? buscaHTML : ''}`) + `<div class="xml-item-acao" style="margin-top:4px;">${botoesTrat}</div>${buscaTratHTML}`;
+            assocHTML = tratX ? '' : `<button type="button" class="central-status-toggle" onclick="toggleCorrecaoAssociacaoFornecedor('${status.chave}')">${buscaAberta ? 'Cancelar' : (status.associacao ? 'Corrigir cotação' : 'Associar à cotação')}</button>${buscaAberta ? buscaHTML : ''}`;
+            acaoHTML = `<div class="xml-item-acao">${botoesTrat}</div>${buscaTratHTML}`;
         }
 
         // Item unificado: produto + código do fornecedor + conversão (fator/
@@ -1611,6 +1623,7 @@ function renderAssociacaoCotacaoXml() {
             </div>
             <div class="xml-secao xml-secao-cotacao"><div class="xml-secao-titulo">Cotação e SP Data</div>
             <div class="xml-item-cotacao">${cotacaoSpDataHTML}</div>
+            ${assocHTML ? `<div class="xml-item-acao xml-item-assoc">${assocHTML}</div>` : ''}
             ${item.semCotacao ? renderReaproveitamentoCodigoXml(item, idx) : renderPainelAssociacoesConhecidasXml(item, idx)}
             </div>
             ${recursoHTML ? `<div class="xml-secao xml-secao-recurso"><div class="xml-secao-titulo">Recurso</div><div class="xml-item-cotacao">${recursoHTML}</div></div>` : ''}
@@ -1791,4 +1804,4 @@ window.definirModoEntrada = definirModoEntrada;
         return orig.call(this, id, t);
     };
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.20';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.28';

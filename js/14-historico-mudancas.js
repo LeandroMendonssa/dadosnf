@@ -16,12 +16,12 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.27', nome: 'Importar cotação sem arquivo: arrastar ou colar o XML', status: 'atual', data: '11/12/2026 às 10:20',
-        novidades: ['Na tela de Cotações, a importação do XML agora tem um campo de arrastar-e-soltar, igual ao da entrada da NF, e um botão "Colar XML": dá para colar o texto do XML exportado do SmartCompras e importar sem baixar arquivo nem abrir o seletor.'],
-        implementado: ['index.html: a tela de Cotações ganhou o cartão "Importar cotação (XML)" com o campo de arrastar (xml-dropzone) e o campo de colar (textarea + botão), no mesmo padrão do cartão de relatório de ganhadores.', 'js/14: o parse do XML saiu de handleArquivoXmlSmartCompras para processarTextoXmlSmartCompras, que aceita o texto vindo de arquivo ou colado; textoPareceXmlCotacao barra vazio e texto comum antes de tentar o parse; importarXmlCotacaoColado importa o texto colado e alternarColarXmlCotacao mostra e esconde o campo.', 'js/06: o campo de arrastar da cotação usa o mesmo padrão do editor de XML (dragover/dragleave/drop) e chama handleArquivoXmlSmartCompras com o arquivo solto.', 'js/70: grupo novo "Importar cotação sem arquivo" com 3 testes.', 'sw.js: APP_VERSAO_SW em 2.96.27 — o nome do cache acompanha a versão do app, senão o app abriria com os arquivos da versão anterior vindos do cache. Por isso o sw.js entra no zip de toda versão.'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/06-exportar-pdf.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js'],
-        mudou: ['A importação da cotação aceita agora o XML arrastado para o campo ou colado como texto, além do arquivo escolhido no seletor, como hoje. Nada muda no que é importado: o mesmo parse, a mesma prévia e a mesma confirmação. Nada é apagado ou regravado no Firebase por essa mudança.'],
-        testar: ['Cotações: arrastar um XML exportado do SmartCompras para o campo e conferir que abre a prévia; tocar em "Colar XML", colar o texto do XML e tocar em "Importar XML colado" e conferir que abre a mesma prévia; importar pelo seletor, como hoje, e conferir que continua igual.', 'Modo Desenvolvedor → Testes automáticos: rodar o grupo "Importar cotação sem arquivo".']
+        numero: '2.96.28', nome: 'Entrada de NF: associar à cotação no lugar certo; testes corrigidos; favoritos do SmartCompras refeitos', status: 'atual', data: '12/12/2026 às 06:20',
+        novidades: ['Entrada de NF: o botão "Associar à cotação" (ou "Corrigir cotação") voltou para dentro da seção "Cotação e SP Data" do item, logo abaixo do que está associado, em vez de ficar lá embaixo em "Ações".', 'Quando o item tem nome oficial, a descrição original que veio do SmartCompras agora aparece escrita ("Descrição original no SmartCompras"), no item associado e na lista para escolher.', 'Cotações: o cartão de importar XML saiu do topo e virou uma caixa recolhida no fim da tela ("Importar cotação por XML").', 'Histórico de mudanças: se o Firebase não liberar a coleção, as versões até a 2.96.17 aparecem do mesmo jeito, lidas de dentro do app.', 'Ajustes do desenvolvedor: "Histórico SmartCompras" virou "Favoritos do SmartCompras", com um cartão para o Histórico de pedidos e outro para os Novos finalizados; a opção de favorito com ícone foi tirada.', 'Testes automáticos: corrigidos os 6 erros da última rodada.'],
+        implementado: ['js/49: DANFE — nota que enche a página (linhas passando de 272 mm) agora abre uma página só para os dados adicionais, em vez de invadir o rodapé; ','js/10: assocHTML separado de acaoHTML (o botão de associar vai para a seção da cotação); descricaoOriginalScTexto/HTML mostram a descrição do SmartCompras quando o nome oficial a esconde, no item e na lista de escolha.', 'js/14: histCarregarLocal lê o HISTORICO_LEGADO (js/74) quando o Firestore nega a leitura; aviso explica o que falta liberar.', 'js/49: window.danfeModeloAbrir exposto (os testes do modal de modelo da DANFE não o enxergavam).', 'js/70: leitura das folhas de estilo agora trata cada folha em separado (a folha de ícones de outro domínio parava a leitura antes do style.css); teste do recarregar confere os arquivos da própria versão; pílula de observação e nome com apelido não dependem mais dos dados do aparelho; teste das páginas de ícone removido.', 'index.html: tela e menu de Favoritos do SmartCompras refeitos; caixa recolhida de importar cotação; link do style.css que estava preso em ?v=2.80.3 agora acompanha a versão.', 'style.css e sw.js: versão; estilo da seção de associação e da descrição original.', 'js/59: só o número de versão (estava 2.97.0, fora da sequência).'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/49-danfe.js', 'js/59-historico-smartcompras.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Entrada de NF (seção Cotação e SP Data), tela de Cotações (importar XML), Histórico de mudanças, Ajustes do desenvolvedor e Testes automáticos. Nada muda no que é salvo.'],
+        testar: ['Entrada de NF com um XML: abrir um item e ver o botão "Associar à cotação" dentro de "Cotação e SP Data"; associar e conferir a linha "Descrição original no SmartCompras" quando o item tem nome oficial.', 'Cotações: a caixa "Importar cotação por XML" fica recolhida no fim da lista; abrir, arrastar ou colar um XML.', 'Histórico de mudanças: mostra as versões antigas mesmo sem liberar o Firebase.', 'Ajustes do desenvolvedor > Favoritos do SmartCompras.', 'Testes automáticos: devem passar todos.']
     },
 ];
 
@@ -30,14 +30,14 @@ const HISTORICO_FASES = [
 // a entrada atual no código, os arquivos de versões antigas perderiam a versão esperada.
 // Ao fazer uma versão nova, acrescente aqui cada arquivo da entrada nova com a versão nova.
 const HISTORICO_ARQUIVOS = {
-    'index.html': '2.96.27',
-    'style.css': '2.96.27',
-    'js/14-historico-mudancas.js': '2.96.27',
+    'index.html': '2.96.28',
+    'style.css': '2.96.28',
+    'js/14-historico-mudancas.js': '2.96.28',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.27',
+    'js/70-testes-automaticos.js': '2.96.28',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.19',
-    'js/10-entrada-nf-xml.js': '2.96.20',
+    'js/10-entrada-nf-xml.js': '2.96.28',
     'js/11-central-pedido.js': '2.96.24',
     'js/33-verificacoes-entrada.js': '2.96.14',
     'js/47-resumo-pendencias.js': '2.96.10',
@@ -49,8 +49,8 @@ const HISTORICO_ARQUIVOS = {
     'js/72-buscar-xml-chave.js': '2.96.7',
     'js/13-relatorios-divergencias.js': '2.96.25',
     'js/16-spdata-textos.js': '2.96.23',
-    'js/49-danfe.js': '2.96.26',
-    'js/59-historico-smartcompras.js': '2.96.2',
+    'js/49-danfe.js': '2.96.28',
+    'js/59-historico-smartcompras.js': '2.96.28',
     'favorito-cotacao.html': '2.95.2',
     'favorito-historico.html': '2.95.2',
     'icones/fav-cotacao.svg': '2.95.2',
@@ -113,8 +113,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.24.6',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.23.0',
-    'sw.js': '2.96.27',
-    'js/74-historico-legado.js': '2.96.18',
+    'sw.js': '2.96.28',
+    'js/74-historico-legado.js': '2.96.28',
 };
 
 // ===================================================================
@@ -212,6 +212,7 @@ function histDesenharLista() {
     let html = v2.map(histCardFase).join('');
     if (v1.length) html += `<details class="card hmud-grupo-v1"><summary><strong>Versão 1.0</strong> — ${v1.length} fases (Fase ${escRel(v1[v1.length - 1].numero)} até a ${escRel(v1[0].numero)}) · toque para abrir</summary>${v1.map(histCardFase).join('')}</details>`;
     if (histPagina.erro === 'permissao') html += '<div class="card mt-3"><div class="nota-info">Histórico antigo no Firebase</div><div class="xml-item-meta">O Firebase não deixou ler a coleção historicoVersoes. Falta liberar ela nas regras do Firestore (Console → Firestore → Regras), com a mesma condição das outras coleções do app. A versão atual acima continua aparecendo.</div></div>';
+    else if (histPagina.local) html += '<div class="card mt-3"><div class="xml-item-meta">Mostrando o histórico guardado dentro do app (até a versão 2.96.17). As versões depois dessa só aparecem quando o Firebase liberar a coleção historicoVersoes nas regras do Firestore.</div></div>';
     else if (histPagina.erro) html += `<div class="card mt-3"><div class="xml-item-meta">Não consegui carregar o histórico antigo (${escRel(histPagina.erro)}). Verifique a internet e abra a tela de novo.</div></div>`;
     else if (histPagina.carregando && !histPagina.itens.length) html += '<div class="card mt-3"><div class="xml-item-meta">Carregando o histórico…</div></div>';
     container.innerHTML = html;
@@ -225,8 +226,16 @@ function histDesenharMais() {
     b.disabled = !!histPagina.carregando;
     b.textContent = histPagina.carregando ? 'Carregando…' : 'Carregar mais';
 }
+// 2.96.28: leitura local do histórico antigo (js/74), 20 por vez, quando o Firebase não deixa ler a coleção
+function histCarregarLocal() {
+    const leg = HISTORICO_LEGADO.filter(f => String(f.numero) !== String(HISTORICO_FASES[0].numero));
+    const ini = histPagina.itens.length;
+    histPagina.itens = histPagina.itens.concat(leg.slice(ini, ini + HIST_PAGINA));
+    if (histPagina.itens.length >= leg.length) histPagina.fim = true;
+}
 async function histCarregarPagina() {
     if (histPagina.carregando || histPagina.fim) return;
+    if (histPagina.local) { histCarregarLocal(); histDesenharLista(); return; }
     histPagina.carregando = true; histDesenharLista();
     try {
         const col = histVersoesRef(); if (!col) throw new Error('sem Firebase');
@@ -241,7 +250,11 @@ async function histCarregarPagina() {
         histPagina.erro = null;
     } catch (e) {
         histPagina.erro = (e && e.code === 'permission-denied') ? 'permissao' : ((e && e.code) || 'erro');
-        if (histPagina.erro === 'permissao') window.histVersoesSemPermissao = true;
+        if (histPagina.erro === 'permissao') {
+            window.histVersoesSemPermissao = true;
+            // 2.96.28: sem a regra no Firestore, as versões até a 2.96.17 continuam visíveis, lidas do arquivo js/74 (enquanto ele existir)
+            if (typeof HISTORICO_LEGADO !== 'undefined') { histPagina.local = true; histPagina.erro = null; histPagina.itens = []; histCarregarLocal(); }
+        }
     }
     histPagina.carregando = false; histDesenharLista();
 }
@@ -629,4 +642,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.27';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.28';
