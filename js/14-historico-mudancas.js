@@ -18,9 +18,10 @@ const HISTORICO_FASES = [
     {
         numero: '2.96.33', nome: 'Cotação externa na Entrada de NF; auditoria gerada tira o aviso do topo', status: 'atual', data: '12/12/2026 às 20:45',
         novidades: ['Base: parte da 2.96.32 (o tema Protótipo já foi removido; esta versão só soma a cotação externa e o aviso do topo, e corrige o teste do mapa de arquivos que apontava style-prototipo.css).', 'Entrada de NF: item que não está em nenhuma cotação do SmartCompras agora pode ser marcado como "Cotação externa" (cotou por fora ou a cotação foi excluída). A nota salva inteira e o recurso sugerido do item é C/C.', 'Quando uma ocorrência já tem auditoria gerada, ela deixa de aparecer no aviso do topo da Início e no contador de divergências do cartão da cotação.'],
-        implementado: ['js/10: opção "Cotação externa (fora do SmartCompras)" na escolha da cotação do item e botão "Cotação externa" no item de compra direta (esconde "Registrar divergência"); flag cotacaoExterna guardada no item da NF e reaplicada ao reabrir', 'js/11: alternarCotacaoExternaXml, marcarItemSemCotacaoXml(chave, valor, externa) e ocorrenciaComAuditoriaGerada', 'js/12: recurso previsto do item de cotação externa = C/C (Recurso Próprio continua sendo o padrão da compra direta comum)', 'js/34 e js/13: ocorrência com auditoria gerada não conta no aviso "Ocorrências detectadas sem relato" nem no contador de divergências da cotação'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/11-central-pedido.js', 'js/12-recurso-lote-rastro.js', 'js/13-relatorios-divergencias.js', 'js/14-historico-mudancas.js', 'js/34-atencao.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Item sem cotação: botão/opção "Cotação externa"', 'Aviso do topo e contador de divergências ignoram ocorrência com auditoria gerada'],
+        implementado: ['js/20: no Editor da NF (NF já salva), cada item ganhou "Cotação externa" / "Desfazer cotação externa" — marca só aquele item, recurso C/C do destino da NF; ',
+ 'js/10: opção "Cotação externa (fora do SmartCompras)" na escolha da cotação do item e botão "Cotação externa" no item de compra direta (esconde "Registrar divergência"); flag cotacaoExterna guardada no item da NF e reaplicada ao reabrir', 'js/11: alternarCotacaoExternaXml, marcarItemSemCotacaoXml(chave, valor, externa) e ocorrenciaComAuditoriaGerada', 'js/12: recurso previsto do item de cotação externa = C/C (Recurso Próprio continua sendo o padrão da compra direta comum)', 'js/34 e js/13: ocorrência com auditoria gerada não conta no aviso "Ocorrências detectadas sem relato" nem no contador de divergências da cotação'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/11-central-pedido.js', 'js/12-recurso-lote-rastro.js', 'js/13-relatorios-divergencias.js', 'js/14-historico-mudancas.js', 'js/20-editor-nf.js', 'js/34-atencao.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Editor da NF: "Cotação externa" por item', 'Item sem cotação: botão/opção "Cotação externa"', 'Aviso do topo e contador de divergências ignoram ocorrência com auditoria gerada'],
         testar: ['Na Entrada de NF, escolha "Cotação externa (fora do SmartCompras)" para um item e confira o recurso sugerido C/C ao salvar a NF', 'Gere a auditoria de uma ocorrência e confira se o aviso some do topo da Início']
     },
 ];
@@ -69,7 +70,7 @@ const HISTORICO_ARQUIVOS = {
     'js/30-navegacao.js': '2.88.0',
     'js/58-assistente-associacoes.js': '2.88.0',
     'js/17-historico-controle-nfs.js': '2.96.25',
-    'js/20-editor-nf.js': '2.96.25',
+    'js/20-editor-nf.js': '2.96.33',
     'js/32-auditoria-retroativa.js': '2.80.3',
     'js/31-ajuda.js': '2.96.21',
     'js/18-erp-fornecedores-spdata.js': '2.80.0',

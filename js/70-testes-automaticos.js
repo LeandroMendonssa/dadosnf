@@ -1435,6 +1435,12 @@ teste('Cotação externa', 'Item de cotação externa sugere C/C; compra direta 
     } finally { nfeInfoAtual = antes.n; destinoSemCotacaoXml = antes.d; pedidoSelecionadoXml = antes.p; recursosFixosCnpj = antes.r; }
 });
 
+teste('Cotação externa', 'Editor da NF tem o botão por item e o item marcado mostra Desfazer', () => {
+    _ok(typeof htmlCotacaoExternaNfItem === 'function' && typeof marcarCotacaoExternaNfItem === 'function', 'funções do editor ausentes');
+    _ok(htmlCotacaoExternaNfItem({ id: 'x' }, {}, 0).indexOf('marcarCotacaoExternaNfItem(\'x\', 0, true)') >= 0, 'sem botão de marcar');
+    _ok(htmlCotacaoExternaNfItem({ id: 'x' }, { cotacaoExterna: true, recurso: 'C/C CTI' }, 0).indexOf('Desfazer cotação externa') >= 0, 'sem botão de desfazer');
+});
+
 // ---- Total do item na Entrada de NF (2.96.20)
 teste('Total do item na Entrada de NF', 'Total = quantidade × preço unitário', () => {
     _ok(Math.abs(totalItemXml({ qComOriginal: 3, vUnComOriginal: 102.17 }) - 306.51) < 0.005, '3 × 102,17');

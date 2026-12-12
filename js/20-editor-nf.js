@@ -422,6 +422,7 @@ function renderEditorNf() {
                 <div class="nfe-atual ${ic || it.tratamento === 'trocado' ? '' : 'falta'}">${it.tratamento === 'trocado' ? (it.devolucao ? 'Veio outro produto no lugar do pedido — será devolvido' : 'Veio outro produto no lugar do pedido') : ic ? `${escRel(it.codigoSmartCompras)} — ${escRel(nomeIc)}<small>pedido ${escRel(ic._pedido)}</small>` : (it.codigoSmartCompras ? `SmartCompras ${escRel(it.codigoSmartCompras)} <small>não está na cotação do pedido</small>` : 'Nenhum item da cotação associado')}</div>
                 ${seletorAssoc}
                 ${htmlTratamentoNfItem(nf, it, idx, opcoesAssoc, ic)}
+                ${htmlCotacaoExternaNfItem(nf, it, idx)}
             </div>
             <div class="nfe-sec">
                 <div class="nfe-sec-tit">Produto SP Data ${it.codigoSpData ? '' : badge('pendente', 'sem SP Data')}</div>
@@ -601,6 +602,38 @@ function htmlTratamentoNfItem(nf, it, idx, opcoes, ic) {
         <div class="nfe-acoes"><button type="button" class="action-chip" style="color:var(--accent-text)" onclick="abrirTratamentoNfItem(${idx}, 'trocado')">${aberto === 'trocado' ? 'Cancelar' : 'Produto trocado'}</button>
         <button type="button" class="action-chip" style="color:var(--accent-text)" onclick="abrirTratamentoNfItem(${idx}, 'aceito')">${aberto === 'aceito' ? 'Cancelar' : 'Aceitar como o item pedido'}</button>
         <button type="button" class="action-chip hold-chip" onclick="abrirTratamentoNfItem(${idx}, 'devolver')">${aberto === 'devolver' ? 'Cancelar' : 'Será devolvido'}</button></div>${sel}`;
+}
+// 2.96.33: COTAÇÃO EXTERNA, depois de salvar a NF — marca só ESTE item (a NF e as outras associações não mudam).
+// O item vira "sem cotação do SmartCompras" com cotacaoExterna:true e recurso C/C do destino da NF; desfazer volta o item a ficar sem associação. — leandromendonssa
+function htmlCotacaoExternaNfItem(nf, it, idx) {
+    if (it.devolucao) return '';
+    const id = escRel(nf.id);
+    if (it.cotacaoExterna) return `<div class="nfe-dica" style="margin:12px 0 6px"><strong>Cotação externa</strong> (fora do SmartCompras): o item conta como C/C${it.recurso ? ' — ' + escRel(it.recurso) : ''}.</div>
+        <div class="nfe-acoes"><button type="button" class="action-chip" style="color:var(--accent-text)" onclick="marcarCotacaoExternaNfItem('${id}', ${idx}, false)">Desfazer cotação externa</button></div>`;
+    return `<div class="nfe-dica" style="margin:12px 0 6px">Este item teve cotação fora do SmartCompras (ou a cotação dele foi excluída)?</div>
+        <div class="nfe-acoes"><button type="button" class="action-chip" style="color:var(--accent-text)" onclick="marcarCotacaoExternaNfItem('${id}', ${idx}, true)">Cotação externa</button></div>`;
+}
+async function marcarCotacaoExternaNfItem(nfId, idx, ligar) {
+    const nf = listaNfsProcessadas.find(n => n.id === nfId); const it = nf && nf.itens && nf.itens[idx];
+    if (!it) return;
+    let oficial = null;
+    if (ligar) {
+        const destino = destinoDaNfSalva(nf);
+        if (!destino) return toast('Sem destino (Santa Casa ou CTI) nesta NF: escolha em "Dados desta NF" antes de marcar a cotação externa.');
+        oficial = calcularRecursoOficial(destino, 'cc');
+        if (!oficial) return toast('Destino sem recurso C/C configurado.');
+    }
+    try {
+        const novos = nf.itens.map((x, k) => {
+            if (k !== idx) return x;
+            const { tratamento, substituiCodigo, devolucao, semCotacao, cotacaoExterna, recurso, ...resto } = x;
+            return ligar ? { ...resto, codigoSmartCompras: null, semCotacao: true, cotacaoExterna: true, recurso: oficial } : resto;
+        });
+        await nfsProcessadasCollection.doc(nfId).update({ itens: novos });
+        toast(ligar ? '✓ Item marcado como cotação externa (C/C).' : '✓ Cotação externa desfeita: o item voltou a ficar sem associação.');
+        try { const atuais = recursosAtuaisDaNf({ ...nf, itens: novos }); if (atuais.length === 1 && typeof sincronizarRecursoDaNfComNotas === 'function') await sincronizarRecursoDaNfComNotas(nfId, atuais[0]); } catch (e) { console.warn('sincronizar recurso', e); }
+        try { renderEditorNf(); } catch (e) { }
+    } catch (e) { console.error('Erro ao marcar cotação externa:', e); toast('✕ Erro ao salvar. Tente novamente.'); }
 }
 async function tratarNfItem(nfId, idx, tipo, codigo) {
     const nf = listaNfsProcessadas.find(n => n.id === nfId); const it = nf && nf.itens && nf.itens[idx];
@@ -891,4 +924,4 @@ function alertaCodigosRepetidosNf(nf) {
     return `<div class="card nfe-alerta"><div class="nfe-alerta-tit">⚠ Itens diferentes com o mesmo produto da cotação</div>
         <div class="nfe-alerta-txt">Estes itens desta NF estão associados ao mesmo produto e suas quantidades são somadas na comparação (pode gerar divergência falsa): ${txt}. Confira a associação na aba Itens.</div></div>`;
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/20-editor-nf.js'] = '2.96.25';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/20-editor-nf.js'] = '2.96.33';
