@@ -3,11 +3,9 @@
 // O nome do cache inclui a versão do app: quando uma versão nova chega, o service worker novo
 // apaga o cache da antiga, então nunca fica versão velha presa. A cada versão nova, este arquivo
 // precisa entrar no ZIP da atualização (o nome do cache abaixo muda junto com a versão).
-// Regras: HTML abre pela rede e cai para o cache quando não há internet (a versão nova aparece
-// na hora quando há rede); CSS/JS/manifest/ícones abrem do cache (a versão muda junto com o
-// service worker). Pedidos com cache:'reload' (o recarregamento forçado do atualizador) sempre
+// Regras (2.96.29): HTML, CSS, JS, manifest e ícones abrem pela rede e caem para o cache só quando não há internet. Pedidos com cache:'reload' (o recarregamento forçado do atualizador) sempre
 // vão para a rede. Firebase, CDNs e outros sites nunca passam pelo cache.
-const APP_VERSAO_SW = '2.96.28';
+const APP_VERSAO_SW = '2.96.29';
 const CACHE_NOME = 'dadosnf-shell-' + APP_VERSAO_SW;
 const SHELL_ESSENCIAL = ['./', './index.html', './style.css', './manifest.webmanifest', './icones/icone-192.png', './icones/icone-512.png'];
 self.addEventListener('install', e => {
@@ -41,8 +39,9 @@ self.addEventListener('fetch', e => {
         e.respondWith(fetch(req).then(r => { if (r && r.ok) { const c = r.clone(); caches.open(CACHE_NOME).then(cc => cc.put(req, c)).catch(() => {}); } return r; }).catch(() => caches.match(req)));
         return;
     }
-    // CSS/JS/manifest/ícones: do cache; se não estiver lá, busca e guarda.
-    e.respondWith(caches.match(req).then(cached => cached || fetch(req).then(r => { if (r && r.ok) { const c = r.clone(); caches.open(CACHE_NOME).then(cc => cc.put(req, c)).catch(() => {}); } return r; })));
+    // 2.96.29: CSS/JS/manifest/ícones agora também pela REDE primeiro (cai para o cache sem internet). Antes vinham do cache
+    // com nome fixo pela versão: uma correção publicada com o mesmo número de versão nunca chegava ao aparelho. — leandromendonssa
+    e.respondWith(fetch(req).then(r => { if (r && r.ok) { const c = r.clone(); caches.open(CACHE_NOME).then(cc => cc.put(req, c)).catch(() => {}); } return r; }).catch(() => caches.match(req)));
 });
 self.addEventListener('push', e => {
     let d = {}; try { d = e.data ? e.data.json() : {}; } catch (_) { d = { titulo: 'Aviso', corpo: e.data ? e.data.text() : '' }; }

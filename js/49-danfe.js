@@ -601,6 +601,9 @@ function danfeModeloAbrir(auto, emissao, aoEscolher) {   // 2.96.28: exposto no 
     <p class="danfe-modelo-sub">Automático para esta NF: ${rotulo(auto)}${emissao ? ' (emitida em ' + emissao + ')' : ''}. A escolha vale só para este PDF — a chave em Ajustes não muda.</p>
     <label class="danfe-modelo-op"><input type="radio" name="danfe-modelo" value="novo" ${auto === 'novo' ? 'checked' : ''}> <span>${rotulo('novo')}${tag('novo')}</span></label>
     <label class="danfe-modelo-op"><input type="radio" name="danfe-modelo" value="antigo" ${auto === 'antigo' ? 'checked' : ''}> <span>${rotulo('antigo')}${tag('antigo')}</span></label>
+    <p class="danfe-modelo-sub" style="margin-top:14px"><b>Nome do arquivo</b> (vale para os próximos downloads também)</p>
+    <label class="danfe-modelo-op"><input type="radio" name="danfe-nome" value="apelido" ${padraoNomeArquivoNf() === 'apelido' ? 'checked' : ''}> <span>Apelido + número</span></label>
+    <label class="danfe-modelo-op"><input type="radio" name="danfe-nome" value="nf" ${padraoNomeArquivoNf() === 'nf' ? 'checked' : ''}> <span>Só “NF”</span></label>
     <div class="confirm-actions"><button type="button" class="actions-button is-ghost" onclick="closeAllModals()">Cancelar</button><button type="button" class="actions-button" onclick="danfeModeloConfirmar()">Baixar PDF</button></div></div>`;
   m.classList.add('active');
 }
@@ -608,6 +611,8 @@ function danfeModeloConfirmar() {
   const m = document.getElementById('danfe-modelo-modal'); if (!m) return;
   const r = m.querySelector('input[name="danfe-modelo"]:checked');
   const modelo = (r && r.value) || m._danfeAuto || 'antigo';
+  const rn = m.querySelector('input[name="danfe-nome"]:checked');   // 2.96.29: escolher o nome do arquivo na hora de baixar — leandromendonssa
+  if (rn && typeof window.escolherNomeArquivoNf === 'function' && rn.value !== padraoNomeArquivoNf()) { window.escolherNomeArquivoNf(rn.value); const sel = document.getElementById('nome-arquivo-nf-select'); if (sel) sel.value = rn.value; }
   const cb = m._danfeAoEscolher; m._danfeAuto = null; m._danfeAoEscolher = null;
   closeAllModals();
   if (typeof cb === 'function') cb(modelo);
@@ -647,4 +652,4 @@ if (typeof document !== 'undefined') {
   document.addEventListener('DOMContentLoaded', danfeModeloNovoSincronizar); danfeModeloNovoSincronizar();
 }
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/49-danfe.js'] = '2.96.28';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/49-danfe.js'] = '2.96.29';

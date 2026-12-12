@@ -16,13 +16,13 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.28', nome: 'Entrada de NF: associar à cotação no lugar certo; testes corrigidos; favoritos do SmartCompras refeitos', status: 'atual', data: '12/12/2026 às 06:20',
+        numero: '2.96.29', nome: 'Correção de versão presa no cache; nome do arquivo na DANFE; importar XML pelo +; atualizador acompanha a publicação', status: 'atual', data: '12/12/2026 às 07:00',
         novidades: ['Entrada de NF: o botão "Associar à cotação" (ou "Corrigir cotação") voltou para dentro da seção "Cotação e SP Data" do item, logo abaixo do que está associado, em vez de ficar lá embaixo em "Ações".', 'Quando o item tem nome oficial, a descrição original que veio do SmartCompras agora aparece escrita ("Descrição original no SmartCompras"), no item associado e na lista para escolher.', 'Cotações: o cartão de importar XML saiu do topo e virou uma caixa recolhida no fim da tela ("Importar cotação por XML").', 'Histórico de mudanças: se o Firebase não liberar a coleção, as versões até a 2.96.17 aparecem do mesmo jeito, lidas de dentro do app.', 'Ajustes do desenvolvedor: "Histórico SmartCompras" virou "Favoritos do SmartCompras", com um cartão para o Histórico de pedidos e outro para os Novos finalizados; a opção de favorito com ícone foi tirada.', 'Testes automáticos: corrigidos os 6 erros da última rodada.'],
-        implementado: ['js/73: caixa "Enviar também os arquivos IGUAIS" na conferência do zip (força o commit mesmo sem diferença); ',
+        implementado: ['sw.js: arquivos JS/CSS passam a vir pela rede primeiro — era a causa de correções com o mesmo número de versão não chegarem ao iPhone (cache preso); js/49: modal do DANFE ganhou a escolha "Apelido + número / Só NF"; js/73: caixa "Enviar também os arquivos IGUAIS" na conferência do zip (força o commit mesmo sem diferença); ',
  'Cotações: o botão "+" agora abre "Escolher arquivo XML" ou "Colar XML" (folha na tela, sem rolar a lista); o teste de importar não troca mais de tela nem avisa "Cole o XML"; ',
  'js/73: Recarregar o app mais leve (pede o service worker novo, espera até 4 s e recarrega uma vez, sem buscar dezenas de arquivos — evitava derrubar o login); o último commit enviado fica acompanhado ao vivo ("Publicação: Publicando… / No ar ✓") na tela e continua assim ao sair e voltar (30 min); ',
  'js/49: DANFE — nota que enche a página (linhas passando de 272 mm) agora abre uma página só para os dados adicionais, em vez de invadir o rodapé; ','js/10: assocHTML separado de acaoHTML (o botão de associar vai para a seção da cotação); descricaoOriginalScTexto/HTML mostram a descrição do SmartCompras quando o nome oficial a esconde, no item e na lista de escolha.', 'js/14: histCarregarLocal lê o HISTORICO_LEGADO (js/74) quando o Firestore nega a leitura; aviso explica o que falta liberar.', 'js/49: window.danfeModeloAbrir exposto (os testes do modal de modelo da DANFE não o enxergavam).', 'js/70: leitura das folhas de estilo agora trata cada folha em separado (a folha de ícones de outro domínio parava a leitura antes do style.css); teste do recarregar confere os arquivos da própria versão; pílula de observação e nome com apelido não dependem mais dos dados do aparelho; teste das páginas de ícone removido.', 'index.html: tela e menu de Favoritos do SmartCompras refeitos; caixa recolhida de importar cotação; link do style.css que estava preso em ?v=2.80.3 agora acompanha a versão.', 'style.css e sw.js: versão; estilo da seção de associação e da descrição original.', 'js/59: só o número de versão (estava 2.97.0, fora da sequência).'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/49-danfe.js', 'js/59-historico-smartcompras.js', 'js/54-acoes-telas.js', 'js/70-testes-automaticos.js', 'js/73-atualizar-zip.js', 'js/74-historico-legado.js'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/49-danfe.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
         mudou: ['Entrada de NF (seção Cotação e SP Data), tela de Cotações (importar XML), Histórico de mudanças, Ajustes do desenvolvedor e Testes automáticos. Nada muda no que é salvo.'],
         testar: ['Entrada de NF com um XML: abrir um item e ver o botão "Associar à cotação" dentro de "Cotação e SP Data"; associar e conferir a linha "Descrição original no SmartCompras" quando o item tem nome oficial.', 'Cotações: a caixa "Importar cotação por XML" fica recolhida no fim da lista; abrir, arrastar ou colar um XML.', 'Histórico de mudanças: mostra as versões antigas mesmo sem liberar o Firebase.', 'Ajustes do desenvolvedor > Favoritos do SmartCompras.', 'Testes automáticos: devem passar todos.']
     },
@@ -33,11 +33,11 @@ const HISTORICO_FASES = [
 // a entrada atual no código, os arquivos de versões antigas perderiam a versão esperada.
 // Ao fazer uma versão nova, acrescente aqui cada arquivo da entrada nova com a versão nova.
 const HISTORICO_ARQUIVOS = {
-    'index.html': '2.96.28',
-    'style.css': '2.96.28',
-    'js/14-historico-mudancas.js': '2.96.28',
+    'index.html': '2.96.29',
+    'style.css': '2.96.29',
+    'js/14-historico-mudancas.js': '2.96.29',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.28',
+    'js/70-testes-automaticos.js': '2.96.29',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.28',
@@ -52,7 +52,7 @@ const HISTORICO_ARQUIVOS = {
     'js/72-buscar-xml-chave.js': '2.96.7',
     'js/13-relatorios-divergencias.js': '2.96.25',
     'js/16-spdata-textos.js': '2.96.23',
-    'js/49-danfe.js': '2.96.28',
+    'js/49-danfe.js': '2.96.29',
     'js/59-historico-smartcompras.js': '2.96.28',
     'favorito-cotacao.html': '2.95.2',
     'favorito-historico.html': '2.95.2',
@@ -116,8 +116,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.24.6',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.23.0',
-    'sw.js': '2.96.28',
-    'js/74-historico-legado.js': '2.96.28',
+    'sw.js': '2.96.29',
+    'js/74-historico-legado.js': '2.96.29',
 };
 
 // ===================================================================
@@ -647,4 +647,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.28';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.29';

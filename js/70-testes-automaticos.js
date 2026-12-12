@@ -763,7 +763,7 @@ teste('DANFE — escolha do modelo', 'Ritmo de 12px entre título, texto, opçõ
         const sub = m.querySelector('.danfe-modelo-sub');
         if (sub) _ok(getComputedStyle(sub).marginBottom === '12px', 'sub margin-bottom: ' + getComputedStyle(sub).marginBottom);
         const ops = m.querySelectorAll('.danfe-modelo-op');
-        _ok(ops.length === 2, 'opções: ' + ops.length);
+        _ok(ops.length === 4, 'opções (2 de modelo + 2 de nome do arquivo): ' + ops.length);
         ops.forEach((op, i) => {
             const cs = getComputedStyle(op);
             _ok(cs.paddingTop === '6px' && cs.paddingBottom === '6px', 'opção ' + (i + 1) + ' padding: ' + cs.paddingTop + ' ' + cs.paddingBottom);
@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.28', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.29', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -1640,4 +1640,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.28';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.29';
