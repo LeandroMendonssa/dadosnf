@@ -16,12 +16,12 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.30', nome: 'Tema Protótipo: o visual do protótipo como tema à parte (claro e escuro)', status: 'atual', data: '12/12/2026 às 19:10',
-        novidades: ['Personalização > Aparência > Tema: duas opções novas, "Protótipo (claro)" e "Protótipo (escuro)", com o visual do protótipo — paleta em OKLCH, cartões de raio 20px com sombra suave, bordas com transparência, botões e filtros em pílula.', 'No tema Protótipo, a altura do app usa dvh: a barra do Safari não corta mais o conteúdo no celular.', 'No escuro do Protótipo, a profundidade vem de superfícies mais claras (não de sombra).', 'O tema atual continua sendo o padrão: nada muda para quem não trocar o tema.'],
-        implementado: ['style-prototipo.css (novo): tokens OKLCH do protótipo nos dois temas (claro e escuro) e regras estruturais com o escopo body[data-theme="prototipo"] / body[data-theme="prototipo-escuro"] — cartão 20px, grade de KPIs 20px, campo 10px com anel de foco na cor suave, filtros em pílula com ativo na tinta, cabeçalho com blur 14px, toast, dock com raio 18px no mobile e altura em dvh; proteções de acessibilidade (sem blur / transparência reduzida / contraste alto) espelhadas do style.css.', 'index.html: opções "Protótipo (claro)" e "Protótipo (escuro)" no seletor de tema; link do style-prototipo.css?v=2.96.30; style.css?v=2.96.30; meta app-versao 2.96.30.', 'style.css e sw.js: só o número de versão.', 'js/29: a busca dos Ajustes acha o tema por "prototipo" e "novo".', 'js/70: testes do tema Protótipo — opções no seletor, paleta OKLCH no CSS, cartão 20px, dvh, filtro ativo e variáveis resolvidas no DOM com o tema aplicado e restaurado.', 'Decisões: fonte continua a do app (o protótipo usava Plus Jakarta Sans via Google Fonts, que nem carregou na captura; o app é offline); sem gradiente, sem fade com máscara, sem multiply e sem blur de troca de ícone — o protótipo não tinha esses efeitos; no escuro, --brand-dark (hover do botão primário) vale oklch(58% 0.14 255), um passo abaixo do brand escuro.'],
-        arquivos: ['index.html', 'style.css', 'style-prototipo.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/29-busca-ajustes.js', 'js/70-testes-automaticos.js'],
-        mudou: ['Personalização > Aparência (Tema). Nada muda no que é salvo nem no fluxo de entrada, cotação, relatório ou DANFE; o tema atual continua o padrão.'],
-        testar: ['Personalização > Aparência > Tema: trocar para "Protótipo (claro)" e conferir Início, Gerenciar, Cotações e Relatórios — cartões arredondados, filtros em pílula, campos com raio 10px.', 'Trocar para "Protótipo (escuro)" e conferir as mesmas telas: superfícies mais claras, sem sombra pesada.', 'No iPhone, rolar uma tela comprida e abrir/fechar a barra do Safari: o conteúdo não deve ficar cortado embaixo.', 'Voltar para "Claro" e conferir que está tudo como antes.', 'Testes automáticos: devem passar todos.']
+        numero: '2.96.31', nome: 'Tema Protótipo: o Início no layout do protótipo (dashboard)', status: 'atual', data: '12/12/2026 às 19:58',
+        novidades: ['No tema Protótipo, o Início virou o dashboard do protótipo: cabeçalho de página com saudação e resumo do dia, 4 cartões de KPI (Notas no mês, Aguardando ERP, Divergências, Valor auditado), Notas recentes com status do cruzamento, Entrada rápida pela chave (com escanear) e Atividade, e o Resumo de pendências em largura total.', 'Os números dos KPIs são os dados reais do app — nenhum valor do protótipo (128, 23, 4, R$ 486 mil) entra como dado fixo.', 'O tema atual continua sendo o padrão: nada muda para quem não trocar o tema.'],
+        implementado: ['js/75-visual-prototipo.js (novo): segue o padrão do tema Operacional (js/64) — o tema liga a classe e o módulo reestrutura o Início (envolve renderInicio); cabeçalho com título, descrição e botões "Importar cotação" e "Ver pendências"; KPIs calculados de montarControleNfs (notas no mês, aguardando ERP = sem par no ERP e sem decisão final, divergências por tipo, valor auditado = NFs do mês com par no ERP e sem divergência); Notas recentes (4 últimas, com chip Conferida/Divergência/Não importada); chave com o mesmo fluxo da tela "Buscar XML pela chave" (validar, copiar, Meu Danfe) + escanear pelo EQP; Atividade com a mesma janela do Início atual (hoje + último dia útil); Resumo com os blocos do Resumo de pendências (pedido em negrito, linha separando).', 'style-prototipo.css: regras do Início Protótipo (cabeçalho, KPIs em dois andares, grid 1.65fr/1fr, linhas de nota/atividade, chips, chave, pendências) + --danger-text nos dois temas para o chip vermelho.', 'index.html: script js/75-visual-prototipo.js; style.css?v=2.96.31; style-prototipo.css?v=2.96.31; meta app-versao 2.96.31.', 'style.css e sw.js: só o número de versão.', 'js/70: testes do Início Protótipo — regras do layout no CSS e DOM ao vivo com o tema aplicado e restaurado (4 KPIs, cabeçalho, grid, chave, resumo).', 'Decisões: a sidebar do protótipo (menu lateral com selos e cartão de leituras do Firebase) NÃO entra nesta versão — a navegação do app continua a mesma; Atalhos e "Próximos vencimentos" não existem no Início do protótipo e não aparecem no tema Protótipo; o relógio do Início não aparece no layout do protótipo (a data continua na linha abaixo da descrição); o subtítulo da Atividade é o do Início atual (a lista é a mesma), não o "No seu tom" do protótipo — as frases em modo Leandro não existem para os eventos reais; a meta das notas não mostra a chave (o app não guarda a chave de 44 dígitos na NF) e mostra a emissão quando existe.'],
+        arquivos: ['index.html', 'style.css', 'style-prototipo.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/75-visual-prototipo.js'],
+        mudou: ['Personalização > Aparência (Tema Protótipo) > Início. Nada muda no que é salvo nem no fluxo de entrada, cotação, relatório ou DANFE; o tema atual continua o padrão.'],
+        testar: ['Personalização > Aparência > Tema: trocar para "Protótipo (claro)" e conferir o Início — cabeçalho com saudação, 4 KPIs com números reais, Notas recentes com chip, chave com Buscar e escanear, Atividade e Resumo de pendências abaixo.', 'Trocar para "Protótipo (escuro)" e conferir o mesmo Início.', 'Tocar num KPI (ex.: Aguardando ERP) e conferir se abre a tela certa; tocar numa nota recente e conferir se abre a NF.', 'Digitar uma chave no cartão e tocar Buscar: deve copiar e abrir o Meu Danfe; com chave válida, a linha abaixo mostra NF, série, UF, emissão e CNPJ.', 'Voltar para "Claro" e conferir que o Início está como antes (Atenção agora, Atalhos, Atividade recente, Próximos vencimentos).', 'Testes automáticos: devem passar todos.']
     },
 ];
 
@@ -30,11 +30,11 @@ const HISTORICO_FASES = [
 // a entrada atual no código, os arquivos de versões antigas perderiam a versão esperada.
 // Ao fazer uma versão nova, acrescente aqui cada arquivo da entrada nova com a versão nova.
 const HISTORICO_ARQUIVOS = {
-    'index.html': '2.96.30',
-    'style.css': '2.96.30',
-    'js/14-historico-mudancas.js': '2.96.30',
+    'index.html': '2.96.31',
+    'style.css': '2.96.31',
+    'js/14-historico-mudancas.js': '2.96.31',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.30',
+    'js/70-testes-automaticos.js': '2.96.31',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.28',
@@ -93,7 +93,8 @@ const HISTORICO_ARQUIVOS = {
     'js/29-busca-ajustes.js': '2.96.30',
     'js/63-modo-dev.js': '2.68.0',
     'style-vidro.css': '2.64.0',
-    'style-prototipo.css': '2.96.30',
+    'style-prototipo.css': '2.96.31',
+    'js/75-visual-prototipo.js': '2.96.31',
     'js/45-exportar-cotacao.js': '2.61.0',
     'style-xp.css': '2.60.0',
     'js/61-lotes-antigos.js': '2.58.1',
@@ -114,7 +115,7 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.24.6',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.23.0',
-    'sw.js': '2.96.30',
+    'sw.js': '2.96.31',
     'js/74-historico-legado.js': '2.96.29',
 };
 

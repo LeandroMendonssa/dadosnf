@@ -1696,4 +1696,39 @@ teste('Tema Protótipo', 'Tema claro aplicado resolve as variáveis OKLCH e os r
         if (temaAntes === null) document.body.removeAttribute('data-theme'); else document.body.setAttribute('data-theme', temaAntes);
     }
 });
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.30';
+// ---- Início Protótipo (2.96.31): o Início no layout do protótipo, só no tema
+teste('Início Protótipo', 'Regras do layout do Início estão no CSS do tema', () => {
+    const tudo = protoCssTexto();
+    _ok(/\.pv-kpis[^{]*\{[^}]*grid-template-columns:\s*repeat\(4, 1fr\)/.test(tudo), 'sem .pv-kpis com 4 colunas');
+    _ok(/\.pv-grid[^{]*\{[^}]*grid-template-columns:\s*1\.65fr 1fr/.test(tudo), 'sem .pv-grid 1.65fr/1fr');
+    _ok(/\.pv-kpi[^{]*\{[^}]*border-radius:\s*20px/.test(tudo), 'sem .pv-kpi com raio 20px');
+    _ok(/\.pv-chip[^{]*\{[^}]*border-radius:\s*999px/.test(tudo), 'sem .pv-chip em pílula');
+    _ok(/\.pv-pend-item \+ \.pv-pend-item[^{]*\{[^}]*border-top:\s*1px solid var\(--border-color\)/.test(tudo), 'sem separador entre pedidos do resumo');
+});
+teste('Início Protótipo', 'Início no tema Protótipo: cabeçalho, 4 KPIs, grid, chave e resumo', () => {
+    if (typeof renderInicio !== 'function') return;
+    _ok(typeof protoVisualOn === 'function', 'js/75 não carregou');
+    const temaAntes = document.body.getAttribute('data-theme');
+    try {
+        document.body.setAttribute('data-theme', 'prototipo');
+        renderInicio();
+        const el = document.getElementById('inicio-conteudo');
+        _ok(!!el, 'sem #inicio-conteudo');
+        _ok(!!el.querySelector('.pv-pagehead h1'), 'sem título do cabeçalho');
+        const kpis = Array.from(el.querySelectorAll('.pv-kpi strong')).map(s => s.textContent || '');
+        _ok(kpis.length === 4, 'kpis: ' + kpis.length);
+        _ok(/^\d+$/.test(kpis[0] || '') && /^\d+$/.test(kpis[1] || '') && /^\d+$/.test(kpis[2] || ''), 'kpis: ' + kpis.join(','));
+        _ok((kpis[3] || '').indexOf('R$') === 0, 'valor auditado: ' + kpis[3]);
+        const rot = Array.from(el.querySelectorAll('.pv-kpi-rot')).map(s => s.textContent || '');
+        _ok(rot.join('|') === 'Notas no mês|Aguardando ERP|Divergências|Valor auditado', 'rótulos: ' + rot.join('|'));
+        _ok(!!el.querySelector('.pv-grid'), 'sem .pv-grid');
+        _ok(!!el.querySelector('.pv-note-row, .pv-vazio'), 'sem Notas recentes');
+        const ch = el.querySelector('#pv-chave');
+        _ok(!!ch && ch.placeholder === 'Cole ou digite a chave de acesso…', 'chave: ' + (ch && ch.placeholder));
+        _ok(!!el.querySelector('.pv-pend-item, .pv-vazio'), 'sem Resumo de pendências');
+    } finally {
+        if (temaAntes === null) document.body.removeAttribute('data-theme'); else document.body.setAttribute('data-theme', temaAntes);
+        renderInicio();
+    }
+});
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.31';
