@@ -4,6 +4,15 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.33', nome: 'Cotação externa na Entrada de NF; auditoria gerada tira o aviso do topo', status: 'concluida', data: '12/12/2026 às 20:45',
+        novidades: ['Base: parte da 2.96.32 (o tema Protótipo já foi removido; esta versão só soma a cotação externa e o aviso do topo, e corrige o teste do mapa de arquivos que apontava style-prototipo.css).', 'Entrada de NF: item que não está em nenhuma cotação do SmartCompras agora pode ser marcado como "Cotação externa" (cotou por fora ou a cotação foi excluída). A nota salva inteira e o recurso sugerido do item é C/C.', 'Quando uma ocorrência já tem auditoria gerada, ela deixa de aparecer no aviso do topo da Início e no contador de divergências do cartão da cotação.'],
+        implementado: ['js/20: no Editor da NF (NF já salva), cada item ganhou "Cotação externa" / "Desfazer cotação externa" — marca só aquele item, recurso C/C do destino da NF; ',
+ 'js/10: opção "Cotação externa (fora do SmartCompras)" na escolha da cotação do item e botão "Cotação externa" no item de compra direta (esconde "Registrar divergência"); flag cotacaoExterna guardada no item da NF e reaplicada ao reabrir', 'js/11: alternarCotacaoExternaXml, marcarItemSemCotacaoXml(chave, valor, externa) e ocorrenciaComAuditoriaGerada', 'js/12: recurso previsto do item de cotação externa = C/C (Recurso Próprio continua sendo o padrão da compra direta comum)', 'js/34 e js/13: ocorrência com auditoria gerada não conta no aviso "Ocorrências detectadas sem relato" nem no contador de divergências da cotação'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/11-central-pedido.js', 'js/12-recurso-lote-rastro.js', 'js/13-relatorios-divergencias.js', 'js/14-historico-mudancas.js', 'js/20-editor-nf.js', 'js/34-atencao.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Editor da NF: "Cotação externa" por item', 'Item sem cotação: botão/opção "Cotação externa"', 'Aviso do topo e contador de divergências ignoram ocorrência com auditoria gerada'],
+        testar: ['Na Entrada de NF, escolha "Cotação externa (fora do SmartCompras)" para um item e confira o recurso sugerido C/C ao salvar a NF', 'Gere a auditoria de uma ocorrência e confira se o aviso some do topo da Início']
+    },
+    {
         numero: '2.96.32', nome: 'Tema Protótipo removido: o app volta ao estado da 2.96.29', status: 'concluida', data: '12/12/2026 às 20:23',
         novidades: ['O tema Protótipo (claro e escuro) foi removido: o Início volta ao layout atual, com Atenção agora, Atalhos, Atividade recente e Próximos vencimentos.', 'O conteúdo do app é o mesmo da 2.96.29 — nada do tema permanece. A versão é 2.96.32 (e não 2.96.29) porque o atualizador só aplica versão maior que a instalada; voltando o número, o celular continuaria na 2.96.31 com o tema.'],
         implementado: ['index.html, style.css, sw.js, js/14, js/29 e js/70 voltaram ao conteúdo da 2.96.29, com os marcadores de versão em 2.96.32.', 'style-prototipo.css e js/75-visual-prototipo.js excluídos do repositório.', 'js/29: sem as palavras de busca do tema Protótipo. js/70: sem os testes do tema Protótipo (189 testes).'],
@@ -4354,4 +4363,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.33';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.34';

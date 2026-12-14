@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.33', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.34', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -1441,6 +1441,19 @@ teste('Cotação externa', 'Editor da NF tem o botão por item e o item marcado 
     _ok(htmlCotacaoExternaNfItem({ id: 'x' }, { cotacaoExterna: true, recurso: 'C/C CTI' }, 0).indexOf('Desfazer cotação externa') >= 0, 'sem botão de desfazer');
 });
 
+// ---- XML × ERP: diferença justificada por IPI/desconto (2.96.34)
+teste('XML × ERP justificada', 'IPI somado em um item: justifica só se a conta fechar no centavo', () => {
+    _ok(typeof xeJustificarItens === 'function', 'função ausente');
+    const ipi = xeJustificarItens([{ par: true, dif: 1.8 }], { vIPI: '1.80' });
+    _ok(ipi.explicada && /IPI/.test(ipi.texto), 'IPI 1,80 com diferença 1,80 devia justificar');
+    _ok(!xeJustificarItens([{ par: true, dif: 1.85 }], { vIPI: '1.80' }).explicada, 'diferença de 5 centavos a mais não pode justificar');
+    _ok(!xeJustificarItens([{ par: true, dif: 1.8 }], { vIPI: '0' }).explicada, 'sem IPI na NF não justifica');
+    _ok(!xeJustificarItens([{ par: true, dif: 1.8 }, { par: false, dif: 0 }], { vIPI: '1.80' }).explicada, 'item que falta de um lado não justifica');
+    const d = xeJustificarItens([{ par: true, dif: -2 }], { vDesc: '2.00' });
+    _ok(d.explicada && /desconto/.test(d.texto), 'desconto abatido no ERP devia justificar');
+    _ok(xeJustificarItens([{ par: true, dif: 1 }, { par: true, dif: 0.8 }], { vIPI: '1.80' }).explicada, 'IPI dividido em dois itens também fecha');
+});
+
 // ---- Total do item na Entrada de NF (2.96.20)
 teste('Total do item na Entrada de NF', 'Total = quantidade × preço unitário', () => {
     _ok(Math.abs(totalItemXml({ qComOriginal: 3, vUnComOriginal: 102.17 }) - 306.51) < 0.005, '3 × 102,17');
@@ -1664,4 +1677,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.33';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.34';

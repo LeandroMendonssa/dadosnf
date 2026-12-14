@@ -16,13 +16,12 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.33', nome: 'Cotação externa na Entrada de NF; auditoria gerada tira o aviso do topo', status: 'atual', data: '12/12/2026 às 20:45',
-        novidades: ['Base: parte da 2.96.32 (o tema Protótipo já foi removido; esta versão só soma a cotação externa e o aviso do topo, e corrige o teste do mapa de arquivos que apontava style-prototipo.css).', 'Entrada de NF: item que não está em nenhuma cotação do SmartCompras agora pode ser marcado como "Cotação externa" (cotou por fora ou a cotação foi excluída). A nota salva inteira e o recurso sugerido do item é C/C.', 'Quando uma ocorrência já tem auditoria gerada, ela deixa de aparecer no aviso do topo da Início e no contador de divergências do cartão da cotação.'],
-        implementado: ['js/20: no Editor da NF (NF já salva), cada item ganhou "Cotação externa" / "Desfazer cotação externa" — marca só aquele item, recurso C/C do destino da NF; ',
- 'js/10: opção "Cotação externa (fora do SmartCompras)" na escolha da cotação do item e botão "Cotação externa" no item de compra direta (esconde "Registrar divergência"); flag cotacaoExterna guardada no item da NF e reaplicada ao reabrir', 'js/11: alternarCotacaoExternaXml, marcarItemSemCotacaoXml(chave, valor, externa) e ocorrenciaComAuditoriaGerada', 'js/12: recurso previsto do item de cotação externa = C/C (Recurso Próprio continua sendo o padrão da compra direta comum)', 'js/34 e js/13: ocorrência com auditoria gerada não conta no aviso "Ocorrências detectadas sem relato" nem no contador de divergências da cotação'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/11-central-pedido.js', 'js/12-recurso-lote-rastro.js', 'js/13-relatorios-divergencias.js', 'js/14-historico-mudancas.js', 'js/20-editor-nf.js', 'js/34-atencao.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Editor da NF: "Cotação externa" por item', 'Item sem cotação: botão/opção "Cotação externa"', 'Aviso do topo e contador de divergências ignoram ocorrência com auditoria gerada'],
-        testar: ['Na Entrada de NF, escolha "Cotação externa (fora do SmartCompras)" para um item e confira o recurso sugerido C/C ao salvar a NF', 'Gere a auditoria de uma ocorrência e confira se o aviso some do topo da Início']
+        numero: '2.96.34', nome: 'Auditoria XML × ERP: IPI/desconto da nota aparece como "Justificada"', status: 'atual', data: '14/12/2026 às 11:00',
+        novidades: ['Auditoria retroativa › XML × ERP: quando a diferença de um produto é exatamente o IPI (ou ICMS ST, outras despesas, seguro, menos desconto) destacado na nota, ela passa a aparecer como "Justificada" — o SP Data não tem campo de IPI, então o comprador soma o valor em um produto no ERP.', 'A diferença continua visível (aba "Justificadas"), mas não conta como divergência pendente nem no selo de contagem.', 'A conta é exata ao centavo (tolerância de 1,5 centavo): qualquer outra diferença continua sendo divergência. Frete não entra na conta.'],
+        implementado: ['js/32: função xeJustificarItens (soma dos itens com diferença × IPI + ST + outras despesas + seguro − desconto dos totais do XML), pílula "Justificada", texto da justificativa no item, chip e contador "Justificadas"; xmlErpContagem ignora as justificadas', 'js/70: testes da justificativa (IPI exato, 5 centavos a mais, sem IPI, item faltando, desconto, IPI dividido em dois itens)'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/32-auditoria-retroativa.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['XML × ERP: diferença igual ao IPI/desconto da nota vira "Justificada" e não conta como pendente'],
+        testar: ['Auditoria › XML × ERP: a NF 922344 (SUPERMED, IPI R$ 1,80) deve aparecer em "Justificadas", não em "Com divergência"', 'Uma NF com diferença que não seja o IPI exato continua em "Com divergência"']
     },
 ];
 
@@ -31,11 +30,11 @@ const HISTORICO_FASES = [
 // a entrada atual no código, os arquivos de versões antigas perderiam a versão esperada.
 // Ao fazer uma versão nova, acrescente aqui cada arquivo da entrada nova com a versão nova.
 const HISTORICO_ARQUIVOS = {
-    'index.html': '2.96.33',
-    'style.css': '2.96.33',
-    'js/14-historico-mudancas.js': '2.96.33',
+    'index.html': '2.96.34',
+    'style.css': '2.96.34',
+    'js/14-historico-mudancas.js': '2.96.34',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.33',
+    'js/70-testes-automaticos.js': '2.96.34',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.33',
@@ -71,7 +70,7 @@ const HISTORICO_ARQUIVOS = {
     'js/58-assistente-associacoes.js': '2.88.0',
     'js/17-historico-controle-nfs.js': '2.96.25',
     'js/20-editor-nf.js': '2.96.33',
-    'js/32-auditoria-retroativa.js': '2.80.3',
+    'js/32-auditoria-retroativa.js': '2.96.34',
     'js/31-ajuda.js': '2.96.21',
     'js/18-erp-fornecedores-spdata.js': '2.80.0',
     'js/19-erp-reconciliacao.js': '2.96.24',
@@ -114,8 +113,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.24.6',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.23.0',
-    'sw.js': '2.96.33',
-    'js/74-historico-legado.js': '2.96.33',
+    'sw.js': '2.96.34',
+    'js/74-historico-legado.js': '2.96.34',
 };
 
 // ===================================================================
@@ -645,4 +644,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.33';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.34';
