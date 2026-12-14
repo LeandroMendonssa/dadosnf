@@ -530,7 +530,8 @@ window.baixarXmlDaNf = baixarXmlDaNf;
 function correcaoXmlItem(itemNf, orig) {
   const fator = Number(itemNf.fatorAplicado) || 1;
   const qtd = Number(itemNf.quantidade), vUn = Number(itemNf.valorUnitario);
-  const r = { cProd: (itemNf.cProd && itemNf.cProd !== orig.cProd) ? itemNf.cProd : null, qCom: null, vUnCom: null, qTrib: null, vUnTrib: null, nLote: null, dVal: null };
+  const cSaida = (itemNf.cProd && itemNf.cProd !== orig.cProd) ? itemNf.cProd : (itemNf.cProdSaida || itemNf.cProd); // edição manual do código no editor vence // 2.96.35: código de saída gravado na entrada vale no XML corrigido do editor
+  const r = { cProd: (cSaida && cSaida !== orig.cProd) ? cSaida : null, qCom: null, vUnCom: null, qTrib: null, vUnTrib: null, nLote: null, dVal: null };
   if (Number.isFinite(qtd) && qtd !== Number(orig.qCom)) r.qCom = qtd.toFixed(4);
   if (Number.isFinite(vUn) && vUn !== Number(orig.vUnCom)) r.vUnCom = vUn.toFixed(7);
   const qTribOrig = Number(orig.qTrib), vUnTribOrig = Number(orig.vUnTrib);
@@ -652,4 +653,4 @@ if (typeof document !== 'undefined') {
   document.addEventListener('DOMContentLoaded', danfeModeloNovoSincronizar); danfeModeloNovoSincronizar();
 }
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/49-danfe.js'] = '2.96.29';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/49-danfe.js'] = '2.96.35';

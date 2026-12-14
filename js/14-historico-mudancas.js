@@ -16,12 +16,12 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.34', nome: 'Auditoria XML × ERP: IPI/desconto da nota aparece como "Justificada"', status: 'atual', data: '14/12/2026 às 11:00',
-        novidades: ['Auditoria retroativa › XML × ERP: quando a diferença de um produto é exatamente o IPI (ou ICMS ST, outras despesas, seguro, menos desconto) destacado na nota, ela passa a aparecer como "Justificada" — o SP Data não tem campo de IPI, então o comprador soma o valor em um produto no ERP.', 'A diferença continua visível (aba "Justificadas"), mas não conta como divergência pendente nem no selo de contagem.', 'A conta é exata ao centavo (tolerância de 1,5 centavo): qualquer outra diferença continua sendo divergência. Frete não entra na conta.'],
-        implementado: ['js/32: função xeJustificarItens (soma dos itens com diferença × IPI + ST + outras despesas + seguro − desconto dos totais do XML), pílula "Justificada", texto da justificativa no item, chip e contador "Justificadas"; xmlErpContagem ignora as justificadas', 'js/70: testes da justificativa (IPI exato, 5 centavos a mais, sem IPI, item faltando, desconto, IPI dividido em dois itens)'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/32-auditoria-retroativa.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['XML × ERP: diferença igual ao IPI/desconto da nota vira "Justificada" e não conta como pendente'],
-        testar: ['Auditoria › XML × ERP: a NF 922344 (SUPERMED, IPI R$ 1,80) deve aparecer em "Justificadas", não em "Com divergência"', 'Uma NF com diferença que não seja o IPI exato continua em "Com divergência"']
+        numero: '2.96.35', nome: 'XML corrigido: código vigente aprendido das NFs processadas, aviso ao baixar e editor respeita o código de saída', status: 'atual', data: '14/12/2026 às 17:50',
+        novidades: ['Quando o produto SP Data do item é conhecido, o app agora também aprende o código antigo do fornecedor pelas NFs já processadas (item que entrou no mesmo produto com outro código) e o oferece em "Usar … na saída".', 'Ao baixar o XML ou salvar a NF, se algum item tem código já conhecido pelo SP Data e nenhuma escolha foi feita, o app avisa antes (o SP Data recusaria o vínculo do código novo: "item já vinculado"). Dá para continuar assim mesmo ou voltar e trocar.', 'XML corrigido pelo Editor da NF passa a sair com o código de saída gravado na entrada (cProdSaida), a menos que o código seja editado à mão.', 'Inclui também a 2.96.34 (XML × ERP "Justificada"), caso ainda não esteja instalada.'],
+        implementado: ['js/11: terceira fonte em buscarCodigosFornecedorPorSpData (NFs processadas, código de saída quando houve troca, data marcada como aproximada, não promove código já substituído); itensComVigenteNaoEscolhidoXml e aviso em confirmarAlteracoesEExecutar', 'js/49: correcaoXmlItem usa cProdSaida; código editado à mão no editor vence', 'js/70: testes das duas regras'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/32-auditoria-retroativa.js', 'js/49-danfe.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Código vigente também vem das NFs processadas', 'Aviso ao baixar/salvar com código conhecido não escolhido', 'Editor da NF: XML corrigido respeita o código de saída'],
+        testar: ['Entrada de NF da Lucri: no item da pasta sanfonada, com o produto SP Data (1167) definido, deve aparecer o código antigo em "Usar … na saída" (se alguma NF antiga dele foi processada aqui)', 'Baixe o XML sem escolher: deve aparecer o aviso "Conferir códigos antes de gerar o XML"', 'Editor da NF › XML corrigido de uma NF que saiu com código trocado deve trazer o código trocado']
     },
 ];
 
@@ -30,15 +30,15 @@ const HISTORICO_FASES = [
 // a entrada atual no código, os arquivos de versões antigas perderiam a versão esperada.
 // Ao fazer uma versão nova, acrescente aqui cada arquivo da entrada nova com a versão nova.
 const HISTORICO_ARQUIVOS = {
-    'index.html': '2.96.34',
-    'style.css': '2.96.34',
-    'js/14-historico-mudancas.js': '2.96.34',
+    'index.html': '2.96.35',
+    'style.css': '2.96.35',
+    'js/14-historico-mudancas.js': '2.96.35',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.34',
+    'js/70-testes-automaticos.js': '2.96.35',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.33',
-    'js/11-central-pedido.js': '2.96.33',
+    'js/11-central-pedido.js': '2.96.35',
     'js/33-verificacoes-entrada.js': '2.96.14',
     'js/47-resumo-pendencias.js': '2.96.10',
     'js/48-inicio-lote.js': '2.96.10',
@@ -49,7 +49,7 @@ const HISTORICO_ARQUIVOS = {
     'js/72-buscar-xml-chave.js': '2.96.7',
     'js/13-relatorios-divergencias.js': '2.96.33',
     'js/16-spdata-textos.js': '2.96.23',
-    'js/49-danfe.js': '2.96.29',
+    'js/49-danfe.js': '2.96.35',
     'js/59-historico-smartcompras.js': '2.96.28',
     'favorito-cotacao.html': '2.95.2',
     'favorito-historico.html': '2.95.2',
@@ -70,7 +70,7 @@ const HISTORICO_ARQUIVOS = {
     'js/58-assistente-associacoes.js': '2.88.0',
     'js/17-historico-controle-nfs.js': '2.96.25',
     'js/20-editor-nf.js': '2.96.33',
-    'js/32-auditoria-retroativa.js': '2.96.34',
+    'js/32-auditoria-retroativa.js': '2.96.35',
     'js/31-ajuda.js': '2.96.21',
     'js/18-erp-fornecedores-spdata.js': '2.80.0',
     'js/19-erp-reconciliacao.js': '2.96.24',
@@ -113,8 +113,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.24.6',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.23.0',
-    'sw.js': '2.96.34',
-    'js/74-historico-legado.js': '2.96.34',
+    'sw.js': '2.96.35',
+    'js/74-historico-legado.js': '2.96.35',
 };
 
 // ===================================================================
@@ -644,4 +644,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.34';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.35';

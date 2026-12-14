@@ -114,6 +114,20 @@ function buscarCodigosFornecedorPorSpData(cnpjEmit, cProdAtual, spDataAlvo) {
         }
     });
 
+    // 3) Via NFs já processadas neste app (2.96.35): item de NF deste fornecedor que entrou no mesmo
+    // produto SP Data com outro código — esse código o SP Data já conhece (foi ele que entrou). Usa o
+    // código de SAÍDA quando houve troca. Não promove código que já foi substituído noutra fonte.
+    listaNfsProcessadas.forEach(nf => {
+        if (!cnpjEmLista(entidade, nf.cnpjFornecedor)) return;
+        (nf.itens || []).forEach(it => {
+            if (!it || it.codigoSpData !== spDataAlvo) return;
+            const cod = it.cProdSaida || it.cProd;
+            if (!cod || cod === cProdAtual || substituidosPorCodigo[cod]) return;
+            const dia = nf.processadoEm || null;
+            registrarVigente(cod, nf.cnpjFornecedor, 'nf', dia, true, null);
+        });
+    });
+
     const vigentes = Object.values(vigentesPorCodigo);
     // Vigente em qualquer lugar vence: não aparece também como substituído.
     const substituidos = Object.values(substituidosPorCodigo).filter(c => !vigentesPorCodigo[c.codigoFornecedor]);
@@ -175,6 +189,7 @@ function renderReaproveitamentoCodigoXml(item, idx) {
         const detalhes = [
             c.desde ? `vigente desde ${formatarDataCompletaBR(c.desde)}${c.aproximada ? ' (data aproximada)' : ''}` : 'vigente (data desconhecida)',
             c.fontes.includes('direta') && !c.fontes.includes('cotacao') ? 'compra direta' : '',
+            c.fontes.length === 1 && c.fontes[0] === 'nf' ? 'já entrou neste produto em NF processada' : '',
             c.nfsProcessadas ? `${c.nfsProcessadas} NF(s) processada(s) neste app` : '',
             c.saiuComo.length ? `já saiu como ${c.saiuComo.map(escRel).join(', ')}` : '',
             foraDoCnpj ? `CNPJ ${c.cnpjs.map(escRel).join(', ')} da mesma entidade` : ''
@@ -295,14 +310,31 @@ function calcularAlteracoesCodigoXml() {
 // exatamente "original → escolhido" pra cada um e só prossegue depois de
 // confirmação explícita. Sem alterações pendentes, segue direto (não
 // introduz atrito pra quem não está usando essa funcionalidade).
+// 2.96.35: itens com produto SP Data conhecido e código(s) vigente(s) disponível(is), sem nenhuma escolha
+// (nem "Manter código original"): o XML sairia com o código novo e o SP Data pediria para vincular.
+function itensComVigenteNaoEscolhidoXml() {
+    if (!nfeInfoAtual) return [];
+    return itensXmlDetectados.filter(item => {
+        if (item.cProdNovo && item.cProdNovo !== item.cProd) return false;
+        if (item.decisaoTomada === 'mantido_original') return false;
+        const alvo = spDataAlvoReaproveitamentoXml(item);
+        if (!alvo) return false;
+        try { return buscarCodigosFornecedorPorSpData(nfeInfoAtual.cnpjEmit, item.cProd, alvo).vigentes.length > 0; } catch (e) { return false; }
+    });
+}
 function confirmarAlteracoesEExecutar(acao) {
     const alteracoes = calcularAlteracoesCodigoXml();
-    if (alteracoes.length === 0) { acao(); return; }
+    const semEscolha = itensComVigenteNaoEscolhidoXml();
+    if (alteracoes.length === 0 && semEscolha.length === 0) { acao(); return; }
     const linhas = alteracoes.map(item => `• ${item.xProd}: ${item.cProd} → ${item.cProdNovo}${item.possibilidadeEscolhida && item.possibilidadeEscolhida.produtoNome ? ' (' + item.possibilidadeEscolhida.produtoNome + ')' : ''}`).join('\n');
+    const avisoLinhas = semEscolha.map(item => `• ${item.xProd} (${item.cProd})`).join('\n');
+    const partes = [];
+    if (alteracoes.length) partes.push(`${alteracoes.length} item(ns) terão o código alterado na saída, o original continua preservado internamente:\n\n${linhas}`);
+    if (semEscolha.length) partes.push(`Atenção: ${semEscolha.length} item(ns) têm um código já conhecido pelo SP Data e vão sair com o código novo do XML (o SP Data pode pedir para vincular):\n\n${avisoLinhas}\n\nPara trocar, use "Usar … na saída" no item. Para manter de propósito, toque em "Manter código original".`);
     showConfirmModal({
-        title: 'Confirmar códigos antes de gerar o XML',
-        message: `${alteracoes.length} item(ns) terão o código alterado na saída, o original continua preservado internamente:\n\n${linhas}\n\nConfirmar e continuar?`,
-        confirmText: 'Confirmar e continuar',
+        title: semEscolha.length ? 'Conferir códigos antes de gerar o XML' : 'Confirmar códigos antes de gerar o XML',
+        message: `${partes.join('\n\n')}\n\nConfirmar e continuar?`,
+        confirmText: semEscolha.length ? 'Continuar assim mesmo' : 'Confirmar e continuar',
         confirmClass: 'success',
         onConfirm: acao
     });
@@ -2024,4 +2056,4 @@ function marcarFalsoPositivoUnidade(codigoSpData) {
     if (!produto.ignorarDivergenciaUnidade) alternarIgnorarDivergenciaProdutoSpData(codigoSpData);
 }
 function multiPedidoAtivo() { return pedidosAdicionaisXml.length > 0; }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.33';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.35';

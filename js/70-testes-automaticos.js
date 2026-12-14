@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.34', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.35', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -1441,6 +1441,24 @@ teste('Cotação externa', 'Editor da NF tem o botão por item e o item marcado 
     _ok(htmlCotacaoExternaNfItem({ id: 'x' }, { cotacaoExterna: true, recurso: 'C/C CTI' }, 0).indexOf('Desfazer cotação externa') >= 0, 'sem botão de desfazer');
 });
 
+// ---- Código vigente por NF processada e aviso ao baixar (2.96.35)
+teste('Código vigente', 'editor: cProdSaida vale no XML corrigido; edição manual vence', () => {
+    const orig = { qCom: '1', vUnCom: '1', qTrib: '1', vUnTrib: '1', cProd: '17788' };
+    _ok(correcaoXmlItem({ cProd: '17788', cProdSaida: '9001', quantidade: 1, valorUnitario: 1 }, orig).cProd === '9001', 'cProdSaida devia sair no XML');
+    _ok(correcaoXmlItem({ cProd: '17788', quantidade: 1, valorUnitario: 1 }, orig).cProd === null, 'sem saída não troca');
+    _ok(correcaoXmlItem({ cProd: '5555', cProdSaida: '9001', quantidade: 1, valorUnitario: 1 }, orig).cProd === '5555', 'edição manual do código devia vencer');
+});
+teste('Código vigente', 'NF processada ensina o código antigo do produto SP Data', () => {
+    _ok(typeof buscarCodigosFornecedorPorSpData === 'function' && typeof itensComVigenteNaoEscolhidoXml === 'function', 'funções ausentes');
+    const salvaNfs = listaNfsProcessadas, salvaProd = listaProdutosSpData;
+    try {
+        listaNfsProcessadas = [{ id: 'x', nf: '1', cnpjFornecedor: '17183484000316', processadoEm: '2026-01-01T10:00:00Z', itens: [{ cProd: '5000', codigoSpData: 'T-1167' }, { cProd: '17788', codigoSpData: 'T-1167' }, { cProd: '7000', codigoSpData: 'T-OUTRO' }] }];
+        const r = buscarCodigosFornecedorPorSpData('17183484000316', '17788', 'T-1167');
+        _ok(r.vigentes.length === 1 && r.vigentes[0].codigoFornecedor === '5000', 'devia achar só o 5000: ' + JSON.stringify(r.vigentes.map(v => v.codigoFornecedor)));
+        _ok(r.vigentes[0].aproximada === true, 'data de NF processada é aproximada');
+    } finally { listaNfsProcessadas = salvaNfs; listaProdutosSpData = salvaProd; }
+});
+
 // ---- XML × ERP: diferença justificada por IPI/desconto (2.96.34)
 teste('XML × ERP justificada', 'IPI somado em um item: justifica só se a conta fechar no centavo', () => {
     _ok(typeof xeJustificarItens === 'function', 'função ausente');
@@ -1677,4 +1695,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.34';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.35';
