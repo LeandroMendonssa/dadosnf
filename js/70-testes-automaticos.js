@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.36', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.37', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -1441,6 +1441,16 @@ teste('Cotação externa', 'Editor da NF tem o botão por item e o item marcado 
     _ok(htmlCotacaoExternaNfItem({ id: 'x' }, { cotacaoExterna: true, recurso: 'C/C CTI' }, 0).indexOf('Desfazer cotação externa') >= 0, 'sem botão de desfazer');
 });
 
+// ---- Observação do status e relato ao copiar (2.96.37)
+teste('Divergência editar', 'só a observação do status já conta como alteração', () => {
+    _ok(typeof dvcDiffEntre === 'function', 'dvcDiffEntre ausente');
+    const base = { tipo: 'zz', campos: {}, materiais: [], observacao: '', status: 'pendente', obsStatus: '' };
+    _ok(dvcDiffEntre(base, { ...base }).length === 0, 'sem mudança devia ser vazio');
+    const d = dvcDiffEntre(base, { ...base, obsStatus: 'Aguardando resposta' });
+    _ok(d.length === 1 && /Observação do status: Aguardando resposta/.test(d[0]), 'devia listar a observação: ' + JSON.stringify(d));
+    _ok(typeof marcarAuditoriaEnviada === 'function', 'marcarAuditoriaEnviada ausente');
+});
+
 // ---- Modo de carga dos dados (2.96.36)
 teste('Modo de carga', 'padrão é economia; completo só quando escolhido', () => {
     _ok(typeof modoCargaDados === 'function', 'função ausente');
@@ -1707,4 +1717,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.36';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.37';

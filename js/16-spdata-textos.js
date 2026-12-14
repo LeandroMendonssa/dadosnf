@@ -591,6 +591,7 @@ function gerarSaidasAuditoria() {
         (d.materiais || []).some(m => !m.campos.lote || !m.campos.validade));
     if (avariaSemLoteOuValidade) { toast('✕ Preencha Lote e Validade em todos os materiais avariados.'); return; }
     salvarCamposConfigTextos();
+    auditoriaTextoEnviado = false; auditoriaUltimaSalva = null;   // texto novo: ainda não foi enviado
     document.getElementById('output-mensagem').innerHTML = montarHtmlComPrimeiraLinhaNegrito(gerarAnotacaoOuWhatsappAuditoria());
     document.getElementById('output-email').innerHTML = gerarEmailAuditoria().replace(/</g, '&lt;');
     document.getElementById('card-resultado-auditoria').style.display = 'block';
@@ -611,9 +612,18 @@ function mostrarSaidaAuditoria(qual, btnEl) {
 function textoAtualSaidaAuditoria() {
     return document.getElementById('output-' + saidaAuditoriaAtiva).innerText.trim();
 }
+// 2.96.37: depois de copiar/compartilhar, a auditoria vira "relatada": se já foi salva, marca agora; se ainda não, nasce relatada ao salvar.
+async function marcarAuditoriaEnviada() {
+    auditoriaTextoEnviado = true;
+    const u = auditoriaUltimaSalva; if (!u) return;
+    auditoriaUltimaSalva = null;
+    const chaves = []; for (let i = 0; i < u.n; i++) chaves.push(`${u.id}~${u.o}-${i}`);
+    if (chaves.length && typeof dvcMarcarRelatadas === 'function') await dvcMarcarRelatadas(chaves);
+}
 async function copiarSaidaAuditoriaAtual() {
     await navigator.clipboard.writeText(textoAtualSaidaAuditoria());
     toast('✓ Copiado!');
+    marcarAuditoriaEnviada();
 }
 // Compartilhar usa o mecanismo nativo do dispositivo (WhatsApp, Mensagens,
 // e-mail etc — o usuário escolhe), no lugar da antiga saída "WhatsApp"
@@ -622,11 +632,12 @@ async function compartilharSaidaAuditoriaAtual() {
     const texto = textoAtualSaidaAuditoria();
     if (!texto) return toast('Nada para compartilhar.');
     if (navigator.share) {
-        try { await navigator.share({ text: texto }); }
+        try { await navigator.share({ text: texto }); marcarAuditoriaEnviada(); }
         catch (e) { /* usuário cancelou o share sheet — não é erro */ }
     } else {
         await navigator.clipboard.writeText(texto);
         toast('✓ Copiado! Cole onde quiser compartilhar.');
+        marcarAuditoriaEnviada();
     }
 }
 
@@ -652,8 +663,8 @@ async function salvarAuditoriaComoAnotacao() {
         // depois não tinha o que "reabrir": faltava o fato original.
         const statusEHistorico = {
             status: 'pendente',
-            relatado: false, // 2.19.0: salvar a auditoria não é relatar — só vira "relatada" quando você marca (Auditoria)
-            historico: [{ tipo: 'identificacao', data: dataAud || dataLocalISO(), observacao: '' }]
+            relatado: !!auditoriaTextoEnviado, // 2.96.37: se o texto já foi copiado/compartilhado, nasce relatada; senão continua "gerada" até relatar
+            historico: [{ tipo: 'identificacao', data: dataAud || dataLocalISO(), observacao: '' }, ...(auditoriaTextoEnviado ? [{ tipo: 'relato', data: dataLocalISO(), observacao: 'Texto copiado/compartilhado' }] : [])]
         };
         if (def && def.multiMaterial) {
             return { tipo: d.tipo, materiais: (d.materiais || []).map(m => {
@@ -720,6 +731,7 @@ async function salvarAuditoriaComoAnotacao() {
             }
             const conteudoAtualizado = (existente.conteudo || '') + separador + blocoNovo;
             const ocorrencias = [...(existente.ocorrencias || []), novaOcorrencia];
+            auditoriaUltimaSalva = { id: existente.id, o: ocorrencias.length - 1, n: divergenciasAtuais.length };
             await anotacoesTextoCollection.doc(existente.id).update({
                 conteudo: conteudoAtualizado,
                 ocorrencias,
@@ -749,7 +761,8 @@ async function salvarAuditoriaComoAnotacao() {
                 atualizadoEm: agora,
                 criadoEm: agora
             };
-            await anotacoesTextoCollection.add(dados);
+            const refNova = await anotacoesTextoCollection.add(dados);
+            auditoriaUltimaSalva = { id: refNova.id, o: 0, n: divergenciasAtuais.length };
             toast('✓ Auditoria salva como anotação!');
         }
         // Limpa só o FORMULÁRIO (pronto pra registrar a próxima ocorrência),
@@ -764,5 +777,5 @@ async function salvarAuditoriaComoAnotacao() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/16-spdata-textos.js'] = '2.96.23';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/16-spdata-textos.js'] = '2.96.37';
 // leandromendonssa

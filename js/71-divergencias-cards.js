@@ -79,15 +79,10 @@ async function dvcCompartilhar(texto, titulo) {
         await navigator.clipboard.writeText(texto); toast('✓ Texto copiado! Cole onde quiser.'); return true;
     } catch (e) { return false; }   // cancelou
 }
+// 2.96.37: exportar/compartilhar já marca como relatada (sem perguntar): quem copia, envia.
 function dvcPerguntarRelatar(itens) {
     const nao = itens.filter(x => dvcStatusDe(x.d) === 'gerada');
-    if (!nao.length) return;
-    showConfirmModal({
-        title: 'Marcar como relatadas?',
-        message: `${nao.length} divergência(s) ainda estavam como "gerada, não relatada". Marcar como relatadas? Se ainda não enviou a ninguém, deixe como está.`,
-        confirmText: 'Marcar como relatadas', confirmClass: 'warning',
-        onConfirm: () => dvcMarcarRelatadas(nao.map(x => x.key))
-    });
+    if (nao.length) dvcMarcarRelatadas(nao.map(x => x.key));
 }
 async function dvcMarcarRelatadas(chaves) {
     const porNota = new Map();
@@ -197,7 +192,7 @@ function dvcStatusMudou(v) {
     if (!dvcEdit) return; dvcEdit.d.status = v; dvcAtualizarDiff();
     document.querySelectorAll('#div-editar-conteudo .dvc-st-grid button').forEach(b => b.classList.toggle('on', b.dataset.st === v));
 }
-function dvcObsStatus(v) { if (dvcEdit) { dvcEdit.d.obsStatus = v; } }
+function dvcObsStatus(v) { if (dvcEdit) { dvcEdit.d.obsStatus = v; dvcAtualizarDiff(); } }
 function dvcAddMaterial() { if (dvcEdit) { dvcEdit.d.materiais.push({ id: ++dvcMatSeq, campos: {}, ref: null }); dvcRenderEditor(true); } }
 function dvcDelMaterial(mid) { if (dvcEdit) { dvcEdit.d.materiais = dvcEdit.d.materiais.filter(m => m.id !== mid); dvcRenderEditor(true); } }
 function dvcVincular(mid, cod) {
@@ -270,6 +265,8 @@ function dvcDiffEntre(o, n) {
     }
     if (String(o.observacao || '').trim() !== String(n.observacao || '').trim()) out.push(`Observação: de ${vz(o.observacao)} para ${vz(n.observacao)}`);
     if (o.status !== n.status) out.push(`Status: de ${DVC_STATUS[o.status]} para ${DVC_STATUS[n.status]}`);
+    // 2.96.37: a observação do status conta como alteração (antes, preencher só ela dava "Nada foi alterado" e o texto se perdia)
+    if (String(n.obsStatus || '').trim() && String(o.obsStatus || '').trim() !== String(n.obsStatus || '').trim()) out.push(`Observação do status: ${String(n.obsStatus).trim()}`);
     return out;
 }
 function dvcAtualizarDiff() {
@@ -319,7 +316,7 @@ async function dvcGravar() {
         d.historico.push({ tipo: t, data: dataLocalISO(), observacao: n.obsStatus || '' });
     }
     // HISTÓRICO NUNCA É APAGADO — a edição entra como mais uma linha, com o que mudou e a versão anterior.
-    d.historico.push({ tipo: 'edicao', data: dataLocalISO(), observacao: diff.filter(t => !t.startsWith('Status:')).join('; ') || 'Editada', antes });
+    d.historico.push({ tipo: 'edicao', data: dataLocalISO(), observacao: diff.filter(t => !t.startsWith('Status:') && !(statusAntes !== n.status && t.startsWith('Observação do status:'))).join('; ') || 'Editada', antes });   // com troca de status a observação já vai na linha do status; sem troca, fica aqui — nunca é descartada
     try {
         await anotacoesTextoCollection.doc(e.anotId).update({ ocorrencias, atualizadoEm: new Date().toISOString() });
         toast('✓ Divergência atualizada.');
@@ -493,4 +490,4 @@ function dvcRenderAlteracoes(pedido) {
 })();
 // a tela de edição é uma "sub-tela" da Central do Pedido (botão Voltar no topo e transição de entrada/saída)
 if (typeof closeBtnBackScreen !== 'undefined') { closeBtnBackScreen['screen-div-editar'] = 'screen-central-pedido'; screenParentMap['screen-div-editar'] = screenParentMap['screen-central-pedido'] || 'screen-cotacoes'; }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/71-divergencias-cards.js'] = '2.76.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/71-divergencias-cards.js'] = '2.96.37';

@@ -441,6 +441,8 @@ async function executarBaixarXmlConvertido() {
 let divergenciasAuditoria = [];
 let contadorDivergenciaId = 0;
 let saidaAuditoriaAtiva = 'mensagem';
+// 2.96.37: copiar/compartilhar o texto da auditoria já a marca como relatada (quem copia, envia).
+let auditoriaTextoEnviado = false, auditoriaUltimaSalva = null;   // auditoriaUltimaSalva = { id, o, n } da última ocorrência salva
 
 // Definição dos tipos de divergência e seus campos dinâmicos. Pra adicionar um
 // tipo novo no futuro, basta acrescentar uma entrada aqui — o formulário e a
@@ -588,6 +590,7 @@ function abrirNovaAuditoria() {
 // anterior) quanto por finalizarAposSalvarAuditoria() (fica na tela, mas
 // MANTÉM o resultado gerado visível e editável — ver item 8).
 function limparFormularioAuditoria() {
+    auditoriaTextoEnviado = false;
     divergenciasAuditoria = [];
     contadorDivergenciaId = 0;
     ['aud-pedido', 'aud-nf', 'aud-obs-geral'].forEach(id => document.getElementById(id).value = '');
@@ -734,4 +737,4 @@ function garantirDatalistSpDataAuditoria() {
 function audListaFocar(el) { el.dataset.anterior = el.value; el.dataset.tocou = ''; el.value = ''; }
 function audListaSair(el) { if (!el.dataset.tocou && el.dataset.anterior !== undefined && !el.value) el.value = el.dataset.anterior; delete el.dataset.anterior; }
 // leandromendonssa
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/12-recurso-lote-rastro.js'] = '2.96.33';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/12-recurso-lote-rastro.js'] = '2.96.37';

@@ -16,12 +16,12 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.36', nome: 'Chave Modo de carga: Economia ou Completo', status: 'atual', data: '14/12/2026 às 18:40',
-        novidades: ['Mais › Uso do Firebase ganhou o cartão "Modo de carga dos dados" com duas opções neste aparelho: Economia (o jeito de sempre) e Completo (tudo sobe já na abertura, as telas abrem prontas, gasta mais leituras).', 'Trocar de modo recarrega o app. O padrão continua sendo Economia.', 'O mesmo cartão mostra o tempo até a primeira chegada de cada coleção na abertura atual, para ver onde está a demora.'],
-        implementado: ['js/05: modoCargaDados/definirModoCargaDados (localStorage dadosnf.modoCarga); no modo completo carregarEstado assina todas as coleções na hora, sem a fila em segundo plano; medição de tempo da 1ª chegada por coleção', 'js/00: cartão do modo de carga e tempos em Uso do Firebase; registra a chegada no contador de leituras', 'js/70: teste do modo de carga'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/00-uso-firebase.js', 'js/05-listeners-dados.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Uso do Firebase: chave Economia / Completo e tempos de chegada'],
-        testar: ['Mais › Uso do Firebase: troque para Completo, espere recarregar e compare a velocidade ao circular pelas telas', 'Veja o contador de leituras da abertura no modo Completo e volte para Economia se ficar alto', 'Confirme que Economia abre como antes']
+        numero: '2.96.37', nome: 'Copiar a auditoria já marca como relatada; observação do status passa a gravar', status: 'atual', data: '14/12/2026 às 20:10',
+        novidades: ['Nova auditoria: ao Copiar ou Compartilhar o texto, a auditoria passa a ser marcada como relatada na hora. Se ainda não foi salva, ela nasce relatada ao salvar; se já foi salva, é marcada ao copiar. Só continuam "geradas, não relatadas" as que o sistema gerou e você ainda não enviou.', 'Compartilhar divergências (cartão ou seleção) e Exportar divergências do pedido também marcam como relatadas sem perguntar.', 'Editar divergência: preencher só "Observação do status" agora conta como alteração e é gravada no histórico, mesmo sem trocar o status (antes mostrava "Nada foi alterado" e o texto se perdia).'],
+        implementado: ['js/12 e js/16: marcador auditoriaTextoEnviado/auditoriaUltimaSalva; marcarAuditoriaEnviada chamada ao copiar/compartilhar; salvar grava relatado conforme o envio', 'js/71: dvcPerguntarRelatar passa a marcar direto; dvcDiffEntre inclui a observação do status; dvcObsStatus atualiza o resumo; dvcGravar grava a observação na linha de edição quando o status não muda', 'js/39: exportarDivergenciasPedido marca direto', 'js/70: testes da observação do status'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/12-recurso-lote-rastro.js', 'js/14-historico-mudancas.js', 'js/16-spdata-textos.js', 'js/39-central-auditoria.js', 'js/70-testes-automaticos.js', 'js/71-divergencias-cards.js', 'js/74-historico-legado.js'],
+        mudou: ['Copiar/compartilhar auditoria marca como relatada', 'Observação do status grava sem trocar o status'],
+        testar: ['Gere uma auditoria, toque em Copiar e salve: ela deve aparecer como Pendência relatada', 'Salve primeiro e depois copie: deve virar relatada ao copiar', 'Editar divergência: escreva só a Observação do status e salve; deve gravar e aparecer no histórico']
     },
 ];
 
@@ -30,11 +30,11 @@ const HISTORICO_FASES = [
 // a entrada atual no código, os arquivos de versões antigas perderiam a versão esperada.
 // Ao fazer uma versão nova, acrescente aqui cada arquivo da entrada nova com a versão nova.
 const HISTORICO_ARQUIVOS = {
-    'index.html': '2.96.36',
-    'style.css': '2.96.36',
-    'js/14-historico-mudancas.js': '2.96.36',
+    'index.html': '2.96.37',
+    'style.css': '2.96.37',
+    'js/14-historico-mudancas.js': '2.96.37',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.36',
+    'js/70-testes-automaticos.js': '2.96.37',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.33',
@@ -44,11 +44,11 @@ const HISTORICO_ARQUIVOS = {
     'js/48-inicio-lote.js': '2.96.10',
     'js/04-relatorios-base.js': '2.96.9',
     'js/55-hub-relatorios.js': '2.96.9',
-    'js/12-recurso-lote-rastro.js': '2.96.33',
+    'js/12-recurso-lote-rastro.js': '2.96.37',
     'js/26-equipamentos.js': '2.96.7',
     'js/72-buscar-xml-chave.js': '2.96.7',
     'js/13-relatorios-divergencias.js': '2.96.33',
-    'js/16-spdata-textos.js': '2.96.23',
+    'js/16-spdata-textos.js': '2.96.37',
     'js/49-danfe.js': '2.96.35',
     'js/59-historico-smartcompras.js': '2.96.28',
     'favorito-cotacao.html': '2.95.2',
@@ -77,8 +77,8 @@ const HISTORICO_ARQUIVOS = {
     'js/67-saude-cadastros.js': '2.79.2',
     'js/65-notas-pendentes.js': '2.79.0',
     'js/08-fornecedores-logo.js': '2.77.0',
-    'js/39-central-auditoria.js': '2.76.0',
-    'js/71-divergencias-cards.js': '2.76.0',
+    'js/39-central-auditoria.js': '2.96.37',
+    'js/71-divergencias-cards.js': '2.96.37',
     'js/06-exportar-pdf.js': '2.96.27',
     'js/28-transicoes-ios.js': '2.96.26',
     'js/69-unir-fornecedores.js': '2.73.30',
@@ -113,8 +113,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.23.0',
-    'sw.js': '2.96.36',
-    'js/74-historico-legado.js': '2.96.36',
+    'sw.js': '2.96.37',
+    'js/74-historico-legado.js': '2.96.37',
 };
 
 // ===================================================================
@@ -644,4 +644,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.36';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.37';

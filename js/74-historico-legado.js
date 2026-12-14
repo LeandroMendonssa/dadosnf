@@ -4,6 +4,14 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.36', nome: 'Chave Modo de carga: Economia ou Completo', status: 'concluida', data: '14/12/2026 às 18:40',
+        novidades: ['Mais › Uso do Firebase ganhou o cartão "Modo de carga dos dados" com duas opções neste aparelho: Economia (o jeito de sempre) e Completo (tudo sobe já na abertura, as telas abrem prontas, gasta mais leituras).', 'Trocar de modo recarrega o app. O padrão continua sendo Economia.', 'O mesmo cartão mostra o tempo até a primeira chegada de cada coleção na abertura atual, para ver onde está a demora.'],
+        implementado: ['js/05: modoCargaDados/definirModoCargaDados (localStorage dadosnf.modoCarga); no modo completo carregarEstado assina todas as coleções na hora, sem a fila em segundo plano; medição de tempo da 1ª chegada por coleção', 'js/00: cartão do modo de carga e tempos em Uso do Firebase; registra a chegada no contador de leituras', 'js/70: teste do modo de carga'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/00-uso-firebase.js', 'js/05-listeners-dados.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Uso do Firebase: chave Economia / Completo e tempos de chegada'],
+        testar: ['Mais › Uso do Firebase: troque para Completo, espere recarregar e compare a velocidade ao circular pelas telas', 'Veja o contador de leituras da abertura no modo Completo e volte para Economia se ficar alto', 'Confirme que Economia abre como antes']
+    },
+    {
         numero: '2.96.35', nome: 'XML corrigido: código vigente aprendido das NFs processadas, aviso ao baixar e editor respeita o código de saída', status: 'concluida', data: '14/12/2026 às 17:50',
         novidades: ['Quando o produto SP Data do item é conhecido, o app agora também aprende o código antigo do fornecedor pelas NFs já processadas (item que entrou no mesmo produto com outro código) e o oferece em "Usar … na saída".', 'Ao baixar o XML ou salvar a NF, se algum item tem código já conhecido pelo SP Data e nenhuma escolha foi feita, o app avisa antes (o SP Data recusaria o vínculo do código novo: "item já vinculado"). Dá para continuar assim mesmo ou voltar e trocar.', 'XML corrigido pelo Editor da NF passa a sair com o código de saída gravado na entrada (cProdSaida), a menos que o código seja editado à mão.', 'Inclui também a 2.96.34 (XML × ERP "Justificada"), caso ainda não esteja instalada.'],
         implementado: ['js/11: terceira fonte em buscarCodigosFornecedorPorSpData (NFs processadas, código de saída quando houve troca, data marcada como aproximada, não promove código já substituído); itensComVigenteNaoEscolhidoXml e aviso em confirmarAlteracoesEExecutar', 'js/49: correcaoXmlItem usa cProdSaida; código editado à mão no editor vence', 'js/70: testes das duas regras'],
@@ -4379,4 +4387,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.36';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.37';

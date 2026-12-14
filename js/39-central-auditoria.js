@@ -187,16 +187,10 @@ async function exportarDivergenciasPedido(pedido) {
         else { await navigator.clipboard.writeText(texto); enviou = true; toast('✓ Divergências copiadas! Cole onde quiser.'); }
     } catch (e) { /* cancelou o compartilhamento */ }
     if (!enviou) return;
-    showConfirmModal({
-        title: 'Marcar como relatadas?',
-        message: `Você exportou ${ocorrencias.length} ocorrência(s) do pedido ${pedido}. Marcar todas como relatadas? Se ainda não enviou a ninguém, deixe em aberto.`,
-        confirmText: 'Marcar como relatadas', confirmClass: 'warning',
-        onConfirm: async () => {
-            for (const o of ocorrencias) await gravarMarcaItemCotacao(String(pedido), 'relatadosPorItem', o.codProduto, { data: dataLocalISO() });
-            toast(`✓ ${ocorrencias.length} ocorrência(s) marcada(s) como relatada(s).`);
-            refrescarTelasOcorrencias();
-        }
-    });
+    // 2.96.37: exportar já marca como relatada (sem perguntar): quem copia, envia.
+    for (const o of ocorrencias) await gravarMarcaItemCotacao(String(pedido), 'relatadosPorItem', o.codProduto, { data: dataLocalISO() });
+    toast(`✓ ${ocorrencias.length} ocorrência(s) marcada(s) como relatada(s).`);
+    refrescarTelasOcorrencias();
 }
 
 // 2.19.2: as telas que comparam vários pedidos de uma vez (Cotações, Mais, Atenção, Controle, Gerenciar, Central, Auditoria) rodam dentro de
@@ -209,4 +203,4 @@ async function exportarDivergenciasPedido(pedido) {
 });
 
 // leandromendonssa
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/39-central-auditoria.js'] = '2.76.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/39-central-auditoria.js'] = '2.96.37';
