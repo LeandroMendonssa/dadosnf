@@ -16,12 +16,12 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.35', nome: 'XML corrigido: código vigente aprendido das NFs processadas, aviso ao baixar e editor respeita o código de saída', status: 'atual', data: '14/12/2026 às 17:50',
-        novidades: ['Quando o produto SP Data do item é conhecido, o app agora também aprende o código antigo do fornecedor pelas NFs já processadas (item que entrou no mesmo produto com outro código) e o oferece em "Usar … na saída".', 'Ao baixar o XML ou salvar a NF, se algum item tem código já conhecido pelo SP Data e nenhuma escolha foi feita, o app avisa antes (o SP Data recusaria o vínculo do código novo: "item já vinculado"). Dá para continuar assim mesmo ou voltar e trocar.', 'XML corrigido pelo Editor da NF passa a sair com o código de saída gravado na entrada (cProdSaida), a menos que o código seja editado à mão.', 'Inclui também a 2.96.34 (XML × ERP "Justificada"), caso ainda não esteja instalada.'],
-        implementado: ['js/11: terceira fonte em buscarCodigosFornecedorPorSpData (NFs processadas, código de saída quando houve troca, data marcada como aproximada, não promove código já substituído); itensComVigenteNaoEscolhidoXml e aviso em confirmarAlteracoesEExecutar', 'js/49: correcaoXmlItem usa cProdSaida; código editado à mão no editor vence', 'js/70: testes das duas regras'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/32-auditoria-retroativa.js', 'js/49-danfe.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Código vigente também vem das NFs processadas', 'Aviso ao baixar/salvar com código conhecido não escolhido', 'Editor da NF: XML corrigido respeita o código de saída'],
-        testar: ['Entrada de NF da Lucri: no item da pasta sanfonada, com o produto SP Data (1167) definido, deve aparecer o código antigo em "Usar … na saída" (se alguma NF antiga dele foi processada aqui)', 'Baixe o XML sem escolher: deve aparecer o aviso "Conferir códigos antes de gerar o XML"', 'Editor da NF › XML corrigido de uma NF que saiu com código trocado deve trazer o código trocado']
+        numero: '2.96.36', nome: 'Chave Modo de carga: Economia ou Completo', status: 'atual', data: '14/12/2026 às 18:40',
+        novidades: ['Mais › Uso do Firebase ganhou o cartão "Modo de carga dos dados" com duas opções neste aparelho: Economia (o jeito de sempre) e Completo (tudo sobe já na abertura, as telas abrem prontas, gasta mais leituras).', 'Trocar de modo recarrega o app. O padrão continua sendo Economia.', 'O mesmo cartão mostra o tempo até a primeira chegada de cada coleção na abertura atual, para ver onde está a demora.'],
+        implementado: ['js/05: modoCargaDados/definirModoCargaDados (localStorage dadosnf.modoCarga); no modo completo carregarEstado assina todas as coleções na hora, sem a fila em segundo plano; medição de tempo da 1ª chegada por coleção', 'js/00: cartão do modo de carga e tempos em Uso do Firebase; registra a chegada no contador de leituras', 'js/70: teste do modo de carga'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/00-uso-firebase.js', 'js/05-listeners-dados.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Uso do Firebase: chave Economia / Completo e tempos de chegada'],
+        testar: ['Mais › Uso do Firebase: troque para Completo, espere recarregar e compare a velocidade ao circular pelas telas', 'Veja o contador de leituras da abertura no modo Completo e volte para Economia se ficar alto', 'Confirme que Economia abre como antes']
     },
 ];
 
@@ -30,11 +30,11 @@ const HISTORICO_FASES = [
 // a entrada atual no código, os arquivos de versões antigas perderiam a versão esperada.
 // Ao fazer uma versão nova, acrescente aqui cada arquivo da entrada nova com a versão nova.
 const HISTORICO_ARQUIVOS = {
-    'index.html': '2.96.35',
-    'style.css': '2.96.35',
-    'js/14-historico-mudancas.js': '2.96.35',
+    'index.html': '2.96.36',
+    'style.css': '2.96.36',
+    'js/14-historico-mudancas.js': '2.96.36',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.35',
+    'js/70-testes-automaticos.js': '2.96.36',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.33',
@@ -61,7 +61,7 @@ const HISTORICO_ARQUIVOS = {
     'js/62-linguagem.js': '2.92.1',
     'js/40-agenda-trabalho.js': '2.92.0',
     'js/41-notificacoes-push.js': '2.92.0',
-    'js/05-listeners-dados.js': '2.96.23',
+    'js/05-listeners-dados.js': '2.96.36',
     'js/43-verificar-arquivos.js': '2.96.18',
     'importar.html': '2.90.0',
     'js/61-cotacao-leve.js': '2.90.0',
@@ -110,11 +110,11 @@ const HISTORICO_ARQUIVOS = {
     'js/53-nf-duplicada.js': '2.96.25',
     'js/52-danfe-fonte-propria.js': '2.31.0',
     'js/50-danfe-fontes.js': '2.27.0',
-    'js/00-uso-firebase.js': '2.24.6',
+    'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.23.0',
-    'sw.js': '2.96.35',
-    'js/74-historico-legado.js': '2.96.35',
+    'sw.js': '2.96.36',
+    'js/74-historico-legado.js': '2.96.36',
 };
 
 // ===================================================================
@@ -644,4 +644,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.35';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.36';

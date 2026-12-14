@@ -31,7 +31,7 @@ function usoFbContar(snap, ehGet) {   // do servidor = leitura cobrada; da cópi
         if (snap.docs && typeof snap.docChanges === 'function') {
             const ch = snap.docChanges();
             if (doCache) usoFbCopia(ch.length);
-            else { ch.forEach(c => usoFbSomar(c.doc.ref.parent.id, 1)); if (ehGet) usoFb.get = (usoFb.get || 0) + ch.length; }
+            else { if (ch.length && window.cargaNotarChegada) window.cargaNotarChegada(ch[0].doc.ref.parent.id); ch.forEach(c => usoFbSomar(c.doc.ref.parent.id, 1)); if (ehGet) usoFb.get = (usoFb.get || 0) + ch.length; }
         } else if (snap.ref && snap.ref.parent) { if (doCache) usoFbCopia(1); else usoFbSomar(snap.ref.parent.id, 1); }
     } catch (e) { }
 }
@@ -55,6 +55,15 @@ function usoFbLinhas(obj, total) {
     const l = Object.entries(obj || {}).sort((a, b) => b[1] - a[1]);
     return l.length ? l.map(([k, v]) => `<div class="uso-lin"><span>${escRel(k)}</span><b>${usoFbN(v)}</b><i style="width:${Math.min(100, Math.max(2, Math.round(v / (total || 1) * 100)))}%"></i></div>`).join('') : '<div class="xml-item-meta">Nada ainda.</div>';
 }
+// leandromendonssa
+function usoModoCargaHTML() {
+    const m = typeof modoCargaDados === 'function' ? modoCargaDados() : 'economia';
+    const ms = Object.entries(window.cargaMs || {}).sort((a, b) => b[1] - a[1]);
+    return `<div class="ctl-card"><div class="xml-item-meta"><b>Modo de carga dos dados</b>Neste aparelho. Ao trocar, o app recarrega.</div>
+        <div class="xml-filtro-toggle"><button type="button" class="xml-filtro-btn${m === 'economia' ? ' active' : ''}" onclick="definirModoCargaDados('economia')">Economia</button><button type="button" class="xml-filtro-btn${m === 'completo' ? ' active' : ''}" onclick="definirModoCargaDados('completo')">Completo</button></div>
+        <div class="xml-item-meta"><b style="display:inline">Economia</b> (como era): abertura enxuta, cada tela busca o que usa e o resto vem em segundo plano. <b style="display:inline">Completo</b>: tudo sobe já na abertura — telas abrem prontas, mas gasta bem mais leituras por abertura. Se o consumo do dia estiver alto, volte para Economia.</div>
+        ${ms.length ? `<div class="xml-item-meta" style="margin-top:6px;"><b>Tempo até a 1ª chegada, nesta abertura</b>${ms.map(([k, v]) => `${escRel(k)}: ${usoFbN(v)} ms`).join(' · ')}</div>` : ''}</div>`;
+}
 function renderUsoFirebase() {
     const el = document.getElementById('uso-firebase-conteudo'); if (!el) return;
     const pct = Math.min(100, Math.round(usoFb.total / USO_FB_LIMITE * 100)), sess = (usoFb.sessoes || []).filter(s => s.dia === usoFb.dia).slice().reverse();
@@ -68,6 +77,7 @@ function renderUsoFirebase() {
         <div class="ctl-card"><div class="xml-item-meta"><b>Por tela</b>Em que tela você estava quando os dados chegaram</div>${usoFbLinhas(usoFb.tela, usoFb.total)}</div>
         <div class="ctl-card"><div class="xml-item-meta"><b>Aberturas do app hoje</b>Cada vez que o app foi aberto ou recarregado</div>
         ${sess.length ? sess.map(s => { const top = Object.entries(s.c || {}).sort((a, b) => b[1] - a[1])[0]; return `<div class="uso-lin"><span>${usoFbHora(s.t)} · ${escRel(s.ap)}${top ? ' · mais: ' + escRel(top[0]) : ''}</span><b>${usoFbN(s.n)}<small style="font-weight:400"> / ${usoFbN(s.k)} cópia</small></b></div>`; }).join('') : '<div class="xml-item-meta">Nenhuma ainda.</div>'}</div>
+        ${usoModoCargaHTML()}
         ${typeof usoAparelhosHTML === 'function' ? usoAparelhosHTML() : ''}
         ${typeof catalogoDiagHTML === 'function' ? catalogoDiagHTML() : ''}
         <div class="ctl-card"><div class="xml-item-meta"><b>Relatório para copiar</b>Gera um texto simples para você colar na conversa</div>
@@ -77,4 +87,4 @@ function renderUsoFirebase() {
 }
 function usoRelatorioGerar() { const t = document.getElementById('uso-relatorio'); if (!t || typeof catalogoRelatorioTexto !== 'function') return; t.value = catalogoRelatorioTexto(); t.style.display = 'block'; t.focus(); t.select(); try { t.setSelectionRange(0, t.value.length); } catch (e) { } }
 function usoFbZerar() { showConfirmModal({ title: 'Zerar a contagem?', message: 'Só apaga o que este aparelho anotou. Não mexe no Firebase.', confirmText: 'Zerar', confirmClass: 'danger', onConfirm: () => { usoFb = { dia: usoFbDia(), total: 0, cache: 0, get: 0, col: {}, tela: {}, sessoes: [] }; usoFbSessao = { t: Date.now(), ap: usoFbAparelho(), n: 0, k: 0, c: {}, dia: usoFb.dia }; usoFb.sessoes.push(usoFbSessao); usoFbSalvar(); renderUsoFirebase(); } }); }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/00-uso-firebase.js'] = '2.24.6';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/00-uso-firebase.js'] = '2.96.36';

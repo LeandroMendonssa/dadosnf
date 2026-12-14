@@ -462,9 +462,21 @@ const DADOS_POR_TELA = {
 let assinaturasFeitas = {};
 let timerSegundoPlano = null;
 
+// 2.96.36: modo de carga dos dados, guardado só neste aparelho. 'economia' = como sempre foi (abertura enxuta, coleções
+// por tela e em segundo plano); 'completo' = tudo sobe já na abertura (telas abrem prontas, gasta mais leituras).
+const MODO_CARGA_CHAVE = 'dadosnf.modoCarga';
+function modoCargaDados() { try { return localStorage.getItem(MODO_CARGA_CHAVE) === 'completo' ? 'completo' : 'economia'; } catch (e) { return 'economia'; } }
+function definirModoCargaDados(modo) {
+    try { localStorage.setItem(MODO_CARGA_CHAVE, modo === 'completo' ? 'completo' : 'economia'); } catch (e) { toast('Não foi possível guardar a escolha neste aparelho.'); return; }
+    toast(modo === 'completo' ? 'Modo completo: recarregando…' : 'Modo economia: recarregando…');
+    setTimeout(() => location.reload(), 600);
+}
+window.modoCargaDados = modoCargaDados; window.definirModoCargaDados = definirModoCargaDados;
+window.cargaMs = window.cargaMs || {}; const _cargaT0 = {};   // tempo até a 1ª chegada de cada coleção (mostrado em Uso do Firebase)
+window.cargaNotarChegada = function (col) { if (col && _cargaT0[col] != null && window.cargaMs[col] == null) window.cargaMs[col] = Math.round(performance.now() - _cargaT0[col]); };
 function assinarDados(nome) {
     if (assinaturasFeitas[nome] || !ASSINATURAS_DADOS[nome]) return;
-    assinaturasFeitas[nome] = true;
+    assinaturasFeitas[nome] = true; _cargaT0[nome] = performance.now();
     try { dataUnsubscribers.push(ASSINATURAS_DADOS[nome]()); }
     catch (e) { assinaturasFeitas[nome] = false; console.error('Erro ao assinar ' + nome + ':', e); }
 }
@@ -490,6 +502,7 @@ async function carregarEstado(){
     dataUnsubscribers.push(iniciarListenerConfiguracoes());
     dataUnsubscribers.push(iniciarListenerPrefsUsuario());
     DADOS_ESSENCIAIS.forEach(assinarDados);
+    if (modoCargaDados() === 'completo') { DADOS_TODOS_TELAS.forEach(assinarDados); return; }   // 2.96.36: tudo na abertura
     const cacheForn = lerCacheFornecedores();
     if (cacheForn) { listaFornecedoresSpData = cacheForn.lista; if (DOM && DOM.fornDatalist) popularDatalist(); } else assinarDados('fornecedoresSpData');
     agendarAssinaturasSegundoPlano();
@@ -728,4 +741,4 @@ function historicoBannerHTML() {
     if (historicoCarregando) return `<div class="acao-legado"><div class="ctl-card" style="margin:0"><div class="uso-barra" style="margin:4px 0 8px"><i style="width:40%;opacity:.5"></i></div><div class="xml-item-meta">Carregando as notas arquivadas…</div></div></div>`;
     return `<div class="acao-legado"><div class="ctl-card" style="margin:0"><div class="xml-item-meta">Mostrando as notas arquivadas dos últimos ${HISTORICO_JANELA_MESES} meses. As mais antigas ficam no servidor e são buscadas quando precisar.</div><div class="xml-item-acao"><button type="button" class="central-status-toggle" onclick="historicoCarregarTudo()">Carregar todas as arquivadas</button></div></div></div>`;
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/05-listeners-dados.js'] = '2.96.23';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/05-listeners-dados.js'] = '2.96.36';

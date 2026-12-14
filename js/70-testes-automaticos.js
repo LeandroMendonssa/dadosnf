@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.35', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.36', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -1441,6 +1441,18 @@ teste('Cotação externa', 'Editor da NF tem o botão por item e o item marcado 
     _ok(htmlCotacaoExternaNfItem({ id: 'x' }, { cotacaoExterna: true, recurso: 'C/C CTI' }, 0).indexOf('Desfazer cotação externa') >= 0, 'sem botão de desfazer');
 });
 
+// ---- Modo de carga dos dados (2.96.36)
+teste('Modo de carga', 'padrão é economia; completo só quando escolhido', () => {
+    _ok(typeof modoCargaDados === 'function', 'função ausente');
+    let ant = null; try { ant = localStorage.getItem('dadosnf.modoCarga'); } catch (e) { }
+    try {
+        localStorage.removeItem('dadosnf.modoCarga'); _ok(modoCargaDados() === 'economia', 'padrão devia ser economia');
+        localStorage.setItem('dadosnf.modoCarga', 'completo'); _ok(modoCargaDados() === 'completo', 'devia ler completo');
+        localStorage.setItem('dadosnf.modoCarga', 'qualquer'); _ok(modoCargaDados() === 'economia', 'valor estranho volta a economia');
+        _ok(typeof usoModoCargaHTML === 'function' && /Economia/.test(usoModoCargaHTML()) && /Completo/.test(usoModoCargaHTML()), 'cartão sem as duas opções');
+    } finally { try { ant == null ? localStorage.removeItem('dadosnf.modoCarga') : localStorage.setItem('dadosnf.modoCarga', ant); } catch (e) { } }
+});
+
 // ---- Código vigente por NF processada e aviso ao baixar (2.96.35)
 teste('Código vigente', 'editor: cProdSaida vale no XML corrigido; edição manual vence', () => {
     const orig = { qCom: '1', vUnCom: '1', qTrib: '1', vUnTrib: '1', cProd: '17788' };
@@ -1695,4 +1707,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.35';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.36';

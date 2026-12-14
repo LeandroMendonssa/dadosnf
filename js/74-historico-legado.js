@@ -4,6 +4,14 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.35', nome: 'XML corrigido: código vigente aprendido das NFs processadas, aviso ao baixar e editor respeita o código de saída', status: 'concluida', data: '14/12/2026 às 17:50',
+        novidades: ['Quando o produto SP Data do item é conhecido, o app agora também aprende o código antigo do fornecedor pelas NFs já processadas (item que entrou no mesmo produto com outro código) e o oferece em "Usar … na saída".', 'Ao baixar o XML ou salvar a NF, se algum item tem código já conhecido pelo SP Data e nenhuma escolha foi feita, o app avisa antes (o SP Data recusaria o vínculo do código novo: "item já vinculado"). Dá para continuar assim mesmo ou voltar e trocar.', 'XML corrigido pelo Editor da NF passa a sair com o código de saída gravado na entrada (cProdSaida), a menos que o código seja editado à mão.', 'Inclui também a 2.96.34 (XML × ERP "Justificada"), caso ainda não esteja instalada.'],
+        implementado: ['js/11: terceira fonte em buscarCodigosFornecedorPorSpData (NFs processadas, código de saída quando houve troca, data marcada como aproximada, não promove código já substituído); itensComVigenteNaoEscolhidoXml e aviso em confirmarAlteracoesEExecutar', 'js/49: correcaoXmlItem usa cProdSaida; código editado à mão no editor vence', 'js/70: testes das duas regras'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/32-auditoria-retroativa.js', 'js/49-danfe.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Código vigente também vem das NFs processadas', 'Aviso ao baixar/salvar com código conhecido não escolhido', 'Editor da NF: XML corrigido respeita o código de saída'],
+        testar: ['Entrada de NF da Lucri: no item da pasta sanfonada, com o produto SP Data (1167) definido, deve aparecer o código antigo em "Usar … na saída" (se alguma NF antiga dele foi processada aqui)', 'Baixe o XML sem escolher: deve aparecer o aviso "Conferir códigos antes de gerar o XML"', 'Editor da NF › XML corrigido de uma NF que saiu com código trocado deve trazer o código trocado']
+    },
+    {
         numero: '2.96.34', nome: 'Auditoria XML × ERP: IPI/desconto da nota aparece como "Justificada"', status: 'concluida', data: '14/12/2026 às 11:00',
         novidades: ['Auditoria retroativa › XML × ERP: quando a diferença de um produto é exatamente o IPI (ou ICMS ST, outras despesas, seguro, menos desconto) destacado na nota, ela passa a aparecer como "Justificada" — o SP Data não tem campo de IPI, então o comprador soma o valor em um produto no ERP.', 'A diferença continua visível (aba "Justificadas"), mas não conta como divergência pendente nem no selo de contagem.', 'A conta é exata ao centavo (tolerância de 1,5 centavo): qualquer outra diferença continua sendo divergência. Frete não entra na conta.'],
         implementado: ['js/32: função xeJustificarItens (soma dos itens com diferença × IPI + ST + outras despesas + seguro − desconto dos totais do XML), pílula "Justificada", texto da justificativa no item, chip e contador "Justificadas"; xmlErpContagem ignora as justificadas', 'js/70: testes da justificativa (IPI exato, 5 centavos a mais, sem IPI, item faltando, desconto, IPI dividido em dois itens)'],
@@ -4371,4 +4379,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.35';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.36';
