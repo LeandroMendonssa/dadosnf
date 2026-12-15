@@ -16,12 +16,12 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.37', nome: 'Copiar a auditoria já marca como relatada; observação do status passa a gravar', status: 'atual', data: '14/12/2026 às 20:10',
-        novidades: ['Nova auditoria: ao Copiar ou Compartilhar o texto, a auditoria passa a ser marcada como relatada na hora. Se ainda não foi salva, ela nasce relatada ao salvar; se já foi salva, é marcada ao copiar. Só continuam "geradas, não relatadas" as que o sistema gerou e você ainda não enviou.', 'Compartilhar divergências (cartão ou seleção) e Exportar divergências do pedido também marcam como relatadas sem perguntar.', 'Editar divergência: preencher só "Observação do status" agora conta como alteração e é gravada no histórico, mesmo sem trocar o status (antes mostrava "Nada foi alterado" e o texto se perdia).'],
-        implementado: ['js/12 e js/16: marcador auditoriaTextoEnviado/auditoriaUltimaSalva; marcarAuditoriaEnviada chamada ao copiar/compartilhar; salvar grava relatado conforme o envio', 'js/71: dvcPerguntarRelatar passa a marcar direto; dvcDiffEntre inclui a observação do status; dvcObsStatus atualiza o resumo; dvcGravar grava a observação na linha de edição quando o status não muda', 'js/39: exportarDivergenciasPedido marca direto', 'js/70: testes da observação do status'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/12-recurso-lote-rastro.js', 'js/14-historico-mudancas.js', 'js/16-spdata-textos.js', 'js/39-central-auditoria.js', 'js/70-testes-automaticos.js', 'js/71-divergencias-cards.js', 'js/74-historico-legado.js'],
-        mudou: ['Copiar/compartilhar auditoria marca como relatada', 'Observação do status grava sem trocar o status'],
-        testar: ['Gere uma auditoria, toque em Copiar e salve: ela deve aparecer como Pendência relatada', 'Salve primeiro e depois copie: deve virar relatada ao copiar', 'Editar divergência: escreva só a Observação do status e salve; deve gravar e aparecer no histórico']
+        numero: '2.96.38', nome: 'Relatório Maiores que Aceito: subir arquivo, leitura do texto achatado/HTML e lotes que se somam', status: 'atual', data: '14/12/2026 às 20:30',
+        novidades: ['Central do Pedido › Complementar com Relatório: novo botão "Subir Arquivo" (.txt ou .html salvo da página) ao lado de "Processar Relatório". O arquivo vai direto para a prévia, sem colar nada. O botão "Subir Arquivo" do outro cartão de relatório também aceita .html.', 'O leitor agora entende o texto achatado da leitura do PDF/HTML do "Maiores que Aceito": fornecedor pela linha CNPJ (nome na linha de cima), "Cód:" com código colado no nome, participante por data + 2 valores R$, nome da empresa quebrado em duas linhas, rodapé "SmartCompras v…" e item "Este item não recebeu nenhuma cotação" (ignorado). O formato colado de sempre continua lido como antes.', 'Gravar não sobrescreve mais: os itens do lote novo são unidos aos já gravados por código do item + CNPJ do vencedor (em repetição vale o lote novo). Subir fornecedor por fornecedor soma; subir o mesmo arquivo de novo não duplica. A prévia mostra quantos itens são novos e quantos já existiam.'],
+        implementado: ['js/15: normalizarTextoRelatorioGanhadores/relatorioHtmlParaTexto, parseRelatorioGanhadoresTolerante (o parser de sempre virou parseRelatorioGanhadoresEstrito; o novo escolhe o tolerante só quando ele lê mais itens), mesclarItensRelatorioGanhadores/mesclarExcecoesRelatorioGanhadores, salvar com merge, prévias com novos/existentes, handleRelatorioSmartComprasFileUpload', 'index.html: botão e input de arquivo no cartão da Central; accept .html no outro cartão', 'js/70: testes com texto achatado, amostra real do pedido 1776, HTML, formato com tabs, lotes em metades e reprocessamento'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/15-ganhadores-cotacoes.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Relatório: Subir Arquivo na Central (.txt/.html)', 'Leitura tolerante do texto achatado e do HTML', 'Merge acumulativo em relatorioGanhadores'],
+        testar: ['Central do pedido 1776 › Complementar com Relatório › Subir Arquivo: confira 19 fornecedores e 244 itens e os participantes em itens de todos os fornecedores', 'Suba o relatório em duas metades, uma depois da outra: deve dar o mesmo total que inteiro', 'Suba o mesmo arquivo de novo: a prévia deve mostrar 0 novos e todos já existentes']
     },
 ];
 
@@ -30,11 +30,11 @@ const HISTORICO_FASES = [
 // a entrada atual no código, os arquivos de versões antigas perderiam a versão esperada.
 // Ao fazer uma versão nova, acrescente aqui cada arquivo da entrada nova com a versão nova.
 const HISTORICO_ARQUIVOS = {
-    'index.html': '2.96.37',
-    'style.css': '2.96.37',
-    'js/14-historico-mudancas.js': '2.96.37',
+    'index.html': '2.96.38',
+    'style.css': '2.96.38',
+    'js/14-historico-mudancas.js': '2.96.38',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.37',
+    'js/70-testes-automaticos.js': '2.96.38',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.33',
@@ -112,9 +112,9 @@ const HISTORICO_ARQUIVOS = {
     'js/50-danfe-fontes.js': '2.27.0',
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
-    'js/15-ganhadores-cotacoes.js': '2.23.0',
-    'sw.js': '2.96.37',
-    'js/74-historico-legado.js': '2.96.37',
+    'js/15-ganhadores-cotacoes.js': '2.96.38',
+    'sw.js': '2.96.38',
+    'js/74-historico-legado.js': '2.96.38',
 };
 
 // ===================================================================
@@ -644,4 +644,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.37';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.38';

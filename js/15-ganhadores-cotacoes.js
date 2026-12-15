@@ -10,7 +10,7 @@
 // seguido do cabeçalho "Empresa\t..." e uma linha por empresa participante
 // (identificada por ter pelo menos 2 valores "R$" na linha). A tabela
 // termina na primeira linha sem "R$" (próximo "Cód:", "Total:" ou fim).
-function parseRelatorioFornecedoresGanhadores(texto) {
+function parseRelatorioGanhadoresEstrito(texto) {
     const t = String(texto || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
     const linhas = t.split('\n');
 
@@ -87,6 +87,107 @@ function parseRelatorioFornecedoresGanhadores(texto) {
     return { pedido, descricao, itens, excecoes };
 }
 
+
+// ===== 2.96.38: leitura tolerante + upload de arquivo + merge acumulativo =====
+// O texto pode vir (a) colado do relatório (com tabs), (b) achatado da leitura do HTML/PDF (tabs viram espaços e linhas quebram)
+// ou (c) como o próprio .html salvo da página. Tudo passa pelo mesmo caminho: HTML vira texto, e o parser tolerante lê por linhas.
+function relatorioHtmlParaTexto(html) {
+    const doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
+    doc.querySelectorAll('script,style').forEach(n => n.remove());
+    doc.querySelectorAll('br').forEach(n => n.replaceWith('\n'));
+    doc.querySelectorAll('td,th').forEach(n => { if (!n.querySelector('table')) n.textContent = n.textContent.replace(/\s+/g, ' ').trim(); n.append('\t'); });
+    doc.querySelectorAll('tr,p,div,h1,h2,h3,h4,h5,h6,li,table,section,header,footer').forEach(n => n.append('\n'));
+    return (doc.body || doc.documentElement).textContent || '';
+}
+function normalizarTextoRelatorioGanhadores(texto) {
+    const t = String(texto || '');
+    return (/^\s*(<!doctype|<html|<body|<table|<div)/i.test(t) || (/<\/(td|tr|table|div)>/i.test(t) && /<(td|tr|table)[\s>]/i.test(t))) ? relatorioHtmlParaTexto(t) : t;
+}
+const REL_GAN_DATA = /\b\d{2}-\d{2}-\d{4}\b/;
+function parseRelatorioGanhadoresTolerante(texto) {
+    const t = String(texto || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    const pedidoMatch = t.match(/pedido #(\d+)/i);
+    const descricaoMatch = t.match(/Descri[cç][aã]o:\s*(.+)/i);
+    const L = t.split('\n').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    const itens = [], excecoes = [];
+    let forn = null, i = 0;
+    const ehCod = l => /^C[oó]d:/i.test(l), ehCnpj = l => /^CNPJ:/i.test(l);
+    const nValores = l => (l.match(/R\$\s*[\d.,]+/g) || []).length;
+    while (i < L.length) {
+        if (ehCnpj(L[i]) && i > 0) {
+            const m = L[i].match(/^CNPJ:\s*([\d.\/-]+)/i);
+            if (m) forn = { nome: L[i - 1], cnpj: m[1].replace(/\D/g, '') };
+            i++; continue;
+        }
+        if (!ehCod(L[i])) { i++; continue; }
+        // o item pode quebrar linha antes do "Qtd:": junta até 3 linhas
+        let cab = L[i], j = i + 1;
+        while (!/Qtd:/i.test(cab) && j < L.length && j < i + 4 && !ehCod(L[j]) && !ehCnpj(L[j])) cab += ' ' + L[j++];
+        const m = cab.match(/^C[oó]d:\s*(.*?)\s*Qtd:\s*([\d.,]+)\s*(\S*)/i);
+        if (!m) { i++; continue; }
+        const cabeca = m[1].trim().split(' ');
+        let codigo = cabeca[0], nomeProduto = cabeca.slice(1).join(' ');
+        const colado = codigo.match(/^(\d+)([A-Za-zÀ-ÿ].*)$/);   // código colado no nome: "1000371AGUA PARA ..."
+        if (colado) { codigo = colado[1]; nomeProduto = (colado[2] + ' ' + nomeProduto).trim(); }
+        const quantidade = parseValorBR(m[2]), unidade = (m[3] || '').trim();
+        const empresas = []; let semCotacao = false, cont = 0;
+        if (j < L.length && /^Empresa\b/i.test(L[j])) j++;
+        while (j < L.length) {
+            const l = L[j];
+            if (ehCod(l) || ehCnpj(l) || /^Total\b/i.test(l)) break;
+            if (/n[ãa]o recebeu nenhuma cota/i.test(l)) { semCotacao = true; j++; break; }
+            if (REL_GAN_DATA.test(l) && nValores(l) >= 2) {
+                const dm = l.match(REL_GAN_DATA), antes = l.slice(0, dm.index).trim(), depois = l.slice(dm.index + dm[0].length).trim();
+                const vals = depois.match(/R\$\s*[\d.,]+/g) || [], marca = depois.slice(0, depois.search(/R\$/)).trim();
+                empresas.push({ nome: antes, dataValidade: dm[0], marca, valorProposta: vals[0].trim(), valorTotal: (vals[1] || '').trim() });
+                cont = 0; j++; continue;
+            }
+            // linha sem data/valores: continuação do nome da empresa (ou nome do próximo fornecedor, que vem logo antes de "CNPJ:")
+            if (j + 1 < L.length && ehCnpj(L[j + 1])) break;
+            if (/^(P[áa]gina|Relat[óo]rio|Emitido|Empresa\b|SmartCompras\b)/i.test(l)) { j++; continue; }   // cabeçalho da tabela e rodapé da página
+            if (!empresas.length && l.length <= 120) { j++; continue; }   // antes do 1º participante: linha solta (rodapé, espaçamento) não encerra a tabela
+            if (empresas.length && cont < 2 && l.length <= 60 && nValores(l) === 0) { empresas[empresas.length - 1].nome += ' ' + l; cont++; j++; continue; }
+            break;
+        }
+        if (semCotacao) { i = j; continue; }   // item sem nenhuma cotação: não entra (não tem participante nem vencedor)
+        if (!codigo) excecoes.push({ motivo: 'Sem código SmartCompras identificável', nomeProduto });
+        else if (!forn) excecoes.push({ motivo: 'Item fora de um bloco de fornecedor reconhecido — vencedor não identificado', nomeProduto, codigo });
+        else itens.push({ codigo, nomeProduto, quantidade, unidade, participantes: empresas.length, empresas, fornecedorVencedor: forn });
+        i = j;
+    }
+    return { pedido: pedidoMatch ? pedidoMatch[1] : null, descricao: descricaoMatch ? descricaoMatch[1].trim() : '', itens, excecoes };
+}
+function parseRelatorioFornecedoresGanhadores(texto) {
+    const t = normalizarTextoRelatorioGanhadores(texto);
+    const estrito = parseRelatorioGanhadoresEstrito(t);
+    const tolerante = parseRelatorioGanhadoresTolerante(t);
+    // o formato colado de sempre segue pelo parser de sempre; só vence o tolerante quando lê MAIS itens (texto achatado/HTML)
+    const r = tolerante.itens.length > estrito.itens.length ? { ...tolerante, pedido: estrito.pedido || tolerante.pedido, descricao: estrito.descricao || tolerante.descricao } : estrito;
+    // item sem nenhum participante = "não recebeu nenhuma cotação" (o relatório repete esse item na página de cada fornecedor): não entra
+    const comCotacao = r.itens.filter(it => it.participantes > 0);
+    return { ...r, itens: comCotacao, semCotacao: r.itens.length - comCotacao.length };
+}
+// Une os itens do lote novo com os já gravados por (código do item + CNPJ do vencedor); em repetição vale o lote novo.
+function mesclarItensRelatorioGanhadores(antigos, novos) {
+    const chave = it => String(it.codigo) + '|' + String((it.fornecedorVencedor || {}).cnpj || '').replace(/\D/g, '');
+    const mapa = new Map(); let existentes = 0, novosN = 0;
+    (antigos || []).forEach(it => mapa.set(chave(it), it));
+    (novos || []).forEach(it => { if (mapa.has(chave(it))) existentes++; else novosN++; mapa.set(chave(it), it); });
+    return { itens: [...mapa.values()], novos: novosN, existentes };
+}
+function mesclarExcecoesRelatorioGanhadores(antigas, novas) {
+    const k = e => [e.motivo, e.codigo || '', e.nomeProduto || ''].join('|'), m = new Map();
+    [...(antigas || []), ...(novas || [])].forEach(e => m.set(k(e), e));
+    return [...m.values()];
+}
+function lerArquivoRelatorioGanhadores(file, aoLer) {
+    const reader = new FileReader();
+    reader.onload = e => aoLer(normalizarTextoRelatorioGanhadores(decodificarArquivoTexto(e.target.result)));
+    reader.onerror = () => toast('Erro ao ler o arquivo.');
+    reader.readAsArrayBuffer(file);
+}
+
+// leandromendonssa
 let relatorioGanhadoresPendente = null;
 
 function processarRelatorioGanhadoresColado() {
@@ -106,8 +207,9 @@ function processarRelatorioGanhadoresColado() {
     document.getElementById('ganhadores-resumo').innerHTML = `
         <div><strong>Pedido:</strong> ${resultado.pedido}${resultado.descricao ? ` — ${resultado.descricao}` : ''}</div>
         <div style="font-size:12px;color:var(--text-light);margin-top:4px;">${cotacaoExiste ? '✓ Cotação já cadastrada — os dados ficarão visíveis nos itens dela.' : '⚠ Ainda não existe cotação cadastrada pra este pedido — os dados ficam guardados e serão exibidos automaticamente assim que ela for importada.'}</div>
-        <div style="margin-top:8px;">${resultado.itens.length} item(ns) reconhecido(s):</div>
+        <div style="margin-top:8px;">${resultado.itens.length} item(ns) reconhecido(s)${(() => { const ex = listaRelatorioGanhadores.find(r => r.pedido === resultado.pedido); if (!ex) return ''; const m = mesclarItensRelatorioGanhadores(ex.itens, resultado.itens); return ` — ${m.novos} novo(s), ${m.existentes} já existia(m) (o lote novo substitui)`; })()}:</div>
         ${resultado.itens.map(it => `<div class="xml-item-meta">${it.codigo} — ${it.nomeProduto} — ${it.participantes} fornecedor(es) cotaram — vencedor: ${it.fornecedorVencedor.nome}</div>`).join('')}
+        ${resultado.semCotacao ? `<div class="xml-item-meta">${resultado.semCotacao} linha(s) de item sem nenhuma cotação ignorada(s).</div>` : ''}
         ${resultado.excecoes.length ? `<div style="margin-top:8px;color:var(--button-warning);">${resultado.excecoes.length} exceção(ões): ${resultado.excecoes.map(e => e.motivo + ' (' + e.nomeProduto + ')').join('; ')}</div>` : ''}
     `;
     document.getElementById('ganhadores-actions').style.display = 'flex';
@@ -118,7 +220,7 @@ function handleRelatorioGanhadoresFileUpload(event) {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = (e) => {
-        document.getElementById('ganhadores-textarea').value = decodificarArquivoTexto(e.target.result);
+        document.getElementById('ganhadores-textarea').value = normalizarTextoRelatorioGanhadores(decodificarArquivoTexto(e.target.result));
         toast('Arquivo carregado. Use o botão "Processar".');
     };
     reader.onerror = () => toast('Erro ao ler o arquivo.');
@@ -354,6 +456,11 @@ function cruzarRelatorioComCotacao(cotacao, relatorio) {
 //    cadastrada pra esse pedido, complementando o nome oficial do produto
 //    (o XML não traz isso). Nunca cria nem redefine outros campos do item.
 async function salvarRelatorioGanhadoresEComplementarCotacao(resultado) {
+    // 2.96.38: não sobrescreve mais — une com o que já está gravado (código do item + CNPJ do vencedor; em repetição vale o lote novo).
+    let existente = null;
+    try { const snap = await relatorioGanhadoresCollection.doc(resultado.pedido).get(); existente = snap.exists ? snap.data() : null; } catch (e) { existente = listaRelatorioGanhadores.find(r => r.pedido === resultado.pedido) || null; }
+    const uniao = mesclarItensRelatorioGanhadores(existente && existente.itens, resultado.itens);
+    resultado = { ...resultado, itens: uniao.itens, excecoes: mesclarExcecoesRelatorioGanhadores(existente && existente.excecoes, resultado.excecoes), descricao: resultado.descricao || (existente && existente.descricao) || '' };
     await relatorioGanhadoresCollection.doc(resultado.pedido).set({
         pedido: resultado.pedido,
         descricao: resultado.descricao,
@@ -398,7 +505,8 @@ function processarRelatorioSmartComprasColado() {
 
     const resumoEl = document.getElementById('relatorio-smartcompras-resumo');
     let html = `<div class="xml-resumo-linha"><strong>Fornecedores no relatório:</strong> ${new Set(resultado.itens.map(it => it.fornecedorVencedor.cnpj)).size}</div>`;
-    html += `<div class="xml-resumo-linha"><strong>Itens no relatório:</strong> ${resultado.itens.length}</div>`;
+    html += `<div class="xml-resumo-linha"><strong>Itens no relatório:</strong> ${resultado.itens.length}${resultado.semCotacao ? ` (+ ${resultado.semCotacao} linha(s) de item sem cotação, ignorada(s))` : ''}</div>`;
+    { const ex = listaRelatorioGanhadores.find(r => r.pedido === resultado.pedido); if (ex) { const m = mesclarItensRelatorioGanhadores(ex.itens, resultado.itens); html += `<div class="xml-resumo-linha"><strong>Já gravados neste pedido:</strong> ${m.existentes} item(ns) repetido(s) (o lote novo vale) e ${m.novos} novo(s); os demais itens gravados são mantidos.</div>`; } else html += `<div class="xml-resumo-linha"><strong>Primeiro lote deste pedido:</strong> ${resultado.itens.length} novo(s).</div>`; }
     if (!cotacao) {
         html += `<div class="xml-resumo-linha">⚠ Ainda não existe cotação cadastrada pra este pedido — o relatório fica guardado e o complemento de nome acontece automaticamente assim que a cotação for importada.</div>`;
     } else {
@@ -417,6 +525,17 @@ function processarRelatorioSmartComprasColado() {
     document.getElementById('relatorio-smartcompras-preview').style.display = 'block';
 }
 
+// 2.96.38: sobe o arquivo (.txt ou .html salvo da página) direto para a prévia da Central — o texto entra íntegro, sem colar.
+function handleRelatorioSmartComprasFileUpload(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    lerArquivoRelatorioGanhadores(file, texto => {
+        document.getElementById('relatorio-smartcompras-texto').value = texto;
+        toast('Arquivo carregado.');
+        processarRelatorioSmartComprasColado();
+    });
+    event.target.value = '';
+}
 function cancelarRelatorioSmartCompras() {
     relatorioSmartComprasPendente = null;
     document.getElementById('relatorio-smartcompras-preview').style.display = 'none';
@@ -535,4 +654,4 @@ function cancelarImportacaoSpData() {
 function atualizarContagemSpData() {
     renderListaProdutosSpData();
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/15-ganhadores-cotacoes.js'] = '2.23.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/15-ganhadores-cotacoes.js'] = '2.96.38';

@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.37', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.38', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -1441,6 +1441,81 @@ teste('Cotação externa', 'Editor da NF tem o botão por item e o item marcado 
     _ok(htmlCotacaoExternaNfItem({ id: 'x' }, { cotacaoExterna: true, recurso: 'C/C CTI' }, 0).indexOf('Desfazer cotação externa') >= 0, 'sem botão de desfazer');
 });
 
+// ---- Relatório Maiores que Aceito: leitura tolerante e merge acumulativo (2.96.38)
+teste('Relatório ganhadores', 'texto achatado: código colado, sem cotação, nome quebrado, merge em lotes', () => {
+    _ok(typeof parseRelatorioFornecedoresGanhadores === 'function' && typeof mesclarItensRelatorioGanhadores === 'function', 'funções ausentes');
+    const cab = 'Relatório de Fornecedores Ganhadores pedido #1776\nDescrição: Teste\n';
+    const blA = 'FORNECEDOR A LTDA\nCNPJ: 11.111.111/0001-11\nCód: 1000371AGUA PARA INJECAO 10ML Qtd: 5000 AMPOLA\nEmpresa Data Validade Marca Valor Proposta Valor Total\nFORNECEDOR A LTDA 25-12-2026 MARCA X R$ 1,00 R$ 5.000,00\nOUTRA EMPRESA COMERCIO DE 26-12-2026 Y R$ 1,10 R$ 5.500,00\nMEDICAMENTOS LTDA\nCód: 2000 ITEM SEM COTACAO Qtd: 3 UN\nEste item não recebeu nenhuma cotação\nCód: 3000 OUTRO ITEM Qtd: 10 CX\nEmpresa Data Validade Marca Valor Proposta Valor Total\nFORNECEDOR A LTDA 25-12-2026 M R$ 2,00 R$ 20,00\nTotal: R$ 5.020,00\n';
+    const blB = 'FORNECEDOR B SA\nCNPJ: 22.222.222/0001-22\nCód: 4000 ITEM B Qtd: 1 UN\nEmpresa Data Validade Marca Valor Proposta Valor Total\nFORNECEDOR B SA 25-12-2026 M R$ 3,00 R$ 3,00\nTERCEIRA 25-12-2026 M R$ 3,50 R$ 3,50\nQUARTA 25-12-2026 M R$ 3,60 R$ 3,60\n';
+    const inteiro = parseRelatorioFornecedoresGanhadores(cab + blA + blB);
+    _ok(inteiro.pedido === '1776' && inteiro.itens.length === 3, 'devia ler 3 itens: ' + inteiro.itens.length);
+    const a = inteiro.itens.find(i => i.codigo === '1000371');
+    _ok(a && a.nomeProduto === 'AGUA PARA INJECAO 10ML' && a.quantidade === 5000 && a.unidade === 'AMPOLA', 'item de código colado: ' + JSON.stringify(a && [a.codigo, a.nomeProduto]));
+    _ok(a.participantes === 2 && /OUTRA EMPRESA COMERCIO DE MEDICAMENTOS LTDA/.test(a.empresas[1].nome), 'nome quebrado devia juntar');
+    _ok(!inteiro.itens.some(i => i.codigo === '2000'), 'item sem cotação não entra');
+    _ok(parseRelatorioFornecedoresGanhadores('pedido #5\nF\nCNPJ: 1.1/1-1\nCód: 9\tX\tQtd: 1 UN\nEmpresa\tA\n\nCód: 8\tY\tQtd: 1 UN\nEmpresa\tA\nZ\t25-12-2026\tM\tR$ 1,00\tR$ 1,00\n').itens.map(i => i.codigo).join() === '8', 'item só com cabeçalho (sem participante) não entra');
+    _ok(inteiro.itens.find(i => i.codigo === '4000').participantes === 3 && inteiro.itens.find(i => i.codigo === '4000').fornecedorVencedor.cnpj === '22222222000122', 'fornecedor B com 3 participantes');
+    // duas metades, uma depois da outra = inteiro; repetir não duplica
+    const m1 = mesclarItensRelatorioGanhadores([], parseRelatorioFornecedoresGanhadores(cab + blA).itens);
+    const m2 = mesclarItensRelatorioGanhadores(m1.itens, parseRelatorioFornecedoresGanhadores(cab + blB).itens);
+    const res = x => x.map(i => i.codigo + '/' + i.fornecedorVencedor.cnpj + '/' + i.participantes).sort().join(',');
+    _ok(res(m2.itens) === res(inteiro.itens), 'metades devem dar o mesmo resultado: ' + res(m2.itens));
+    const m3 = mesclarItensRelatorioGanhadores(m2.itens, inteiro.itens);
+    _ok(m3.itens.length === 3 && m3.novos === 0 && m3.existentes === 3, 'reprocessar não duplica');
+});
+teste('Relatório ganhadores', 'amostra real da leitura do PDF (pedido 1776): rodapé, nomes quebrados, item sem cotação', () => {
+    const amostra = `    Emenali Medical Ltda
+    CNPJ: 13.694.036/0001-64                                             Inscrição Estadual: 0017777210017
+    Frete: CIF
+    Cód: 612             ABAIXADOR DE LINGUA                                                              Qtd: 600 UNID
+                                               SmartCompras v6.43.2 © 2015 - 2026
+
+      Empresa                                Val. da Proposta   Marca        Cotação     Valor Total
+
+     Emenali Medical Ltda                     19-12-2026       MEDIX       R$ 0,0450     R$ 27,0000
+      Brazmix Comércio Varejista e              11-12-2026      inoven      R$ 0,0460     R$ 27,6000
+      Atacadista Ltda
+      Supermédica Distribuidora Hospitalar      17-12-2026      THEOTO      R$ 0,0543     R$ 32,5800
+      Ltda
+      Futura Comércio de Produtos Médicos       11-12-2026      MEDIX       R$ 0,0543     R$ 32,5800
+      e Hospitalares Ltda - (Contagem)
+      Disk Med Pádua Distribuidora de           16-12-2026      ---         R$ 0,0670     R$ 40,2000
+      Medicamentos Ltda
+
+
+Cód: 1000667       METILCELULOSE 2% 1,5ML                                                     Qtd: 20 UNID
+
+
+                                   Este item não recebeu nenhuma cotação
+
+
+Cód: 291           ADENOSINA3MG/ML INJ 2ML                                                  Qtd: 50 AMP
+
+      Empresa                                Val. da Proposta   Marca        Cotação     Valor Total
+
+     Emenali Medical Ltda                     19-12-2026       HIPOLABOR   R$ 6,2500    R$ 312,5000
+      Multifarma Comércio e Representações      14-12-2026      HIPOLABOR   R$ 8,0800    R$ 404,0000
+      Ltda                                                      GEN C/50
+      Viva Farmacêutica SA                      15-12-2026      FRESENIUS    R$ 9,2000   R$ 460,0000
+`;
+    const r = parseRelatorioFornecedoresGanhadores('Relatório de fornecedores ganhadores no pedido #1776\nDescrição: Santa Casa\n' + amostra);
+    _ok(r.pedido === '1776' && r.itens.length === 2, 'devia ler 2 itens (o sem cotação fica de fora): ' + r.itens.length);
+    const a = r.itens.find(i => i.codigo === '612'), b = r.itens.find(i => i.codigo === '291');
+    _ok(a && a.participantes === 5 && a.fornecedorVencedor.cnpj === '13694036000164', 'item 612 devia ter 5 participantes: ' + (a && a.participantes));
+    _ok(a.empresas[1].nome === 'Brazmix Comércio Varejista e Atacadista Ltda' && a.empresas[4].nome === 'Disk Med Pádua Distribuidora de Medicamentos Ltda', 'nome quebrado devia juntar');
+    _ok(b && b.participantes === 3 && b.quantidade === 50 && b.unidade === 'AMP', 'item 291');
+});
+teste('Relatório ganhadores', 'HTML salvo da página rende o mesmo que o texto', () => {
+    const html = '<html><body><h1>Relatório pedido #1776</h1><div>FORNECEDOR A LTDA</div><div>CNPJ: 11.111.111/0001-11</div><div>Cód: 1000371AGUA PARA INJECAO 10ML Qtd: 5000 AMPOLA</div><table><tr><th>Empresa</th><th>Data</th></tr><tr><td>EMPRESA UM</td><td>25-12-2026</td><td>X</td><td>R$ 1,00</td><td>R$ 5,00</td></tr><tr><td>EMPRESA DOIS</td><td>25-12-2026</td><td>Y</td><td>R$ 1,10</td><td>R$ 5,50</td></tr></table></body></html>';
+    const r = parseRelatorioFornecedoresGanhadores(html);
+    _ok(r.pedido === '1776' && r.itens.length === 1 && r.itens[0].participantes === 2 && r.itens[0].codigo === '1000371', 'html: ' + JSON.stringify(r.itens.map(i => [i.codigo, i.participantes])));
+});
+teste('Relatório ganhadores', 'formato colado de sempre (com tabs) continua igual', () => {
+    const txt = 'pedido #9\nFORN X\nCNPJ: 33.333.333/0001-33\nCód: 77\tITEM TAB\tQtd: 2 UN\nEmpresa\tData\tMarca\tV\tT\nFORN X\t25-12-2026\tM\tR$ 1,00\tR$ 2,00\n\nOUTRA\t25-12-2026\tM\tR$ 1,50\tR$ 3,00\n';
+    const r = parseRelatorioFornecedoresGanhadores(txt);
+    _ok(r.itens.length === 1 && r.itens[0].participantes === 2 && r.itens[0].codigo === '77', 'formato com tabs mudou');
+});
+
 // ---- Observação do status e relato ao copiar (2.96.37)
 teste('Divergência editar', 'só a observação do status já conta como alteração', () => {
     _ok(typeof dvcDiffEntre === 'function', 'dvcDiffEntre ausente');
@@ -1717,4 +1792,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.37';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.38';

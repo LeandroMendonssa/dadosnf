@@ -4,6 +4,14 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.37', nome: 'Copiar a auditoria já marca como relatada; observação do status passa a gravar', status: 'concluida', data: '14/12/2026 às 20:10',
+        novidades: ['Nova auditoria: ao Copiar ou Compartilhar o texto, a auditoria passa a ser marcada como relatada na hora. Se ainda não foi salva, ela nasce relatada ao salvar; se já foi salva, é marcada ao copiar. Só continuam "geradas, não relatadas" as que o sistema gerou e você ainda não enviou.', 'Compartilhar divergências (cartão ou seleção) e Exportar divergências do pedido também marcam como relatadas sem perguntar.', 'Editar divergência: preencher só "Observação do status" agora conta como alteração e é gravada no histórico, mesmo sem trocar o status (antes mostrava "Nada foi alterado" e o texto se perdia).'],
+        implementado: ['js/12 e js/16: marcador auditoriaTextoEnviado/auditoriaUltimaSalva; marcarAuditoriaEnviada chamada ao copiar/compartilhar; salvar grava relatado conforme o envio', 'js/71: dvcPerguntarRelatar passa a marcar direto; dvcDiffEntre inclui a observação do status; dvcObsStatus atualiza o resumo; dvcGravar grava a observação na linha de edição quando o status não muda', 'js/39: exportarDivergenciasPedido marca direto', 'js/70: testes da observação do status'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/12-recurso-lote-rastro.js', 'js/14-historico-mudancas.js', 'js/16-spdata-textos.js', 'js/39-central-auditoria.js', 'js/70-testes-automaticos.js', 'js/71-divergencias-cards.js', 'js/74-historico-legado.js'],
+        mudou: ['Copiar/compartilhar auditoria marca como relatada', 'Observação do status grava sem trocar o status'],
+        testar: ['Gere uma auditoria, toque em Copiar e salve: ela deve aparecer como Pendência relatada', 'Salve primeiro e depois copie: deve virar relatada ao copiar', 'Editar divergência: escreva só a Observação do status e salve; deve gravar e aparecer no histórico']
+    },
+    {
         numero: '2.96.36', nome: 'Chave Modo de carga: Economia ou Completo', status: 'concluida', data: '14/12/2026 às 18:40',
         novidades: ['Mais › Uso do Firebase ganhou o cartão "Modo de carga dos dados" com duas opções neste aparelho: Economia (o jeito de sempre) e Completo (tudo sobe já na abertura, as telas abrem prontas, gasta mais leituras).', 'Trocar de modo recarrega o app. O padrão continua sendo Economia.', 'O mesmo cartão mostra o tempo até a primeira chegada de cada coleção na abertura atual, para ver onde está a demora.'],
         implementado: ['js/05: modoCargaDados/definirModoCargaDados (localStorage dadosnf.modoCarga); no modo completo carregarEstado assina todas as coleções na hora, sem a fila em segundo plano; medição de tempo da 1ª chegada por coleção', 'js/00: cartão do modo de carga e tempos em Uso do Firebase; registra a chegada no contador de leituras', 'js/70: teste do modo de carga'],
@@ -4387,4 +4395,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.37';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.38';
