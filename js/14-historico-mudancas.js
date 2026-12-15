@@ -16,12 +16,12 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.38', nome: 'Relatório Maiores que Aceito: subir arquivo, leitura do texto achatado/HTML e lotes que se somam', status: 'atual', data: '14/12/2026 às 20:30',
-        novidades: ['Central do Pedido › Complementar com Relatório: novo botão "Subir Arquivo" (.txt ou .html salvo da página) ao lado de "Processar Relatório". O arquivo vai direto para a prévia, sem colar nada. O botão "Subir Arquivo" do outro cartão de relatório também aceita .html.', 'O leitor agora entende o texto achatado da leitura do PDF/HTML do "Maiores que Aceito": fornecedor pela linha CNPJ (nome na linha de cima), "Cód:" com código colado no nome, participante por data + 2 valores R$, nome da empresa quebrado em duas linhas, rodapé "SmartCompras v…" e item "Este item não recebeu nenhuma cotação" (ignorado). O formato colado de sempre continua lido como antes.', 'Gravar não sobrescreve mais: os itens do lote novo são unidos aos já gravados por código do item + CNPJ do vencedor (em repetição vale o lote novo). Subir fornecedor por fornecedor soma; subir o mesmo arquivo de novo não duplica. A prévia mostra quantos itens são novos e quantos já existiam.'],
-        implementado: ['js/15: normalizarTextoRelatorioGanhadores/relatorioHtmlParaTexto, parseRelatorioGanhadoresTolerante (o parser de sempre virou parseRelatorioGanhadoresEstrito; o novo escolhe o tolerante só quando ele lê mais itens), mesclarItensRelatorioGanhadores/mesclarExcecoesRelatorioGanhadores, salvar com merge, prévias com novos/existentes, handleRelatorioSmartComprasFileUpload', 'index.html: botão e input de arquivo no cartão da Central; accept .html no outro cartão', 'js/70: testes com texto achatado, amostra real do pedido 1776, HTML, formato com tabs, lotes em metades e reprocessamento'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/15-ganhadores-cotacoes.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Relatório: Subir Arquivo na Central (.txt/.html)', 'Leitura tolerante do texto achatado e do HTML', 'Merge acumulativo em relatorioGanhadores'],
-        testar: ['Central do pedido 1776 › Complementar com Relatório › Subir Arquivo: confira 19 fornecedores e 244 itens e os participantes em itens de todos os fornecedores', 'Suba o relatório em duas metades, uma depois da outra: deve dar o mesmo total que inteiro', 'Suba o mesmo arquivo de novo: a prévia deve mostrar 0 novos e todos já existentes']
+        numero: '2.96.39', nome: 'Saída de texto/PDF: fornecedor sai com o apelido atual', status: 'atual', data: '15/12/2026 às 09:10',
+        novidades: ['A saída de texto e o PDF do Protocolo de Repasse agora usam o apelido ATUAL do fornecedor no cadastro SP Data (ex.: "VISUAL" em vez de "VISUAL COMERCIO"), retroativamente, sem editar nota por nota.', 'O nome gravado na nota não é alterado. Fornecedor sem apelido (ou que não dá para identificar com segurança) continua saindo com o nome gravado.', 'Só a saída mudou: ordem, colunas (TAB) e formato iguais; cartões, cotação, auditoria e demais telas não foram mexidos.'],
+        implementado: ['js/06: fornecedorDaNotaNaSaida (1º pelo vínculo nota → NF processada → CNPJ; 2º pelo nome gravado, só se casar com um único fornecedor do SP Data), apelidoAtualDoCnpj; getLinha usa o nome atual. O PDF herda porque lê a caixa de saída.', 'js/70: teste com apelido editado, sem vínculo, sem apelido e fornecedor desconhecido'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/06-exportar-pdf.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Saída de texto/PDF usa o apelido atual do fornecedor'],
+        testar: ['Monte a saída com a NF 115085 (Visual, pedido 1770): deve sair "VISUAL"', 'Gere o PDF do Protocolo de Repasse: o fornecedor também deve vir "VISUAL"', 'Uma nota de fornecedor sem apelido editado sai igual a antes']
     },
 ];
 
@@ -30,11 +30,11 @@ const HISTORICO_FASES = [
 // a entrada atual no código, os arquivos de versões antigas perderiam a versão esperada.
 // Ao fazer uma versão nova, acrescente aqui cada arquivo da entrada nova com a versão nova.
 const HISTORICO_ARQUIVOS = {
-    'index.html': '2.96.38',
-    'style.css': '2.96.38',
-    'js/14-historico-mudancas.js': '2.96.38',
+    'index.html': '2.96.39',
+    'style.css': '2.96.39',
+    'js/14-historico-mudancas.js': '2.96.39',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.38',
+    'js/70-testes-automaticos.js': '2.96.39',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.33',
@@ -79,7 +79,7 @@ const HISTORICO_ARQUIVOS = {
     'js/08-fornecedores-logo.js': '2.77.0',
     'js/39-central-auditoria.js': '2.96.37',
     'js/71-divergencias-cards.js': '2.96.37',
-    'js/06-exportar-pdf.js': '2.96.27',
+    'js/06-exportar-pdf.js': '2.96.39',
     'js/28-transicoes-ios.js': '2.96.26',
     'js/69-unir-fornecedores.js': '2.73.30',
     'js/34-atencao.js': '2.96.33',
@@ -113,8 +113,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.38',
-    'sw.js': '2.96.38',
-    'js/74-historico-legado.js': '2.96.38',
+    'sw.js': '2.96.39',
+    'js/74-historico-legado.js': '2.96.39',
 };
 
 // ===================================================================
@@ -644,4 +644,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.38';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.39';

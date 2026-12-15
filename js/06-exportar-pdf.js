@@ -359,10 +359,34 @@ async function salvarEdicaoEmLoteNotas() {
 }
 
 // --- FUNÇÕES DE EXPORTAÇÃO E ORDENAÇÃO ---
+// 2.96.39: só na SAÍDA (texto/PDF) — o fornecedor sai com o apelido ATUAL do cadastro SP Data, não com o nome congelado na nota.
+// O campo `fornecedor` gravado na nota não muda. Sem apelido (ou sem como identificar o fornecedor), sai o nome gravado, como sempre.
+// A nota não guarda CNPJ: 1º pelo vínculo com a NF processada (notaVinculadaId → CNPJ); 2º pelo nome gravado, só se casar com UM fornecedor.
+function apelidoAtualDoCnpj(cnpj) {
+    const doc = docFornecedorSpDataPorCnpj(cnpj); if (!doc) return '';
+    let a = apelidoFornecedorDoc(doc).nome;
+    if (!a) { try { for (const c of cnpjsDaMesmaEntidadeFornecedor(cnpj)) { const d = docFornecedorSpDataPorCnpj(c); a = d ? apelidoFornecedorDoc(d).nome : ''; if (a) break; } } catch (e) { } }
+    return a || '';
+}
+function semAcentoSaida(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim(); }
+function fornecedorDaNotaNaSaida(nota) {
+    const gravado = nota.fornecedor;
+    try {
+        const nf = (typeof listaNfsProcessadas !== 'undefined' ? listaNfsProcessadas : []).find(x => x.notaVinculadaId && x.notaVinculadaId === nota.id && x.cnpjFornecedor);
+        if (nf) { const a = apelidoAtualDoCnpj(nf.cnpjFornecedor); if (a) return a; }
+        const n = semAcentoSaida(gravado);
+        if (n.length >= 5) {
+            const docs = listaFornecedoresSpData.filter(f => (' ' + semAcentoSaida(f.nomeReal) + ' ').includes(' ' + n + ' '));
+            const ents = new Set(docs.map(d => docsDaMesmaEntidadeSpData(d).map(x => x.id).sort()[0] || d.id));
+            if (ents.size === 1) { const a = apelidoFornecedorDoc(docs[0]).nome; if (a) return a; }
+        }
+    } catch (e) { }
+    return gravado;
+}
 function getLinha(nota){
     let v=nota.vencimento,o=nota.obs;
     if(nota.obs==="REMESSA"){v="REMESSA";o="Recurso Proprio Santa Casa"}
-    return[nota.data,nota.nf,v,nota.valor,"",nota.fornecedor,"","",o].join("\t")
+    return[nota.data,nota.nf,v,nota.valor,"",fornecedorDaNotaNaSaida(nota),"","",o].join("\t")
 }
 
 function buildSaidaText(notas){ return notas.map(getLinha).join("\n"); }
@@ -482,4 +506,4 @@ function marcaAutoriaPdf(doc) {
 // Assinatura discreta no console do navegador.
 try { console.log('%cAlmoxarifado · desenvolvido por Leandro Mendonça', 'color:#8a97a8;font-size:11px'); } catch (e) { }
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/06-exportar-pdf.js'] = '2.96.27';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/06-exportar-pdf.js'] = '2.96.39';

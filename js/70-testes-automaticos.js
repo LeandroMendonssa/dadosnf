@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.38', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.39', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -1441,6 +1441,28 @@ teste('Cotação externa', 'Editor da NF tem o botão por item e o item marcado 
     _ok(htmlCotacaoExternaNfItem({ id: 'x' }, { cotacaoExterna: true, recurso: 'C/C CTI' }, 0).indexOf('Desfazer cotação externa') >= 0, 'sem botão de desfazer');
 });
 
+// ---- Apelido atual do fornecedor só na saída de texto/PDF (2.96.39)
+teste('Saída de texto', 'fornecedor sai com o apelido atual; sem apelido sai o nome gravado', () => {
+    _ok(typeof getLinha === 'function' && typeof fornecedorDaNotaNaSaida === 'function', 'funções ausentes');
+    const sForn = listaFornecedoresSpData, sNfs = listaNfsProcessadas;
+    try {
+        listaFornecedoresSpData = [
+            { id: 'sd1', nomeReal: 'Visual Comércio de Material Hospitalar Ltda', nomeExibido: 'VISUAL', apelidoEditadoManualmente: true, cnpjs: [{ cnpj: '02.362.983/0001-31' }] },
+            { id: 'sd2', nomeReal: 'Outra Distribuidora Ltda', cnpjs: [{ cnpj: '11.111.111/0001-11' }] }
+        ];
+        listaNfsProcessadas = [{ id: 'n1', nf: '115085', notaVinculadaId: 'nota1', cnpjFornecedor: '02362983000131' }];
+        const base = { data: '15/12/2026', nf: '115085', vencimento: '20/01/2027', valor: '100,00', obs: 'RECURSO PROPRIO' };
+        const l1 = getLinha({ ...base, id: 'nota1', fornecedor: 'VISUAL COMERCIO' }).split('\t');
+        _ok(l1[5] === 'VISUAL' && l1.length === 9 && l1[1] === '115085', 'vínculo por CNPJ devia dar VISUAL: ' + l1[5]);
+        const l2 = getLinha({ ...base, id: 'semvinculo', fornecedor: 'VISUAL COMERCIO' }).split('\t');
+        _ok(l2[5] === 'VISUAL', 'sem vínculo, pelo nome gravado único devia dar VISUAL: ' + l2[5]);
+        const l3 = getLinha({ ...base, id: 'x', fornecedor: 'OUTRA DISTRIBUIDORA' }).split('\t');
+        _ok(l3[5] === 'OUTRA DISTRIBUIDORA', 'fornecedor sem apelido mantém o nome gravado: ' + l3[5]);
+        const l4 = getLinha({ ...base, id: 'y', fornecedor: 'FORNECEDOR DESCONHECIDO' }).split('\t');
+        _ok(l4[5] === 'FORNECEDOR DESCONHECIDO', 'desconhecido mantém o gravado');
+    } finally { listaFornecedoresSpData = sForn; listaNfsProcessadas = sNfs; }
+});
+
 // ---- Relatório Maiores que Aceito: leitura tolerante e merge acumulativo (2.96.38)
 teste('Relatório ganhadores', 'texto achatado: código colado, sem cotação, nome quebrado, merge em lotes', () => {
     _ok(typeof parseRelatorioFornecedoresGanhadores === 'function' && typeof mesclarItensRelatorioGanhadores === 'function', 'funções ausentes');
@@ -1792,4 +1814,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.38';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.39';
