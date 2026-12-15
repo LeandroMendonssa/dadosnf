@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.39', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.40', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -1803,9 +1803,13 @@ function testesRender() {
     let corpo = '';
     if (res) {
         const falhas = res.filter(r => !r.ok), grupos = [...new Set(res.map(r => r.grupo))];
-        corpo = `<div class="card mt-4"><div class="xml-item-meta"><b>${falhas.length ? '✕ ' + falhas.length + ' falha(s)' : '✓ Tudo certo'}</b> · ${res.length - falhas.length} de ${res.length} testes passaram</div>
-            <button type="button" class="actions-button is-neutral" style="width:100%;margin-top:10px" onclick="testesCopiar()"><span class="icon-wrapper"><i class="fa-solid fa-copy"></i></span> Copiar resultado</button></div>` +
-            grupos.map(g => `<div class="card mt-4"><b>${escRel(g)}</b>${res.filter(r => r.grupo === g).map(r => `<div class="xml-item-meta" style="padding:4px 0">${r.ok ? '✓' : '<b>✕</b>'} ${escRel(r.nome)}${r.ok ? '' : `<br><small>${escRel(r.erro)}</small>`}</div>`).join('')}</div>`).join('');
+        // 2.96.40: a falha aparece no topo, em vermelho, sem precisar rolar; os que passaram ficam recolhidos
+        const cor = falhas.length ? 'var(--danger)' : 'var(--success)', fundo = falhas.length ? 'var(--danger-bg)' : 'color-mix(in srgb, var(--success) 12%, transparent)';
+        corpo = `<div class="card mt-4" style="border:2px solid ${cor};background:${fundo}"><div class="xml-item-meta" style="font-size:15px"><b style="color:${cor}">${falhas.length ? '✕ ' + falhas.length + ' falha(s)' : '✓ Tudo certo'}</b> · ${res.length - falhas.length} de ${res.length} testes passaram</div>
+            <button type="button" class="actions-button is-neutral" style="width:100%;margin-top:10px" onclick="testesCopiar()"><span class="icon-wrapper"><i class="fa-solid fa-copy"></i></span> Copiar resultado</button></div>`;
+        if (falhas.length) corpo += `<div class="card mt-4" style="border:2px solid var(--danger)"><b style="color:var(--danger)">✕ Falhas</b>${falhas.map(r => `<div style="display:block;padding:8px 0;border-top:1px solid var(--danger-bg);font-size:13px"><b style="color:var(--danger)">✕ ${escRel(r.grupo)}</b> · ${escRel(r.nome)}<div style="margin-top:4px;font-size:12px;color:var(--text-light);word-break:break-word">${escRel(r.erro)}</div></div>`).join('')}</div>`;
+        corpo += `<details class="card mt-4"${falhas.length ? '' : ' open'}><summary style="cursor:pointer"><b>${falhas.length ? 'Todos os testes' : 'Testes que passaram'}</b> <span class="xml-item-meta" style="display:inline">(${res.length})</span></summary>` +
+            grupos.map(g => { const doG = res.filter(r => r.grupo === g), ruim = doG.some(r => !r.ok); return `<div style="margin-top:10px"><b${ruim ? ' style="color:var(--danger)"' : ''}>${ruim ? '✕ ' : ''}${escRel(g)}</b>${doG.map(r => `<div style="display:block;padding:4px 0;font-size:13px">${r.ok ? '✓' : '<b style="color:var(--danger)">✕</b>'} ${escRel(r.nome)}${r.ok ? '' : `<div style="margin-top:2px;font-size:12px;color:var(--text-light);word-break:break-word">${escRel(r.erro)}</div>`}</div>`).join('')}</div>`; }).join('') + `</details>`;
     }
     el.innerHTML = `<div class="card"><p class="desc-tela">Conferências somente leitura: nada é gravado e nenhum dado seu é alterado. Rode depois de cada atualização do app.</p>${bt}</div>` + corpo;
 }
@@ -1814,4 +1818,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.39';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.40';

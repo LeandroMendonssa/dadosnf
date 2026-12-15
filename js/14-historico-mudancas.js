@@ -16,12 +16,12 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.39', nome: 'Saída de texto/PDF: fornecedor sai com o apelido atual', status: 'atual', data: '15/12/2026 às 09:10',
-        novidades: ['A saída de texto e o PDF do Protocolo de Repasse agora usam o apelido ATUAL do fornecedor no cadastro SP Data (ex.: "VISUAL" em vez de "VISUAL COMERCIO"), retroativamente, sem editar nota por nota.', 'O nome gravado na nota não é alterado. Fornecedor sem apelido (ou que não dá para identificar com segurança) continua saindo com o nome gravado.', 'Só a saída mudou: ordem, colunas (TAB) e formato iguais; cartões, cotação, auditoria e demais telas não foram mexidos.'],
-        implementado: ['js/06: fornecedorDaNotaNaSaida (1º pelo vínculo nota → NF processada → CNPJ; 2º pelo nome gravado, só se casar com um único fornecedor do SP Data), apelidoAtualDoCnpj; getLinha usa o nome atual. O PDF herda porque lê a caixa de saída.', 'js/70: teste com apelido editado, sem vínculo, sem apelido e fornecedor desconhecido'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/06-exportar-pdf.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Saída de texto/PDF usa o apelido atual do fornecedor'],
-        testar: ['Monte a saída com a NF 115085 (Visual, pedido 1770): deve sair "VISUAL"', 'Gere o PDF do Protocolo de Repasse: o fornecedor também deve vir "VISUAL"', 'Uma nota de fornecedor sem apelido editado sai igual a antes']
+        numero: '2.96.40', nome: 'Testes automáticos: falhas em destaque no topo', status: 'atual', data: '15/12/2026 às 10:00',
+        novidades: ['Testes automáticos: o resumo ganhou borda e fundo coloridos (vermelho se há falha, verde se está tudo certo) e as falhas aparecem num cartão "Falhas" logo no topo, com o grupo, o nome do teste e a mensagem — sem precisar rolar a lista toda.', 'Os testes que passaram ficam recolhidos em "Todos os testes" (abertos só quando está tudo certo); grupos com falha ficam em vermelho.'],
+        implementado: ['js/70: testesRender com cartão de resumo colorido, cartão de falhas e lista recolhível por grupo; mensagem do erro em linha própria para quebrar bem no iPhone'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Tela de testes automáticos destaca as falhas'],
+        testar: ['Mais › Testes automáticos › Rodar: com tudo certo, o resumo fica verde; se algum teste falhar, o cartão "Falhas" aparece em vermelho no topo']
     },
 ];
 
@@ -30,11 +30,11 @@ const HISTORICO_FASES = [
 // a entrada atual no código, os arquivos de versões antigas perderiam a versão esperada.
 // Ao fazer uma versão nova, acrescente aqui cada arquivo da entrada nova com a versão nova.
 const HISTORICO_ARQUIVOS = {
-    'index.html': '2.96.39',
-    'style.css': '2.96.39',
-    'js/14-historico-mudancas.js': '2.96.39',
+    'index.html': '2.96.40',
+    'style.css': '2.96.40',
+    'js/14-historico-mudancas.js': '2.96.40',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.39',
+    'js/70-testes-automaticos.js': '2.96.40',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.33',
@@ -113,8 +113,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.38',
-    'sw.js': '2.96.39',
-    'js/74-historico-legado.js': '2.96.39',
+    'sw.js': '2.96.40',
+    'js/74-historico-legado.js': '2.96.40',
 };
 
 // ===================================================================
@@ -644,4 +644,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.39';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.40';
