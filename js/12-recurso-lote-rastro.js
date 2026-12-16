@@ -345,7 +345,7 @@ async function definirRecursoTodosNfXml(tipo) {
     if (nfSalvaXml) {
         try {
             for (const [cot, novos] of porCotacao) await gravarRecursoCotacaoXml(cot, novos);
-            if (direto) await salvarNfProcessada();
+            if (direto) await salvarNfProcessada(); if (typeof resolverNaoFaturadosPelaNf === 'function') { try { await resolverNaoFaturadosPelaNf(); } catch (e) { console.error('Não faturados:', e); } }   // 2.96.42: também baixa o "não faturado" por estes caminhos de salvar
         } catch (e) { console.error('Erro ao salvar o recurso da NF:', e); toast('✕ Erro ao salvar o recurso. Tente novamente.'); }
     }
     const fora = itensXmlDetectados.length - alvos.length;
@@ -370,7 +370,7 @@ async function definirRecursoNfXml(idx, tipo) {
     recursosRascunhoXml[r.chaveRec] = oficial;
     if (nfSalvaXml) {
         try {
-            if (r.direto) await salvarNfProcessada();
+            if (r.direto) await salvarNfProcessada(); if (typeof resolverNaoFaturadosPelaNf === 'function') { try { await resolverNaoFaturadosPelaNf(); } catch (e) { console.error('Não faturados:', e); } }   // 2.96.42: também baixa o "não faturado" por estes caminhos de salvar
             else await gravarRecursoCotacaoXml(r.cotacao, { [r.codigo]: oficial });
         } catch (e) {
             console.error('Erro ao salvar o recurso:', e);
@@ -477,6 +477,12 @@ const TIPOS_DIVERGENCIA_AUDITORIA = {
     'cotacao_pendente': { label: 'Cotação pendente (falta cotação)', multiMaterial: true, avulsa: true, campos: [
         { key: 'nfRef', label: 'N.F. sem cotação', obrigatorio: true },
         { key: 'produto', label: 'Produto (opcional)', maiusculo: true }
+    ]},
+    // 2.96.42: material que precisa voltar ao fornecedor (ex.: NF cancelada, devolução aguardando nota/tratativa). Avulsa: entra no Resumo de pendências por padrão.
+    'devolucao_pendente': { label: 'Devolução pendente (material a devolver ao fornecedor)', multiMaterial: true, avulsa: true, campos: [
+        { key: 'produto', label: 'Produto', maiusculo: true },
+        { key: 'quantidade', label: 'Quantidade (opcional)' },
+        { key: 'nfRef', label: 'N.F. de origem (opcional)' }
     ]},
     'produto_diferente': { label: 'Produto diferente do pedido', multiMaterial: true, campos: [
         { key: 'produtoPedido', label: 'Produto Pedido', maiusculo: true },
@@ -737,4 +743,4 @@ function garantirDatalistSpDataAuditoria() {
 function audListaFocar(el) { el.dataset.anterior = el.value; el.dataset.tocou = ''; el.value = ''; }
 function audListaSair(el) { if (!el.dataset.tocou && el.dataset.anterior !== undefined && !el.value) el.value = el.dataset.anterior; delete el.dataset.anterior; }
 // leandromendonssa
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/12-recurso-lote-rastro.js'] = '2.96.37';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/12-recurso-lote-rastro.js'] = '2.96.42';

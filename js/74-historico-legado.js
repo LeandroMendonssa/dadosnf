@@ -4,6 +4,19 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.41', nome: 'Histórico do produto e aviso de preço fora da média', status: 'concluida', data: '15/12/2026 às 19:30',
+        novidades: [
+            'Produtos SP Data ganhou o botão "Histórico" em cada produto: abre uma tela com as últimas entradas (NF, data, quantidade, preço), os fornecedores, os lotes e validades e as cotações em que o produto apareceu. Cada entrada e cada cotação tem botão para abrir a NF e o pedido no app.',
+            'Cada entrada é comparada com a mediana das 6 anteriores: desvio de 30% ou mais ganha o selo vermelho "−44% da mediana" (o limite é fixo em 30%). Nada é calculado na lista de produtos: o histórico só é montado quando você abre o produto, com dados que o app já tem (nenhuma leitura nova no Firestore).',
+            'Entrada de NF: nas "Verificações da entrada" aparece o aviso quando o preço de um item está 30% ou mais fora da mediana das últimas entradas daquele produto, com o botão "Ver histórico". É só aviso: não bloqueia nada.',
+            'Cadastro do produto: novo campo "Apresentação" (ex.: FR 100 mL). Dá para editar nome, unidade, apresentação e fator fixo dentro do próprio Histórico do produto e também na lista de Produtos SP Data. Reimportar o inventário não apaga a apresentação.'
+        ],
+        implementado: ['js/75-historico-produto.js (novo): precoVsHistorico (mediana das 6 anteriores, mínimo 3 entradas, limite 30%), entradasPorProdutoSp, cotacoesDoProdutoSp, tela e verificacoesPrecoHistoricoXml', 'js/16: botão Histórico, campo apresentacao (salvar compartilhado com prefixo de ids; reimportação preserva), hook aoSalvarProdutoSpData', 'js/33: verificação 3c chama verificacoesPrecoHistoricoXml', 'js/05 e js/01: dados e mapa de navegação da tela screen-historico-produto', 'index.html: tela e script novos; style.css: cartões de números do histórico'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/01-nucleo-config-estado.js', 'js/05-listeners-dados.js', 'js/14-historico-mudancas.js', 'js/16-spdata-textos.js', 'js/33-verificacoes-entrada.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js', 'js/75-historico-produto.js'],
+        mudou: ['Histórico do produto com links para NF e cotação', 'Aviso de preço fora da média na Entrada de NF', 'Campo Apresentação no cadastro do produto'],
+        testar: ['Mais › Produtos SP Data › toque em "Histórico" num produto: abas Entradas, Fornecedores, Lotes e Cotações; toque em "Abrir NF" e "Abrir cotação" e volte pelo botão de voltar', 'No Histórico, "Editar cadastro": mude a apresentação e salve; ela aparece na lista de Produtos SP Data', 'Entrada de NF com um item de preço muito diferente do usual: aparece o aviso nas Verificações da entrada com o botão "Ver histórico" (voltar leva de volta à NF)']
+    },
+    {
         numero: '2.96.40', nome: 'Testes automáticos: falhas em destaque no topo', status: 'concluida', data: '15/12/2026 às 10:00',
         novidades: ['Testes automáticos: o resumo ganhou borda e fundo coloridos (vermelho se há falha, verde se está tudo certo) e as falhas aparecem num cartão "Falhas" logo no topo, com o grupo, o nome do teste e a mensagem — sem precisar rolar a lista toda.', 'Os testes que passaram ficam recolhidos em "Todos os testes" (abertos só quando está tudo certo); grupos com falha ficam em vermelho.'],
         implementado: ['js/70: testesRender com cartão de resumo colorido, cartão de falhas e lista recolhível por grupo; mensagem do erro em linha própria para quebrar bem no iPhone'],
@@ -4419,4 +4432,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.41';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.42';

@@ -16,17 +16,19 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.41', nome: 'Histórico do produto e aviso de preço fora da média', status: 'atual', data: '15/12/2026 às 19:30',
+        numero: '2.96.42', nome: 'Resumo de pendências: relatadas e observações por padrão, devolução pendente', status: 'atual', data: '16/12/2026 às 08:30',
         novidades: [
-            'Produtos SP Data ganhou o botão "Histórico" em cada produto: abre uma tela com as últimas entradas (NF, data, quantidade, preço), os fornecedores, os lotes e validades e as cotações em que o produto apareceu. Cada entrada e cada cotação tem botão para abrir a NF e o pedido no app.',
-            'Cada entrada é comparada com a mediana das 6 anteriores: desvio de 30% ou mais ganha o selo vermelho "−44% da mediana" (o limite é fixo em 30%). Nada é calculado na lista de produtos: o histórico só é montado quando você abre o produto, com dados que o app já tem (nenhuma leitura nova no Firestore).',
-            'Entrada de NF: nas "Verificações da entrada" aparece o aviso quando o preço de um item está 30% ou mais fora da mediana das últimas entradas daquele produto, com o botão "Ver histórico". É só aviso: não bloqueia nada.',
-            'Cadastro do produto: novo campo "Apresentação" (ex.: FR 100 mL). Dá para editar nome, unidade, apresentação e fator fixo dentro do próprio Histórico do produto e também na lista de Produtos SP Data. Reimportar o inventário não apaga a apresentação.'
+            'Resumo de pendências: a pendência relatada e ainda não resolvida (ex.: agulha raqui não entregue) agora sai por padrão, sem precisar ligar duas caixas. A caixa "Já relatadas" continua lá, já ligada.',
+            'A observação da ocorrência (a que você escreve na divergência e a observação de status, como "Vai ser faturado na próxima nota") sai logo abaixo do item no Resumo, também nas relatadas. A caixa "Observação da ocorrência" já vem ligada. As escolhas antigas das caixas foram zeradas para valerem os novos padrões.',
+            'Resumo de pendências: nova caixa "Incluir produtos pendentes", igual à do relatório de Fornecedores a chegar: sob cada fornecedor que não entregou saem os produtos que faltam, com a quantidade.',
+            'Novo tipo de ocorrência "Devolução pendente" (Nova Auditoria): o texto gerado diz "devolução pendente" e ela entra no Resumo por padrão, num bloco "DEVOLUÇÃO PENDENTE:", como as pendências avulsas.',
+            'Relatório "Auditorias do período": a observação da ocorrência sai junto do item e a "Observações da auditoria" vem marcada por padrão.',
+            'Não faturado resolvido pela NF: agora também baixa a ocorrência quando a NF fatura o produto (SP Data) mesmo sem ligar ao item da cotação, e nos outros caminhos de salvar a NF.'
         ],
-        implementado: ['js/75-historico-produto.js (novo): precoVsHistorico (mediana das 6 anteriores, mínimo 3 entradas, limite 30%), entradasPorProdutoSp, cotacoesDoProdutoSp, tela e verificacoesPrecoHistoricoXml', 'js/16: botão Histórico, campo apresentacao (salvar compartilhado com prefixo de ids; reimportação preserva), hook aoSalvarProdutoSpData', 'js/33: verificação 3c chama verificacoesPrecoHistoricoXml', 'js/05 e js/01: dados e mapa de navegação da tela screen-historico-produto', 'index.html: tela e script novos; style.css: cartões de números do histórico'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/01-nucleo-config-estado.js', 'js/05-listeners-dados.js', 'js/14-historico-mudancas.js', 'js/16-spdata-textos.js', 'js/33-verificacoes-entrada.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js', 'js/75-historico-produto.js'],
-        mudou: ['Histórico do produto com links para NF e cotação', 'Aviso de preço fora da média na Entrada de NF', 'Campo Apresentação no cadastro do produto'],
-        testar: ['Mais › Produtos SP Data › toque em "Histórico" num produto: abas Entradas, Fornecedores, Lotes e Cotações; toque em "Abrir NF" e "Abrir cotação" e volte pelo botão de voltar', 'No Histórico, "Editar cadastro": mude a apresentação e salve; ela aparece na lista de Produtos SP Data', 'Entrada de NF com um item de preço muito diferente do usual: aparece o aviso nas Verificações da entrada com o botão "Ver histórico" (voltar leva de volta à NF)']
+        implementado: ['js/47: RP_PADRAO (rel e obs ligados), RP_CHAVE V2, filtrarResumoPedido (relatada passa só por "Já relatadas"), obsDaDivergencia, observação por item, produtosPendentesFornecedorResumo, bloco DEVOLUÇÃO PENDENTE', 'js/12: tipo devolucao_pendente (avulsa); js/01: modelo do texto', 'js/55: observação da ocorrência no relatório de auditorias, caixa ligada por padrão', 'js/11: resolverNaoFaturadosPelaNf também por produto SP Data; js/12: chama nos outros caminhos de salvar', 'index.html: caixa "Incluir produtos pendentes"'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/01-nucleo-config-estado.js', 'js/11-central-pedido.js', 'js/12-recurso-lote-rastro.js', 'js/14-historico-mudancas.js', 'js/47-resumo-pendencias.js', 'js/55-hub-relatorios.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Resumo de pendências traz relatadas, observações e devolução pendente por padrão', 'Caixa Incluir produtos pendentes no Resumo', 'Tipo Devolução pendente na Auditoria'],
+        testar: ['Resumo de pendências: a agulha raqui relatada do pedido 1764 deve aparecer sem mexer nas caixas, com a observação logo abaixo', 'Resumo: ligue "Incluir produtos pendentes" e confira os produtos sob "Não entregaram"', 'Nova Auditoria > tipo "Devolução pendente": o texto sai "…, devolução pendente." e o Resumo mostra o bloco DEVOLUÇÃO PENDENTE', 'Mais > Relatórios > Auditorias do período: a observação da ocorrência aparece sob o item']
     },
 ];
 
@@ -36,21 +38,21 @@ const HISTORICO_FASES = [
 // Ao fazer uma versão nova, acrescente aqui cada arquivo da entrada nova com a versão nova.
 const HISTORICO_ARQUIVOS = {
     'js/75-historico-produto.js': '2.96.41',
-    'index.html': '2.96.41',
-    'style.css': '2.96.41',
-    'js/14-historico-mudancas.js': '2.96.41',
+    'index.html': '2.96.42',
+    'style.css': '2.96.42',
+    'js/14-historico-mudancas.js': '2.96.42',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.41',
+    'js/70-testes-automaticos.js': '2.96.42',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.33',
-    'js/11-central-pedido.js': '2.96.35',
+    'js/11-central-pedido.js': '2.96.42',
     'js/33-verificacoes-entrada.js': '2.96.41',
-    'js/47-resumo-pendencias.js': '2.96.10',
+    'js/47-resumo-pendencias.js': '2.96.42',
     'js/48-inicio-lote.js': '2.96.10',
     'js/04-relatorios-base.js': '2.96.9',
-    'js/55-hub-relatorios.js': '2.96.9',
-    'js/12-recurso-lote-rastro.js': '2.96.37',
+    'js/55-hub-relatorios.js': '2.96.42',
+    'js/12-recurso-lote-rastro.js': '2.96.42',
     'js/26-equipamentos.js': '2.96.7',
     'js/72-buscar-xml-chave.js': '2.96.7',
     'js/13-relatorios-divergencias.js': '2.96.33',
@@ -63,7 +65,7 @@ const HISTORICO_ARQUIVOS = {
     'icones/fav-historico.svg': '2.95.2',
     'js/60-novos-finalizados.js': '2.95.2',
     'js/24-novidades-versao.js': '2.95.1',
-    'js/01-nucleo-config-estado.js': '2.96.41',
+    'js/01-nucleo-config-estado.js': '2.96.42',
     'js/62-linguagem.js': '2.92.1',
     'js/40-agenda-trabalho.js': '2.92.0',
     'js/41-notificacoes-push.js': '2.92.0',
@@ -119,8 +121,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.38',
-    'sw.js': '2.96.41',
-    'js/74-historico-legado.js': '2.96.41',
+    'sw.js': '2.96.42',
+    'js/74-historico-legado.js': '2.96.42',
 };
 
 // ===================================================================
@@ -650,4 +652,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.41';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.42';

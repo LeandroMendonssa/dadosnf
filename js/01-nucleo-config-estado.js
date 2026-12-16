@@ -124,6 +124,7 @@ const AUDITORIA_TEXTOS_DEFAULT = {
     modelo_nao_faturado: '{produto}, quantidade {quantidade}, não foi faturado.',
     modelo_nao_entregue: '{produto}, quantidade {quantidade}, não foi entregue.',
     modelo_nf_pendente: '{produto}[[, quantidade {quantidade}]], NF pendente.',
+    modelo_devolucao_pendente: '{produto}[[, quantidade {quantidade}]], devolução pendente[[ (N.F. {nfRef})]].',
     modelo_cotacao_pendente: '[[{produto}, ]]cotação pendente[[ (N.F. {nfRef})]].',
     modelo_nao_cotado: '{produto}, quantidade {quantidade}, não constava na cotação.',
     modelo_produto_diferente: 'Solicitamos {produtoPedido}[[, {quantidade}[[ {unidade}]]]], porém foi faturado {produtoFaturado}.',
@@ -225,4 +226,4 @@ const closeBtnBackScreen = { 'screen-atualizar-zip': 'screen-dev', 'screen-saude
 const speedTextMap = { 0: 'Off', 1: 'Lenta', 2: 'Normal', 3: 'Rápida' };
 const speedValueMap = { 0: '0s', 1: '0.6s', 2: '0.35s', 3: '0.2s' };
 const checklistDefinition={tirarFoto:"Tirar Foto",entradaSistema:"Entrada no sistema",produtosTransferidos:"Produtos transferidos",fotosNoServidor:"Fotos no servidor",cotacaoNoServidor:"Cotação no Servidor",notaEscaneada:"Nota Escaneada",estaNaPlanilha:"Está na planilha",cotacaoAnexada:"Cotação Anexada",notaCarimbada:"Nota Carimbada"};
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/01-nucleo-config-estado.js'] = '2.96.41';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/01-nucleo-config-estado.js'] = '2.96.42';

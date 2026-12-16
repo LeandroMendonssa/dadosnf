@@ -1900,7 +1900,8 @@ async function resolverNaoFaturadosPelaNf() {
     const m = montarNfProcessadaAtual(); if (!m) return 0;
     const doc = m.doc, nfNum = String(doc.nf || (nfeInfoAtual && nfeInfoAtual.nNF) || '');
     const cods = new Set((doc.itens || []).map(i => i.codigoSmartCompras).filter(Boolean));
-    if (!cods.size) return 0;
+    const spCods = new Set((doc.itens || []).map(i => i.codigoSpData).filter(Boolean).map(String));   // 2.96.42: NF que fatura o produto (SP Data) sem ligar ao item da cotação também baixa a ocorrência
+    if (!cods.size && !spCods.size) return 0;
     const pedidos = new Set([doc.pedido, ...(doc.pedidos || []), ...(doc.itens || []).map(i => i.pedidoItem)].filter(Boolean).map(String));
     let cnpjs = [doc.cnpjFornecedor];
     try { const v = validarFornecedorSpData(doc.cnpjFornecedor); if (v.encontrado) cnpjs = [doc.cnpjFornecedor, ...v.cnpjsRelacionados]; } catch (e) { }
@@ -1920,6 +1921,11 @@ async function resolverNaoFaturadosPelaNf() {
                     const cod = mt.ref || mt.codProduto;
                     let achou = !!(cod && cods.has(cod));
                     if (!achou && cot) { const it = (cot.itens || []).find(x => nomesProdutoCombinam(mt.produto || '', x.nomeOficial || x.descricao || '')); achou = !!(it && cods.has(it.codProduto)); }
+                    if (!achou && spCods.size) {   // 2.96.42: pelo produto SP Data ligado ao item da cotação
+                        const itc = cot && (cot.itens || []).find(x => (cod && x.codProduto === cod) || nomesProdutoCombinam(mt.produto || '', x.nomeOficial || x.descricao || ''));
+                        const as = itc && (listaAssociacoesSpData || []).find(a => a.codigoSmartCompras === itc.codProduto);
+                        achou = !!(as && spCods.has(String(as.spDataCodigo)));
+                    }
                     if (achou) { mt.resolvidoPorNf = nfNum || '?'; mudou = true; }
                 });
                 if (mats.every(mt => mt.resolvidoPorNf)) {
@@ -2056,4 +2062,4 @@ function marcarFalsoPositivoUnidade(codigoSpData) {
     if (!produto.ignorarDivergenciaUnidade) alternarIgnorarDivergenciaProdutoSpData(codigoSpData);
 }
 function multiPedidoAtivo() { return pedidosAdicionaisXml.length > 0; }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.35';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.42';

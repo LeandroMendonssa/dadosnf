@@ -10,7 +10,7 @@
         divergencias: { nome: 'Divergências por fornecedor', curto: 'Divergências', ic: 'fa-triangle-exclamation', desc: 'Cada divergência com produto, quantidades e valores, agrupada por fornecedor.', periodo: true, forn: true, prod: true, tog: [['pendente', 'Pendentes', true], ['resolvida', 'Resolvidas', false], ['encerrada', 'Encerradas', false]] },
         entregas: { nome: 'Entregas por pedido', curto: 'Entregas', ic: 'fa-truck-ramp-box', desc: 'Situação de cada fornecedor em cada pedido, com o que falta chegar (situação atual).', periodo: false, forn: true, prod: true, tog: [['aguardando', 'Aguardando', true], ['parcial', 'Parciais', true], ['completa', 'Completas', false], ['cancelada', 'Canceladas', false]] },
         financeiro: { nome: 'NFs enviadas ao financeiro', curto: 'NFs', ic: 'fa-file-invoice-dollar', desc: 'Notas arquivadas (enviadas) no período, por fornecedor, com total.', periodo: true, forn: true, prod: false, tog: [['venc', 'Vencimento', true], ['valor', 'Valor e total', true], ['pend', 'Incluir notas ainda não enviadas', false]] },
-        auditorias: { nome: 'Auditorias do período', curto: 'Auditorias', ic: 'fa-magnifying-glass-chart', desc: 'Auditorias registradas no período, com o detalhe de cada divergência.', periodo: true, forn: true, prod: true, tog: [['obs', 'Observações da auditoria', false]] }
+        auditorias: { nome: 'Auditorias do período', curto: 'Auditorias', ic: 'fa-magnifying-glass-chart', desc: 'Auditorias registradas no período, com o detalhe de cada divergência.', periodo: true, forn: true, prod: true, tog: [['obs', 'Observações da auditoria', true]] }
     };
     const ORDEM = ['divergencias', 'entregas', 'financeiro', 'auditorias', 'pendencias'];
     let estado = { aba: null, periodo: '30', de: '', ate: '', tog: {}, f: {} };
@@ -120,16 +120,16 @@
     }
     function modeloAuditorias() {
         limparFiltrosAntigos();
-        const obs = togOn('auditorias', 'obs', false);
+        const obs = togOn('auditorias', 'obs', true);
         const brutas = auditoriasBaseRel().filter(x => noPeriodo(x.data));
         const res = resolvedorNomes(brutas.map(x => ({ nome: x.fornecedor, cnpj: x.fornecedorCnpj })));
-        brutas.forEach(x => { x._f = res({ nome: x.fornecedor, cnpj: x.fornecedorCnpj }); x._lin = (x.divergencias || []).map(d => ({ tipo: rotTipo(d.tipo), linhas: (() => { try { return linhasDeMateriais(d); } catch (_) { return []; } })() })); });
+        brutas.forEach(x => { x._f = res({ nome: x.fornecedor, cnpj: x.fornecedorCnpj }); x._lin = (x.divergencias || []).map(d => ({ tipo: rotTipo(d.tipo), linhas: (() => { try { return linhasDeMateriais(d); } catch (_) { return []; } })(), obs: (typeof obsDaDivergencia === 'function' ? obsDaDivergencia(d) : []) })); });
         const lista = brutas.filter(x => aplicaForn('auditorias', x._f) && aplicaProd('auditorias', x._lin.flatMap(l => l.linhas)));
         const secoes = agrupar(lista, x => x._f).map(([k, xs]) => ({
             t: `${k} — ${xs.length} auditoria(s)`,
             itens: xs.sort((a, b) => (dataRel(b.data) || 0) - (dataRel(a.data) || 0)).map(x => ({
                 cab: rotuloPedidoComOrigem(x.pedido) + (x.notaFiscal ? ' · NF ' + x.notaFiscal : '') + ' · ' + fd(x.data), tag: (x.divergencias || []).length ? (x.divergencias.length + ' DIVERGÊNCIA(S)') : 'SEM DIVERGÊNCIA', tipo: '',
-                det: x._lin.flatMap(l => [l.tipo + (l.linhas.length ? ':' : '')].concat(l.linhas.map(t => '   ' + String(t).replace(/\s+/g, ' ').trim()))).concat(obs && x.observacaoGeral ? ['Obs.: ' + x.observacaoGeral] : [])
+                det: x._lin.flatMap(l => [l.tipo + (l.linhas.length ? ':' : '')].concat(l.linhas.map(t => '   ' + String(t).replace(/\s+/g, ' ').trim()).concat(l.obs.map(t => '   Obs.: ' + String(t).replace(/\s+/g, ' ').trim())))).concat(obs && x.observacaoGeral ? ['Obs.: ' + x.observacaoGeral] : [])
             }))
         }));
         return { titulo: 'AUDITORIAS DO PERÍODO', periodo: intervalo().txt, filtros: descFiltros('auditorias'), resumo: `${lista.length} auditoria(s) · ${secoes.length} fornecedor(es)`, secoes, vazio: 'Nenhuma auditoria no período.', total: lista.length, fornecedores: [...new Set(brutas.map(x => x._f))].sort(), produtos: [...new Set(brutas.flatMap(x => x._lin.flatMap(l => l.linhas)))].map(t => String(t).split(/[:,—]/)[0].trim()).filter(Boolean).sort().filter((v, i, a) => a.indexOf(v) === i) };
@@ -242,4 +242,4 @@
     const voltarAntes = window.voltarInternoTela;
     window.voltarInternoTela = function () { const s = $('screen-reports'); if (s && s.classList.contains('active') && estado.aba) { window.relVoltar(); return true; } return typeof voltarAntes === 'function' ? voltarAntes() : false; };
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/55-hub-relatorios.js'] = '2.96.9';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/55-hub-relatorios.js'] = '2.96.42';

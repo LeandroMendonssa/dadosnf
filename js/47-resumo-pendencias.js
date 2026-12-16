@@ -27,7 +27,15 @@ function dataExtensoResumo() { const s = new Date().toLocaleDateString('pt-BR', 
 // Só entram ocorrências de auditoria ainda "geradas, não relatadas" (resolvida/relatada = já sinalizada). Anotações de texto livre NÃO são usadas.
 // { pedido, nao:[nomes], forn:[{ nome, linhas:[{k,t,nf}] }] } ou null
 // 2.76.0: 'rel' = incluir também as divergências já relatadas (e ainda não resolvidas); 'av' = pendências avulsas (NF pendente / cotação pendente), sem pedido
-const RP_TIPOS = ['nao', 'nf', 'div', 'obs', 'av', 'rel'], RP_PADRAO = { nao: true, nf: true, div: false, obs: false, av: true, rel: false };
+// 2.96.42: pendência relatada e não resolvida (rel) e a observação da ocorrência (obs) saem por padrão; 'prod' = incluir os produtos pendentes dos fornecedores que não entregaram (igual ao relatório de Fornecedores a chegar)
+const RP_TIPOS = ['nao', 'nf', 'div', 'obs', 'av', 'rel', 'prod'], RP_PADRAO = { nao: true, nf: true, div: false, obs: true, av: true, rel: true, prod: false };
+// Observação da ocorrência: a que foi escrita na divergência e a última observação de status (ex.: "Vai ser faturado na próxima nota")
+function obsDaDivergencia(d) {
+    const o = [], a = String((d && d.observacao) || '').trim(); if (a) o.push(a);
+    const h = ((d && d.historico) || []).slice().reverse().find(x => x.tipo !== 'identificacao' && x.tipo !== 'relato' && String(x.observacao || '').trim());
+    if (h && !o.includes(String(h.observacao).trim())) o.push(String(h.observacao).trim());
+    return o;
+}
 function dadosResumoPendenciasPedido(pedido) {
     const d = dadosRelatorioCotacao(pedido); if (!d) return null;
     const cot = listaCotacoes.find(c => String(c.pedido) === String(pedido)) || {};
@@ -53,7 +61,8 @@ function dadosResumoPendenciasPedido(pedido) {
                 if ((dv.status || 'pendente') !== 'pendente' || divAvulsa(dv)) return;   // resolvida/encerrada nunca sai; pendência avulsa tem bloco próprio
                 const rel = dv.relatado !== false;   // 2.76.0: "relatada" continua pendente: entra com a marca rel e só sai no texto se a caixinha estiver ligada
                 let ls = []; try { ls = linhasDeMateriais(dv); } catch (e) { /* tipo antigo */ }
-                ls.forEach(t => add(dv.tipo === 'nao_faturado' ? 'nf' : 'div', t, oc.notaFiscal, rel)); if (ls.length && !rel) teve = true;
+                ls.forEach(t => add(dv.tipo === 'nao_faturado' ? 'nf' : 'div', t, oc.notaFiscal, rel)); if (ls.length) teve = true;
+                if (ls.length) obsDaDivergencia(dv).forEach(t => add('obs', 'Obs.: ' + t, oc.notaFiscal, rel));   // 2.96.42: a observação sai junto do item dela
             });
             if (teve && String(oc.observacaoGeral || '').trim()) add('obs', String(oc.observacaoGeral).trim(), oc.notaFiscal);
         });
@@ -78,14 +87,16 @@ function dadosResumoTodos(extras) {
     return out.sort((a, b) => (Number(a.pedido) || 0) - (Number(b.pedido) || 0));
 }
 function filtrarResumoPedido(r, op) {
-    const forn = r.forn.map(f => ({ nome: f.nome, linhas: f.linhas.filter(l => op[l.k] && (!l.rel || op.rel)) })).filter(f => f.linhas.length);
+    // 2.96.42: relatada e não resolvida passa só pela caixa "Já relatadas" (antes dependia de duas caixas); a observação depende só da caixa de observação
+    const passa = l => l.k === 'obs' ? (op.obs && (!l.rel || op.rel)) : (l.rel ? op.rel : op[l.k]);
+    const forn = r.forn.map(f => ({ nome: f.nome, linhas: f.linhas.filter(passa) })).filter(f => f.linhas.length);
     const comLinhas = new Set(forn.map(f => f.nome));
     const nao = op.nao ? r.nao.filter(n => !comLinhas.has(n)) : [];   // quem já aparece em PENDÊNCIAS não repete em NÃO ENTREGARAM
     return { pedido: r.pedido, origem: r.origem || '', nao, forn };
 }
 function contagemResumo(todos) {
-    const c = { nao: 0, nf: 0, div: 0, obs: 0, av: 0, rel: 0 };
-    todos.forEach(x => { c.nao += x.r.nao.length; x.r.forn.forEach(f => f.linhas.forEach(l => { if (l.rel) c.rel++; else c[l.k]++; })); });
+    const c = { nao: 0, nf: 0, div: 0, obs: 0, av: 0, rel: 0, prod: 0 };
+    todos.forEach(x => { c.nao += x.r.nao.length; x.r.forn.forEach(f => f.linhas.forEach(l => { if (l.k === 'obs') c.obs++; else if (l.rel) c.rel++; else c[l.k]++; })); });
     c.av = pendenciasAvulsasResumo().total;
     return c;
 }
@@ -99,22 +110,29 @@ function diasEmAbertoPend(d, oc) {
     return n === 0 ? 'aberta hoje' : `aberta há ${n} ${n === 1 ? 'dia' : 'dias'}`;
 }
 function pendenciasAvulsasResumo() {
-    const g = { nf: new Map(), cot: new Map() }; let total = 0;
+    const g = { nf: new Map(), cot: new Map(), dev: new Map() }; let total = 0;
     (typeof listaAnotacoes !== 'undefined' ? listaAnotacoes : []).forEach(a => (a.ocorrencias || []).forEach(oc => (oc.divergencias || []).forEach(d => {
         if (!divAvulsa(d) || (d.status || 'pendente') !== 'pendente') return;
         const forn = maiusculoResumo((() => { try { return nomeExibicaoFornecedor(oc.fornecedor, oc.fornecedorCnpj) || oc.fornecedor; } catch (e) { return oc.fornecedor; } })() || 'FORNECEDOR NÃO IDENTIFICADO');
-        const dias = '', mats = materiaisDaDivergencia(d), alvo = d.tipo === 'nf_pendente' ? g.nf : g.cot;
+        const dias = '', mats = materiaisDaDivergencia(d), alvo = d.tipo === 'nf_pendente' ? g.nf : d.tipo === 'devolucao_pendente' ? g.dev : g.cot, obsD = obsDaDivergencia(d);
         const itens = mats.length ? mats : [{}];
         itens.forEach(m => {
-            const partes = d.tipo === 'nf_pendente'
-                ? [maiusculoResumo(m.produto || ''), m.quantidade ? 'quantidade ' + m.quantidade : '']
+            const partes = (d.tipo === 'nf_pendente' || d.tipo === 'devolucao_pendente')
+                ? [maiusculoResumo(m.produto || ''), m.quantidade ? 'quantidade ' + m.quantidade : '', d.tipo === 'devolucao_pendente' && String(m.nfRef || '').trim() ? 'N.F. ' + String(m.nfRef).trim() : '']
                 : ['N.F. ' + (String(m.nfRef || '').trim() || 'não informada'), maiusculoResumo(m.produto || '')];   // leandromendonssa: sempre mostra qual NF está sem cotação
-            const txt = (partes.filter(Boolean).join(d.tipo === 'nf_pendente' ? ', ' : ' — ') || (d.tipo === 'nf_pendente' ? 'NF pendente' : 'cotação pendente')) + (dias ? ' — ' + dias : '');
+            const txt = (partes.filter(Boolean).join(d.tipo === 'cotacao_pendente' ? ' — ' : ', ') || (d.tipo === 'nf_pendente' ? 'NF pendente' : d.tipo === 'devolucao_pendente' ? 'devolução pendente' : 'cotação pendente')) + (dias ? ' — ' + dias : '') + obsD.map(t => '\n   Obs.: ' + t).join('');
             if (!alvo.has(forn)) alvo.set(forn, []); alvo.get(forn).push(txt); total++;
         });
     })));
     const lista = m => [...m.entries()].sort((x, y) => x[0].localeCompare(y[0])).map(([forn, linhas]) => ({ forn, linhas }));
-    return { nf: lista(g.nf), cot: lista(g.cot), total };
+    return { nf: lista(g.nf), cot: lista(g.cot), dev: lista(g.dev), total };
+}
+// 2.96.42: produtos que faltam de cada fornecedor que não entregou, com a quantidade — usa o mesmo levantamento do relatório de Fornecedores a chegar (js/48)
+function produtosPendentesFornecedorResumo(pedido, nome) {
+    let lista = []; try { lista = (iniLerCache().forn || {}).lista || []; } catch (e) { lista = []; }
+    const alvo = String(nome || '').toUpperCase();
+    const x = lista.find(i => String(i.p) === String(pedido) && String((() => { try { return nomeExibicaoFornecedor(i.f, i.c || '') || i.f; } catch (e) { return i.f; } })() || '').toUpperCase() === alvo);
+    return ((x && x.prod) || []).map(it => '• ' + it.n + (it.q === null || it.q === undefined ? '' : ' — ' + String(it.q).replace('.', ',') + (it.u ? ' ' + it.u : '')));
 }
 function textoResumoPendencias(todos, op) {
     const L = [dataExtensoResumo(), 'RESUMO DE PENDÊNCIAS DE ENTREGA DOS FORNECEDORES', ''], naoAchados = [];
@@ -125,7 +143,7 @@ function textoResumoPendencias(todos, op) {
         if (!r.nao.length && !r.forn.length && !x.forcado) return;
         algum = true;
         L.push(`PEDIDO ${r.pedido}${r.origem ? ' - ' + r.origem.toUpperCase() : ''}`, '');
-        if (r.nao.length) { L.push('NÃO ENTREGARAM:'); r.nao.forEach(n => L.push(n)); L.push(''); }
+        if (r.nao.length) { L.push('NÃO ENTREGARAM:'); r.nao.forEach(n => { L.push(n); if (op.prod) produtosPendentesFornecedorResumo(r.pedido, n).forEach(t => L.push(t)); }); L.push(''); }
         if (r.forn.length) {
             L.push('PENDÊNCIAS:', '');
             r.forn.forEach(f => {
@@ -138,7 +156,7 @@ function textoResumoPendencias(todos, op) {
     });
     if (op.av) {
         const av = pendenciasAvulsasResumo();
-        [['COTAÇÃO PENDENTE:', av.cot], ['N.F PENDENTE:', av.nf]].forEach(([rot, grupos]) => {
+        [['COTAÇÃO PENDENTE:', av.cot], ['N.F PENDENTE:', av.nf], ['DEVOLUÇÃO PENDENTE:', av.dev]].forEach(([rot, grupos]) => {
             if (!grupos.length) return; algum = true;
             L.push(rot, ''); grupos.forEach(g => { L.push(g.forn + ':'); g.linhas.forEach(t => L.push('• ' + t)); L.push(''); }); L.push('');
         });
@@ -160,7 +178,7 @@ function blocosResumoPendencias(texto) {
         if (/^Desconsiderar/i.test(l)) { b.nota = l; return; }
         const mg = l.match(/^GRUPO\s+(.+)$/i);   // 2.73.13: bloco por motivo (relatório de notas pendentes)
         if (mg) { atual = { num: mg[1], grupo: true, toks: [] }; b.pedidos.push(atual); modo = 'pend'; return; }
-        const mav = l.match(/^(COTA[ÇC][ÃA]O PENDENTE|N\.?\s?F\.? PENDENTE):?$/i);   // 2.76.0: blocos de pendências avulsas (sem pedido)
+        const mav = l.match(/^(COTA[ÇC][ÃA]O PENDENTE|N\.?\s?F\.? PENDENTE|DEVOLU[ÇC][ÃA]O PENDENTE):?$/i);   // 2.76.0: blocos de pendências avulsas (sem pedido)
         if (mav) { atual = { num: mav[1].toUpperCase() + ':', grupo: true, toks: [] }; b.pedidos.push(atual); modo = 'pend'; return; }
         const mp = l.match(/^PEDIDO\s+(\S+)(?:\s+[-·]\s+(.+))?$/i);
         if (mp) { atual = { num: mp[1], origem: (mp[2] || '').trim(), toks: [] }; b.pedidos.push(atual); modo = ''; return; }
@@ -302,7 +320,7 @@ function gerarPdfResumoPendencias(texto) {
 }
 
 // ---------- tela (janela) de uso ----------
-const RP_CHAVE = 'resumoPendOpcoesV1';
+const RP_CHAVE = 'resumoPendOpcoesV2';   // 2.96.42: V2 para os novos padrões valerem (as escolhas antigas ficavam gravadas)
 let resumoPendTodos = [];
 function rpOpcoes() { const o = {}; RP_TIPOS.forEach(k => { const el = document.getElementById('rp-' + k); o[k] = el ? el.checked : RP_PADRAO[k]; }); return o; }
 function rpRestaurarOpcoes() {
@@ -334,7 +352,7 @@ function gerarResumoPendencias(recalcular) {
     resumoPendPedidos = pedidosDoTextoResumo(campo ? campo.value : '');
     if (recalcular === true || !resumoPendTodos.length || recalcular === 'extras') resumoPendTodos = dadosResumoTodos(resumoPendPedidos);
     const op = rpOpcoes(), c = contagemResumo(resumoPendTodos);
-    RP_TIPOS.forEach(k => { const el = document.getElementById('rp-n-' + k); if (el) el.textContent = c[k] + (k === 'nao' ? ' fornec.' : ' item(ns)'); });
+    RP_TIPOS.forEach(k => { const el = document.getElementById('rp-n-' + k); if (el) el.textContent = k === 'prod' ? '' : c[k] + (k === 'nao' ? ' fornec.' : ' item(ns)'); });
     area.dataset.editado = '';
     area.value = textoResumoPendencias(resumoPendTodos, op);
     resumoPendPedidos = resumoPendTodos.filter(x => x.r.nao.length || x.r.forn.length || x.forcado).map(x => x.pedido);
@@ -424,4 +442,4 @@ async function baixarRelRapido(formato) {
     } catch (err) { console.error('Relatório rápido:', err); toast('✕ Erro ao gerar o arquivo.'); }
 }
 window.abrirRelRapido = abrirRelRapido; window.relRapidoAtualizar = relRapidoAtualizar; window.copiarRelRapido = copiarRelRapido; window.baixarRelRapido = baixarRelRapido;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/47-resumo-pendencias.js'] = '2.96.10';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/47-resumo-pendencias.js'] = '2.96.42';

@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.41', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.42', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -1493,6 +1493,34 @@ teste('Histórico do produto', 'entradas vêm das NFs processadas: ignora cancel
     } finally { listaNfsProcessadas = sNfs; }
 });
 
+// ---- Resumo de pendências: relatada e não resolvida sai por padrão, observação junto do item, devolução pendente (2.96.42)
+teste('Resumo de pendências', 'relatada não resolvida e observação saem por padrão; devolução pendente é avulsa e sai com a observação', () => {
+    _ok(typeof filtrarResumoPedido === 'function' && typeof obsDaDivergencia === 'function' && RP_PADRAO.rel === true && RP_PADRAO.obs === true, 'padrões/funções');
+    _ok(divAvulsa({ tipo: 'devolucao_pendente' }) && TIPOS_DIVERGENCIA_AUDITORIA.devolucao_pendente, 'tipo devolução pendente ausente');
+    const obs = obsDaDivergencia({ observacao: 'confirmar com o fornecedor', historico: [{ tipo: 'identificacao', observacao: 'x' }, { tipo: 'relato', observacao: 'texto copiado' }, { tipo: 'reabertura', observacao: 'Vai ser faturado na próxima nota' }] });
+    _ok(obs.length === 2 && obs[1] === 'Vai ser faturado na próxima nota', 'observações: ' + JSON.stringify(obs));
+    // linhas: uma divergência "não entregue" relatada (kind div, rel) + sua observação; uma não relatada de div (fica de fora por padrão)
+    const r = { pedido: '1764', origem: '', nao: [], forn: [{ nome: 'DISTRILAF', linhas: [
+        { k: 'div', t: 'AGULHA RAQUI, quantidade 50, não foi entregue.', nf: '155951', rel: true },
+        { k: 'obs', t: 'Obs.: falta somente faturar', nf: '155951', rel: true },
+        { k: 'div', t: 'OUTRA COISA, quantidade 1, avariado.', nf: '155951', rel: false }] }] };
+    const f = filtrarResumoPedido(r, { ...RP_PADRAO });
+    const ts = f.forn[0].linhas.map(l => l.t);
+    _ok(ts.length === 2 && ts[0].indexOf('AGULHA') === 0 && ts[1].indexOf('Obs.:') === 0, 'padrão devia trazer a relatada e a observação: ' + ts.join(' | '));
+    const f2 = filtrarResumoPedido(r, { ...RP_PADRAO, rel: false });
+    _ok(!f2.forn.length, 'sem "Já relatadas" a relatada some');
+    const sAn = listaAnotacoes;
+    try {
+        listaAnotacoes = [{ id: 'a1', pedido: '1772', ocorrencias: [{ fornecedor: 'RIOCLARENSE', fornecedorCnpj: '', notaFiscal: '963606', divergencias: [{ tipo: 'devolucao_pendente', status: 'pendente', observacao: 'aguardando nota de devolução', materiais: [{ produto: 'clorexidina degermante 1l', quantidade: '2', nfRef: '963606' }] }] }] }];
+        const av = pendenciasAvulsasResumo();
+        _ok(av.dev.length === 1 && av.total === 1 && av.dev[0].linhas[0].indexOf('CLOREXIDINA DEGERMANTE 1L') === 0 && av.dev[0].linhas[0].indexOf('Obs.: aguardando nota de devolução') > 0, 'avulsa devolução: ' + JSON.stringify(av.dev));
+        const txt = textoResumoPendencias([], { ...RP_PADRAO });
+        _ok(txt.indexOf('DEVOLUÇÃO PENDENTE:') >= 0 && txt.indexOf('Obs.: aguardando') >= 0, 'texto sem o bloco de devolução');
+        const b = blocosResumoPendencias(txt);
+        _ok(b.pedidos.some(p => /DEVOLU/.test(p.num)), 'PDF/Word não reconhece o bloco de devolução');
+    } finally { listaAnotacoes = sAn; }
+});
+
 // ---- Relatório Maiores que Aceito: leitura tolerante e merge acumulativo (2.96.38)
 teste('Relatório ganhadores', 'texto achatado: código colado, sem cotação, nome quebrado, merge em lotes', () => {
     _ok(typeof parseRelatorioFornecedoresGanhadores === 'function' && typeof mesclarItensRelatorioGanhadores === 'function', 'funções ausentes');
@@ -1848,4 +1876,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.41';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.42';

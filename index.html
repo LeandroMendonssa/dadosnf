@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="author" content="Leandro Mendonça">
-    <meta name="app-versao" content="2.96.41">
+    <meta name="app-versao" content="2.96.42">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Minhas Notas</title>
     <meta name="mobile-web-app-capable" content="yes">
@@ -22,7 +22,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Slab:wght@400;700&family=Source+Code+Pro:wght@400;600&family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
      
-    <link rel="stylesheet" href="style.css?v=2.96.41">
+    <link rel="stylesheet" href="style.css?v=2.96.42">
     <link rel="stylesheet" id="nv-css" href="novo-visual.css?v=2.73.0">
     <link rel="stylesheet" href="style-xp.css?v=2.60.0">
     <link rel="stylesheet" href="style-vidro.css?v=2.64.0">
@@ -960,8 +960,9 @@
           <label class="rp-op"><input type="checkbox" id="rp-nf" onchange="resumoPendOpcaoMudou()"><span><b>Produtos não faturados</b><small>“..., quantidade 10, não foi faturado.”</small></span><i id="rp-n-nf"></i></label>
           <label class="rp-op"><input type="checkbox" id="rp-div" onchange="resumoPendOpcaoMudou()"><span><b>Divergências em aberto</b><small>quantidade, valor, troca de produto etc. das ocorrências da auditoria</small></span><i id="rp-n-div"></i></label>
           <label class="rp-op"><input type="checkbox" id="rp-obs" onchange="resumoPendOpcaoMudou()"><span><b>Observação da ocorrência</b><small>o que você escreveu na observação da auditoria (ex.: confirmar recurso)</small></span><i id="rp-n-obs"></i></label>
-          <label class="rp-op"><input type="checkbox" id="rp-av" onchange="resumoPendOpcaoMudou()"><span><b>Pendências avulsas</b><small>NF pendente e cotação pendente, sem pedido (cadastradas na Auditoria)</small></span><i id="rp-n-av"></i></label>
-          <label class="rp-op"><input type="checkbox" id="rp-rel" onchange="resumoPendOpcaoMudou()"><span><b>Já relatadas (não resolvidas)</b><small>divergências que você marcou como relatadas, mas ainda estão pendentes</small></span><i id="rp-n-rel"></i></label></div>
+          <label class="rp-op"><input type="checkbox" id="rp-av" onchange="resumoPendOpcaoMudou()"><span><b>Pendências avulsas</b><small>NF pendente, cotação pendente e devolução pendente, sem pedido (cadastradas na Auditoria)</small></span><i id="rp-n-av"></i></label>
+          <label class="rp-op"><input type="checkbox" id="rp-rel" onchange="resumoPendOpcaoMudou()"><span><b>Já relatadas (não resolvidas)</b><small>divergências que você marcou como relatadas, mas ainda estão pendentes</small></span><i id="rp-n-rel"></i></label>
+          <label class="rp-op"><input type="checkbox" id="rp-prod" onchange="resumoPendOpcaoMudou()"><span><b>Incluir produtos pendentes</b><small>sob cada fornecedor que não entregou, os produtos que faltam, com a quantidade</small></span><i id="rp-n-prod"></i></label></div>
           <div class="rp-sec">Outros pedidos (opcional)</div>
           <input type="text" id="resumo-pend-pedidos" class="form-field rp-extra" inputmode="numeric" placeholder="Incluir também outros pedidos (opcional): 1748, 1749" oninput="gerarResumoPendencias('extras')" >
           <div class="rp-sec">Prévia</div>
