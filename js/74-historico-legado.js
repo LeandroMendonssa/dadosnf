@@ -4,6 +4,19 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.43', nome: 'Resumo sem histórico de edição, Outro em Pendências, cartões de Produtos SP Data', status: 'concluida', data: '16/12/2026 às 11:00',
+        novidades: [
+            'Resumo de pendências e relatório de Auditorias: o histórico de edição ("Editada", "Observação: de … para …") não vaza mais para o texto. Só sai a observação que você escreveu na ocorrência.',
+            'Auditoria > Pendências: o tipo "Outro" voltou a aparecer na lista (e no contador) de pendências.',
+            'Editar divergência: o terceiro campo "Observação do status" foi removido; ficam só os dois campos de observação. O que já estava gravado no histórico continua lá.',
+            'Produtos SP Data: cada produto virou um cartão compacto, no mesmo estilo dos outros cartões do app, com ícones para Editar, Histórico, Ignorar divergência de unidade e Inativar/Reativar.'
+        ],
+        implementado: ['js/47: obsDaDivergencia devolve só a observação escrita (nunca o histórico)', 'js/09: divNaListaPendencias (avulsas + Outro)', 'js/71: dvcLista e contador usam divNaListaPendencias; campo Observação do status removido do formulário de edição', 'js/16: cartão compacto nota-item anotacao-item com botões anotacao-icon-btn', 'js/70: testes da observação sem histórico e do Outro nas pendências'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/09-anotacoes.js', 'js/14-historico-mudancas.js', 'js/16-spdata-textos.js', 'js/47-resumo-pendencias.js', 'js/70-testes-automaticos.js', 'js/71-divergencias-cards.js', 'js/74-historico-legado.js'],
+        mudou: ['Histórico de edição não entra mais no Resumo', 'Outro aparece em Pendências', 'Cartões de Produtos SP Data compactos'],
+        testar: ['Resumo de pendências do pedido 1764: a fita deve ter uma única linha Obs. e nenhuma "Editada" ou "de … para …"', 'Auditoria > Pendências: uma ocorrência do tipo Outro aparece na lista e no contador', 'Editar divergência: só dois campos de observação', 'Configurações > Produtos SP Data: cartões compactos com 4 ícones; toque em cada um (Editar, Histórico, Ignorar divergência, Inativar)']
+    },
+    {
         numero: '2.96.42', nome: 'Resumo de pendências: relatadas e observações por padrão, devolução pendente', status: 'concluida', data: '16/12/2026 às 08:30',
         novidades: [
             'Resumo de pendências: a pendência relatada e ainda não resolvida (ex.: agulha raqui não entregue) agora sai por padrão, sem precisar ligar duas caixas. A caixa "Já relatadas" continua lá, já ligada.',
@@ -4447,4 +4460,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.43';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.44';

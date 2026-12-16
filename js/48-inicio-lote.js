@@ -160,7 +160,16 @@ function iniAtividadeHtml() {
     const mais = nfs.length > limite ? `<button type="button" class="${nv ? 'nv-more' : 'ini-mais'}" onclick="iniMaisAtividade()">Carregar mais (${Math.min(12, nfs.length - limite)} de ${nfs.length - limite})</button>` : '';
     return html + mais;
 }
+// 2.96.44: a tela inicial se redesenha sozinha (dados chegando, relógio, voltar de outra tela) e apagava o texto e os resultados da busca de produto.
+// Agora o termo fica guardado e, depois de cada redesenho, o campo e os resultados voltam. // leandromendonssa
+let iniBuscaTermo = '';
 function renderInicio() {
+    renderInicioBase();
+    if (iniBuscaTermo.length < 2) return;
+    const i = document.querySelector('#screen-inicio .ini-busca input[name="q"]'); if (i && !i.value) i.value = iniBuscaTermo;
+    if (document.getElementById('ini-busca-res')) inicioBuscarProdutos(iniBuscaTermo, true);
+}
+function renderInicioBase() {
     if (!_iniRelogio) _iniRelogio = setInterval(iniAtualizarHora, 20000);
     const el = document.getElementById('inicio-conteudo'); if (!el) return;
     ['cotacoes', 'nfsProcessadas', 'entradasErp', 'associacoesSpData', 'associacoesFornecedor'].forEach(n => { try { assinarDados(n); } catch (e) { } });   // já subiriam em segundo plano; aqui sobem logo ao abrir (sem leitura extra)
@@ -296,9 +305,10 @@ function renderInicioSeAtivo() {
     renderInicio();
 }
 // 2.36.0: busca da tela inicial também acha PRODUTOS (nas cotações); toque no resultado leva ao fornecedor e ao produto no pedido.
-function inicioBuscarProdutos(txt) {
+function inicioBuscarProdutos(txt, restaurando) {
     const box = document.getElementById('ini-busca-res'); if (!box) return;
     const termo = String(txt || '').trim().toUpperCase();
+    if (!restaurando) iniBuscaTermo = String(txt || '').trim();
     if (termo.length < 2) { box.innerHTML = ''; return; }
     const blocos = []; let total = 0;
     (listaCotacoes || []).forEach(c => itensCorrespondentesCotacao(c, termo).forEach(it => { total++; if (blocos.length < 25) blocos.push(renderCardResultadoItem(c, it)); }));
@@ -400,4 +410,4 @@ function abrirRelatorioFornecedoresAChegar() {
         opcao: { rotulo: 'Incluir produtos pendentes', sub: 'cada produto que falta, com a quantidade (trocar a opção refaz o texto)' }, texto: inc => textoFornecedoresAChegar(lista, inc) });
 }
 window.abrirRelatorioFornecedoresAChegar = abrirRelatorioFornecedoresAChegar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/48-inicio-lote.js'] = '2.96.10';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/48-inicio-lote.js'] = '2.96.44';

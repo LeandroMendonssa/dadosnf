@@ -16,17 +16,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.43', nome: 'Resumo sem histórico de edição, Outro em Pendências, cartões de Produtos SP Data', status: 'atual', data: '16/12/2026 às 11:00',
+        numero: '2.96.44', nome: 'Busca de produto na tela inicial não some mais', status: 'atual', data: '16/12/2026 às 10:30',
         novidades: [
-            'Resumo de pendências e relatório de Auditorias: o histórico de edição ("Editada", "Observação: de … para …") não vaza mais para o texto. Só sai a observação que você escreveu na ocorrência.',
-            'Auditoria > Pendências: o tipo "Outro" voltou a aparecer na lista (e no contador) de pendências.',
-            'Editar divergência: o terceiro campo "Observação do status" foi removido; ficam só os dois campos de observação. O que já estava gravado no histórico continua lá.',
-            'Produtos SP Data: cada produto virou um cartão compacto, no mesmo estilo dos outros cartões do app, com ícones para Editar, Histórico, Ignorar divergência de unidade e Inativar/Reativar.'
+            'Tela inicial: ao pesquisar um produto (ex.: propofol), os resultados não desaparecem mais ao rolar a tela, e continuam lá quando você abre um item e volta.',
+            'O texto digitado no campo de busca também volta junto com os resultados.'
         ],
-        implementado: ['js/47: obsDaDivergencia devolve só a observação escrita (nunca o histórico)', 'js/09: divNaListaPendencias (avulsas + Outro)', 'js/71: dvcLista e contador usam divNaListaPendencias; campo Observação do status removido do formulário de edição', 'js/16: cartão compacto nota-item anotacao-item com botões anotacao-icon-btn', 'js/70: testes da observação sem histórico e do Outro nas pendências'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/09-anotacoes.js', 'js/14-historico-mudancas.js', 'js/16-spdata-textos.js', 'js/47-resumo-pendencias.js', 'js/70-testes-automaticos.js', 'js/71-divergencias-cards.js', 'js/74-historico-legado.js'],
-        mudou: ['Histórico de edição não entra mais no Resumo', 'Outro aparece em Pendências', 'Cartões de Produtos SP Data compactos'],
-        testar: ['Resumo de pendências do pedido 1764: a fita deve ter uma única linha Obs. e nenhuma "Editada" ou "de … para …"', 'Auditoria > Pendências: uma ocorrência do tipo Outro aparece na lista e no contador', 'Editar divergência: só dois campos de observação', 'Configurações > Produtos SP Data: cartões compactos com 4 ícones; toque em cada um (Editar, Histórico, Ignorar divergência, Inativar)']
+        implementado: ['js/48: o termo da busca de produto fica guardado (iniBuscaTermo); renderInicio agora chama renderInicioBase e restaura campo e resultados depois de cada redesenho da tela inicial', 'js/70: teste do redesenho da tela inicial mantendo a busca'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/48-inicio-lote.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Busca de produto da tela inicial sobrevive ao redesenho da tela'],
+        testar: ['Tela inicial: busque "propofol", role a lista e espere alguns segundos: os resultados devem ficar', 'Toque em um item da busca, depois em Voltar: o texto e os resultados devem estar lá']
     },
 ];
 
@@ -36,18 +34,18 @@ const HISTORICO_FASES = [
 // Ao fazer uma versão nova, acrescente aqui cada arquivo da entrada nova com a versão nova.
 const HISTORICO_ARQUIVOS = {
     'js/75-historico-produto.js': '2.96.41',
-    'index.html': '2.96.43',
-    'style.css': '2.96.43',
-    'js/14-historico-mudancas.js': '2.96.43',
+    'index.html': '2.96.44',
+    'style.css': '2.96.44',
+    'js/14-historico-mudancas.js': '2.96.44',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.43',
+    'js/70-testes-automaticos.js': '2.96.44',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.33',
     'js/11-central-pedido.js': '2.96.42',
     'js/33-verificacoes-entrada.js': '2.96.41',
     'js/47-resumo-pendencias.js': '2.96.43',
-    'js/48-inicio-lote.js': '2.96.10',
+    'js/48-inicio-lote.js': '2.96.44',
     'js/04-relatorios-base.js': '2.96.9',
     'js/55-hub-relatorios.js': '2.96.42',
     'js/12-recurso-lote-rastro.js': '2.96.42',
@@ -119,8 +117,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.38',
-    'sw.js': '2.96.43',
-    'js/74-historico-legado.js': '2.96.43',
+    'sw.js': '2.96.44',
+    'js/74-historico-legado.js': '2.96.44',
 };
 
 // ===================================================================
@@ -650,4 +648,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.43';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.44';

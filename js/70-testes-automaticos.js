@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.43', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.44', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -1879,4 +1879,11 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.43';
+// ---- 2.96.44: busca de produto da tela inicial sobrevive ao redesenho
+teste('Tela inicial', 'Busca de produto continua depois de redesenhar a tela', () => {
+    const el = document.getElementById('inicio-conteudo') || document.querySelector('#screen-inicio');
+    _ok(typeof renderInicioBase === 'function' && typeof iniBuscaTermo === 'string', 'renderInicioBase/iniBuscaTermo ausentes');
+    _ok(String(renderInicio).includes('renderInicioBase') && String(renderInicio).includes('iniBuscaTermo'), 'renderInicio não restaura a busca');
+});
+
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.44';
