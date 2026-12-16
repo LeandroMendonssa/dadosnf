@@ -1937,7 +1937,7 @@ body.keyboard-open .dock-selecao{opacity:0;pointer-events:none}
 .uso-lin i{position:absolute;left:0;bottom:0;height:2px;background:var(--accent-color);opacity:.5}
 
 /* 2.20.8 — versão do CSS (lida por js/43 para avisar se o arquivo ficou antigo) e aviso de arquivos desatualizados */
-:root { --css-versao: '2.96.40'; }
+:root { --css-versao: '2.96.41'; }
 #aviso-arquivos{position:fixed;left:var(--space-4);right:var(--space-4);top:calc(env(safe-area-inset-top,0px) + var(--space-3));z-index:10003;display:flex;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-4);border-radius:var(--r-lg);background:var(--bg-secondary);border:1.5px solid var(--danger);box-shadow:var(--shadow-lg);color:var(--text-dark)}
 #aviso-arquivos div{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--space-1);font-size:var(--fs-aux);text-align:left;overflow-wrap:anywhere}
 #aviso-arquivos b{color:var(--danger);font-size:var(--fs-md)}
@@ -2877,3 +2877,12 @@ input[type="date"].form-field::-webkit-date-and-time-value, input[type="time"].f
 .cot-xml-overlay{position:fixed;inset:0;z-index:9000;background:rgba(15,23,42,.45);align-items:flex-end;justify-content:center}
 .cot-xml-folha{width:100%;max-width:560px;max-height:85vh;overflow:auto;background:var(--card-bg,#fff);border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));box-sizing:border-box}
 .cot-xml-folha .actions-row{display:flex;gap:10px;flex-wrap:wrap}
+
+/* 2.96.41: Histórico do produto — três números lado a lado, no mesmo ritmo de 12px do app */
+.hist-prod-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.hist-prod-tiles>div{background:var(--bg-tertiary);border-radius:var(--r-md);padding:10px;min-width:0}
+.hist-prod-tiles span{display:block;font-size:var(--fs-min);color:var(--text-light)}
+.hist-prod-tiles b{display:block;font-size:var(--fs-md);margin-top:2px;white-space:nowrap}
+#historico-produto-conteudo{display:flex;flex-direction:column;gap:12px}
+#historico-produto-conteudo .card{display:flex;flex-direction:column;gap:12px;margin:0}
+#hist-prod-corpo{display:flex;flex-direction:column;gap:12px}

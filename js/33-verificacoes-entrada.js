@@ -75,6 +75,9 @@ function verificacoesNfXml() {
     //     só que agora, antes de salvar). O que for gravado é exatamente quantidade = qCom × fator e valor = vUn ÷ fator.
     r.push(...verificacoesItensXml(erp));
 
+    // 3c) Preço unitário muito fora da mediana das últimas entradas do produto (2.96.41; só avisa)
+    if (typeof verificacoesPrecoHistoricoXml === 'function') { try { r.push(...verificacoesPrecoHistoricoXml()); } catch (e) { } }
+
     // 4) Vencimento antes da emissão
     const em = dataISOSimples(info.emissao);
     const antes = (info.vencimentos || []).map(dataISOSimples).filter(v => v && em && v < em);
@@ -115,7 +118,7 @@ function verificacoesNotaErp(nota) {
     return r;
 }
 
-// ---------------- apresentação ----------------
+// ---------------- apresentação ---------------- // leandromendonssa
 function htmlAlertasEntrada(lista) {
     if (!lista || !lista.length) return '';
     const atencao = lista.filter(x => x.nivel === 'atencao').length;
@@ -228,4 +231,4 @@ function verificacoesItensXml(erp) {
 // 2.30.0: duplicidade por ITENS. Mesmo número de NF (do mesmo fornecedor) = atualização, nunca aviso. Número DIFERENTE com
 // itens que o app já tem como recebidos = aviso bem visível (só avisa, nunca bloqueia). Fontes: NFs já salvas (XML).
 // 2.33.0: a detecção de NF duplicada (NF inteira) foi para js/53-nf-duplicada.js.
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/33-verificacoes-entrada.js'] = '2.96.14';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/33-verificacoes-entrada.js'] = '2.96.41';

@@ -431,6 +431,7 @@ function lerCacheFornecedores() {
 }
 function salvarCacheFornecedores(lista) { try { localStorage.setItem(FORN_CACHE_CHAVE, JSON.stringify({ uid: uidAtualCache(), em: Date.now(), lista })); } catch (e) { } }
 const DADOS_ESSENCIAIS = ['notas', 'historico'];
+// leandromendonssa
 const DADOS_SEGUNDO_PLANO = ['cotacoes', 'nfsProcessadas', 'entradasErp', 'associacoesSpData', 'associacoesFornecedor', 'relatorioGanhadores', 'anotacoes', 'xmlExcecoes']; // 2.19.3: produtosSpData saiu daqui (carrega por tela)
 const DADOS_TODOS_TELAS = ['cotacoes', 'nfsProcessadas', 'entradasErp', 'associacoesSpData', 'associacoesFornecedor', 'produtosSpData', 'relatorioGanhadores', 'anotacoes', 'xmlExcecoes', 'fornecedoresSpData'];
 // Quais coleções cada tela precisa. Telas que não aparecem aqui usam só o que já sobe na abertura.
@@ -444,6 +445,7 @@ const DADOS_POR_TELA = {
     'screen-equipamentos': ['nfsProcessadas', 'entradasErp'],
     'screen-xml-editor': ['fornecedoresSpData', 'nfsProcessadas', 'xmlExcecoes', 'associacoesFornecedor', 'associacoesSpData', 'cotacoes', 'produtosSpData', 'entradasErp'],
     'screen-spdata': ['produtosSpData', 'associacoesSpData'],
+    'screen-historico-produto': ['produtosSpData', 'associacoesSpData', 'nfsProcessadas', 'cotacoes', 'relatorioGanhadores', 'fornecedoresSpData'],
     'screen-cotacoes': ['cotacoes', 'associacoesSpData', 'produtosSpData', 'nfsProcessadas', 'relatorioGanhadores', 'entradasErp', 'associacoesFornecedor'],
     'screen-cotacao-editor': ['cotacoes', 'associacoesSpData', 'produtosSpData', 'nfsProcessadas', 'relatorioGanhadores', 'entradasErp', 'associacoesFornecedor'],
     'screen-div-editar': ['cotacoes', 'associacoesSpData', 'produtosSpData', 'nfsProcessadas', 'entradasErp'],
@@ -741,4 +743,4 @@ function historicoBannerHTML() {
     if (historicoCarregando) return `<div class="acao-legado"><div class="ctl-card" style="margin:0"><div class="uso-barra" style="margin:4px 0 8px"><i style="width:40%;opacity:.5"></i></div><div class="xml-item-meta">Carregando as notas arquivadas…</div></div></div>`;
     return `<div class="acao-legado"><div class="ctl-card" style="margin:0"><div class="xml-item-meta">Mostrando as notas arquivadas dos últimos ${HISTORICO_JANELA_MESES} meses. As mais antigas ficam no servidor e são buscadas quando precisar.</div><div class="xml-item-acao"><button type="button" class="central-status-toggle" onclick="historicoCarregarTudo()">Carregar todas as arquivadas</button></div></div></div>`;
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/05-listeners-dados.js'] = '2.96.36';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/05-listeners-dados.js'] = '2.96.41';

@@ -60,13 +60,16 @@ function toggleEditarNomeProdutoSpData(codigo) {
     renderListaProdutosSpData();
 }
 
-async function salvarNomeProdutoSpData(codigo) {
-    const nomeInput = document.getElementById(`spdata-nome-input-${codigo}`);
-    const unidadeInput = document.getElementById(`spdata-unidade-input-${codigo}`);
+// prefixo: 'spdata' (lista de Produtos) ou 'histprod' (tela Histórico do produto) — os dois usam este mesmo salvar (2.96.41)
+async function salvarNomeProdutoSpData(codigo, prefixo) {
+    prefixo = prefixo || 'spdata';
+    const nomeInput = document.getElementById(`${prefixo}-nome-input-${codigo}`);
+    const unidadeInput = document.getElementById(`${prefixo}-unidade-input-${codigo}`);
+    const apresInput = document.getElementById(`${prefixo}-apresentacao-input-${codigo}`);
     if (!nomeInput) return;
     const nome = nomeInput.value.trim();
     if (!nome) return toast('O nome não pode ficar em branco.');
-    const fatorInput = document.getElementById(`spdata-fator-input-${codigo}`);
+    const fatorInput = document.getElementById(`${prefixo}-fator-input-${codigo}`);
     const fatorTxt = fatorInput ? fatorInput.value.trim() : '';
     const fatorFixo = fatorTxt ? parseInt(fatorTxt, 10) : null;
     if (fatorTxt && !(fatorFixo >= 1)) return toast('Fator fixo inválido: use um número inteiro maior que zero ou deixe em branco.');
@@ -77,10 +80,12 @@ async function salvarNomeProdutoSpData(codigo) {
             unidade: unidadeInput ? unidadeInput.value.trim() : '',
             nomeEditadoManualmente: !!atual.nomeEditadoManualmente || nome !== (atual.nome || ''),
             fatorFixo: fatorFixo,
+            ...(apresInput ? { apresentacao: apresInput.value.trim() || null } : {}),
             atualizadoEm: new Date().toISOString()
         });
         produtoSpDataEditando.delete(codigo);
         renderListaProdutosSpData(); // o snapshot do banco pode chegar antes de sair do modo edição
+        if (typeof aoSalvarProdutoSpData === 'function') aoSalvarProdutoSpData(codigo); // 2.96.41: redesenha o Histórico do produto
         toast('✓ Produto atualizado.');
     } catch (e) {
         console.error('Erro ao renomear produto SP Data:', e);
@@ -181,6 +186,7 @@ function renderListaProdutosSpData() {
             return `<div class="nota-item" style="flex-direction:column;align-items:stretch;gap:6px;">
                 <div class="campo"><label>Nome</label><input type="text" class="form-field" id="spdata-nome-input-${p.codigo}" value="${escRel(p.nome || '')}"></div>
                 <div class="campo"><label>Unidade</label><input type="text" class="form-field" id="spdata-unidade-input-${p.codigo}" value="${escRel(p.unidade || '')}"></div>
+                <div class="campo"><label>Apresentação (ex.: FR 100 mL, CX com 100) — opcional</label><input type="text" class="form-field" id="spdata-apresentacao-input-${p.codigo}" value="${escRel(p.apresentacao || '')}"></div>
                 <div class="campo"><label>Fator fixo (unidades por embalagem) — opcional</label><input type="number" min="1" step="1" class="form-field" id="spdata-fator-input-${p.codigo}" value="${p.fatorFixo > 0 ? p.fatorFixo : ''}" placeholder="Deixe em branco se não se aplica"></div>
                 <div class="actions-row">
                     <button class="actions-button is-success" onclick="salvarNomeProdutoSpData('${p.codigo}')"><span class="icon-wrapper"><i class="fa-solid fa-check"></i></span> Salvar</button>
@@ -190,9 +196,10 @@ function renderListaProdutosSpData() {
         }
         return `<div class="nota-item" style="flex-direction:column;align-items:stretch;gap:4px;${inativo ? 'opacity:0.55;' : ''}">
             <div class="nota-info">${escRel(p.codigo)} — ${escRel(p.nome || '')}${inativo ? ' <span style="font-size:12px;color:var(--button-danger);">(inativo)</span>' : ''}</div>
-            <div class="nota-detalhes">${p.unidade ? 'Unidade: ' + escRel(p.unidade) : ''}${p.fatorFixo > 0 ? (p.unidade ? ' · ' : '') + 'Fator fixo: ' + p.fatorFixo : ''}</div>
+            <div class="nota-detalhes">${p.unidade ? 'Unidade: ' + escRel(p.unidade) : ''}${p.apresentacao ? (p.unidade ? ' · ' : '') + escRel(p.apresentacao) : ''}${p.fatorFixo > 0 ? (p.unidade ? ' · ' : '') + 'Fator fixo: ' + p.fatorFixo : ''}</div>
             <div class="actions-row">
                 <button type="button" class="central-status-toggle" onclick="toggleEditarNomeProdutoSpData('${p.codigo}')">Editar</button>
+                <button type="button" class="central-status-toggle" onclick="abrirHistoricoProdutoSp('${p.codigo}')">Histórico</button>
                 <button type="button" class="central-status-toggle" onclick="alternarAtivoProdutoSpData('${p.codigo}')">${inativo ? 'Reativar' : 'Inativar'}</button>
                 <button type="button" class="central-status-toggle" onclick="alternarIgnorarDivergenciaProdutoSpData('${p.codigo}')">${p.ignorarDivergenciaUnidade ? 'Voltar a conferir unidade' : 'Ignorar divergência de unidade'}</button>
             </div>
@@ -206,6 +213,7 @@ function renderListaProdutosSpData() {
     }
 }
 function carregarMaisProdutosSpData() {
+    // leandromendonssa
     limiteExibicaoSpData += 40;
     renderListaProdutosSpData();
 }
@@ -241,6 +249,7 @@ async function confirmarImportacaoSpData() {
                     nomeEditadoManualmente: existente ? !!existente.nomeEditadoManualmente : false,
                     ignorarDivergenciaUnidade: existente ? !!existente.ignorarDivergenciaUnidade : false,
                     fatorFixo: existente && existente.fatorFixo > 0 ? existente.fatorFixo : null,
+                    apresentacao: existente && existente.apresentacao ? existente.apresentacao : null, // 2.96.41: reimportar não apaga a apresentação
                     importadoEm: existente ? existente.importadoEm : agora,
                     atualizadoEm: agora
                 };
@@ -777,5 +786,5 @@ async function salvarAuditoriaComoAnotacao() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/16-spdata-textos.js'] = '2.96.37';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/16-spdata-textos.js'] = '2.96.41';
 // leandromendonssa

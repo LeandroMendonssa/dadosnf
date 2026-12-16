@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.40', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.41', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -1463,6 +1463,36 @@ teste('Saída de texto', 'fornecedor sai com o apelido atual; sem apelido sai o 
     } finally { listaFornecedoresSpData = sForn; listaNfsProcessadas = sNfs; }
 });
 
+// ---- Histórico do produto e preço fora da média (2.96.41)
+teste('Histórico do produto', 'preço × mediana das últimas entradas: 99 contra 177 apita; variação pequena e pouco histórico não', () => {
+    _ok(typeof precoVsHistorico === 'function' && typeof entradasPorProdutoSp === 'function', 'funções ausentes');
+    const base = [99, 99, 177, 178, 177, 176, 177, 177]; // da mais recente para a mais antiga (o caso do Omnipaque)
+    const a = precoVsHistorico(base, 99);
+    _ok(a.ok && a.fora && Math.abs(a.desvio + 44) < 1.5 && a.base.length === 6, 'devia apitar -44%: ' + JSON.stringify(a));
+    _ok(precoVsHistorico(base, 179).ok && !precoVsHistorico(base, 179).fora, '179 é variação normal, não pode apitar');
+    _ok(precoVsHistorico([177, 178], 99).ok === false, 'com 2 entradas não compara');
+    _ok(precoVsHistorico([4, 4.1, 3.9, 4, 4.05, 3.95], 5.2).fora, '+30% devia apitar');
+    _ok(!precoVsHistorico([4, 4.1, 3.9, 4, 4.05, 3.95], 5.1).fora, '+27% não apita');
+});
+teste('Histórico do produto', 'entradas vêm das NFs processadas: ignora canceladas e a NF excluída, mais recente primeiro', () => {
+    const sNfs = listaNfsProcessadas;
+    try {
+        listaNfsProcessadas = [
+            { id: 'a', nf: '1', cnpjFornecedor: '11111111000111', fornecedor: 'F1', emissao: '2026-10-01', pedido: '1700', itens: [{ codigoSpData: '50', valorUnitario: 10, quantidade: 5, xProd: 'X', lote: 'L1', validade: '2028-01-31' }] },
+            { id: 'b', nf: '2', cnpjFornecedor: '11111111000111', fornecedor: 'F1', emissao: '2026-11-01', itens: [{ codigoSpData: '50', valorUnitario: 11, quantidade: 2, pedidoItem: '1710' }, { codigoSpData: '51', valorUnitario: 1, quantidade: 1 }] },
+            { id: 'c', nf: '3', fornecedor: 'F2', emissao: '2026-12-01', cancelada: true, itens: [{ codigoSpData: '50', valorUnitario: 99, quantidade: 1 }] },
+            { id: 'd', nf: '4', fornecedor: 'F2', emissao: '2026-12-05', itens: [{ codigoSpData: '50', valorUnitario: 12, quantidade: 1 }] }
+        ];
+        const m = entradasPorProdutoSp();
+        const l = m.get('50');
+        _ok(l.length === 3 && l[0].nf === '4' && l[1].nf === '2' && l[2].nf === '1', 'ordem/cancelada: ' + l.map(x => x.nf).join(','));
+        _ok(l[1].pedido === '1710' && l[2].pedido === '1700' && l[2].lote === 'L1', 'pedido/lote do item');
+        const m2 = entradasPorProdutoSp(nf => nf.id === 'd');
+        _ok(m2.get('50').length === 2, 'NF excluída devia sair');
+        _ok(m.get('51').length === 1, 'outro produto não se mistura');
+    } finally { listaNfsProcessadas = sNfs; }
+});
+
 // ---- Relatório Maiores que Aceito: leitura tolerante e merge acumulativo (2.96.38)
 teste('Relatório ganhadores', 'texto achatado: código colado, sem cotação, nome quebrado, merge em lotes', () => {
     _ok(typeof parseRelatorioFornecedoresGanhadores === 'function' && typeof mesclarItensRelatorioGanhadores === 'function', 'funções ausentes');
@@ -1818,4 +1848,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.40';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.41';

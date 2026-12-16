@@ -4,6 +4,14 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.40', nome: 'Testes automáticos: falhas em destaque no topo', status: 'concluida', data: '15/12/2026 às 10:00',
+        novidades: ['Testes automáticos: o resumo ganhou borda e fundo coloridos (vermelho se há falha, verde se está tudo certo) e as falhas aparecem num cartão "Falhas" logo no topo, com o grupo, o nome do teste e a mensagem — sem precisar rolar a lista toda.', 'Os testes que passaram ficam recolhidos em "Todos os testes" (abertos só quando está tudo certo); grupos com falha ficam em vermelho.'],
+        implementado: ['js/70: testesRender com cartão de resumo colorido, cartão de falhas e lista recolhível por grupo; mensagem do erro em linha própria para quebrar bem no iPhone'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Tela de testes automáticos destaca as falhas'],
+        testar: ['Mais › Testes automáticos › Rodar: com tudo certo, o resumo fica verde; se algum teste falhar, o cartão "Falhas" aparece em vermelho no topo']
+    },
+    {
         numero: '2.96.39', nome: 'Saída de texto/PDF: fornecedor sai com o apelido atual', status: 'concluida', data: '15/12/2026 às 09:10',
         novidades: ['A saída de texto e o PDF do Protocolo de Repasse agora usam o apelido ATUAL do fornecedor no cadastro SP Data (ex.: "VISUAL" em vez de "VISUAL COMERCIO"), retroativamente, sem editar nota por nota.', 'O nome gravado na nota não é alterado. Fornecedor sem apelido (ou que não dá para identificar com segurança) continua saindo com o nome gravado.', 'Só a saída mudou: ordem, colunas (TAB) e formato iguais; cartões, cotação, auditoria e demais telas não foram mexidos.'],
         implementado: ['js/06: fornecedorDaNotaNaSaida (1º pelo vínculo nota → NF processada → CNPJ; 2º pelo nome gravado, só se casar com um único fornecedor do SP Data), apelidoAtualDoCnpj; getLinha usa o nome atual. O PDF herda porque lê a caixa de saída.', 'js/70: teste com apelido editado, sem vínculo, sem apelido e fornecedor desconhecido'],
@@ -4411,4 +4419,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.40';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.41';
