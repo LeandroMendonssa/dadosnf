@@ -28,11 +28,21 @@ function entradasPorProdutoSp(excluir) {
             if (!(preco > 0)) return;
             const k = String(it.codigoSpData);
             if (!mapa.has(k)) mapa.set(k, []);
-            mapa.get(k).push({ nfId: nf.id, nf: nf.nf, serie: nf.serie, data: dataISOSimples(nf.emissao) || dataISOSimples(nf.processadoEm), quando: String(nf.processadoEm || ''), forn: forn(nf), qtd, preco, xProd: it.xProd || '', lote: it.lote || '', validade: it.validade || '', pedido: String(it.pedidoItem || nf.pedido || '') });
+            mapa.get(k).push({ nfId: nf.id, nf: nf.nf, serie: nf.serie, data: dataISOSimples(nf.emissao) || dataISOSimples(nf.processadoEm), quando: String(nf.processadoEm || ''), forn: forn(nf), cnpj: nf.cnpjFornecedor || '', qtd, preco, xProd: it.xProd || '', lote: it.lote || '', validade: it.validade || '', pedido: String(it.pedidoItem || nf.pedido || '') });
         });
     });
     mapa.forEach(l => l.sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : (a.quando < b.quando ? 1 : -1))));
     return mapa;
+}
+
+// 2.96.45: item da cotação (do pedido da entrada) ligado ao produto: dá a marca (fabricante) e a descrição que o fornecedor/SmartCompras mostra. Só olha dados já carregados.
+function itemCotacaoDaEntradaSp(codigoSp, e) {
+    if (!e || !e.pedido) return null;
+    const cods = new Set((listaAssociacoesSpData || []).filter(a => String(a.spDataCodigo) === String(codigoSp)).map(a => String(a.codigoSmartCompras)));
+    if (!cods.size) return null;
+    const c = (listaCotacoes || []).find(x => String(x.pedido) === String(e.pedido)); if (!c) return null;
+    const its = (c.itens || []).filter(i => cods.has(String(i.codProduto)));
+    return its.find(i => e.cnpj && i.cnpjFornecedor && mesmoCnpj(i.cnpjFornecedor, e.cnpj)) || its[0] || null;
 }
 
 function cotacoesDoProdutoSp(codigo) {
@@ -102,7 +112,11 @@ function corpoHistProd(p, ent, marcadas) {
             const selo = c.ok ? (c.fora ? `<span class="xml-item-badge vencida">${pctHistProd(c.desvio)} da mediana</span>` : '<span class="xml-item-badge pronto">dentro do esperado</span>') : '<span class="xml-item-badge neutro">histórico insuficiente</span>';
             const bNf = `<button type="button" class="central-status-toggle" onclick="abrirEditorNf('${escRel(e.nfId)}')">Abrir NF ${escRel(e.nf)}</button>`;
             const bCot = e.pedido ? `<button type="button" class="central-status-toggle" onclick="abrirCentralPedido('${escRel(e.pedido)}')">Abrir cotação ${escRel(e.pedido)}</button>` : '';
-            return linha(`${dataBrHistProd(e.data)} · NF ${escRel(e.nf)} — ${brlHistProd(e.preco)}`, `${escRel(e.forn)} · ${formatValorBR(e.qtd).replace(/,00$/, '')} ${escRel(p.unidade || '')}<br>Descrição na NF: ${escRel(e.xProd)}`, `<div>${selo}</div>`, bNf + bCot);
+            const ci = itemCotacaoDaEntradaSp(p.codigo, e);   // 2.96.45
+            const marca = ci && ci.fabricante && ci.fabricante !== '---' ? ci.fabricante : '';
+            const descCot = ci ? (ci.descricao || ci.nomeOficial || '') : '';
+            const total = Number.isFinite(e.qtd) && e.qtd > 0 ? ` · total ${brlHistProd(e.qtd * e.preco)}` : '';
+            return linha(`${dataBrHistProd(e.data)} · NF ${escRel(e.nf)} — ${brlHistProd(e.preco)}`, `${escRel(e.forn)} · ${formatValorBR(e.qtd).replace(/,00$/, '')} ${escRel(p.unidade || '')}${total}${marca ? '<br>Marca: ' + escRel(marca) : ''}<br>Descrição na NF: ${escRel(e.xProd)}${descCot ? '<br>Descrição na cotação: ' + escRel(descCot) : ''}`, `<div>${selo}</div>`, bNf + bCot);
         }).join('');
     }
     if (histProdAba === 'fornecedores') {
@@ -144,4 +158,4 @@ function verificacoesPrecoHistoricoXml() {
 }
 
 envolverComRetorno('abrirHistoricoProdutoSp'); // o "Voltar" devolve à tela de onde veio (ex.: Entrada de NF)
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/75-historico-produto.js'] = '2.96.41';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/75-historico-produto.js'] = '2.96.45';

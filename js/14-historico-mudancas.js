@@ -16,15 +16,16 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.44', nome: 'Busca de produto na tela inicial não some mais', status: 'atual', data: '16/12/2026 às 10:30',
+        numero: '2.96.45', nome: 'Histórico do produto: preço total, marca e descrição da cotação', status: 'atual', data: '16/12/2026 às 14:50',
         novidades: [
-            'Tela inicial: ao pesquisar um produto (ex.: propofol), os resultados não desaparecem mais ao rolar a tela, e continuam lá quando você abre um item e volta.',
-            'O texto digitado no campo de busca também volta junto com os resultados.'
+            'Histórico do produto > Entradas: cada entrada mostra o preço total (quantidade × preço unitário).',
+            'Quando a entrada tem cotação ligada ao produto, aparecem a marca (fabricante da cotação) e a "Descrição na cotação", ao lado da descrição que veio na NF.',
+            'Nada novo é lido do banco: usa só os dados que o app já tem carregados.'
         ],
-        implementado: ['js/48: o termo da busca de produto fica guardado (iniBuscaTermo); renderInicio agora chama renderInicioBase e restaura campo e resultados depois de cada redesenho da tela inicial', 'js/70: teste do redesenho da tela inicial mantendo a busca'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/48-inicio-lote.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Busca de produto da tela inicial sobrevive ao redesenho da tela'],
-        testar: ['Tela inicial: busque "propofol", role a lista e espere alguns segundos: os resultados devem ficar', 'Toque em um item da busca, depois em Voltar: o texto e os resultados devem estar lá']
+        implementado: ['js/75: total por entrada, itemCotacaoDaEntradaSp (marca e descrição do item da cotação do pedido da entrada, preferindo o mesmo CNPJ)', 'js/70: teste do item da cotação da entrada'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js', 'js/75-historico-produto.js'],
+        mudou: ['Total, marca e descrição da cotação nas entradas do histórico do produto'],
+        testar: ['Configurações > Produtos SP Data > Histórico: cada entrada mostra "total R$ …"', 'Entrada com cotação associada: aparecem Marca e "Descrição na cotação"; sem cotação, só a descrição da NF']
     },
 ];
 
@@ -33,12 +34,12 @@ const HISTORICO_FASES = [
 // a entrada atual no código, os arquivos de versões antigas perderiam a versão esperada.
 // Ao fazer uma versão nova, acrescente aqui cada arquivo da entrada nova com a versão nova.
 const HISTORICO_ARQUIVOS = {
-    'js/75-historico-produto.js': '2.96.41',
-    'index.html': '2.96.44',
-    'style.css': '2.96.44',
-    'js/14-historico-mudancas.js': '2.96.44',
+    'js/75-historico-produto.js': '2.96.45',
+    'index.html': '2.96.45',
+    'style.css': '2.96.45',
+    'js/14-historico-mudancas.js': '2.96.45',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.44',
+    'js/70-testes-automaticos.js': '2.96.45',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.33',
@@ -117,8 +118,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.38',
-    'sw.js': '2.96.44',
-    'js/74-historico-legado.js': '2.96.44',
+    'sw.js': '2.96.45',
+    'js/74-historico-legado.js': '2.96.45',
 };
 
 // ===================================================================
@@ -648,4 +649,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.44';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.45';

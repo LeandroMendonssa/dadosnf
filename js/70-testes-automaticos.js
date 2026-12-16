@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.44', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.45', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -1886,4 +1886,16 @@ teste('Tela inicial', 'Busca de produto continua depois de redesenhar a tela', (
     _ok(String(renderInicio).includes('renderInicioBase') && String(renderInicio).includes('iniBuscaTermo'), 'renderInicio não restaura a busca');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.44';
+// ---- 2.96.45: histórico do produto traz marca e descrição da cotação da entrada
+teste('Histórico do produto', 'Item da cotação da entrada (marca e descrição)', () => {
+    const ba = listaAssociacoesSpData, bc = listaCotacoes;
+    try {
+        listaAssociacoesSpData = [{ codigoSmartCompras: '55', spDataCodigo: '3321' }];
+        listaCotacoes = [{ pedido: '1770', itens: [{ codProduto: '55', cnpjFornecedor: '11222333000144', fabricante: 'GE', descricao: 'IOEXOL 300 FR 50ML' }, { codProduto: '55', cnpjFornecedor: '99888777000166', fabricante: 'XX', descricao: 'outra' }] }];
+        const ci = itemCotacaoDaEntradaSp('3321', { pedido: '1770', cnpj: '11222333000144' });
+        _ok(ci && ci.fabricante === 'GE', 'escolheu o item do mesmo CNPJ');
+        _ok(itemCotacaoDaEntradaSp('3321', { pedido: '9999' }) === null, 'pedido sem cotação não acha item');
+    } finally { listaAssociacoesSpData = ba; listaCotacoes = bc; }
+});
+
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.45';

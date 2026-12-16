@@ -4,6 +4,17 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.44', nome: 'Busca de produto na tela inicial não some mais', status: 'concluida', data: '16/12/2026 às 10:30',
+        novidades: [
+            'Tela inicial: ao pesquisar um produto (ex.: propofol), os resultados não desaparecem mais ao rolar a tela, e continuam lá quando você abre um item e volta.',
+            'O texto digitado no campo de busca também volta junto com os resultados.'
+        ],
+        implementado: ['js/48: o termo da busca de produto fica guardado (iniBuscaTermo); renderInicio agora chama renderInicioBase e restaura campo e resultados depois de cada redesenho da tela inicial', 'js/70: teste do redesenho da tela inicial mantendo a busca'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/48-inicio-lote.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Busca de produto da tela inicial sobrevive ao redesenho da tela'],
+        testar: ['Tela inicial: busque "propofol", role a lista e espere alguns segundos: os resultados devem ficar', 'Toque em um item da busca, depois em Voltar: o texto e os resultados devem estar lá']
+    },
+    {
         numero: '2.96.43', nome: 'Resumo sem histórico de edição, Outro em Pendências, cartões de Produtos SP Data', status: 'concluida', data: '16/12/2026 às 11:00',
         novidades: [
             'Resumo de pendências e relatório de Auditorias: o histórico de edição ("Editada", "Observação: de … para …") não vaza mais para o texto. Só sai a observação que você escreveu na ocorrência.',
@@ -4460,4 +4471,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.44';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.45';
