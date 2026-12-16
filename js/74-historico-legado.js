@@ -4,6 +4,18 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.45', nome: 'Histórico do produto: preço total, marca e descrição da cotação', status: 'concluida', data: '16/12/2026 às 14:50',
+        novidades: [
+            'Histórico do produto > Entradas: cada entrada mostra o preço total (quantidade × preço unitário).',
+            'Quando a entrada tem cotação ligada ao produto, aparecem a marca (fabricante da cotação) e a "Descrição na cotação", ao lado da descrição que veio na NF.',
+            'Nada novo é lido do banco: usa só os dados que o app já tem carregados.'
+        ],
+        implementado: ['js/75: total por entrada, itemCotacaoDaEntradaSp (marca e descrição do item da cotação do pedido da entrada, preferindo o mesmo CNPJ)', 'js/70: teste do item da cotação da entrada'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js', 'js/75-historico-produto.js'],
+        mudou: ['Total, marca e descrição da cotação nas entradas do histórico do produto'],
+        testar: ['Configurações > Produtos SP Data > Histórico: cada entrada mostra "total R$ …"', 'Entrada com cotação associada: aparecem Marca e "Descrição na cotação"; sem cotação, só a descrição da NF']
+    },
+    {
         numero: '2.96.44', nome: 'Busca de produto na tela inicial não some mais', status: 'concluida', data: '16/12/2026 às 10:30',
         novidades: [
             'Tela inicial: ao pesquisar um produto (ex.: propofol), os resultados não desaparecem mais ao rolar a tela, e continuam lá quando você abre um item e volta.',
@@ -4471,4 +4483,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.45';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.46';

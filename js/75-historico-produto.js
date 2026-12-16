@@ -96,7 +96,7 @@ function renderHistoricoProdutoSp() {
            <div class="actions-row"><button class="actions-button is-success" onclick="salvarNomeProdutoSpData('${escRel(p.codigo)}','histprod')"><span class="icon-wrapper"><i class="fa-solid fa-check"></i></span> Salvar</button><button class="actions-button is-neutral" onclick="histProdAlternarEdicao()">Cancelar</button></div>`
         : `<div><div class="nota-info">${escRel(p.nome || '')}</div><div class="nota-detalhes" style="margin:4px 0 0">${escRel(p.codigo)}${p.unidade ? ' · unidade ' + escRel(p.unidade) : ''}${p.apresentacao ? ' · ' + escRel(p.apresentacao) : ''}${p.fatorFixo > 0 ? ' · fator fixo ' + p.fatorFixo : ''}</div></div>
            <div class="actions-row" style="margin:0;justify-content:flex-start"><button type="button" class="central-status-toggle" onclick="histProdAlternarEdicao()">Editar cadastro</button></div>`;
-    const tiles = `<div class="hist-prod-tiles"><div><span>Última entrada</span><b>${ult ? brlHistProd(ult.preco) : '—'}</b></div><div><span>Mediana anterior</span><b>${cu && cu.ok ? brlHistProd(cu.med) : '—'}</b></div><div><span>Faixa</span><b>${fmtFaixa}</b></div></div>`;
+    const tiles = `<div class="hist-prod-tiles"><div><span>Última entrada</span><b>${ult ? brlHistProd(ult.preco) : '—'}</b></div><div><span>Mediana anterior</span><b>${cu && cu.ok ? brlHistProd(cu.med) : '—'}</b></div><div class="hp-faixa"><span>Faixa de preço</span><b>R$ ${fmtFaixa}</b></div></div>`;
     const aviso = nFora ? `<div class="nfe-alerta"><div class="nfe-alerta-txt"><b>${nFora} ${nFora > 1 ? 'entradas fora' : 'entrada fora'} da média.</b> Cada entrada é comparada com a mediana das ${HIST_PROD_N_BASE} anteriores; ${HIST_PROD_LIMITE}% ou mais vira aviso (selo vermelho abaixo).</div></div>` : '';
     const abas = [['entradas', 'Entradas'], ['fornecedores', 'Fornecedores'], ['lotes', 'Lotes'], ['cotacoes', 'Cotações']];
     const barra = `<div class="xml-filtro-toggle central-abas">${abas.map(([k, r]) => `<button type="button" class="xml-filtro-btn${histProdAba === k ? ' active' : ''}" onclick="histProdAba_('${k}')">${r}</button>`).join('')}</div>`;
@@ -116,7 +116,7 @@ function corpoHistProd(p, ent, marcadas) {
             const marca = ci && ci.fabricante && ci.fabricante !== '---' ? ci.fabricante : '';
             const descCot = ci ? (ci.descricao || ci.nomeOficial || '') : '';
             const total = Number.isFinite(e.qtd) && e.qtd > 0 ? ` · total ${brlHistProd(e.qtd * e.preco)}` : '';
-            return linha(`${dataBrHistProd(e.data)} · NF ${escRel(e.nf)} — ${brlHistProd(e.preco)}`, `${escRel(e.forn)} · ${formatValorBR(e.qtd).replace(/,00$/, '')} ${escRel(p.unidade || '')}${total}${marca ? '<br>Marca: ' + escRel(marca) : ''}<br>Descrição na NF: ${escRel(e.xProd)}${descCot ? '<br>Descrição na cotação: ' + escRel(descCot) : ''}`, `<div>${selo}</div>`, bNf + bCot);
+            return linha(`<span class="hp-topo"><span class="hp-data">${dataBrHistProd(e.data)} · NF ${escRel(e.nf)}</span><b class="hp-preco">${brlHistProd(e.preco)}</b></span>`, `${escRel(e.forn)} · ${formatValorBR(e.qtd).replace(/,00$/, '')} ${escRel(p.unidade || '')}${total}${marca ? '<br>Marca: ' + escRel(marca) : ''}<br>Descrição na NF: ${escRel(e.xProd)}${descCot ? '<br>Descrição na cotação: ' + escRel(descCot) : ''}`, `<div class="hp-selo">${selo}</div>`, bNf + bCot);
         }).join('');
     }
     if (histProdAba === 'fornecedores') {
@@ -158,4 +158,4 @@ function verificacoesPrecoHistoricoXml() {
 }
 
 envolverComRetorno('abrirHistoricoProdutoSp'); // o "Voltar" devolve à tela de onde veio (ex.: Entrada de NF)
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/75-historico-produto.js'] = '2.96.45';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/75-historico-produto.js'] = '2.96.46';

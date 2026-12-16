@@ -16,16 +16,16 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.45', nome: 'Histórico do produto: preço total, marca e descrição da cotação', status: 'atual', data: '16/12/2026 às 14:50',
+        numero: '2.96.46', nome: 'Histórico do produto mais destacado', status: 'atual', data: '16/12/2026 às 19:30',
         novidades: [
-            'Histórico do produto > Entradas: cada entrada mostra o preço total (quantidade × preço unitário).',
-            'Quando a entrada tem cotação ligada ao produto, aparecem a marca (fabricante da cotação) e a "Descrição na cotação", ao lado da descrição que veio na NF.',
-            'Nada novo é lido do banco: usa só os dados que o app já tem carregados.'
+            'Histórico do produto: o preço de cada entrada ficou maior e em negrito, alinhado à direita.',
+            'Os selos "dentro do esperado" e "fora da mediana" ganharam mais contraste (fundo mais forte e borda).',
+            'A faixa de preço virou um destaque em largura total, e Última entrada e Mediana anterior dividem a linha de cima.'
         ],
-        implementado: ['js/75: total por entrada, itemCotacaoDaEntradaSp (marca e descrição do item da cotação do pedido da entrada, preferindo o mesmo CNPJ)', 'js/70: teste do item da cotação da entrada'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js', 'js/75-historico-produto.js'],
-        mudou: ['Total, marca e descrição da cotação nas entradas do histórico do produto'],
-        testar: ['Configurações > Produtos SP Data > Histórico: cada entrada mostra "total R$ …"', 'Entrada com cotação associada: aparecem Marca e "Descrição na cotação"; sem cotação, só a descrição da NF']
+        implementado: ['js/75: marcação hp-topo/hp-preco/hp-selo/hp-faixa', 'style.css: estilos do histórico do produto'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/74-historico-legado.js', 'js/75-historico-produto.js'],
+        mudou: ['Visual do Histórico do produto mais parecido com o protótipo'],
+        testar: ['Produtos SP Data > Histórico: preço grande à direita, selos bem visíveis, faixa de preço em destaque; confira no claro e no escuro']
     },
 ];
 
@@ -34,10 +34,10 @@ const HISTORICO_FASES = [
 // a entrada atual no código, os arquivos de versões antigas perderiam a versão esperada.
 // Ao fazer uma versão nova, acrescente aqui cada arquivo da entrada nova com a versão nova.
 const HISTORICO_ARQUIVOS = {
-    'js/75-historico-produto.js': '2.96.45',
-    'index.html': '2.96.45',
-    'style.css': '2.96.45',
-    'js/14-historico-mudancas.js': '2.96.45',
+    'js/75-historico-produto.js': '2.96.46',
+    'index.html': '2.96.46',
+    'style.css': '2.96.46',
+    'js/14-historico-mudancas.js': '2.96.46',
     'js/23-conferencia-automatica.js': '2.96.24',
     'js/70-testes-automaticos.js': '2.96.45',
     'atualizar.html': '2.96.16',
@@ -118,8 +118,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.38',
-    'sw.js': '2.96.45',
-    'js/74-historico-legado.js': '2.96.45',
+    'sw.js': '2.96.46',
+    'js/74-historico-legado.js': '2.96.46',
 };
 
 // ===================================================================
@@ -649,4 +649,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.45';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.46';
