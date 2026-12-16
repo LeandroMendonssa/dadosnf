@@ -234,6 +234,8 @@ function textoOcorrenciaUnica(tipo, c) {
 // 2.10.5: auditorias ANTIGAS guardavam o produto em d.campos (um só) em vez de d.materiais[]. Sem isso, o relatório não mostrava o produto
 // e três divergências diferentes pareciam a mesma. Esta função devolve sempre a lista de materiais, qualquer que seja o formato gravado.
 // 2.76.0: pendência avulsa (NF pendente / cotação pendente): não depende de pedido nem de NF
+// 2.96.43: a aba Auditoria > Pendências também lista a ocorrência "Outro" (ela não se liga a um tipo avulso nem sempre a um item da cotação e sumia das listas)
+function divNaListaPendencias(d) { return divAvulsa(d) || !!(d && d.tipo === 'outro'); }
 function divAvulsa(d) { return !!(d && (TIPOS_DIVERGENCIA_AUDITORIA[d.tipo] || {}).avulsa); }
 function materiaisDaDivergencia(d) {
     if (!d) return [];
@@ -1260,4 +1262,4 @@ function inserirTabelaAnotacao(linhas, colunas) {
     fecharPopoversRte();
     agendarAutoSaveAnotacao();
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/09-anotacoes.js'] = '2.88.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/09-anotacoes.js'] = '2.96.43';

@@ -4,6 +4,21 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.42', nome: 'Resumo de pendências: relatadas e observações por padrão, devolução pendente', status: 'concluida', data: '16/12/2026 às 08:30',
+        novidades: [
+            'Resumo de pendências: a pendência relatada e ainda não resolvida (ex.: agulha raqui não entregue) agora sai por padrão, sem precisar ligar duas caixas. A caixa "Já relatadas" continua lá, já ligada.',
+            'A observação da ocorrência (a que você escreve na divergência e a observação de status, como "Vai ser faturado na próxima nota") sai logo abaixo do item no Resumo, também nas relatadas. A caixa "Observação da ocorrência" já vem ligada. As escolhas antigas das caixas foram zeradas para valerem os novos padrões.',
+            'Resumo de pendências: nova caixa "Incluir produtos pendentes", igual à do relatório de Fornecedores a chegar: sob cada fornecedor que não entregou saem os produtos que faltam, com a quantidade.',
+            'Novo tipo de ocorrência "Devolução pendente" (Nova Auditoria): o texto gerado diz "devolução pendente" e ela entra no Resumo por padrão, num bloco "DEVOLUÇÃO PENDENTE:", como as pendências avulsas.',
+            'Relatório "Auditorias do período": a observação da ocorrência sai junto do item e a "Observações da auditoria" vem marcada por padrão.',
+            'Não faturado resolvido pela NF: agora também baixa a ocorrência quando a NF fatura o produto (SP Data) mesmo sem ligar ao item da cotação, e nos outros caminhos de salvar a NF.'
+        ],
+        implementado: ['js/47: RP_PADRAO (rel e obs ligados), RP_CHAVE V2, filtrarResumoPedido (relatada passa só por "Já relatadas"), obsDaDivergencia, observação por item, produtosPendentesFornecedorResumo, bloco DEVOLUÇÃO PENDENTE', 'js/12: tipo devolucao_pendente (avulsa); js/01: modelo do texto', 'js/55: observação da ocorrência no relatório de auditorias, caixa ligada por padrão', 'js/11: resolverNaoFaturadosPelaNf também por produto SP Data; js/12: chama nos outros caminhos de salvar', 'index.html: caixa "Incluir produtos pendentes"'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/01-nucleo-config-estado.js', 'js/11-central-pedido.js', 'js/12-recurso-lote-rastro.js', 'js/14-historico-mudancas.js', 'js/47-resumo-pendencias.js', 'js/55-hub-relatorios.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Resumo de pendências traz relatadas, observações e devolução pendente por padrão', 'Caixa Incluir produtos pendentes no Resumo', 'Tipo Devolução pendente na Auditoria'],
+        testar: ['Resumo de pendências: a agulha raqui relatada do pedido 1764 deve aparecer sem mexer nas caixas, com a observação logo abaixo', 'Resumo: ligue "Incluir produtos pendentes" e confira os produtos sob "Não entregaram"', 'Nova Auditoria > tipo "Devolução pendente": o texto sai "…, devolução pendente." e o Resumo mostra o bloco DEVOLUÇÃO PENDENTE', 'Mais > Relatórios > Auditorias do período: a observação da ocorrência aparece sob o item']
+    },
+    {
         numero: '2.96.41', nome: 'Histórico do produto e aviso de preço fora da média', status: 'concluida', data: '15/12/2026 às 19:30',
         novidades: [
             'Produtos SP Data ganhou o botão "Histórico" em cada produto: abre uma tela com as últimas entradas (NF, data, quantidade, preço), os fornecedores, os lotes e validades e as cotações em que o produto apareceu. Cada entrada e cada cotação tem botão para abrir a NF e o pedido no app.',
@@ -4432,4 +4447,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.42';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.43';

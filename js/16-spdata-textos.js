@@ -194,14 +194,17 @@ function renderListaProdutosSpData() {
                 </div>
             </div>`;
         }
-        return `<div class="nota-item" style="flex-direction:column;align-items:stretch;gap:4px;${inativo ? 'opacity:0.55;' : ''}">
+        // 2.96.43: card compacto no padrão das anotações (texto em cima, ações em ícones na linha de baixo); antes eram 4 botões grandes
+        const ign = !!p.ignorarDivergenciaUnidade;
+        const det = [p.unidade ? 'Unidade: ' + escRel(p.unidade) : '', p.apresentacao ? escRel(p.apresentacao) : '', p.fatorFixo > 0 ? 'Fator fixo: ' + p.fatorFixo : '', ign ? 'unidade não conferida' : ''].filter(Boolean).join(' · ');
+        return `<div class="nota-item anotacao-item" style="${inativo ? 'opacity:0.55;' : ''}">
             <div class="nota-info">${escRel(p.codigo)} — ${escRel(p.nome || '')}${inativo ? ' <span style="font-size:12px;color:var(--button-danger);">(inativo)</span>' : ''}</div>
-            <div class="nota-detalhes">${p.unidade ? 'Unidade: ' + escRel(p.unidade) : ''}${p.apresentacao ? (p.unidade ? ' · ' : '') + escRel(p.apresentacao) : ''}${p.fatorFixo > 0 ? (p.unidade ? ' · ' : '') + 'Fator fixo: ' + p.fatorFixo : ''}</div>
-            <div class="actions-row">
-                <button type="button" class="central-status-toggle" onclick="toggleEditarNomeProdutoSpData('${p.codigo}')">Editar</button>
-                <button type="button" class="central-status-toggle" onclick="abrirHistoricoProdutoSp('${p.codigo}')">Histórico</button>
-                <button type="button" class="central-status-toggle" onclick="alternarAtivoProdutoSpData('${p.codigo}')">${inativo ? 'Reativar' : 'Inativar'}</button>
-                <button type="button" class="central-status-toggle" onclick="alternarIgnorarDivergenciaProdutoSpData('${p.codigo}')">${p.ignorarDivergenciaUnidade ? 'Voltar a conferir unidade' : 'Ignorar divergência de unidade'}</button>
+            <div class="nota-detalhes">${det}</div>
+            <div class="anotacao-card-actions">
+                <button type="button" class="anotacao-icon-btn" title="Editar" aria-label="Editar" onclick="toggleEditarNomeProdutoSpData('${p.codigo}')"><i class="fa-solid fa-pen"></i></button>
+                <button type="button" class="anotacao-icon-btn" title="Histórico do produto" aria-label="Histórico do produto" onclick="abrirHistoricoProdutoSp('${p.codigo}')"><i class="fa-solid fa-clock-rotate-left"></i></button>
+                <button type="button" class="anotacao-icon-btn ${ign ? 'is-flagged' : ''}" title="${ign ? 'Voltar a conferir divergência de unidade' : 'Ignorar divergência de unidade'}" aria-label="${ign ? 'Voltar a conferir divergência de unidade' : 'Ignorar divergência de unidade'}" onclick="alternarIgnorarDivergenciaProdutoSpData('${p.codigo}')"><i class="fa-solid fa-scale-unbalanced"></i></button>
+                <button type="button" class="anotacao-icon-btn ${inativo ? 'is-done' : ''}" title="${inativo ? 'Reativar' : 'Inativar'}" aria-label="${inativo ? 'Reativar' : 'Inativar'}" onclick="alternarAtivoProdutoSpData('${p.codigo}')"><i class="fa-solid ${inativo ? 'fa-eye' : 'fa-eye-slash'}"></i></button>
             </div>
         </div>`;
     }).join('');
@@ -786,5 +789,5 @@ async function salvarAuditoriaComoAnotacao() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/16-spdata-textos.js'] = '2.96.41';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/16-spdata-textos.js'] = '2.96.43';
 // leandromendonssa

@@ -38,7 +38,7 @@ function dvcLista() {
     const r = [];
     if (dvcModo === 'avulsa') {   // todas as pendências avulsas, de qualquer anotação de auditoria (não dependem de pedido)
         (listaAnotacoes || []).forEach(nota => (nota.ocorrencias || []).forEach((oc, ocIdx) => (oc.divergencias || []).forEach((d, divIdx) => {
-            if (!divAvulsa(d)) return;
+            if (!divNaListaPendencias(d)) return;
             r.push({ key: `${nota.id}~${ocIdx}-${divIdx}`, d, oc, ocIdx, divIdx, anotId: nota.id, pedido: nota.pedido || '' });
         })));
         const aberto = x => ['pendente', 'gerada'].includes(dvcStatusDe(x.d)) ? 0 : 1;
@@ -53,7 +53,7 @@ function dvcLista() {
 }
 function dvcContagemAvulsasAbertas() {
     let n = 0;
-    (listaAnotacoes || []).forEach(nota => (nota.ocorrencias || []).forEach(oc => (oc.divergencias || []).forEach(d => { if (divAvulsa(d) && ['pendente', 'gerada'].includes(dvcStatusDe(d))) n++; })));
+    (listaAnotacoes || []).forEach(nota => (nota.ocorrencias || []).forEach(oc => (oc.divergencias || []).forEach(d => { if (divNaListaPendencias(d) && ['pendente', 'gerada'].includes(dvcStatusDe(d))) n++; })));
     return n;
 }
 function dvcNomeForn(oc) { return upAud(nomeExibicaoFornecedor(oc.fornecedor, oc.fornecedorCnpj) || oc.fornecedor || 'Fornecedor não identificado'); }
@@ -370,7 +370,7 @@ function dvcHtmlEditor() {
         <div class="campo"><label>Tipo de divergência</label><select class="form-field" onchange="dvcMudarTipo(this.value)"><option value="">Selecione...</option>${opcoes}</select></div>
         ${corpo}
         <div class="campo"><label>Status</label><div class="dvc-st-grid">${stBts}</div></div>
-        <div class="campo"><label>Observação do status (opcional)</label><input type="text" class="form-field" oninput="dvcObsStatus(this.value)" value="${escRel(n.obsStatus || '').replace(/"/g, '&quot;')}"></div></div>
+        </div>
         <div class="card"><div class="dvc-diff" id="dvc-diff" style="margin:0;"></div>
         <p class="xml-item-meta" style="margin:10px 0 0;">Ao salvar, a divergência continua ligada a este produto, a este pedido e a esta NF. As notificações passam a usar os valores novos. A versão anterior fica guardada no histórico e nada é apagado.</p></div>
         <div class="actions-row dvc-acoes">
@@ -490,4 +490,4 @@ function dvcRenderAlteracoes(pedido) {
 })();
 // a tela de edição é uma "sub-tela" da Central do Pedido (botão Voltar no topo e transição de entrada/saída)
 if (typeof closeBtnBackScreen !== 'undefined') { closeBtnBackScreen['screen-div-editar'] = 'screen-central-pedido'; screenParentMap['screen-div-editar'] = screenParentMap['screen-central-pedido'] || 'screen-cotacoes'; }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/71-divergencias-cards.js'] = '2.96.37';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/71-divergencias-cards.js'] = '2.96.43';

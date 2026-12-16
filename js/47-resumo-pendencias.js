@@ -29,12 +29,11 @@ function dataExtensoResumo() { const s = new Date().toLocaleDateString('pt-BR', 
 // 2.76.0: 'rel' = incluir também as divergências já relatadas (e ainda não resolvidas); 'av' = pendências avulsas (NF pendente / cotação pendente), sem pedido
 // 2.96.42: pendência relatada e não resolvida (rel) e a observação da ocorrência (obs) saem por padrão; 'prod' = incluir os produtos pendentes dos fornecedores que não entregaram (igual ao relatório de Fornecedores a chegar)
 const RP_TIPOS = ['nao', 'nf', 'div', 'obs', 'av', 'rel', 'prod'], RP_PADRAO = { nao: true, nf: true, div: false, obs: true, av: true, rel: true, prod: false };
-// Observação da ocorrência: a que foi escrita na divergência e a última observação de status (ex.: "Vai ser faturado na próxima nota")
+// Observação da ocorrência (campo escrito na divergência)
 function obsDaDivergencia(d) {
-    const o = [], a = String((d && d.observacao) || '').trim(); if (a) o.push(a);
-    const h = ((d && d.historico) || []).slice().reverse().find(x => x.tipo !== 'identificacao' && x.tipo !== 'relato' && String(x.observacao || '').trim());
-    if (h && !o.includes(String(h.observacao).trim())) o.push(String(h.observacao).trim());
-    return o;
+    // 2.96.43: só o campo "Observação da ocorrência". O histórico ("Editada", "de X para Y", observação de troca de status) é da tela de histórico e nunca vai para relatório.
+    const a = String((d && d.observacao) || '').trim();
+    return a ? [a] : [];
 }
 function dadosResumoPendenciasPedido(pedido) {
     const d = dadosRelatorioCotacao(pedido); if (!d) return null;
@@ -442,4 +441,4 @@ async function baixarRelRapido(formato) {
     } catch (err) { console.error('Relatório rápido:', err); toast('✕ Erro ao gerar o arquivo.'); }
 }
 window.abrirRelRapido = abrirRelRapido; window.relRapidoAtualizar = relRapidoAtualizar; window.copiarRelRapido = copiarRelRapido; window.baixarRelRapido = baixarRelRapido;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/47-resumo-pendencias.js'] = '2.96.42';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/47-resumo-pendencias.js'] = '2.96.43';

@@ -16,19 +16,17 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.42', nome: 'Resumo de pendências: relatadas e observações por padrão, devolução pendente', status: 'atual', data: '16/12/2026 às 08:30',
+        numero: '2.96.43', nome: 'Resumo sem histórico de edição, Outro em Pendências, cartões de Produtos SP Data', status: 'atual', data: '16/12/2026 às 11:00',
         novidades: [
-            'Resumo de pendências: a pendência relatada e ainda não resolvida (ex.: agulha raqui não entregue) agora sai por padrão, sem precisar ligar duas caixas. A caixa "Já relatadas" continua lá, já ligada.',
-            'A observação da ocorrência (a que você escreve na divergência e a observação de status, como "Vai ser faturado na próxima nota") sai logo abaixo do item no Resumo, também nas relatadas. A caixa "Observação da ocorrência" já vem ligada. As escolhas antigas das caixas foram zeradas para valerem os novos padrões.',
-            'Resumo de pendências: nova caixa "Incluir produtos pendentes", igual à do relatório de Fornecedores a chegar: sob cada fornecedor que não entregou saem os produtos que faltam, com a quantidade.',
-            'Novo tipo de ocorrência "Devolução pendente" (Nova Auditoria): o texto gerado diz "devolução pendente" e ela entra no Resumo por padrão, num bloco "DEVOLUÇÃO PENDENTE:", como as pendências avulsas.',
-            'Relatório "Auditorias do período": a observação da ocorrência sai junto do item e a "Observações da auditoria" vem marcada por padrão.',
-            'Não faturado resolvido pela NF: agora também baixa a ocorrência quando a NF fatura o produto (SP Data) mesmo sem ligar ao item da cotação, e nos outros caminhos de salvar a NF.'
+            'Resumo de pendências e relatório de Auditorias: o histórico de edição ("Editada", "Observação: de … para …") não vaza mais para o texto. Só sai a observação que você escreveu na ocorrência.',
+            'Auditoria > Pendências: o tipo "Outro" voltou a aparecer na lista (e no contador) de pendências.',
+            'Editar divergência: o terceiro campo "Observação do status" foi removido; ficam só os dois campos de observação. O que já estava gravado no histórico continua lá.',
+            'Produtos SP Data: cada produto virou um cartão compacto, no mesmo estilo dos outros cartões do app, com ícones para Editar, Histórico, Ignorar divergência de unidade e Inativar/Reativar.'
         ],
-        implementado: ['js/47: RP_PADRAO (rel e obs ligados), RP_CHAVE V2, filtrarResumoPedido (relatada passa só por "Já relatadas"), obsDaDivergencia, observação por item, produtosPendentesFornecedorResumo, bloco DEVOLUÇÃO PENDENTE', 'js/12: tipo devolucao_pendente (avulsa); js/01: modelo do texto', 'js/55: observação da ocorrência no relatório de auditorias, caixa ligada por padrão', 'js/11: resolverNaoFaturadosPelaNf também por produto SP Data; js/12: chama nos outros caminhos de salvar', 'index.html: caixa "Incluir produtos pendentes"'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/01-nucleo-config-estado.js', 'js/11-central-pedido.js', 'js/12-recurso-lote-rastro.js', 'js/14-historico-mudancas.js', 'js/47-resumo-pendencias.js', 'js/55-hub-relatorios.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Resumo de pendências traz relatadas, observações e devolução pendente por padrão', 'Caixa Incluir produtos pendentes no Resumo', 'Tipo Devolução pendente na Auditoria'],
-        testar: ['Resumo de pendências: a agulha raqui relatada do pedido 1764 deve aparecer sem mexer nas caixas, com a observação logo abaixo', 'Resumo: ligue "Incluir produtos pendentes" e confira os produtos sob "Não entregaram"', 'Nova Auditoria > tipo "Devolução pendente": o texto sai "…, devolução pendente." e o Resumo mostra o bloco DEVOLUÇÃO PENDENTE', 'Mais > Relatórios > Auditorias do período: a observação da ocorrência aparece sob o item']
+        implementado: ['js/47: obsDaDivergencia devolve só a observação escrita (nunca o histórico)', 'js/09: divNaListaPendencias (avulsas + Outro)', 'js/71: dvcLista e contador usam divNaListaPendencias; campo Observação do status removido do formulário de edição', 'js/16: cartão compacto nota-item anotacao-item com botões anotacao-icon-btn', 'js/70: testes da observação sem histórico e do Outro nas pendências'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/09-anotacoes.js', 'js/14-historico-mudancas.js', 'js/16-spdata-textos.js', 'js/47-resumo-pendencias.js', 'js/70-testes-automaticos.js', 'js/71-divergencias-cards.js', 'js/74-historico-legado.js'],
+        mudou: ['Histórico de edição não entra mais no Resumo', 'Outro aparece em Pendências', 'Cartões de Produtos SP Data compactos'],
+        testar: ['Resumo de pendências do pedido 1764: a fita deve ter uma única linha Obs. e nenhuma "Editada" ou "de … para …"', 'Auditoria > Pendências: uma ocorrência do tipo Outro aparece na lista e no contador', 'Editar divergência: só dois campos de observação', 'Configurações > Produtos SP Data: cartões compactos com 4 ícones; toque em cada um (Editar, Histórico, Ignorar divergência, Inativar)']
     },
 ];
 
@@ -38,17 +36,17 @@ const HISTORICO_FASES = [
 // Ao fazer uma versão nova, acrescente aqui cada arquivo da entrada nova com a versão nova.
 const HISTORICO_ARQUIVOS = {
     'js/75-historico-produto.js': '2.96.41',
-    'index.html': '2.96.42',
-    'style.css': '2.96.42',
-    'js/14-historico-mudancas.js': '2.96.42',
+    'index.html': '2.96.43',
+    'style.css': '2.96.43',
+    'js/14-historico-mudancas.js': '2.96.43',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.42',
+    'js/70-testes-automaticos.js': '2.96.43',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.33',
     'js/11-central-pedido.js': '2.96.42',
     'js/33-verificacoes-entrada.js': '2.96.41',
-    'js/47-resumo-pendencias.js': '2.96.42',
+    'js/47-resumo-pendencias.js': '2.96.43',
     'js/48-inicio-lote.js': '2.96.10',
     'js/04-relatorios-base.js': '2.96.9',
     'js/55-hub-relatorios.js': '2.96.42',
@@ -56,7 +54,7 @@ const HISTORICO_ARQUIVOS = {
     'js/26-equipamentos.js': '2.96.7',
     'js/72-buscar-xml-chave.js': '2.96.7',
     'js/13-relatorios-divergencias.js': '2.96.33',
-    'js/16-spdata-textos.js': '2.96.41',
+    'js/16-spdata-textos.js': '2.96.43',
     'js/49-danfe.js': '2.96.35',
     'js/59-historico-smartcompras.js': '2.96.28',
     'favorito-cotacao.html': '2.95.2',
@@ -73,7 +71,7 @@ const HISTORICO_ARQUIVOS = {
     'js/43-verificar-arquivos.js': '2.96.18',
     'importar.html': '2.90.0',
     'js/61-cotacao-leve.js': '2.90.0',
-    'js/09-anotacoes.js': '2.88.0',
+    'js/09-anotacoes.js': '2.96.43',
     'js/30-navegacao.js': '2.88.0',
     'js/58-assistente-associacoes.js': '2.88.0',
     'js/17-historico-controle-nfs.js': '2.96.25',
@@ -86,7 +84,7 @@ const HISTORICO_ARQUIVOS = {
     'js/65-notas-pendentes.js': '2.79.0',
     'js/08-fornecedores-logo.js': '2.77.0',
     'js/39-central-auditoria.js': '2.96.37',
-    'js/71-divergencias-cards.js': '2.96.37',
+    'js/71-divergencias-cards.js': '2.96.43',
     'js/06-exportar-pdf.js': '2.96.39',
     'js/28-transicoes-ios.js': '2.96.26',
     'js/69-unir-fornecedores.js': '2.73.30',
@@ -121,8 +119,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.38',
-    'sw.js': '2.96.42',
-    'js/74-historico-legado.js': '2.96.42',
+    'sw.js': '2.96.43',
+    'js/74-historico-legado.js': '2.96.43',
 };
 
 // ===================================================================
@@ -652,4 +650,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.42';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.43';

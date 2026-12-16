@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.42', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.43', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -1497,8 +1497,11 @@ teste('Histórico do produto', 'entradas vêm das NFs processadas: ignora cancel
 teste('Resumo de pendências', 'relatada não resolvida e observação saem por padrão; devolução pendente é avulsa e sai com a observação', () => {
     _ok(typeof filtrarResumoPedido === 'function' && typeof obsDaDivergencia === 'function' && RP_PADRAO.rel === true && RP_PADRAO.obs === true, 'padrões/funções');
     _ok(divAvulsa({ tipo: 'devolucao_pendente' }) && TIPOS_DIVERGENCIA_AUDITORIA.devolucao_pendente, 'tipo devolução pendente ausente');
-    const obs = obsDaDivergencia({ observacao: 'confirmar com o fornecedor', historico: [{ tipo: 'identificacao', observacao: 'x' }, { tipo: 'relato', observacao: 'texto copiado' }, { tipo: 'reabertura', observacao: 'Vai ser faturado na próxima nota' }] });
-    _ok(obs.length === 2 && obs[1] === 'Vai ser faturado na próxima nota', 'observações: ' + JSON.stringify(obs));
+    const dh = { observacao: 'Vai ser faturado na próxima nota', historico: [{ tipo: 'identificacao', observacao: 'x' }, { tipo: 'edicao', observacao: 'Observação: de Vai ser faturado para Vai ser faturado' }, { tipo: 'edicao', observacao: 'Editada' }, { tipo: 'reabertura', observacao: 'troca de status' }] };
+    const obs = obsDaDivergencia(dh);
+    _ok(obs.length === 1 && obs[0] === 'Vai ser faturado na próxima nota', 'histórico nunca entra: ' + JSON.stringify(obs));
+    _ok(obsDaDivergencia({ historico: [{ tipo: 'edicao', observacao: 'Editada' }] }).length === 0, 'sem observação escrita não sai nada (nem "Editada")');
+    _ok(divNaListaPendencias({ tipo: 'outro' }) && divNaListaPendencias({ tipo: 'nf_pendente' }) && !divNaListaPendencias({ tipo: 'avariado' }), 'Outro e avulsas na aba Pendências');
     // linhas: uma divergência "não entregue" relatada (kind div, rel) + sua observação; uma não relatada de div (fica de fora por padrão)
     const r = { pedido: '1764', origem: '', nao: [], forn: [{ nome: 'DISTRILAF', linhas: [
         { k: 'div', t: 'AGULHA RAQUI, quantidade 50, não foi entregue.', nf: '155951', rel: true },
@@ -1876,4 +1879,4 @@ async function testesCopiar() {
     try { await navigator.clipboard.writeText(t); toast('✓ Resultado copiado!'); } catch (e) { toast('Não consegui copiar.'); }
 }
 window.testesRodar = testesRodar; window.testesRender = testesRender; window.testesCopiar = testesCopiar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.42';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.43';
