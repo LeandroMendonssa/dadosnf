@@ -16,16 +16,14 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.48', nome: 'Entrada de NF: aviso de valor total explica o que já foi salvo e o que falta', status: 'atual', data: '17/12/2026 às 09:00',
+        numero: '2.96.49', nome: 'Janelas de confirmação com botões sempre visíveis', status: 'atual', data: '17/12/2026 às 10:10',
         novidades: [
-            'Aviso "Valor total do pedido …": agora diz quanto foi cotado, quanto já está faturado e salvo em outras NFs (com os números das NFs), quanto vem nesta NF e quanto falta (ou sobra) para fechar o cotado.',
-            'Os itens ainda não faturados aparecem com o valor cotado de cada um. Se eles não explicam toda a diferença, o aviso diz quanto sobra sem explicação e pede para conferir preço ou quantidade.',
-            'Se nenhum item ficou sem faturar, o aviso diz que a diferença vem de preço ou quantidade.'
+            'Janela "Conferir códigos antes de gerar o XML" (e qualquer outra confirmação com texto longo): agora ela nunca passa da altura da tela. O texto rola dentro da janela e os botões Cancelar e Confirmar ficam sempre visíveis.'
         ],
-        implementado: ['js/10: nova mensagem do alerta/informativo de valor total (cotado, outras NFs salvas, esta NF, falta/sobra, itens sem faturar com valor, parte sem explicação)'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Texto do aviso de valor total na Entrada de NF'],
-        testar: ['Entrada de NF de um pedido parcial: o aviso deve listar cotado, já salvo em outras NFs, nesta NF e o que falta', 'Pedido sem NF salva antes: deve dizer "nenhuma outra NF deste pedido foi salva ainda"', 'O modal "Salvar mesmo com alerta(s)?" mostra o mesmo texto mais claro']
+        implementado: ['style.css: #confirm-modal limitado a 90% da altura da tela, mensagem com rolagem própria e botões fixos embaixo'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Modal de confirmação com muitos itens não esconde mais os botões'],
+        testar: ['Entrada de NF com vários códigos alterados: gerar o XML abre a janela; role o texto e confirme que Cancelar e Confirmar aparecem sem precisar dar zoom', 'Confirmações curtas continuam iguais']
     },
 ];
 
@@ -35,11 +33,11 @@ const HISTORICO_FASES = [
 // Ao fazer uma versão nova, acrescente aqui cada arquivo da entrada nova com a versão nova.
 const HISTORICO_ARQUIVOS = {
     'js/75-historico-produto.js': '2.96.47',
-    'index.html': '2.96.48',
-    'style.css': '2.96.48',
-    'js/14-historico-mudancas.js': '2.96.48',
+    'index.html': '2.96.49',
+    'style.css': '2.96.49',
+    'js/14-historico-mudancas.js': '2.96.49',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.48',
+    'js/70-testes-automaticos.js': '2.96.49',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.48',
@@ -118,8 +116,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.38',
-    'sw.js': '2.96.48',
-    'js/74-historico-legado.js': '2.96.48',
+    'sw.js': '2.96.49',
+    'js/74-historico-legado.js': '2.96.49',
 };
 
 // ===================================================================
@@ -649,4 +647,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.48';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.49';

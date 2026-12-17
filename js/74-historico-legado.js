@@ -4,6 +4,18 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.48', nome: 'Entrada de NF: aviso de valor total explica o que já foi salvo e o que falta', status: 'concluida', data: '17/12/2026 às 09:00',
+        novidades: [
+            'Aviso "Valor total do pedido …": agora diz quanto foi cotado, quanto já está faturado e salvo em outras NFs (com os números das NFs), quanto vem nesta NF e quanto falta (ou sobra) para fechar o cotado.',
+            'Os itens ainda não faturados aparecem com o valor cotado de cada um. Se eles não explicam toda a diferença, o aviso diz quanto sobra sem explicação e pede para conferir preço ou quantidade.',
+            'Se nenhum item ficou sem faturar, o aviso diz que a diferença vem de preço ou quantidade.'
+        ],
+        implementado: ['js/10: nova mensagem do alerta/informativo de valor total (cotado, outras NFs salvas, esta NF, falta/sobra, itens sem faturar com valor, parte sem explicação)'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Texto do aviso de valor total na Entrada de NF'],
+        testar: ['Entrada de NF de um pedido parcial: o aviso deve listar cotado, já salvo em outras NFs, nesta NF e o que falta', 'Pedido sem NF salva antes: deve dizer "nenhuma outra NF deste pedido foi salva ainda"', 'O modal "Salvar mesmo com alerta(s)?" mostra o mesmo texto mais claro']
+    },
+    {
         numero: '2.96.47', nome: 'Produtos SP Data: só busca, e produto com Cadastro + Histórico na mesma tela', status: 'concluida', data: '16/12/2026 às 23:00',
         novidades: [
             'Produtos SP Data: a lista inicial saiu. A tela mostra só o campo de busca (código ou nome); a busca traz só produtos ativos, e o botão "Incluir inativos" amplia.',
@@ -4508,4 +4520,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.48';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.49';
