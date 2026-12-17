@@ -13,6 +13,8 @@
 let filtroProdutosSpData = '';
 let produtoSpDataEditando = new Set();
 let limiteExibicaoSpData = 40;
+let incluirInativosSpData = false;   // 2.96.47: por padrão a busca mostra só produtos ativos
+function alternarInativosSpData() { incluirInativosSpData = !incluirInativosSpData; renderListaProdutosSpData(); }
 
 function filtrarProdutosSpData(texto) {
     filtroProdutosSpData = texto;
@@ -125,6 +127,7 @@ async function alternarIgnorarDivergenciaProdutoSpData(codigo) {
     try {
         await produtosSpDataCollection.doc(codigo).update({ ignorarDivergenciaUnidade: novo, atualizadoEm: new Date().toISOString() });
         produto.ignorarDivergenciaUnidade = novo;
+        renderListaProdutosSpData(); if (typeof aoSalvarProdutoSpData === 'function') aoSalvarProdutoSpData(codigo);
         toast(novo ? '✓ Divergência de quantidade/valor unitário deste produto passa a ser ignorada.' : '✓ Este produto volta a ser conferido normalmente.');
         if (nfeInfoAtual) renderAssociacaoCotacaoXml();
     } catch (e) {
@@ -138,6 +141,7 @@ async function alternarAtivoProdutoSpData(codigo) {
     const novoAtivo = produto.ativo === false; // ausência de campo = ativo (produtos importados antes desta função existir)
     try {
         await produtosSpDataCollection.doc(codigo).update({ ativo: novoAtivo, atualizadoEm: new Date().toISOString() });
+        produto.ativo = novoAtivo; renderListaProdutosSpData(); if (typeof aoSalvarProdutoSpData === 'function') aoSalvarProdutoSpData(codigo);
         toast(novoAtivo ? '✓ Produto reativado.' : '✓ Produto inativado — deixa de ser sugerido em novas associações.');
     } catch (e) {
         console.error('Erro ao alternar ativo do produto SP Data:', e);
@@ -167,44 +171,34 @@ function renderListaProdutosSpData() {
     const container = document.getElementById('spdata-lista-produtos');
     if (totalEl) totalEl.textContent = `${listaProdutosSpData.length} produto(s) cadastrado(s) atualmente.`;
     if (!container) return;
+    const btnI = document.getElementById('btn-spdata-inativos');
+    if (btnI) btnI.classList.toggle('active', incluirInativosSpData);
 
+    // 2.96.47: a tela não lista mais nada até haver busca (era uma lista enorme); a busca mostra só ativos, a menos que "Incluir inativos" esteja ligado
     const termo = String(filtroProdutosSpData || '').trim();
+    if (!termo) { container.innerHTML = '<div class="central-item-vazio">Digite o código ou o nome do produto para buscar.</div>'; return; }
     const filtrados = listaProdutosSpData
-        .filter(p => !termo || normalizarBuscaRel(p.codigo).includes(normalizarBuscaRel(termo)) || buscaCasaEmTexto(p.nome, termo))
+        .filter(p => (incluirInativosSpData || p.ativo !== false) && (normalizarBuscaRel(p.codigo).includes(normalizarBuscaRel(termo)) || buscaCasaEmTexto(p.nome, termo)))
         .sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
 
     if (filtrados.length === 0) {
-        container.innerHTML = '<div class="central-item-vazio">Nenhum produto encontrado.</div>';
+        container.innerHTML = '<div class="central-item-vazio">Nenhum produto encontrado' + (incluirInativosSpData ? '.' : ' entre os ativos. Ligue "Incluir inativos" para procurar também nos inativos.') + '</div>';
         return;
     }
 
     const visiveis = filtrados.slice(0, limiteExibicaoSpData);
     container.innerHTML = visiveis.map(p => {
         const inativo = p.ativo === false;
-        const editando = produtoSpDataEditando.has(p.codigo);
-        if (editando) {
-            return `<div class="nota-item" style="flex-direction:column;align-items:stretch;gap:6px;">
-                <div class="campo"><label>Nome</label><input type="text" class="form-field" id="spdata-nome-input-${p.codigo}" value="${escRel(p.nome || '')}"></div>
-                <div class="campo"><label>Unidade</label><input type="text" class="form-field" id="spdata-unidade-input-${p.codigo}" value="${escRel(p.unidade || '')}"></div>
-                <div class="campo"><label>Apresentação (ex.: FR 100 mL, CX com 100) — opcional</label><input type="text" class="form-field" id="spdata-apresentacao-input-${p.codigo}" value="${escRel(p.apresentacao || '')}"></div>
-                <div class="campo"><label>Fator fixo (unidades por embalagem) — opcional</label><input type="number" min="1" step="1" class="form-field" id="spdata-fator-input-${p.codigo}" value="${p.fatorFixo > 0 ? p.fatorFixo : ''}" placeholder="Deixe em branco se não se aplica"></div>
-                <div class="actions-row">
-                    <button class="actions-button is-success" onclick="salvarNomeProdutoSpData('${p.codigo}')"><span class="icon-wrapper"><i class="fa-solid fa-check"></i></span> Salvar</button>
-                    <button class="actions-button is-neutral" onclick="toggleEditarNomeProdutoSpData('${p.codigo}')">Cancelar</button>
-                </div>
-            </div>`;
-        }
-        // 2.96.43: card compacto no padrão das anotações (texto em cima, ações em ícones na linha de baixo); antes eram 4 botões grandes
         const ign = !!p.ignorarDivergenciaUnidade;
         const det = [p.unidade ? 'Unidade: ' + escRel(p.unidade) : '', p.apresentacao ? escRel(p.apresentacao) : '', p.fatorFixo > 0 ? 'Fator fixo: ' + p.fatorFixo : '', ign ? 'unidade não conferida' : ''].filter(Boolean).join(' · ');
-        return `<div class="nota-item anotacao-item" style="${inativo ? 'opacity:0.55;' : ''}">
-            <div class="nota-info">${escRel(p.codigo)} — ${escRel(p.nome || '')}${inativo ? ' <span style="font-size:12px;color:var(--button-danger);">(inativo)</span>' : ''}</div>
-            <div class="nota-detalhes">${det}</div>
-            <div class="anotacao-card-actions">
-                <button type="button" class="anotacao-icon-btn" title="Editar" aria-label="Editar" onclick="toggleEditarNomeProdutoSpData('${p.codigo}')"><i class="fa-solid fa-pen"></i></button>
-                <button type="button" class="anotacao-icon-btn" title="Histórico do produto" aria-label="Histórico do produto" onclick="abrirHistoricoProdutoSp('${p.codigo}')"><i class="fa-solid fa-clock-rotate-left"></i></button>
-                <button type="button" class="anotacao-icon-btn ${ign ? 'is-flagged' : ''}" title="${ign ? 'Voltar a conferir divergência de unidade' : 'Ignorar divergência de unidade'}" aria-label="${ign ? 'Voltar a conferir divergência de unidade' : 'Ignorar divergência de unidade'}" onclick="alternarIgnorarDivergenciaProdutoSpData('${p.codigo}')"><i class="fa-solid fa-scale-unbalanced"></i></button>
-                <button type="button" class="anotacao-icon-btn ${inativo ? 'is-done' : ''}" title="${inativo ? 'Reativar' : 'Inativar'}" aria-label="${inativo ? 'Reativar' : 'Inativar'}" onclick="alternarAtivoProdutoSpData('${p.codigo}')"><i class="fa-solid ${inativo ? 'fa-eye' : 'fa-eye-slash'}"></i></button>
+        // 2.96.47: editar e histórico vivem na mesma tela do produto; o cartão só abre o produto e tem os dois atalhos de situação, todos com legenda
+        return `<div class="nota-item" style="flex-direction:column;align-items:stretch;gap:4px;${inativo ? 'opacity:0.65;' : ''}">
+            <div class="nota-info">${escRel(p.codigo)} — ${escRel(p.nome || '')}${inativo ? ' <span class="xml-item-badge neutro">inativo</span>' : ''}</div>
+            ${det ? `<div class="nota-detalhes" style="margin:0">${det}</div>` : ''}
+            <div class="actions-row" style="margin-top:6px;justify-content:flex-start">
+                <button type="button" class="central-status-toggle" onclick="abrirHistoricoProdutoSp('${p.codigo}','cadastro')">Abrir produto</button>
+                <button type="button" class="central-status-toggle" onclick="alternarIgnorarDivergenciaProdutoSpData('${p.codigo}')">${ign ? 'Voltar a conferir unidade' : 'Ignorar divergência de unidade'}</button>
+                <button type="button" class="central-status-toggle" onclick="alternarAtivoProdutoSpData('${p.codigo}')">${inativo ? 'Reativar' : 'Inativar'}</button>
             </div>
         </div>`;
     }).join('');
@@ -789,5 +783,5 @@ async function salvarAuditoriaComoAnotacao() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/16-spdata-textos.js'] = '2.96.43';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/16-spdata-textos.js'] = '2.96.47';
 // leandromendonssa

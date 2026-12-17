@@ -16,16 +16,17 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.46', nome: 'Histórico do produto mais destacado', status: 'atual', data: '16/12/2026 às 19:30',
+        numero: '2.96.47', nome: 'Produtos SP Data: só busca, e produto com Cadastro + Histórico na mesma tela', status: 'atual', data: '16/12/2026 às 23:00',
         novidades: [
-            'Histórico do produto: o preço de cada entrada ficou maior e em negrito, alinhado à direita.',
-            'Os selos "dentro do esperado" e "fora da mediana" ganharam mais contraste (fundo mais forte e borda).',
-            'A faixa de preço virou um destaque em largura total, e Última entrada e Mediana anterior dividem a linha de cima.'
+            'Produtos SP Data: a lista inicial saiu. A tela mostra só o campo de busca (código ou nome); a busca traz só produtos ativos, e o botão "Incluir inativos" amplia.',
+            'Cartões refeitos, com todos os botões escritos: "Abrir produto", "Ignorar divergência de unidade" (ou "Voltar a conferir unidade") e "Inativar"/"Reativar".',
+            'Editar e Histórico agora são a mesma tela, "Produto", com abas: Cadastro (nome, unidade, apresentação, fator fixo, situação) | Entradas | Fornecedores | Lotes | Cotações.',
+            'O botão "Editar" por fora do cartão e o botão "Histórico" separado deixaram de existir.'
         ],
-        implementado: ['js/75: marcação hp-topo/hp-preco/hp-selo/hp-faixa', 'style.css: estilos do histórico do produto'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/74-historico-legado.js', 'js/75-historico-produto.js'],
-        mudou: ['Visual do Histórico do produto mais parecido com o protótipo'],
-        testar: ['Produtos SP Data > Histórico: preço grande à direita, selos bem visíveis, faixa de preço em destaque; confira no claro e no escuro']
+        implementado: ['js/16: lista só com busca, filtro de ativos, cartão com botões escritos, incluirInativosSpData', 'js/75: aba Cadastro (formulário sempre aberto + situação do produto); abrirHistoricoProdutoSp(codigo, aba); não redesenha enquanto você digita', 'index.html: botão Incluir inativos', 'style.css: abas do produto rolam na horizontal se faltar espaço', 'js/70: teste da busca'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/16-spdata-textos.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js', 'js/75-historico-produto.js'],
+        mudou: ['Tela Produtos SP Data só com busca', 'Cadastro e Histórico do produto na mesma tela'],
+        testar: ['Configurações > Produtos SP Data: a tela abre sem lista; digite um código ou nome e confira os cartões', 'Toque em Incluir inativos e veja se um produto inativo aparece', 'Abrir produto: edite o nome ou a unidade, toque em Salvar cadastro e veja o resultado', 'Na mesma tela, passe pelas abas Entradas, Fornecedores, Lotes e Cotações', 'Entrada de NF: o botão "Ver histórico" ainda abre o produto direto na aba Entradas']
     },
 ];
 
@@ -34,12 +35,12 @@ const HISTORICO_FASES = [
 // a entrada atual no código, os arquivos de versões antigas perderiam a versão esperada.
 // Ao fazer uma versão nova, acrescente aqui cada arquivo da entrada nova com a versão nova.
 const HISTORICO_ARQUIVOS = {
-    'js/75-historico-produto.js': '2.96.46',
-    'index.html': '2.96.46',
-    'style.css': '2.96.46',
-    'js/14-historico-mudancas.js': '2.96.46',
+    'js/75-historico-produto.js': '2.96.47',
+    'index.html': '2.96.47',
+    'style.css': '2.96.47',
+    'js/14-historico-mudancas.js': '2.96.47',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.45',
+    'js/70-testes-automaticos.js': '2.96.47',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.33',
@@ -53,7 +54,7 @@ const HISTORICO_ARQUIVOS = {
     'js/26-equipamentos.js': '2.96.7',
     'js/72-buscar-xml-chave.js': '2.96.7',
     'js/13-relatorios-divergencias.js': '2.96.33',
-    'js/16-spdata-textos.js': '2.96.43',
+    'js/16-spdata-textos.js': '2.96.47',
     'js/49-danfe.js': '2.96.35',
     'js/59-historico-smartcompras.js': '2.96.28',
     'favorito-cotacao.html': '2.95.2',
@@ -118,8 +119,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.38',
-    'sw.js': '2.96.46',
-    'js/74-historico-legado.js': '2.96.46',
+    'sw.js': '2.96.47',
+    'js/74-historico-legado.js': '2.96.47',
 };
 
 // ===================================================================
@@ -649,4 +650,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.46';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.47';

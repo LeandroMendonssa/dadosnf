@@ -4,6 +4,18 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.46', nome: 'Histórico do produto mais destacado', status: 'concluida', data: '16/12/2026 às 19:30',
+        novidades: [
+            'Histórico do produto: o preço de cada entrada ficou maior e em negrito, alinhado à direita.',
+            'Os selos "dentro do esperado" e "fora da mediana" ganharam mais contraste (fundo mais forte e borda).',
+            'A faixa de preço virou um destaque em largura total, e Última entrada e Mediana anterior dividem a linha de cima.'
+        ],
+        implementado: ['js/75: marcação hp-topo/hp-preco/hp-selo/hp-faixa', 'style.css: estilos do histórico do produto'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/74-historico-legado.js', 'js/75-historico-produto.js'],
+        mudou: ['Visual do Histórico do produto mais parecido com o protótipo'],
+        testar: ['Produtos SP Data > Histórico: preço grande à direita, selos bem visíveis, faixa de preço em destaque; confira no claro e no escuro']
+    },
+    {
         numero: '2.96.45', nome: 'Histórico do produto: preço total, marca e descrição da cotação', status: 'concluida', data: '16/12/2026 às 14:50',
         novidades: [
             'Histórico do produto > Entradas: cada entrada mostra o preço total (quantidade × preço unitário).',
@@ -4483,4 +4495,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.46';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.47';

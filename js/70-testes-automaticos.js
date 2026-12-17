@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.46', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.47', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -1898,4 +1898,20 @@ teste('Histórico do produto', 'Item da cotação da entrada (marca e descriçã
     } finally { listaAssociacoesSpData = ba; listaCotacoes = bc; }
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.46';
+// ---- 2.96.47: Produtos SP Data só com busca; ativos por padrão
+teste('Produtos SP Data', 'Sem busca não lista; busca só ativos, com opção de inativos', () => {
+    const bp = listaProdutosSpData, bf = filtroProdutosSpData, bi = incluirInativosSpData;
+    const box = document.getElementById('spdata-lista-produtos'); _ok(!!box, 'sem container');
+    try {
+        listaProdutosSpData = [{ codigo: '1', nome: 'ALFA TESTE' }, { codigo: '2', nome: 'ALFA ANTIGO', ativo: false }];
+        incluirInativosSpData = false; filtroProdutosSpData = ''; renderListaProdutosSpData();
+        _ok(box.querySelectorAll('.nota-item').length === 0, 'não deveria listar sem busca');
+        filtroProdutosSpData = 'alfa'; renderListaProdutosSpData();
+        _ok(box.querySelectorAll('.nota-item').length === 1, 'só o ativo');
+        incluirInativosSpData = true; renderListaProdutosSpData();
+        _ok(box.querySelectorAll('.nota-item').length === 2, 'com inativos');
+        _ok(!box.innerHTML.includes('anotacao-icon-btn') && box.innerHTML.includes('Abrir produto'), 'botões com legenda');
+    } finally { listaProdutosSpData = bp; filtroProdutosSpData = bf; incluirInativosSpData = bi; renderListaProdutosSpData(); }
+});
+
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.47';

@@ -65,20 +65,22 @@ function brlHistProd(v) { return 'R$ ' + formatValorBR(v); }
 function pctHistProd(d) { return (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d).toFixed(0) + '%'; }
 
 // ---------------- tela ----------------
-function abrirHistoricoProdutoSp(codigo) {
-    histProdCodigo = String(codigo); histProdAba = 'entradas'; histProdEditando = false;
-    switchToScreen('screen-historico-produto', 'Histórico do produto');
+function abrirHistoricoProdutoSp(codigo, aba) {   // 2.96.47: uma tela só para cadastro (editar) e histórico
+    histProdCodigo = String(codigo); histProdAba = aba || 'entradas'; histProdEditando = false;
+    switchToScreen('screen-historico-produto', 'Produto');
     renderHistoricoProdutoSp();
     // os dados do app podem estar chegando agora: redesenha enquanto a tela estiver aberta e sem edição
-    [500, 1800, 4500].forEach(ms => setTimeout(() => { if (!histProdEditando && telaAtivaId() === 'screen-historico-produto') renderHistoricoProdutoSp(); }, ms));
+    [500, 1800, 4500].forEach(ms => setTimeout(() => { if (histProdAba !== 'cadastro' && telaAtivaId() === 'screen-historico-produto') renderHistoricoProdutoSp(); }, ms));
 }
-function aoSalvarProdutoSpData(codigo) { if (String(codigo) === histProdCodigo) { histProdEditando = false; if (telaAtivaId() === 'screen-historico-produto') renderHistoricoProdutoSp(); } }
+function aoSalvarProdutoSpData(codigo) { if (String(codigo) === histProdCodigo) { if (telaAtivaId() === 'screen-historico-produto') renderHistoricoProdutoSp(); } }
 function histProdAlternarEdicao() { histProdEditando = !histProdEditando; renderHistoricoProdutoSp(); }
 function histProdAba_(a) { histProdAba = a; renderHistoricoProdutoSp(); }
+// 2.96.47: se o cadastro está aberto e você está digitando, uma atualização de dados vinda do banco não apaga o que foi digitado
+function histProdDigitando() { const el = document.getElementById('historico-produto-conteudo'); return !!(el && histProdAba === 'cadastro' && el.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)); }
 
 function renderHistoricoProdutoSp() {
     const el = document.getElementById('historico-produto-conteudo');
-    if (!el) return;
+    if (!el || histProdDigitando()) return;
     const p = (listaProdutosSpData || []).find(x => String(x.codigo) === histProdCodigo);
     if (!p) { el.innerHTML = '<div class="card"><div class="central-item-vazio">Carregando o produto…</div></div>'; return; }
     const ent = entradasPorProdutoSp().get(histProdCodigo) || [];
@@ -88,19 +90,26 @@ function renderHistoricoProdutoSp() {
     const precos = ent.map(e => e.preco);
     const fmtFaixa = precos.length ? `${formatValorBR(Math.min(...precos))} – ${formatValorBR(Math.max(...precos))}` : '—';
     const id = c => `histprod-${c}-input-${p.codigo}`;
-    const cab = histProdEditando
-        ? `<div class="campo"><label>Nome</label><input type="text" class="form-field" id="${id('nome')}" value="${escRel(p.nome || '')}"></div>
+    const inativo = p.ativo === false, ign = !!p.ignorarDivergenciaUnidade;
+    const cab = `<div><div class="nota-info">${escRel(p.nome || '')}${inativo ? ' <span class="xml-item-badge neutro">inativo</span>' : ''}</div><div class="nota-detalhes" style="margin:4px 0 0">${escRel(p.codigo)}${p.unidade ? ' · unidade ' + escRel(p.unidade) : ''}${p.apresentacao ? ' · ' + escRel(p.apresentacao) : ''}${p.fatorFixo > 0 ? ' · fator fixo ' + p.fatorFixo : ''}</div></div>`;
+    const formCad = `<div class="card">
+           <div class="campo"><label>Nome</label><input type="text" class="form-field" id="${id('nome')}" value="${escRel(p.nome || '')}"></div>
            <div class="campo"><label>Unidade de medida</label><input type="text" class="form-field" id="${id('unidade')}" value="${escRel(p.unidade || '')}"></div>
            <div class="campo"><label>Apresentação (ex.: FR 100 mL, CX com 100)</label><input type="text" class="form-field" id="${id('apresentacao')}" value="${escRel(p.apresentacao || '')}"></div>
-           <div class="campo"><label>Fator fixo (unidades por embalagem) — opcional</label><input type="number" min="1" step="1" class="form-field" id="${id('fator')}" value="${p.fatorFixo > 0 ? p.fatorFixo : ''}"></div>
-           <div class="actions-row"><button class="actions-button is-success" onclick="salvarNomeProdutoSpData('${escRel(p.codigo)}','histprod')"><span class="icon-wrapper"><i class="fa-solid fa-check"></i></span> Salvar</button><button class="actions-button is-neutral" onclick="histProdAlternarEdicao()">Cancelar</button></div>`
-        : `<div><div class="nota-info">${escRel(p.nome || '')}</div><div class="nota-detalhes" style="margin:4px 0 0">${escRel(p.codigo)}${p.unidade ? ' · unidade ' + escRel(p.unidade) : ''}${p.apresentacao ? ' · ' + escRel(p.apresentacao) : ''}${p.fatorFixo > 0 ? ' · fator fixo ' + p.fatorFixo : ''}</div></div>
-           <div class="actions-row" style="margin:0;justify-content:flex-start"><button type="button" class="central-status-toggle" onclick="histProdAlternarEdicao()">Editar cadastro</button></div>`;
+           <div class="campo"><label>Fator fixo (unidades por embalagem) — opcional</label><input type="number" min="1" step="1" class="form-field" id="${id('fator')}" value="${p.fatorFixo > 0 ? p.fatorFixo : ''}" placeholder="Deixe em branco se não se aplica"></div>
+           <div class="actions-row"><button class="actions-button is-success" onclick="salvarNomeProdutoSpData('${escRel(p.codigo)}','histprod')"><span class="icon-wrapper"><i class="fa-solid fa-check"></i></span> Salvar cadastro</button></div>
+        </div>
+        <div class="card"><div class="nota-info">Situação do produto</div>
+           <div class="nota-detalhes" style="margin:4px 0 8px">${ign ? 'A divergência de quantidade/valor unitário deste produto está sendo ignorada na entrada.' : 'A conferência de unidade segue normal na entrada.'} ${inativo ? 'Produto inativo: não é sugerido em novas associações.' : ''}</div>
+           <div class="actions-row" style="margin:0;justify-content:flex-start">
+             <button class="actions-button is-neutral" onclick="alternarIgnorarDivergenciaProdutoSpData('${escRel(p.codigo)}')">${ign ? 'Voltar a conferir unidade' : 'Ignorar divergência de unidade'}</button>
+             <button class="actions-button ${inativo ? 'is-success' : 'is-danger'}" onclick="alternarAtivoProdutoSpData('${escRel(p.codigo)}')">${inativo ? 'Reativar produto' : 'Inativar produto'}</button>
+           </div></div>`;
     const tiles = `<div class="hist-prod-tiles"><div><span>Última entrada</span><b>${ult ? brlHistProd(ult.preco) : '—'}</b></div><div><span>Mediana anterior</span><b>${cu && cu.ok ? brlHistProd(cu.med) : '—'}</b></div><div class="hp-faixa"><span>Faixa de preço</span><b>R$ ${fmtFaixa}</b></div></div>`;
     const aviso = nFora ? `<div class="nfe-alerta"><div class="nfe-alerta-txt"><b>${nFora} ${nFora > 1 ? 'entradas fora' : 'entrada fora'} da média.</b> Cada entrada é comparada com a mediana das ${HIST_PROD_N_BASE} anteriores; ${HIST_PROD_LIMITE}% ou mais vira aviso (selo vermelho abaixo).</div></div>` : '';
-    const abas = [['entradas', 'Entradas'], ['fornecedores', 'Fornecedores'], ['lotes', 'Lotes'], ['cotacoes', 'Cotações']];
+    const abas = [['cadastro', 'Cadastro'], ['entradas', 'Entradas'], ['fornecedores', 'Fornecedores'], ['lotes', 'Lotes'], ['cotacoes', 'Cotações']];
     const barra = `<div class="xml-filtro-toggle central-abas">${abas.map(([k, r]) => `<button type="button" class="xml-filtro-btn${histProdAba === k ? ' active' : ''}" onclick="histProdAba_('${k}')">${r}</button>`).join('')}</div>`;
-    el.innerHTML = `<div class="card">${cab}${tiles}${aviso}</div>${barra}<div id="hist-prod-corpo">${corpoHistProd(p, ent, marcadas)}</div>`;
+    el.innerHTML = `<div class="card">${cab}${histProdAba === 'cadastro' ? '' : tiles + aviso}</div>${barra}<div id="hist-prod-corpo">${histProdAba === 'cadastro' ? formCad : corpoHistProd(p, ent, marcadas)}</div>`;
 }
 
 function corpoHistProd(p, ent, marcadas) {
@@ -158,4 +167,4 @@ function verificacoesPrecoHistoricoXml() {
 }
 
 envolverComRetorno('abrirHistoricoProdutoSp'); // o "Voltar" devolve à tela de onde veio (ex.: Entrada de NF)
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/75-historico-produto.js'] = '2.96.46';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/75-historico-produto.js'] = '2.96.47';
