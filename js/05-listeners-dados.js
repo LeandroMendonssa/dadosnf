@@ -72,6 +72,7 @@ function iniciarListenerPrefsUsuario() {
 let ultimaSigConfigResto = null;
 function iniciarListenerConfiguracoes() { 
     return settingsDocRef.onSnapshot(doc => { 
+      const falhasCfg = [];
       try {
         if (doc.exists) { 
             const data = doc.data(); 
@@ -133,18 +134,19 @@ function iniciarListenerConfiguracoes() {
             settingsDocRef.set({ observacoes: appConfig.observacoes }, { merge: true }); 
         } 
         
-        popularDatalist(); 
-        popularObservacoesList(); 
-        popularListaApelidos(); 
-        
-        
-        aplicarPersonalizacoes();
+        // 2.96.51: cada passo roda sozinho — se um falhar, os outros ainda acontecem (antes um erro aqui deixava a tela Início em branco)
+        // e o aviso passa a dizer qual passo falhou e a mensagem do erro, para identificar a causa. // leandromendonssa
+        [['popularDatalist', popularDatalist], ['popularObservacoesList', popularObservacoesList], ['popularListaApelidos', popularListaApelidos], ['aplicarPersonalizacoes', aplicarPersonalizacoes]].forEach(([nome, fn]) => {
+            try { fn(); } catch (e2) { falhasCfg.push(nome + ': ' + (e2 && e2.message ? e2.message : e2)); console.error('Configurações — passo ' + nome + ':', e2); }
+        });
+        if (falhasCfg.length) { window.__ultimoErroConfig = falhasCfg.slice(); toast('Algumas configurações não carregaram corretamente. [' + falhasCfg.join(' | ').slice(0, 140) + ']'); }
         firebaseRetryTentativas = 0; // 2.96.23: o acesso voltou — zera o orçamento de tentativas
       } catch (e) {
         // Nunca deixa a tela de carregamento travada por causa de um erro
         // inesperado aqui — loga o erro pra investigar, mas libera a tela.
         console.error('Erro ao processar configurações:', e);
-        toast('Algumas configurações não carregaram corretamente.');
+        window.__ultimoErroConfig = [String(e && e.message || e)];
+        toast('Algumas configurações não carregaram corretamente. [' + String(e && e.message || e).slice(0, 140) + ']');
       } finally {
         if (isInitialLoad) { 
             mostrarLoaderApp(false);
@@ -743,4 +745,4 @@ function historicoBannerHTML() {
     if (historicoCarregando) return `<div class="acao-legado"><div class="ctl-card" style="margin:0"><div class="uso-barra" style="margin:4px 0 8px"><i style="width:40%;opacity:.5"></i></div><div class="xml-item-meta">Carregando as notas arquivadas…</div></div></div>`;
     return `<div class="acao-legado"><div class="ctl-card" style="margin:0"><div class="xml-item-meta">Mostrando as notas arquivadas dos últimos ${HISTORICO_JANELA_MESES} meses. As mais antigas ficam no servidor e são buscadas quando precisar.</div><div class="xml-item-acao"><button type="button" class="central-status-toggle" onclick="historicoCarregarTudo()">Carregar todas as arquivadas</button></div></div></div>`;
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/05-listeners-dados.js'] = '2.96.41';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/05-listeners-dados.js'] = '2.96.51';

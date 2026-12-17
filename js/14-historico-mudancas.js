@@ -16,15 +16,16 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.50', nome: 'Código do fornecedor digitado à mão agora sempre sai no XML', status: 'atual', data: '17/12/2026 às 11:30',
+        numero: '2.96.51', nome: 'Lista de sugestões da cotação não fecha sozinha; falha ao abrir o Início passa a mostrar o motivo', status: 'atual', data: '17/12/2026 às 15:40',
         novidades: [
-            'Entrada de NF: o código digitado no campo "Cód. fornecedor" de um item é lido a cada letra e relido de todos os campos antes de baixar o XML ou salvar a NF. Antes, no iPhone, o código só valia se o campo perdesse o foco, e podia ficar de fora do XML.',
-            'A janela "Conferir códigos antes de gerar o XML" passa a listar também os códigos digitados à mão.'
+            'Entrada de NF: a lista do seletor "Buscar item da cotação" não fecha mais sozinha quando chegam dados novos; o redesenho espera a lista fechar.',
+            'Início: cada passo da carga das configurações roda separado. Se um falhar, os outros continuam e o aviso "Algumas configurações não carregaram corretamente" passa a mostrar entre colchetes qual passo falhou e o motivo (tire um print se aparecer).',
+            'Início: se o desenho falhar, o app tenta de novo sozinho em instantes, em vez de deixar a tela em branco.'
         ],
-        implementado: ['js/10: oninput + data-idx no campo, sincronizarCProdDigitadosXml', 'js/11: sincronização no início de confirmarAlteracoesEExecutar e aplicarConversaoNoXmlDom', 'js/70: teste da sincronização'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Código digitado no item não se perde mais ao baixar o XML'],
-        testar: ['Entrada de NF: digite um código no campo "Cód. fornecedor" de um item e, sem tocar em outro campo, toque em Baixar XML: a janela deve listar a troca e o XML deve sair com o código digitado', 'Mesmo teste com Salvar NF']
+        implementado: ['js/21: renderAssociacaoCotacaoXml espera a lista de busca aberta fechar', 'js/05: passos independentes e aviso com o motivo', 'js/48: renderInicio com nova tentativa'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/05-listeners-dados.js', 'js/14-historico-mudancas.js', 'js/21-seletor-busca.js', 'js/48-inicio-lote.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Seletor de cotação estável na Entrada de NF', 'Diagnóstico e recuperação da tela Início em branco'],
+        testar: ['Entrada de NF: toque no seletor de associação da cotação e espere uns segundos: a lista deve continuar aberta', 'Se o Início ficar em branco ou aparecer o aviso de configurações, tire um print: agora ele traz o motivo entre colchetes']
     },
 ];
 
@@ -33,19 +34,20 @@ const HISTORICO_FASES = [
 // a entrada atual no código, os arquivos de versões antigas perderiam a versão esperada.
 // Ao fazer uma versão nova, acrescente aqui cada arquivo da entrada nova com a versão nova.
 const HISTORICO_ARQUIVOS = {
+    'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
-    'index.html': '2.96.50',
-    'style.css': '2.96.50',
-    'js/14-historico-mudancas.js': '2.96.50',
+    'index.html': '2.96.51',
+    'style.css': '2.96.51',
+    'js/14-historico-mudancas.js': '2.96.51',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.50',
+    'js/70-testes-automaticos.js': '2.96.51',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.50',
     'js/11-central-pedido.js': '2.96.50',
     'js/33-verificacoes-entrada.js': '2.96.41',
     'js/47-resumo-pendencias.js': '2.96.43',
-    'js/48-inicio-lote.js': '2.96.44',
+    'js/48-inicio-lote.js': '2.96.51',
     'js/04-relatorios-base.js': '2.96.9',
     'js/55-hub-relatorios.js': '2.96.42',
     'js/12-recurso-lote-rastro.js': '2.96.42',
@@ -65,7 +67,7 @@ const HISTORICO_ARQUIVOS = {
     'js/62-linguagem.js': '2.92.1',
     'js/40-agenda-trabalho.js': '2.92.0',
     'js/41-notificacoes-push.js': '2.92.0',
-    'js/05-listeners-dados.js': '2.96.41',
+    'js/05-listeners-dados.js': '2.96.51',
     'js/43-verificar-arquivos.js': '2.96.18',
     'importar.html': '2.90.0',
     'js/61-cotacao-leve.js': '2.90.0',
@@ -117,8 +119,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.38',
-    'sw.js': '2.96.50',
-    'js/74-historico-legado.js': '2.96.50',
+    'sw.js': '2.96.51',
+    'js/74-historico-legado.js': '2.96.51',
 };
 
 // ===================================================================
@@ -648,4 +650,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.50';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.51';

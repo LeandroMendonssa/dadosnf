@@ -164,7 +164,12 @@ function iniAtividadeHtml() {
 // Agora o termo fica guardado e, depois de cada redesenho, o campo e os resultados voltam. // leandromendonssa
 let iniBuscaTermo = '';
 function renderInicio() {
-    renderInicioBase();
+    try { renderInicioBase(); }
+    catch (e) {   // 2.96.51: se o desenho do Início falhar, tenta de novo em instantes e guarda o erro (antes a tela ficava em branco)
+        console.error('Início:', e); window.__ultimoErroInicio = String(e && e.message || e);
+        clearTimeout(window.__tentaInicio); window.__tentaInicio = setTimeout(() => { try { renderInicioBase(); } catch (e2) { const el = document.getElementById('inicio-conteudo'); if (el && !el.children.length) el.innerHTML = '<div class="central-item-vazio">Não foi possível montar o Início agora (' + escIni(String(e2 && e2.message || e2)).slice(0, 120) + '). Toque em outra aba e volte.</div>'; } }, 1200);
+        return;
+    }
     if (iniBuscaTermo.length < 2) return;
     const i = document.querySelector('#screen-inicio .ini-busca input[name="q"]'); if (i && !i.value) i.value = iniBuscaTermo;
     if (document.getElementById('ini-busca-res')) inicioBuscarProdutos(iniBuscaTermo, true);
@@ -410,4 +415,4 @@ function abrirRelatorioFornecedoresAChegar() {
         opcao: { rotulo: 'Incluir produtos pendentes', sub: 'cada produto que falta, com a quantidade (trocar a opção refaz o texto)' }, texto: inc => textoFornecedoresAChegar(lista, inc) });
 }
 window.abrirRelatorioFornecedoresAChegar = abrirRelatorioFornecedoresAChegar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/48-inicio-lote.js'] = '2.96.44';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/48-inicio-lote.js'] = '2.96.51';

@@ -140,3 +140,19 @@ function sugestoesItemCotacao(nomeXml, itens) {
     // se o 1º não se destaca do resto, ainda lista (até 3), mas sem quick-button; a pessoa confere
     return { itens: ranque.map(x => x.it), aproximado: true };
 }
+
+// 2.96.51: a Entrada de NF se redesenha quando chegam dados (cotações, NFs...) e, se a lista do seletor "Buscar item da cotação" estava aberta,
+// ela fechava sozinha e você tinha que digitar sem ver as sugestões. Agora, enquanto uma lista de busca está aberta dentro da área de associação,
+// o redesenho espera ela fechar (ao escolher, tocar fora ou Esc) e só então acontece. // leandromendonssa
+(function () {
+    const orig = renderAssociacaoCotacaoXml; let esperando = false;
+    const listaAberta = () => { const c = document.getElementById('xml-associacao-container'); return !!(c && c.querySelector('.sb-lista:not([hidden])')); };
+    renderAssociacaoCotacaoXml = function () {
+        if (!listaAberta()) { return orig.apply(this, arguments); }
+        if (esperando) return;
+        esperando = true;
+        const tentar = () => { if (listaAberta() && document.getElementById('xml-associacao-container')) { setTimeout(tentar, 200); return; } esperando = false; orig(); };
+        setTimeout(tentar, 200);
+    };
+})();
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/21-seletor-busca.js'] = '2.96.51';

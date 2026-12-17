@@ -4,6 +4,17 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.50', nome: 'Código do fornecedor digitado à mão agora sempre sai no XML', status: 'concluida', data: '17/12/2026 às 11:30',
+        novidades: [
+            'Entrada de NF: o código digitado no campo "Cód. fornecedor" de um item é lido a cada letra e relido de todos os campos antes de baixar o XML ou salvar a NF. Antes, no iPhone, o código só valia se o campo perdesse o foco, e podia ficar de fora do XML.',
+            'A janela "Conferir códigos antes de gerar o XML" passa a listar também os códigos digitados à mão.'
+        ],
+        implementado: ['js/10: oninput + data-idx no campo, sincronizarCProdDigitadosXml', 'js/11: sincronização no início de confirmarAlteracoesEExecutar e aplicarConversaoNoXmlDom', 'js/70: teste da sincronização'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Código digitado no item não se perde mais ao baixar o XML'],
+        testar: ['Entrada de NF: digite um código no campo "Cód. fornecedor" de um item e, sem tocar em outro campo, toque em Baixar XML: a janela deve listar a troca e o XML deve sair com o código digitado', 'Mesmo teste com Salvar NF']
+    },
+    {
         numero: '2.96.49', nome: 'Janelas de confirmação com botões sempre visíveis', status: 'concluida', data: '17/12/2026 às 10:10',
         novidades: [
             'Janela "Conferir códigos antes de gerar o XML" (e qualquer outra confirmação com texto longo): agora ela nunca passa da altura da tela. O texto rola dentro da janela e os botões Cancelar e Confirmar ficam sempre visíveis.'
@@ -4530,4 +4541,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.50';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.51';
