@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.49', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.50', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -1914,4 +1914,15 @@ teste('Produtos SP Data', 'Sem busca não lista; busca só ativos, com opção d
     } finally { listaProdutosSpData = bp; filtroProdutosSpData = bf; incluirInativosSpData = bi; renderListaProdutosSpData(); }
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.49';
+// ---- 2.96.50: código digitado no item chega ao XML mesmo sem perder o foco do campo
+teste('Entrada de NF', 'Código digitado é sincronizado antes de gerar o XML', () => {
+    const bk = itensXmlDetectados, box = document.createElement('div');
+    try {
+        itensXmlDetectados = [{ cProd: '031290', cProdNovo: null, decisaoTomada: 'nao_decidido' }];
+        box.innerHTML = '<input class="cprod-input" data-idx="0" value="31015">'; document.body.appendChild(box);
+        sincronizarCProdDigitadosXml();
+        _ok(itensXmlDetectados[0].cProdNovo === '31015' && itensXmlDetectados[0].decisaoTomada === 'aplicado_manual', 'não sincronizou: ' + JSON.stringify(itensXmlDetectados[0]));
+    } finally { itensXmlDetectados = bk; box.remove(); }
+});
+
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.50';

@@ -4,6 +4,16 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.49', nome: 'Janelas de confirmação com botões sempre visíveis', status: 'concluida', data: '17/12/2026 às 10:10',
+        novidades: [
+            'Janela "Conferir códigos antes de gerar o XML" (e qualquer outra confirmação com texto longo): agora ela nunca passa da altura da tela. O texto rola dentro da janela e os botões Cancelar e Confirmar ficam sempre visíveis.'
+        ],
+        implementado: ['style.css: #confirm-modal limitado a 90% da altura da tela, mensagem com rolagem própria e botões fixos embaixo'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Modal de confirmação com muitos itens não esconde mais os botões'],
+        testar: ['Entrada de NF com vários códigos alterados: gerar o XML abre a janela; role o texto e confirme que Cancelar e Confirmar aparecem sem precisar dar zoom', 'Confirmações curtas continuam iguais']
+    },
+    {
         numero: '2.96.48', nome: 'Entrada de NF: aviso de valor total explica o que já foi salvo e o que falta', status: 'concluida', data: '17/12/2026 às 09:00',
         novidades: [
             'Aviso "Valor total do pedido …": agora diz quanto foi cotado, quanto já está faturado e salvo em outras NFs (com os números das NFs), quanto vem nesta NF e quanto falta (ou sobra) para fechar o cotado.',
@@ -4520,4 +4530,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.49';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.50';

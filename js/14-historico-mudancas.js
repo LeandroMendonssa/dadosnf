@@ -16,14 +16,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.49', nome: 'Janelas de confirmação com botões sempre visíveis', status: 'atual', data: '17/12/2026 às 10:10',
+        numero: '2.96.50', nome: 'Código do fornecedor digitado à mão agora sempre sai no XML', status: 'atual', data: '17/12/2026 às 11:30',
         novidades: [
-            'Janela "Conferir códigos antes de gerar o XML" (e qualquer outra confirmação com texto longo): agora ela nunca passa da altura da tela. O texto rola dentro da janela e os botões Cancelar e Confirmar ficam sempre visíveis.'
+            'Entrada de NF: o código digitado no campo "Cód. fornecedor" de um item é lido a cada letra e relido de todos os campos antes de baixar o XML ou salvar a NF. Antes, no iPhone, o código só valia se o campo perdesse o foco, e podia ficar de fora do XML.',
+            'A janela "Conferir códigos antes de gerar o XML" passa a listar também os códigos digitados à mão.'
         ],
-        implementado: ['style.css: #confirm-modal limitado a 90% da altura da tela, mensagem com rolagem própria e botões fixos embaixo'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Modal de confirmação com muitos itens não esconde mais os botões'],
-        testar: ['Entrada de NF com vários códigos alterados: gerar o XML abre a janela; role o texto e confirme que Cancelar e Confirmar aparecem sem precisar dar zoom', 'Confirmações curtas continuam iguais']
+        implementado: ['js/10: oninput + data-idx no campo, sincronizarCProdDigitadosXml', 'js/11: sincronização no início de confirmarAlteracoesEExecutar e aplicarConversaoNoXmlDom', 'js/70: teste da sincronização'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Código digitado no item não se perde mais ao baixar o XML'],
+        testar: ['Entrada de NF: digite um código no campo "Cód. fornecedor" de um item e, sem tocar em outro campo, toque em Baixar XML: a janela deve listar a troca e o XML deve sair com o código digitado', 'Mesmo teste com Salvar NF']
     },
 ];
 
@@ -33,15 +34,15 @@ const HISTORICO_FASES = [
 // Ao fazer uma versão nova, acrescente aqui cada arquivo da entrada nova com a versão nova.
 const HISTORICO_ARQUIVOS = {
     'js/75-historico-produto.js': '2.96.47',
-    'index.html': '2.96.49',
-    'style.css': '2.96.49',
-    'js/14-historico-mudancas.js': '2.96.49',
+    'index.html': '2.96.50',
+    'style.css': '2.96.50',
+    'js/14-historico-mudancas.js': '2.96.50',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.49',
+    'js/70-testes-automaticos.js': '2.96.50',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
-    'js/10-entrada-nf-xml.js': '2.96.48',
-    'js/11-central-pedido.js': '2.96.42',
+    'js/10-entrada-nf-xml.js': '2.96.50',
+    'js/11-central-pedido.js': '2.96.50',
     'js/33-verificacoes-entrada.js': '2.96.41',
     'js/47-resumo-pendencias.js': '2.96.43',
     'js/48-inicio-lote.js': '2.96.44',
@@ -116,8 +117,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.38',
-    'sw.js': '2.96.49',
-    'js/74-historico-legado.js': '2.96.49',
+    'sw.js': '2.96.50',
+    'js/74-historico-legado.js': '2.96.50',
 };
 
 // ===================================================================
@@ -647,4 +648,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.49';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.50';

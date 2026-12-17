@@ -323,6 +323,7 @@ function itensComVigenteNaoEscolhidoXml() {
     });
 }
 function confirmarAlteracoesEExecutar(acao) {
+    if (typeof sincronizarCProdDigitadosXml === 'function') sincronizarCProdDigitadosXml();   // 2.96.50: código digitado entra antes da conferência
     const alteracoes = calcularAlteracoesCodigoXml();
     const semEscolha = itensComVigenteNaoEscolhidoXml();
     if (alteracoes.length === 0 && semEscolha.length === 0) { acao(); return; }
@@ -1777,6 +1778,7 @@ function registrarDivergenciaDaComparacao(pedido, codProduto) {
 // Salvar grava o histórico (nfsProcessadas). Reaproveita os mesmos valores
 // originais (qComOriginal etc.), então chamar de novo é seguro/idempotente.
 function aplicarConversaoNoXmlDom() {
+    if (typeof sincronizarCProdDigitadosXml === 'function') sincronizarCProdDigitadosXml();   // 2.96.50
     const unidadeDestino = document.getElementById('xml-unidade-destino').value.trim() || 'UN';
     const excecoesParaSalvar = {};
 
@@ -2062,4 +2064,4 @@ function marcarFalsoPositivoUnidade(codigoSpData) {
     if (!produto.ignorarDivergenciaUnidade) alternarIgnorarDivergenciaProdutoSpData(codigoSpData);
 }
 function multiPedidoAtivo() { return pedidosAdicionaisXml.length > 0; }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.42';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.50';

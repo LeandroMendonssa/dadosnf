@@ -945,6 +945,17 @@ function confirmarFatorXml(idx) {
     fatRascGravar(idx);
     renderTabelaItensXml();
 }
+// 2.96.50: no iPhone, tocar num botão não tira o foco do campo — o "onchange" não disparava e o código digitado nunca chegava ao XML.
+// Agora o código é lido a cada letra digitada (oninput) e, por garantia, relido de todos os campos logo antes de salvar/baixar o XML. // leandromendonssa
+function sincronizarCProdDigitadosXml() {
+    try {
+        document.querySelectorAll('input.cprod-input[data-idx]').forEach(inp => {
+            const idx = parseInt(inp.dataset.idx, 10), item = itensXmlDetectados[idx];
+            if (!item) return;
+            if (inp.value.trim() !== (item.cProdNovo || item.cProd)) atualizarCProdXml(idx, inp.value);
+        });
+    } catch (e) { console.warn('sincronizarCProdDigitadosXml:', e); }
+}
 function atualizarCProdXml(idx, valor) {
     const item = itensXmlDetectados[idx];
     if (!item) return;
@@ -1634,7 +1645,7 @@ function renderAssociacaoCotacaoXml() {
             <div class="xml-item-topo">
                 <div>
                     <div class="xml-produto-nome">${item.xProd}${item.deExcecao ? ' <span class="badge-excecao">lembrado</span>' : ''}${item.deFatorFixo ? ' <span class="badge-excecao">fator fixo do produto</span>' : ''}</div>
-                    <div class="xml-item-meta">Cód. fornecedor: <input type="text" class="cprod-input" value="${item.cProdNovo || item.cProd}" onchange="atualizarCProdXml(${idx}, this.value)">${item.ncm ? ` · NCM ${escRel(item.ncm)}` : ''}</div>
+                    <div class="xml-item-meta">Cód. fornecedor: <input type="text" class="cprod-input" data-idx="${idx}" value="${item.cProdNovo || item.cProd}" oninput="atualizarCProdXml(${idx}, this.value)" onchange="atualizarCProdXml(${idx}, this.value)">${item.ncm ? ` · NCM ${escRel(item.ncm)}` : ''}</div>
                     ${codigoSaidaDiferente ? `<div class="xml-item-meta">Original: <strong>${escRel(item.cProd)}</strong> → Saída: <strong>${escRel(item.cProdNovo)}</strong>${item.possibilidadeEscolhida && item.possibilidadeEscolhida.produtoNome ? ' (' + escRel(item.possibilidadeEscolhida.produtoNome) + ')' : ''}</div>` : ''}
                 </div>
                 <span class="xml-item-badge ${status.pronto ? 'pronto' : 'pendente'}">${status.pronto ? '✓ Pronto' : status.motivos.join(' · ')}</span>
@@ -1824,4 +1835,4 @@ window.definirModoEntrada = definirModoEntrada;
         return orig.call(this, id, t);
     };
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.48';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.50';
