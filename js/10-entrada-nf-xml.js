@@ -709,10 +709,29 @@ function calcularResumoPendenciasXml() {
                 }, 0);
                 const toleranciaAbs = Math.max(0.5, valorCotadoFornecedor * TOLERANCIA_VALOR_RECONCILIACAO_ERP);
                 const explicadoPelosAusentes = codigosAusentes.length > 0 && Math.abs(diferenca - valorAusentes) <= toleranciaAbs;
-                const explicacao = codigosAusentes.length
-                    ? ` — possivelmente porque ${codigosAusentes.length === 1 ? 'o item' : 'os itens'} ${nomesAusentes.join(', ')} ainda não ${codigosAusentes.length === 1 ? 'foi faturado' : 'foram faturados'}`
-                    : '';
-                const mensagem = `Valor total${rotuloPedido2} não bate: cotado R$ ${formatarValorMonetarioBR(valorCotadoFornecedor)}, faturado até agora R$ ${formatarValorMonetarioBR(valorFaturadoFornecedor)} (diferença de R$ ${formatarValorMonetarioBR(diferenca)})${explicacao}.`;
+                // 2.96.48: o aviso agora conta a história inteira: quanto foi cotado, quanto já está salvo em OUTRAS NFs deste pedido,
+                // quanto vem nesta NF, o que falta e quais itens ainda não foram faturados (com o valor de cada um).
+                const fmtR = v => 'R$ ' + formatarValorMonetarioBR(v);
+                const nfsSalvas = outrasNfsFornecedor.map(nf => nf.nf).filter(Boolean);
+                const dirRot = valorFaturadoFornecedor < valorCotadoFornecedor ? 'Faltam' : 'Sobram';
+                const linhaAusentes = codigosAusentes.map((cod, i) => {
+                    const it = itensCotacaoDesteFornecedor.find(x => x.codProduto === cod);
+                    let v = 0;
+                    if (it) { const t = numeroFlexivel(it.precoTotal); if (t !== null) v = t; else { const q = numeroFlexivel(it.quantidade), u = numeroFlexivel(it.precoUnitario); if (q !== null && u !== null) v = q * u; } }
+                    return `${nomesAusentes[i]}${v > 0 ? ' (cotado ' + fmtR(v) + ')' : ''}`;
+                });
+                const semExplicacao = Math.max(0, diferenca - valorAusentes);
+                const partes = [
+                    `Valor total do pedido ${pedidoAlerta}: cotado ${fmtR(valorCotadoFornecedor)}`,
+                    outrasNfsFornecedor.length ? `já faturado e salvo em outras NFs: ${fmtR(valorOutrasNfsFornecedor)}${nfsSalvas.length ? ' (NF ' + nfsSalvas.join(', ') + ')' : ''}` : 'nenhuma outra NF deste pedido foi salva ainda',
+                    `nesta NF: ${fmtR(valorDestaNfFornecedor)}`,
+                    `${dirRot.toLowerCase()} ${fmtR(diferenca)} para fechar o cotado`
+                ];
+                let mensagem = partes.join(' · ') + '.';
+                if (codigosAusentes.length) {
+                    mensagem += ` Ainda não ${codigosAusentes.length === 1 ? 'foi faturado' : 'foram faturados'}: ${linhaAusentes.join('; ')}.`;
+                    if (!explicadoPelosAusentes) mensagem += valorAusentes > 0 && valorAusentes < diferenca ? ` Isso explica ${fmtR(valorAusentes)}; os outros ${fmtR(semExplicacao)} não têm explicação — confira preço ou quantidade de algum item.` : ` A diferença não bate com o valor desse item — confira preço ou quantidade.`;
+                } else mensagem += ' Nenhum item da cotação ficou sem faturar, então a diferença vem de preço ou quantidade — confira os itens.';
                 (explicadoPelosAusentes ? informativos : alertas).push(mensagem);
             }
         }
@@ -1805,4 +1824,4 @@ window.definirModoEntrada = definirModoEntrada;
         return orig.call(this, id, t);
     };
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.33';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.48';

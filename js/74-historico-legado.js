@@ -4,6 +4,19 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.47', nome: 'Produtos SP Data: só busca, e produto com Cadastro + Histórico na mesma tela', status: 'concluida', data: '16/12/2026 às 23:00',
+        novidades: [
+            'Produtos SP Data: a lista inicial saiu. A tela mostra só o campo de busca (código ou nome); a busca traz só produtos ativos, e o botão "Incluir inativos" amplia.',
+            'Cartões refeitos, com todos os botões escritos: "Abrir produto", "Ignorar divergência de unidade" (ou "Voltar a conferir unidade") e "Inativar"/"Reativar".',
+            'Editar e Histórico agora são a mesma tela, "Produto", com abas: Cadastro (nome, unidade, apresentação, fator fixo, situação) | Entradas | Fornecedores | Lotes | Cotações.',
+            'O botão "Editar" por fora do cartão e o botão "Histórico" separado deixaram de existir.'
+        ],
+        implementado: ['js/16: lista só com busca, filtro de ativos, cartão com botões escritos, incluirInativosSpData', 'js/75: aba Cadastro (formulário sempre aberto + situação do produto); abrirHistoricoProdutoSp(codigo, aba); não redesenha enquanto você digita', 'index.html: botão Incluir inativos', 'style.css: abas do produto rolam na horizontal se faltar espaço', 'js/70: teste da busca'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/16-spdata-textos.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js', 'js/75-historico-produto.js'],
+        mudou: ['Tela Produtos SP Data só com busca', 'Cadastro e Histórico do produto na mesma tela'],
+        testar: ['Configurações > Produtos SP Data: a tela abre sem lista; digite um código ou nome e confira os cartões', 'Toque em Incluir inativos e veja se um produto inativo aparece', 'Abrir produto: edite o nome ou a unidade, toque em Salvar cadastro e veja o resultado', 'Na mesma tela, passe pelas abas Entradas, Fornecedores, Lotes e Cotações', 'Entrada de NF: o botão "Ver histórico" ainda abre o produto direto na aba Entradas']
+    },
+    {
         numero: '2.96.46', nome: 'Histórico do produto mais destacado', status: 'concluida', data: '16/12/2026 às 19:30',
         novidades: [
             'Histórico do produto: o preço de cada entrada ficou maior e em negrito, alinhado à direita.',
@@ -4495,4 +4508,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.47';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.48';
