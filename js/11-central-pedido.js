@@ -413,6 +413,16 @@ function definirDestinoSemCotacaoXml(valor) {
     renderAssociacaoCotacaoXml();
 }
 
+// 2.96.52: traduz o erro do Firestore em motivo e próximo passo (antes só aparecia "Erro ao associar"). // leandromendonssa
+function motivoErroFirestore(e) {
+    const c = String((e && e.code) || '').replace('firestore/', '');
+    if (c === 'permission-denied') return 'sem permissão — a sessão pode ter expirado. Saia e entre de novo no app.';
+    if (c === 'unavailable' || c === 'deadline-exceeded' || /network|offline/i.test(String(e && e.message))) return 'sem conexão com o servidor agora. Confira a internet e tente de novo.';
+    if (c === 'not-found') return 'o registro não foi encontrado (pode ter sido apagado ou movido). Atualize a tela.';
+    if (c === 'resource-exhausted') return 'a cota do Firebase acabou por hoje. Tente amanhã.';
+    if (c === 'aborted' || c === 'failed-precondition') return 'outra alteração aconteceu ao mesmo tempo. Tente de novo.';
+    return 'erro inesperado' + (e && e.message ? ' (' + String(e.message).slice(0, 80) + ')' : '') + '. Tente de novo.';
+}
 async function confirmarAssociacaoFornecedor(chave, codigoSmartCompras, pedidoDaAssociacao) {
     if (!chave || !codigoSmartCompras || !nfeInfoAtual) return;
     const item = itensXmlDetectados.find(i => chaveAssociacaoFornecedor(nfeInfoAtual.cnpjEmit, i.cProd) === chave);
@@ -425,21 +435,30 @@ async function confirmarAssociacaoFornecedor(chave, codigoSmartCompras, pedidoDa
     const historico = existente ? [...(existente.historico || [])] : [];
     if (!jaEraEssa) historico.push({ codigoSmartCompras, confirmadoEm: agora, tipo: existente ? 'correcao' : 'confirmacao' });
 
+    const docAssoc = {
+        cnpjFornecedor: nfeInfoAtual.cnpjEmit,
+        codigoFornecedor: item.cProd,
+        codigoSmartCompras,
+        ...(pedidoDaAssociacao ? { pedido: pedidoDaAssociacao } : {}),
+        nfNumero: nfeInfoAtual.nNF || '',
+        confirmadoEm: agora,
+        historico
+    };
+    // 2.96.52: o cartão já mostra a associação escolhida enquanto grava (antes ficava "SEM ASSOCIAÇÃO" até o banco responder); se falhar, volta ao que era
+    const anterior = bancoAssociacoesFornecedor[chave];
+    bancoAssociacoesFornecedor[chave] = docAssoc;
+    associacaoFornecedorBuscaAberta.delete(chave);
+    toast('Salvando associação…');
+    renderAssociacaoCotacaoXml();
     try {
-        await associacoesFornecedorCollection.doc(chave).set({
-            cnpjFornecedor: nfeInfoAtual.cnpjEmit,
-            codigoFornecedor: item.cProd,
-            codigoSmartCompras,
-            ...(pedidoDaAssociacao ? { pedido: pedidoDaAssociacao } : {}),
-            nfNumero: nfeInfoAtual.nNF || '',
-            confirmadoEm: agora,
-            historico
-        });
+        await associacoesFornecedorCollection.doc(chave).set(docAssoc);
         associacaoFornecedorBuscaAberta.delete(chave);
         toast('✓ Associação com a cotação confirmada.');
     } catch (e) {
         console.error('Erro ao confirmar associação de fornecedor:', e);
-        toast('✕ Erro ao associar. Tente novamente.');
+        if (anterior) bancoAssociacoesFornecedor[chave] = anterior; else delete bancoAssociacoesFornecedor[chave];
+        renderAssociacaoCotacaoXml();
+        toast('✕ Não consegui salvar a associação: ' + motivoErroFirestore(e));
     }
 }
 
@@ -2064,4 +2083,4 @@ function marcarFalsoPositivoUnidade(codigoSpData) {
     if (!produto.ignorarDivergenciaUnidade) alternarIgnorarDivergenciaProdutoSpData(codigoSpData);
 }
 function multiPedidoAtivo() { return pedidosAdicionaisXml.length > 0; }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.50';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.52';

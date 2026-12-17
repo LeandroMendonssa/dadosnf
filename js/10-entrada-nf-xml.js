@@ -1363,6 +1363,12 @@ function descricaoOriginalScHTML(it) {
     const t = descricaoOriginalScTexto(it);
     return t ? `<div class="xml-item-meta xml-desc-sc">Descrição original no SmartCompras: <strong>${escRel(it.descricao)}</strong></div>` : '';
 }
+// 2.96.52: itens do mesmo fornecedor da NF vêm primeiro na lista de associação; os de outros fornecedores ficam depois (ordem original mantida dentro de cada grupo). // leandromendonssa
+function ordenarItensPorFornecedorDaNf(itens, doFornecedor) {
+    if (!doFornecedor || !doFornecedor.length) return itens;
+    const set = new Set(doFornecedor);
+    return itens.filter(i => set.has(i)).concat(itens.filter(i => !set.has(i)));
+}
 function renderAssociacaoCotacaoXml() {
     const container = document.getElementById('xml-associacao-container');
     const seletorPedido = document.getElementById('xml-associacao-pedido');
@@ -1519,7 +1525,7 @@ function renderAssociacaoCotacaoXml() {
         } else if (!cotacaoAtual && !status.associacao) {
             cotacaoSpDataHTML = 'Selecione o pedido acima pra associar este item à cotação (ou marque "Esta NF não possui cotação do SmartCompras").';
         } else {
-            const opcoesSeletor = [{ valor: SEM_COTACAO_VALOR, titulo: 'Sem cotação do SmartCompras (compra direta)', especial: true }, { valor: COTACAO_EXTERNA_VALOR, titulo: 'Cotação externa (fora do SmartCompras)', especial: true }].concat(itensLinha.map(it => {
+            const opcoesSeletor = [{ valor: SEM_COTACAO_VALOR, titulo: 'Sem cotação do SmartCompras (compra direta)', especial: true }, { valor: COTACAO_EXTERNA_VALOR, titulo: 'Cotação externa (fora do SmartCompras)', especial: true }].concat(ordenarItensPorFornecedorDaNf(itensLinha, itensDoFornecedorIdentificado).map(it => {
                 const cotItem = it._cotacao || cotacaoAtual;
                 const fornecedorIt = (cotItem.fornecedores || []).find(f => mesmoCnpj(f.cnpj, it.cnpjFornecedor));
                 const nomeForn = fornecedorIt ? nomeExibicaoFornecedor(fornecedorIt.razaoSocial, fornecedorIt.cnpj) : (it.cnpjFornecedor || 'fornecedor não identificado');
@@ -1527,7 +1533,11 @@ function renderAssociacaoCotacaoXml() {
                 // Valor da opção: só carrega o pedido quando há mais de uma cotação selecionada (evita ambiguidade).
                 const valorOpcao = multiPedido ? `${it._pedido}::${it.codProduto}` : it.codProduto;
                 const rotuloPedido = multiPedido ? `[Pedido ${it._pedido}] ` : '';
-                return { valor: valorOpcao, titulo: `${rotuloPedido}${it.codProduto} — ${it.nomeOficial || it.descricao || 'sem nome'}`, sub: [nomeForn, detalhes, descricaoOriginalScTexto(it)].filter(Boolean).join(' · ') };
+                // 2.96.52: a sugestão mostra de quem é o item e o preço cotado, e avisa quando o item é de OUTRO fornecedor que não o da NF
+                const ehDoForn = itensDoFornecedorIdentificado.includes(it);
+                const precoCot = numeroFlexivel(it.precoUnitario);
+                const marcaForn = restringeFornecedor && !ehDoForn ? `⚠ outro fornecedor: ${nomeForn}` : nomeForn;
+                return { valor: valorOpcao, titulo: `${rotuloPedido}${it.codProduto} — ${it.nomeOficial || it.descricao || 'sem nome'}`, sub: [marcaForn, precoCot !== null && precoCot > 0 ? 'cotado R$ ' + formatarValorMonetarioBR(precoCot) : '', detalhes, descricaoOriginalScTexto(it)].filter(Boolean).join(' · ') };
             }));
             // 2.1.2: seletor único (busca + lista no mesmo campo), igual ao do Editor da NF
             const buscaHTML = `<div class="central-spdata-busca" onclick="event.stopPropagation()">
@@ -1835,4 +1845,4 @@ window.definirModoEntrada = definirModoEntrada;
         return orig.call(this, id, t);
     };
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.50';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.52';

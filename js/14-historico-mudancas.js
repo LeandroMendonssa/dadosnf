@@ -16,16 +16,17 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.51', nome: 'Lista de sugestões da cotação não fecha sozinha; falha ao abrir o Início passa a mostrar o motivo', status: 'atual', data: '17/12/2026 às 15:40',
+        numero: '2.96.52', nome: 'Associação da cotação: fornecedor da NF primeiro, erro com motivo, retorno imediato e aviso de login', status: 'atual', data: '17/12/2026 às 21:30',
         novidades: [
-            'Entrada de NF: a lista do seletor "Buscar item da cotação" não fecha mais sozinha quando chegam dados novos; o redesenho espera a lista fechar.',
-            'Início: cada passo da carga das configurações roda separado. Se um falhar, os outros continuam e o aviso "Algumas configurações não carregaram corretamente" passa a mostrar entre colchetes qual passo falhou e o motivo (tire um print se aparecer).',
-            'Início: se o desenho falhar, o app tenta de novo sozinho em instantes, em vez de deixar a tela em branco.'
+            'Entrada de NF, seletor de associação: os itens do mesmo fornecedor da NF vêm primeiro; cada sugestão mostra o fornecedor e o preço cotado, e os de outro fornecedor ganham o aviso "⚠ outro fornecedor: …".',
+            'Ao escolher o item da cotação, o cartão já mostra a associação enquanto grava ("Salvando associação…"), em vez de ficar "SEM ASSOCIAÇÃO" por um instante. Se a gravação falhar, volta ao que era.',
+            'Erro ao associar ou trocar a associação agora diz o motivo e o que fazer (sem conexão, sessão expirada, cota, registro não encontrado, alteração simultânea).',
+            'Tela de login: aviso de que a sessão vale só para aquele navegador, então pedir login de novo em outro navegador é normal e os dados continuam salvos.'
         ],
-        implementado: ['js/21: renderAssociacaoCotacaoXml espera a lista de busca aberta fechar', 'js/05: passos independentes e aviso com o motivo', 'js/48: renderInicio com nova tentativa'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/05-listeners-dados.js', 'js/14-historico-mudancas.js', 'js/21-seletor-busca.js', 'js/48-inicio-lote.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Seletor de cotação estável na Entrada de NF', 'Diagnóstico e recuperação da tela Início em branco'],
-        testar: ['Entrada de NF: toque no seletor de associação da cotação e espere uns segundos: a lista deve continuar aberta', 'Se o Início ficar em branco ou aparecer o aviso de configurações, tire um print: agora ele traz o motivo entre colchetes']
+        implementado: ['js/10: ordenarItensPorFornecedorDaNf, rótulo de outro fornecedor e preço cotado nas sugestões', 'js/11: motivoErroFirestore, atualização imediata do cartão com volta ao estado anterior se falhar', 'js/20: "Salvando associação…" e erro com motivo na troca de associação da NF salva', 'index.html/style.css: aviso no login', 'js/70: testes'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/20-editor-nf.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Sugestões de associação priorizam o fornecedor da NF', 'Erros de associação com motivo', 'Aviso de sessão no login'],
+        testar: ['Entrada de NF: abra o seletor de associação; itens do fornecedor da NF primeiro, com preço cotado; use "Mostrar itens de outros fornecedores" e veja o aviso nos de outros', 'Escolha um item: o cartão deve mudar na hora', 'Tela de login (num navegador novo): leia o aviso novo']
     },
 ];
 
@@ -36,15 +37,15 @@ const HISTORICO_FASES = [
 const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
-    'index.html': '2.96.51',
-    'style.css': '2.96.51',
-    'js/14-historico-mudancas.js': '2.96.51',
+    'index.html': '2.96.52',
+    'style.css': '2.96.52',
+    'js/14-historico-mudancas.js': '2.96.52',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.51',
+    'js/70-testes-automaticos.js': '2.96.52',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
-    'js/10-entrada-nf-xml.js': '2.96.50',
-    'js/11-central-pedido.js': '2.96.50',
+    'js/10-entrada-nf-xml.js': '2.96.52',
+    'js/11-central-pedido.js': '2.96.52',
     'js/33-verificacoes-entrada.js': '2.96.41',
     'js/47-resumo-pendencias.js': '2.96.43',
     'js/48-inicio-lote.js': '2.96.51',
@@ -75,7 +76,7 @@ const HISTORICO_ARQUIVOS = {
     'js/30-navegacao.js': '2.88.0',
     'js/58-assistente-associacoes.js': '2.88.0',
     'js/17-historico-controle-nfs.js': '2.96.25',
-    'js/20-editor-nf.js': '2.96.33',
+    'js/20-editor-nf.js': '2.96.52',
     'js/32-auditoria-retroativa.js': '2.96.35',
     'js/31-ajuda.js': '2.96.21',
     'js/18-erp-fornecedores-spdata.js': '2.80.0',
@@ -119,8 +120,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.38',
-    'sw.js': '2.96.51',
-    'js/74-historico-legado.js': '2.96.51',
+    'sw.js': '2.96.52',
+    'js/74-historico-legado.js': '2.96.52',
 };
 
 // ===================================================================
@@ -650,4 +651,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.51';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.52';

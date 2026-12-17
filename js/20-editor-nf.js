@@ -553,6 +553,7 @@ function trocarSmartComprasNfItem(nfId, idx, codigo) {
         message: `NF ${nf.nf} — ${it.xProd}\nAssociar a: ${codigo} — ${ic ? nomeItemCotacao(ic) : ''}\nSP Data: ${novoSp ? novoSp + (prodNovo ? ' — ' + prodNovo.nome : '') : 'nenhum'}${assocSp ? '' : (it.codigoSpData ? ' (mantido o atual: este item da cotação ainda não tem SP Data associado)' : '')}\n\nVale também para as próximas NFs deste produto deste fornecedor.`,
         confirmText: 'Associar', confirmClass: 'warning',
         onConfirm: async () => {
+            toast('Salvando associação…');   // 2.96.52
             try {
                 const agora = new Date().toISOString();
                 const chave = chaveAssociacaoFornecedor(nf.cnpjFornecedor, it.cProd);
@@ -566,7 +567,7 @@ function trocarSmartComprasNfItem(nfId, idx, codigo) {
                     ...(nf.pedido ? { pedido: nf.pedido } : {}), nfNumero: nf.nf || '', confirmadoEm: agora, historico
                 });
                 toast('✓ Associação trocada.');
-            } catch (e) { console.error('Erro ao trocar associação:', e); toast('✕ Erro ao trocar a associação.'); }
+            } catch (e) { console.error('Erro ao trocar associação:', e); toast('✕ Não consegui trocar a associação: ' + motivoErroFirestore(e)); }
         }
     });
 }
@@ -924,4 +925,4 @@ function alertaCodigosRepetidosNf(nf) {
     return `<div class="card nfe-alerta"><div class="nfe-alerta-tit">⚠ Itens diferentes com o mesmo produto da cotação</div>
         <div class="nfe-alerta-txt">Estes itens desta NF estão associados ao mesmo produto e suas quantidades são somadas na comparação (pode gerar divergência falsa): ${txt}. Confira a associação na aba Itens.</div></div>`;
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/20-editor-nf.js'] = '2.96.33';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/20-editor-nf.js'] = '2.96.52';

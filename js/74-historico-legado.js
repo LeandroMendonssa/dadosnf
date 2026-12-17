@@ -4,6 +4,18 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.51', nome: 'Lista de sugestões da cotação não fecha sozinha; falha ao abrir o Início passa a mostrar o motivo', status: 'concluida', data: '17/12/2026 às 15:40',
+        novidades: [
+            'Entrada de NF: a lista do seletor "Buscar item da cotação" não fecha mais sozinha quando chegam dados novos; o redesenho espera a lista fechar.',
+            'Início: cada passo da carga das configurações roda separado. Se um falhar, os outros continuam e o aviso "Algumas configurações não carregaram corretamente" passa a mostrar entre colchetes qual passo falhou e o motivo (tire um print se aparecer).',
+            'Início: se o desenho falhar, o app tenta de novo sozinho em instantes, em vez de deixar a tela em branco.'
+        ],
+        implementado: ['js/21: renderAssociacaoCotacaoXml espera a lista de busca aberta fechar', 'js/05: passos independentes e aviso com o motivo', 'js/48: renderInicio com nova tentativa'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/05-listeners-dados.js', 'js/14-historico-mudancas.js', 'js/21-seletor-busca.js', 'js/48-inicio-lote.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Seletor de cotação estável na Entrada de NF', 'Diagnóstico e recuperação da tela Início em branco'],
+        testar: ['Entrada de NF: toque no seletor de associação da cotação e espere uns segundos: a lista deve continuar aberta', 'Se o Início ficar em branco ou aparecer o aviso de configurações, tire um print: agora ele traz o motivo entre colchetes']
+    },
+    {
         numero: '2.96.50', nome: 'Código do fornecedor digitado à mão agora sempre sai no XML', status: 'concluida', data: '17/12/2026 às 11:30',
         novidades: [
             'Entrada de NF: o código digitado no campo "Cód. fornecedor" de um item é lido a cada letra e relido de todos os campos antes de baixar o XML ou salvar a NF. Antes, no iPhone, o código só valia se o campo perdesse o foco, e podia ficar de fora do XML.',
@@ -4541,4 +4553,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.51';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.52';
