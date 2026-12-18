@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.52', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.53', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -1934,4 +1934,15 @@ teste('Entrada de NF', 'Itens do fornecedor da NF vêm primeiro e erros têm mot
     _ok(/sessão/.test(motivoErroFirestore({ code: 'permission-denied' })) && /conexão/.test(motivoErroFirestore({ code: 'unavailable' })) && /inesperado/.test(motivoErroFirestore({ message: 'x' })), 'motivos');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.52';
+// ---- 2.96.53: SP Data contradiz NF/cotação
+teste('SP Data', 'Aviso de contradição em agulha, calibre, concentração e volume', () => {
+    const d1 = divergenciasCriticasSpData(['SERINGA 1ML COM AGULHA 25X7'], 'SERINGA DESCARTAVEL 1ML SEM AGULHA');
+    _ok(d1.length === 1 && /Agulha/.test(d1[0]), 'agulha: ' + JSON.stringify(d1));
+    _ok(divergenciasCriticasSpData(['SERINGA 1ML C/ AGULHA'], 'SERINGA 1 ML COM AGULHA').length === 0, 'mesma coisa não avisa');
+    _ok(divergenciasCriticasSpData(['DIPIRONA 500MG/ML 2ML'], 'DIPIRONA 500 MG/ML 10ML').some(x => /Volume/.test(x)), 'volume');
+    _ok(divergenciasCriticasSpData(['LIDOCAINA 2%'], 'LIDOCAINA 1%').some(x => /Concentração/.test(x)), 'concentração');
+    _ok(divergenciasCriticasSpData(['AGULHA 25G'], 'AGULHA 21G').some(x => /Calibre/.test(x)), 'calibre');
+    _ok(divergenciasCriticasSpData(['SERINGA'], 'SERINGA 1ML COM AGULHA').length === 0, 'sem dado na referência não avisa');
+});
+
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.53';

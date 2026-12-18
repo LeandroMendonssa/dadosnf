@@ -690,15 +690,17 @@ function definirSpDataNfItem(nfId, idx, codigo) {
     const prod = listaProdutosSpData.find(p => p.codigo === codigo);
     if (!it || !prod) return;
     if (codigo === it.codigoSpData) return toast('Esse já é o produto SP Data.');
+    // 2.96.53: avisa se o novo SP Data contradiz a NF/cotação em agulha, calibre, concentração ou volume
+    const divCrit = divergenciasCriticasSpData([it.xProd].concat(it.codigoSmartCompras ? textosReferenciaAssociacaoSpData(it.codigoSmartCompras) : []), prod.nome);
     showConfirmModal({
-        title: 'Trocar produto SP Data',
-        message: `NF ${nf.nf} — ${it.xProd}\nSP Data: ${it.codigoSpData || 'nenhum'} → ${codigo} — ${prod.nome}${it.codigoSmartCompras ? '\n\nA associação do item SmartCompras ' + it.codigoSmartCompras + ' com o SP Data também será atualizada.' : ''}`,
+        title: divCrit.length ? 'Atenção: contradiz a NF/cotação' : 'Trocar produto SP Data',
+        message: (divCrit.length ? '⚠ ' + divCrit.join('\n⚠ ') + '\n\n' : '') + `NF ${nf.nf} — ${it.xProd}\nSP Data: ${it.codigoSpData || 'nenhum'} → ${codigo} — ${prod.nome}${it.codigoSmartCompras ? '\n\nA associação do item SmartCompras ' + it.codigoSmartCompras + ' com o SP Data também será atualizada.' : ''}`,
         confirmText: 'Trocar produto', confirmClass: 'warning',
         onConfirm: async () => {
             try {
                 const novos = nf.itens.map((x, k) => k !== idx ? x : { ...x, codigoSpData: codigo });
                 await nfsProcessadasCollection.doc(nfId).update({ itens: novos });
-                if (it.codigoSmartCompras) await confirmarAssociacaoSpData(it.codigoSmartCompras, codigo, { silencioso: true });
+                if (it.codigoSmartCompras) await confirmarAssociacaoSpData(it.codigoSmartCompras, codigo, { silencioso: true, confirmado: true });
                 toast('✓ Produto SP Data atualizado.');
             } catch (e) { console.error('Erro ao trocar SP Data:', e); toast('✕ Erro ao trocar o produto SP Data.'); }
         }
@@ -925,4 +927,4 @@ function alertaCodigosRepetidosNf(nf) {
     return `<div class="card nfe-alerta"><div class="nfe-alerta-tit">⚠ Itens diferentes com o mesmo produto da cotação</div>
         <div class="nfe-alerta-txt">Estes itens desta NF estão associados ao mesmo produto e suas quantidades são somadas na comparação (pode gerar divergência falsa): ${txt}. Confira a associação na aba Itens.</div></div>`;
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/20-editor-nf.js'] = '2.96.52';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/20-editor-nf.js'] = '2.96.53';

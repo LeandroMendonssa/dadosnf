@@ -4,6 +4,19 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.52', nome: 'Associação da cotação: fornecedor da NF primeiro, erro com motivo, retorno imediato e aviso de login', status: 'concluida', data: '17/12/2026 às 21:30',
+        novidades: [
+            'Entrada de NF, seletor de associação: os itens do mesmo fornecedor da NF vêm primeiro; cada sugestão mostra o fornecedor e o preço cotado, e os de outro fornecedor ganham o aviso "⚠ outro fornecedor: …".',
+            'Ao escolher o item da cotação, o cartão já mostra a associação enquanto grava ("Salvando associação…"), em vez de ficar "SEM ASSOCIAÇÃO" por um instante. Se a gravação falhar, volta ao que era.',
+            'Erro ao associar ou trocar a associação agora diz o motivo e o que fazer (sem conexão, sessão expirada, cota, registro não encontrado, alteração simultânea).',
+            'Tela de login: aviso de que a sessão vale só para aquele navegador, então pedir login de novo em outro navegador é normal e os dados continuam salvos.'
+        ],
+        implementado: ['js/10: ordenarItensPorFornecedorDaNf, rótulo de outro fornecedor e preço cotado nas sugestões', 'js/11: motivoErroFirestore, atualização imediata do cartão com volta ao estado anterior se falhar', 'js/20: "Salvando associação…" e erro com motivo na troca de associação da NF salva', 'index.html/style.css: aviso no login', 'js/70: testes'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/20-editor-nf.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Sugestões de associação priorizam o fornecedor da NF', 'Erros de associação com motivo', 'Aviso de sessão no login'],
+        testar: ['Entrada de NF: abra o seletor de associação; itens do fornecedor da NF primeiro, com preço cotado; use "Mostrar itens de outros fornecedores" e veja o aviso nos de outros', 'Escolha um item: o cartão deve mudar na hora', 'Tela de login (num navegador novo): leia o aviso novo']
+    },
+    {
         numero: '2.96.51', nome: 'Lista de sugestões da cotação não fecha sozinha; falha ao abrir o Início passa a mostrar o motivo', status: 'concluida', data: '17/12/2026 às 15:40',
         novidades: [
             'Entrada de NF: a lista do seletor "Buscar item da cotação" não fecha mais sozinha quando chegam dados novos; o redesenho espera a lista fechar.',
@@ -4553,4 +4566,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.52';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.53';

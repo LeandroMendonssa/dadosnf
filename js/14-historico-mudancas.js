@@ -16,17 +16,17 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.52', nome: 'Associação da cotação: fornecedor da NF primeiro, erro com motivo, retorno imediato e aviso de login', status: 'atual', data: '17/12/2026 às 21:30',
+        numero: '2.96.53', nome: 'Aviso quando o SP Data escolhido contradiz a NF/cotação; só uma versão atual no histórico', status: 'atual', data: '18/12/2026 às 07:00',
         novidades: [
-            'Entrada de NF, seletor de associação: os itens do mesmo fornecedor da NF vêm primeiro; cada sugestão mostra o fornecedor e o preço cotado, e os de outro fornecedor ganham o aviso "⚠ outro fornecedor: …".',
-            'Ao escolher o item da cotação, o cartão já mostra a associação enquanto grava ("Salvando associação…"), em vez de ficar "SEM ASSOCIAÇÃO" por um instante. Se a gravação falhar, volta ao que era.',
-            'Erro ao associar ou trocar a associação agora diz o motivo e o que fazer (sem conexão, sessão expirada, cota, registro não encontrado, alteração simultânea).',
-            'Tela de login: aviso de que a sessão vale só para aquele navegador, então pedir login de novo em outro navegador é normal e os dados continuam salvos.'
+            'Ao associar ou trocar o SP Data de um item, o app compara o nome do produto SP Data com o da NF e da cotação em quatro pontos críticos: com/sem agulha, calibre, concentração e volume. Se contradisser, mostra o que diverge e só grava se você confirmar ("Associar mesmo assim").',
+            'O mesmo aviso aparece na troca de produto SP Data dentro do Editor da NF.',
+            'As associações automáticas do ERP não passam por esse aviso (continuam como antes).',
+            'Histórico de versões: só a versão do código aparece como "VERSÃO ATUAL"; cartões antigos que o banco ainda marcava como atuais deixam de mostrar o selo.'
         ],
-        implementado: ['js/10: ordenarItensPorFornecedorDaNf, rótulo de outro fornecedor e preço cotado nas sugestões', 'js/11: motivoErroFirestore, atualização imediata do cartão com volta ao estado anterior se falhar', 'js/20: "Salvando associação…" e erro com motivo na troca de associação da NF salva', 'index.html/style.css: aviso no login', 'js/70: testes'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/20-editor-nf.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Sugestões de associação priorizam o fornecedor da NF', 'Erros de associação com motivo', 'Aviso de sessão no login'],
-        testar: ['Entrada de NF: abra o seletor de associação; itens do fornecedor da NF primeiro, com preço cotado; use "Mostrar itens de outros fornecedores" e veja o aviso nos de outros', 'Escolha um item: o cartão deve mudar na hora', 'Tela de login (num navegador novo): leia o aviso novo']
+        implementado: ['js/16: caracteristicasCriticasSpData, divergenciasCriticasSpData, textosReferenciaAssociacaoSpData e a confirmação em confirmarAssociacaoSpData', 'js/20: aviso no modal de trocar produto SP Data', 'js/14: selo VERSÃO ATUAL só na versão do código', 'js/70: testes'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/16-spdata-textos.js', 'js/20-editor-nf.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Trocar SP Data com aviso de contradição', 'Histórico sem selo atual duplicado'],
+        testar: ['Associe uma seringa "com agulha" a um SP Data "sem agulha": deve aparecer a janela com a diferença e o botão "Associar mesmo assim"', 'Troque o SP Data de um item no Editor da NF para um produto de outro volume: o aviso aparece no topo da janela', 'Mais > Histórico de mudanças: só a versão mais nova tem o selo VERSÃO ATUAL']
     },
 ];
 
@@ -37,11 +37,11 @@ const HISTORICO_FASES = [
 const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
-    'index.html': '2.96.52',
-    'style.css': '2.96.52',
-    'js/14-historico-mudancas.js': '2.96.52',
+    'index.html': '2.96.53',
+    'style.css': '2.96.53',
+    'js/14-historico-mudancas.js': '2.96.53',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.52',
+    'js/70-testes-automaticos.js': '2.96.53',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.52',
@@ -55,7 +55,7 @@ const HISTORICO_ARQUIVOS = {
     'js/26-equipamentos.js': '2.96.7',
     'js/72-buscar-xml-chave.js': '2.96.7',
     'js/13-relatorios-divergencias.js': '2.96.33',
-    'js/16-spdata-textos.js': '2.96.47',
+    'js/16-spdata-textos.js': '2.96.53',
     'js/49-danfe.js': '2.96.35',
     'js/59-historico-smartcompras.js': '2.96.28',
     'favorito-cotacao.html': '2.95.2',
@@ -76,7 +76,7 @@ const HISTORICO_ARQUIVOS = {
     'js/30-navegacao.js': '2.88.0',
     'js/58-assistente-associacoes.js': '2.88.0',
     'js/17-historico-controle-nfs.js': '2.96.25',
-    'js/20-editor-nf.js': '2.96.52',
+    'js/20-editor-nf.js': '2.96.53',
     'js/32-auditoria-retroativa.js': '2.96.35',
     'js/31-ajuda.js': '2.96.21',
     'js/18-erp-fornecedores-spdata.js': '2.80.0',
@@ -120,8 +120,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.38',
-    'sw.js': '2.96.52',
-    'js/74-historico-legado.js': '2.96.52',
+    'sw.js': '2.96.53',
+    'js/74-historico-legado.js': '2.96.53',
 };
 
 // ===================================================================
@@ -198,7 +198,7 @@ try { if (typeof firebase !== 'undefined' && firebase.auth) firebase.auth().onAu
 // 20 por vez, do mais novo ao mais antigo. O visual dos cartões é o mesmo de antes.
 let histPagina = { itens: [], ultimo: null, fim: false, carregando: false, erro: null };
 function histCardFase(fase) {
-    const atual = fase.status === 'atual';
+    const atual = fase.status === 'atual' && String(fase.numero) === String((HISTORICO_FASES[0] || {}).numero);   // 2.96.53: só a versão do código é a atual (cartões antigos do banco ainda traziam 'atual')
     const ehV2 = String(fase.numero).startsWith('2.');
     const listaHTML = (titulo, itens) => itens && itens.length
         ? `<div class="nota-detalhes"><strong>${titulo}:</strong><br>${itens.map(i => '• ' + escRel(i)).join('<br>')}</div>` : '';
@@ -651,4 +651,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.52';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.53';

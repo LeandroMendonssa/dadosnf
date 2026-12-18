@@ -336,9 +336,55 @@ function buscarSugestoesSpData(nomeItem) {
 // Confirma (ou corrige) uma associação. Histórico append-only: uma correção
 // nunca apaga a entrada anterior, só acrescenta uma nova e atualiza qual é
 // a atual (spDataCodigo no nível raiz do doc).
+// 2.96.53: antes de gravar uma associação SP Data escolhida por você, compara o nome do produto SP Data com o que a NF e a cotação dizem
+// nos pontos que não podem trocar: com/sem agulha, calibre, concentração e volume. Se contradisser, avisa e pede confirmação (o app não se acostuma com erro). // leandromendonssa
+function caracteristicasCriticasSpData(texto) {
+    const t = normalizarTextoBusca(texto).toLowerCase();
+    const num = x => String(parseFloat(String(x).replace(',', '.')));
+    const r = { agulha: new Set(), calibre: new Set(), concentracao: new Set(), volume: new Set() };
+    if (/\b(?:com|c)\s*[\/.]?\s*agulha/.test(t)) r.agulha.add('COM');
+    if (/\b(?:sem|s)\s*[\/.]?\s*agulha/.test(t)) r.agulha.add('SEM');
+    let m; const reCal = /\b(\d{2})\s*g\b/g; while ((m = reCal.exec(t))) { const n = +m[1]; if (n >= 13 && n <= 34) r.calibre.add(n + 'G'); }
+    const reDim = /\b(\d{2})\s*x\s*(\d{1,2}(?:[.,]\d)?)\b/g; while ((m = reDim.exec(t))) r.calibre.add(m[1] + 'x' + num(m[2]));
+    const reVol = /(\d+(?:[.,]\d+)?)\s*(ml|l)\b/g; while ((m = reVol.exec(t))) r.volume.add(num(m[1]) * (m[2] === 'l' ? 1000 : 1) + ' mL');
+    const reCon = /(\d+(?:[.,]\d+)?)\s*(mg|mcg|ug|ui|meq|%)/g; while ((m = reCon.exec(t))) r.concentracao.add(num(m[1]) + ' ' + m[2].toUpperCase());
+    return r;
+}
+function divergenciasCriticasSpData(textosRef, nomeSp) {
+    const sp = caracteristicasCriticasSpData(nomeSp), refs = (textosRef || []).filter(Boolean).map(caracteristicasCriticasSpData), nomes = { agulha: 'Agulha', calibre: 'Calibre', concentracao: 'Concentração', volume: 'Volume' }, out = [];
+    Object.keys(nomes).forEach(k => {
+        const R = new Set(); refs.forEach(x => x[k].forEach(v => R.add(v)));
+        if (!R.size || !sp[k].size) return;
+        if (![...sp[k]].some(v => R.has(v))) out.push(`${nomes[k]}: NF/cotação ${[...R].join(' / ')} — SP Data ${[...sp[k]].join(' / ')}`);
+    });
+    return out;
+}
+function textosReferenciaAssociacaoSpData(codigoSmartCompras) {
+    const textos = [];
+    (listaCotacoes || []).forEach(c => (c.itens || []).forEach(i => { if (String(i.codProduto) === String(codigoSmartCompras)) textos.push(nomeItemCotacao(i)); }));
+    if (typeof nfeInfoAtual !== 'undefined' && nfeInfoAtual && typeof itensXmlDetectados !== 'undefined') {
+        itensXmlDetectados.forEach(it => { try { if (chaveDiretaSpData(it) === String(codigoSmartCompras)) textos.push(it.xProd); } catch (e) { } });
+    }
+    return textos;
+}
 async function confirmarAssociacaoSpData(codigoSmartCompras, spDataCodigo, opcoes) {
     opcoes = opcoes || {};
     if (!codigoSmartCompras || !spDataCodigo) return;
+    // 2.96.53: aviso de contradição antes de gravar (só para escolhas feitas por você; as automáticas do ERP não passam por aqui)
+    if (!opcoes.confirmado && !opcoes.origemAutomatica) {
+        const prodSp = listaProdutosSpData.find(p => p.codigo === spDataCodigo);
+        const jaEra = listaAssociacoesSpData.find(x => x.codigoSmartCompras === codigoSmartCompras);
+        const div = (prodSp && !(jaEra && jaEra.spDataCodigo === spDataCodigo)) ? divergenciasCriticasSpData(textosReferenciaAssociacaoSpData(codigoSmartCompras).concat(opcoes.refTextos || []), prodSp.nome) : [];
+        if (div.length) {
+            showConfirmModal({
+                title: 'Esse SP Data contradiz a NF/cotação',
+                message: `${spDataCodigo} — ${prodSp.nome}\n\n${div.map(d => '• ' + d).join('\n')}\n\nSe associar assim, o app passa a tratar esse produto como o certo nas próximas entradas. Confirma?`,
+                confirmText: 'Associar mesmo assim', confirmClass: 'warning',
+                onConfirm: () => confirmarAssociacaoSpData(codigoSmartCompras, spDataCodigo, { ...opcoes, confirmado: true })
+            });
+            return false;
+        }
+    }
     const agora = new Date().toISOString();
     const existente = listaAssociacoesSpData.find(a => a.codigoSmartCompras === codigoSmartCompras);
     const jaEraEssa = existente && existente.spDataCodigo === spDataCodigo;
@@ -783,5 +829,5 @@ async function salvarAuditoriaComoAnotacao() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/16-spdata-textos.js'] = '2.96.47';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/16-spdata-textos.js'] = '2.96.53';
 // leandromendonssa
