@@ -16,15 +16,16 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.55', nome: 'Controle de NFs: botões Baixar PDF e Baixar XML em cada cartão', status: 'atual', data: '18/12/2026 às 08:40',
+        numero: '2.96.56', nome: 'Controle de NFs: Baixar PDF e Baixar XML junto dos outros botões do cartão', status: 'atual', data: '18/12/2026 às 09:00',
         novidades: [
-            'Cada cartão de NF no Controle de NFs ganhou uma segunda linha de botões: "Baixar PDF" (DANFE, com a escolha do modelo quando for o caso) e "Baixar XML" (o XML original, como o fornecedor emitiu).',
-            'Os botões só aparecem quando o XML original ficou guardado na NF; em modo de seleção ficam ocultos. Tocar neles não abre o editor.'
+            'Os botões "Baixar PDF" (DANFE) e "Baixar XML" agora ficam na mesma barra dos demais botões do cartão da NF, em vez de uma segunda linha separada.',
+            'Quando a barra tem mais de 5 botões, ela se divide em duas linhas equilibradas (ex.: 8 botões = 4 + 4), sem sobrar um botão sozinho.',
+            'Continuam aparecendo só quando o XML original ficou guardado na NF; em modo de seleção ficam ocultos.'
         ],
-        implementado: ['js/17: barraBaixarNfControle e ícones pdf/xml no cartão do Controle', 'style.css: .ctl-bar-dl'],
+        implementado: ['js/17: botões Baixar PDF/XML dentro da lista de botões do cartão; colunas da barra equilibradas', 'style.css: removida a regra da linha separada'],
         arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/17-historico-controle-nfs.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Botões Baixar PDF e Baixar XML no cartão do Controle de NFs'],
-        testar: ['Controle de NFs: numa NF que veio de XML, toque em "Baixar PDF" e em "Baixar XML" e confira os arquivos', 'Numa NF sem XML guardado (só ERP) os dois botões não aparecem', 'Toque nos botões: o editor da NF não deve abrir']
+        mudou: ['Baixar PDF/XML na mesma barra de botões do cartão'],
+        testar: ['Controle de NFs: numa NF com XML, veja "Baixar PDF" e "Baixar XML" junto dos outros botões e se a barra ficou bem dividida', 'Toque em cada um: baixa o arquivo e não abre o editor']
     },
 ];
 
@@ -35,11 +36,11 @@ const HISTORICO_FASES = [
 const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
-    'index.html': '2.96.55',
-    'style.css': '2.96.55',
-    'js/14-historico-mudancas.js': '2.96.55',
+    'index.html': '2.96.56',
+    'style.css': '2.96.56',
+    'js/14-historico-mudancas.js': '2.96.56',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.55',
+    'js/70-testes-automaticos.js': '2.96.56',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.52',
@@ -73,7 +74,7 @@ const HISTORICO_ARQUIVOS = {
     'js/09-anotacoes.js': '2.96.43',
     'js/30-navegacao.js': '2.88.0',
     'js/58-assistente-associacoes.js': '2.88.0',
-    'js/17-historico-controle-nfs.js': '2.96.55',
+    'js/17-historico-controle-nfs.js': '2.96.56',
     'js/20-editor-nf.js': '2.96.53',
     'js/32-auditoria-retroativa.js': '2.96.54',
     'js/31-ajuda.js': '2.96.21',
@@ -118,8 +119,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.38',
-    'sw.js': '2.96.55',
-    'js/74-historico-legado.js': '2.96.55',
+    'sw.js': '2.96.56',
+    'js/74-historico-legado.js': '2.96.56',
 };
 
 // ===================================================================
@@ -649,4 +650,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.55';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.56';

@@ -4,6 +4,17 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.55', nome: 'Controle de NFs: botões Baixar PDF e Baixar XML em cada cartão', status: 'concluida', data: '18/12/2026 às 08:40',
+        novidades: [
+            'Cada cartão de NF no Controle de NFs ganhou uma segunda linha de botões: "Baixar PDF" (DANFE, com a escolha do modelo quando for o caso) e "Baixar XML" (o XML original, como o fornecedor emitiu).',
+            'Os botões só aparecem quando o XML original ficou guardado na NF; em modo de seleção ficam ocultos. Tocar neles não abre o editor.'
+        ],
+        implementado: ['js/17: barraBaixarNfControle e ícones pdf/xml no cartão do Controle', 'style.css: .ctl-bar-dl'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/17-historico-controle-nfs.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Botões Baixar PDF e Baixar XML no cartão do Controle de NFs'],
+        testar: ['Controle de NFs: numa NF que veio de XML, toque em "Baixar PDF" e em "Baixar XML" e confira os arquivos', 'Numa NF sem XML guardado (só ERP) os dois botões não aparecem', 'Toque nos botões: o editor da NF não deve abrir']
+    },
+    {
         numero: '2.96.54', nome: 'Aviso "itens do ERP atualizados" deixa de repetir sozinho', status: 'concluida', data: '18/12/2026 às 08:00',
         novidades: [
             'O aviso "N item(ns) do ERP atualizado(s) com as associações mais recentes" não entra mais em loop: aparece uma única vez por mudança real e não volta enquanto nada mudar.',
@@ -4591,4 +4602,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.55';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.56';

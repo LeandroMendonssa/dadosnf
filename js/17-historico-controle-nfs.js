@@ -286,13 +286,6 @@ function alvoToqueCardControle(it) {
     const id = it.nf ? String(it.nf.id) : (it.erp ? String(it.erp.id) : '');
     return id ? { acao: 'editar', id } : null;
 }
-// 2.96.55: baixar o PDF (DANFE) e o XML direto do cartão da NF. Só aparece quando o XML original ficou guardado na NF.
-function barraBaixarNfControle(it, sel) {
-    if (sel || !it.nf || !(it.nf.xmlDados && it.nf.xmlDados.xmlOriginal)) return '';
-    const id = String(it.nf.id).replace(/'/g, "\\'");
-    const b = (icone, rotulo, fn) => `<button type="button" onclick="event.stopPropagation(); ${fn}">${ICONES_CTRL[icone]}<span>${rotulo}</span></button>`;
-    return `<div class="ctl-bar ctl-bar-dl" style="grid-template-columns:repeat(2,1fr)">${b('pdf', 'Baixar PDF', `pedirModeloDanfeDaNf('${id}')`)}${b('xml', 'Baixar XML', `baixarXmlDaNf('${id}')`)}</div>`;
-}
 function renderCardControleNf(it) {
     const chaveJs = it.chave.replace(/'/g, "\\'");
     const aba = abaDoItemControle(it);
@@ -331,6 +324,12 @@ function renderCardControleNf(it) {
     if (devPend) botoes.unshift(btn('reab', 'Recolhido', `abrirRecolhimentoDevolucao('${String(it.nf.id).replace(/'/g, "\\'")}', ${devPend.idx})`));
     if (aba === 'aberto' && it.tipo === 'nf' && (it.nf || it.erp)) { const pe = pendEntregaDe(it.nf, it.erp); botoes.push(btn('pend', 'Pendência', `abrirPendenciaEntrega('${String((it.nf || it.erp).id).replace(/'/g, "\\'")}')`)); }   // 2.73.0
     if (aba === 'aberto' && it.tipo === 'nota' && it.nota) { const pe = pendEntregaDe(null, null, it.nota); botoes.push(btn('pend', 'Pendência', `abrirPendenciaEntrega('nota:${String(it.nota.id).replace(/'/g, "\\'")}')`)); }   // 2.77.0: NF manual também
+    // 2.96.56: Baixar PDF / Baixar XML junto dos outros botões (só quando o XML original ficou guardado na NF)
+    if (it.nf && it.nf.xmlDados && it.nf.xmlDados.xmlOriginal) {
+        const idNf = String(it.nf.id).replace(/'/g, "\\'");
+        botoes.push(btn('pdf', 'Baixar PDF', `pedirModeloDanfeDaNf('${idNf}')`));
+        botoes.push(btn('xml', 'Baixar XML', `baixarXmlDaNf('${idNf}')`));
+    }
     if (editor) botoes.unshift(editor);   // 2.78.0: Editar sempre em primeiro
     // 2.78.0: mesma caixa "Observação" do Repasse de NF, quando existe uma nota ligada a esta NF (leitura em memória, sem Firebase)
     const nfIdCtl = it.nf ? String(it.nf.id) : (it.erp ? String(it.erp.id) : '');
@@ -356,8 +355,7 @@ function renderCardControleNf(it) {
         ${obsBoxControle}
         ${pend.length ? `<div class="ctl-inf">${pendDet.map(x => x.tipo && !sel ? `<a class="ctl-pend-link" onclick="event.stopPropagation(); irParaPendenciaControle('${chaveJs}', '${x.tipo}')">${escRel(x.txt)}</a>` : escRel(x.txt)).join(' · ')}</div>` : ''}${notaAdv}
         ${it.nf ? htmlDevolucaoCardControle(it.nf) : ''}
-        ${botoes.length && !sel ? `<div class="ctl-bar" style="grid-template-columns:repeat(${Math.min(botoes.length, 5)},1fr)">${botoes.join('')}</div>` : ''}
-        ${barraBaixarNfControle(it, sel)}
+        ${botoes.length && !sel ? `<div class="ctl-bar" style="grid-template-columns:repeat(${botoes.length > 5 ? Math.ceil(botoes.length / 2) : botoes.length},1fr)">${botoes.join('')}</div>` : ''}
     </div>`;
 }
 
@@ -1163,7 +1161,7 @@ async function compartilharLista(){const texto=DOM.saida.value;if(!texto.trim())
 async function exportar(){if(DOM.saida.value==="")return toast("Nada para copiar.");await navigator.clipboard.writeText(DOM.saida.value);toast("✓ Lista copiada!")}
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/17-historico-controle-nfs.js'] = '2.96.55';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/17-historico-controle-nfs.js'] = '2.96.56';
 
 // 2.29.0: a nota do Gerenciar é uma cópia (valor/vencimento) feita no envio. Se a NF/ERP ligada mudar depois
 // (ERP reimportado, XML corrigido), a cópia ficava velha sem aviso. Aqui só se DETECTA e se oferece "Usar da NF":
