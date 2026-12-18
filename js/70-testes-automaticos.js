@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.53', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.54', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -1945,4 +1945,20 @@ teste('SP Data', 'Aviso de contradição em agulha, calibre, concentração e vo
     _ok(divergenciasCriticasSpData(['SERINGA'], 'SERINGA 1ML COM AGULHA').length === 0, 'sem dado na referência não avisa');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.53';
+// ---- 2.96.54: reavaliação do ERP estável
+teste('ERP', 'Código do item do ERP é estável com associações duplicadas', () => {
+    const salvo = listaAssociacoesSpData;
+    try {
+        listaAssociacoesSpData = [
+            { codigoSmartCompras: '1002', spDataCodigo: '500', confirmadoEm: '2026-12-01T10:00:00Z' },
+            { codigoSmartCompras: '1003', spDataCodigo: '500', confirmadoEm: '2026-12-10T10:00:00Z' },
+            { codigoSmartCompras: 'DIRETO::500', spDataCodigo: '500', confirmadoEm: '2026-12-15T10:00:00Z' }
+        ];
+        _ok(codigoProdutoAtualDoItemErp({ codigoSpData: '500' }) === '1003', 'sem código: usa o mais recente');
+        _ok(codigoProdutoAtualDoItemErp({ codigoSpData: '500', codigoSmartComprasRelacionado: '1002' }) === '1002', 'mantém o código válido que já tem');
+        _ok(codigoProdutoAtualDoItemErp({ codigoSpData: '500', codigoSmartComprasRelacionado: '9999' }) === '1003', 'código inválido é corrigido');
+        _ok(codigoProdutoAtualDoItemErp({ codigoSpData: '777' }) === null && codigoProdutoAtualDoItemErp({}) === null, 'sem associação: null');
+    } finally { listaAssociacoesSpData = salvo; }
+});
+
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.54';

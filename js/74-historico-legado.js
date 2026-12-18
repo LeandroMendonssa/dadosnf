@@ -4,6 +4,19 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.53', nome: 'Aviso quando o SP Data escolhido contradiz a NF/cotação; só uma versão atual no histórico', status: 'concluida', data: '18/12/2026 às 07:00',
+        novidades: [
+            'Ao associar ou trocar o SP Data de um item, o app compara o nome do produto SP Data com o da NF e da cotação em quatro pontos críticos: com/sem agulha, calibre, concentração e volume. Se contradisser, mostra o que diverge e só grava se você confirmar ("Associar mesmo assim").',
+            'O mesmo aviso aparece na troca de produto SP Data dentro do Editor da NF.',
+            'As associações automáticas do ERP não passam por esse aviso (continuam como antes).',
+            'Histórico de versões: só a versão do código aparece como "VERSÃO ATUAL"; cartões antigos que o banco ainda marcava como atuais deixam de mostrar o selo.'
+        ],
+        implementado: ['js/16: caracteristicasCriticasSpData, divergenciasCriticasSpData, textosReferenciaAssociacaoSpData e a confirmação em confirmarAssociacaoSpData', 'js/20: aviso no modal de trocar produto SP Data', 'js/14: selo VERSÃO ATUAL só na versão do código', 'js/70: testes'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/16-spdata-textos.js', 'js/20-editor-nf.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Trocar SP Data com aviso de contradição', 'Histórico sem selo atual duplicado'],
+        testar: ['Associe uma seringa "com agulha" a um SP Data "sem agulha": deve aparecer a janela com a diferença e o botão "Associar mesmo assim"', 'Troque o SP Data de um item no Editor da NF para um produto de outro volume: o aviso aparece no topo da janela', 'Mais > Histórico de mudanças: só a versão mais nova tem o selo VERSÃO ATUAL']
+    },
+    {
         numero: '2.96.52', nome: 'Associação da cotação: fornecedor da NF primeiro, erro com motivo, retorno imediato e aviso de login', status: 'concluida', data: '17/12/2026 às 21:30',
         novidades: [
             'Entrada de NF, seletor de associação: os itens do mesmo fornecedor da NF vêm primeiro; cada sugestão mostra o fornecedor e o preço cotado, e os de outro fornecedor ganham o aviso "⚠ outro fornecedor: …".',
@@ -4566,4 +4579,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.53';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.54';

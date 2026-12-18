@@ -16,17 +16,16 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.53', nome: 'Aviso quando o SP Data escolhido contradiz a NF/cotação; só uma versão atual no histórico', status: 'atual', data: '18/12/2026 às 07:00',
+        numero: '2.96.54', nome: 'Aviso "itens do ERP atualizados" deixa de repetir sozinho', status: 'atual', data: '18/12/2026 às 08:00',
         novidades: [
-            'Ao associar ou trocar o SP Data de um item, o app compara o nome do produto SP Data com o da NF e da cotação em quatro pontos críticos: com/sem agulha, calibre, concentração e volume. Se contradisser, mostra o que diverge e só grava se você confirmar ("Associar mesmo assim").',
-            'O mesmo aviso aparece na troca de produto SP Data dentro do Editor da NF.',
-            'As associações automáticas do ERP não passam por esse aviso (continuam como antes).',
-            'Histórico de versões: só a versão do código aparece como "VERSÃO ATUAL"; cartões antigos que o banco ainda marcava como atuais deixam de mostrar o selo.'
+            'O aviso "N item(ns) do ERP atualizado(s) com as associações mais recentes" não entra mais em loop: aparece uma única vez por mudança real e não volta enquanto nada mudar.',
+            'Quando um SP Data tem mais de uma associação, o item do ERP mantém o código que já tem (se ainda for válido); só troca se ele deixou de existir, usando a associação confirmada mais recentemente. Antes, dois aparelhos podiam escolher códigos diferentes e se corrigir um ao outro sem parar (também gastando gravações).',
+            'Na mesma sessão, a mesma correção nunca é gravada duas vezes.'
         ],
-        implementado: ['js/16: caracteristicasCriticasSpData, divergenciasCriticasSpData, textosReferenciaAssociacaoSpData e a confirmação em confirmarAssociacaoSpData', 'js/20: aviso no modal de trocar produto SP Data', 'js/14: selo VERSÃO ATUAL só na versão do código', 'js/70: testes'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/16-spdata-textos.js', 'js/20-editor-nf.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Trocar SP Data com aviso de contradição', 'Histórico sem selo atual duplicado'],
-        testar: ['Associe uma seringa "com agulha" a um SP Data "sem agulha": deve aparecer a janela com a diferença e o botão "Associar mesmo assim"', 'Troque o SP Data de um item no Editor da NF para um produto de outro volume: o aviso aparece no topo da janela', 'Mais > Histórico de mudanças: só a versão mais nova tem o selo VERSÃO ATUAL']
+        implementado: ['js/32: codigoProdutoAtualDoItemErp determinístico e estável; reavaliarItensErp com memória das correções já feitas (reavaliacoesFeitasErp)', 'js/70: testes'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/32-auditoria-retroativa.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Aviso de itens do ERP atualizados sem repetir', 'Escolha estável do código quando há associações duplicadas'],
+        testar: ['Abra o app e deixe parado 1–2 minutos em qualquer tela: o aviso "itens do ERP atualizados" aparece no máximo uma vez e não volta', 'Se aparecer de novo depois de fechar e abrir o app, é porque houve mudança real em alguma associação']
     },
 ];
 
@@ -37,11 +36,11 @@ const HISTORICO_FASES = [
 const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
-    'index.html': '2.96.53',
-    'style.css': '2.96.53',
-    'js/14-historico-mudancas.js': '2.96.53',
+    'index.html': '2.96.54',
+    'style.css': '2.96.54',
+    'js/14-historico-mudancas.js': '2.96.54',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.53',
+    'js/70-testes-automaticos.js': '2.96.54',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.52',
@@ -77,7 +76,7 @@ const HISTORICO_ARQUIVOS = {
     'js/58-assistente-associacoes.js': '2.88.0',
     'js/17-historico-controle-nfs.js': '2.96.25',
     'js/20-editor-nf.js': '2.96.53',
-    'js/32-auditoria-retroativa.js': '2.96.35',
+    'js/32-auditoria-retroativa.js': '2.96.54',
     'js/31-ajuda.js': '2.96.21',
     'js/18-erp-fornecedores-spdata.js': '2.80.0',
     'js/19-erp-reconciliacao.js': '2.96.24',
@@ -120,8 +119,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.38',
-    'sw.js': '2.96.53',
-    'js/74-historico-legado.js': '2.96.53',
+    'sw.js': '2.96.54',
+    'js/74-historico-legado.js': '2.96.54',
 };
 
 // ===================================================================
@@ -651,4 +650,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.53';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.54';

@@ -10,9 +10,16 @@ let reavaliandoItensErp = false;
 let retroFiltro = 'todas';
 let retroLimite = 60;
 
+// 2.96.54: determinístico. Se o SP Data tem mais de uma associação, mantém o código que o item já tem (se ainda for válido);
+// senão usa a confirmada mais recentemente. Antes, dois aparelhos podiam escolher códigos diferentes e reescrever um ao outro sem parar.
 function codigoProdutoAtualDoItemErp(item) {
-    const a = listaAssociacoesSpData.find(x => x.spDataCodigo === item.codigoSpData && !ehChaveDiretaSpData(x.codigoSmartCompras));
-    return a ? a.codigoSmartCompras : null;
+    if (item.codigoSpData == null || item.codigoSpData === '') return null;
+    const as = listaAssociacoesSpData.filter(x => x.spDataCodigo === item.codigoSpData && !ehChaveDiretaSpData(x.codigoSmartCompras));
+    if (!as.length) return null;
+    const atual = item.codigoSmartComprasRelacionado;
+    if (atual && as.some(x => String(x.codigoSmartCompras) === String(atual))) return String(atual);
+    as.sort((a, b) => String(b.confirmadoEm || '').localeCompare(String(a.confirmadoEm || '')) || String(a.codigoSmartCompras).localeCompare(String(b.codigoSmartCompras)));
+    return as[0].codigoSmartCompras;
 }
 // Entradas do ERP com itens cujo código gravado difere do que as associações atuais indicam (só quando hoje existe um código).
 function entradasErpComItensDefasados() {
@@ -28,15 +35,22 @@ function entradasErpComItensDefasados() {
     });
     return r;
 }
+const reavaliacoesFeitasErp = new Set(); // 2.96.54: assinatura (entrada + códigos) já gravada nesta sessão — nunca grava nem avisa duas vezes a mesma coisa
 async function reavaliarItensErp(manual) {
     if (reavaliandoItensErp) return;
     if (!manual && (!dadosAppInscritos || !listaAssociacoesSpData.length || !listaEntradasErp.length)) return; // ainda carregando
-    const defasadas = entradasErpComItensDefasados();
+    let defasadas = entradasErpComItensDefasados();
+    const assinatura = d => d.entrada.id + '|' + d.itens.map(i => i.codigoSmartComprasRelacionado || '').join(',');
+    if (!manual) defasadas = defasadas.filter(d => !reavaliacoesFeitasErp.has(assinatura(d)));
     if (!defasadas.length) { if (manual) toast('Nenhum item defasado: tudo já está atualizado.'); return; }
     reavaliandoItensErp = true;
     try {
         let total = 0;
-        for (const d of defasadas) { await entradasErpCollection.doc(d.entrada.id).update({ itens: d.itens, itensReavaliadosEm: new Date().toISOString() }); total += d.n; }
+        for (const d of defasadas) {
+            reavaliacoesFeitasErp.add(assinatura(d));
+            await entradasErpCollection.doc(d.entrada.id).update({ itens: d.itens, itensReavaliadosEm: new Date().toISOString() });
+            total += d.n;
+        }
         toast(`✓ ${total} item(ns) do ERP atualizado(s) com as associações mais recentes.`);
     } catch (e) { console.error('Erro ao reavaliar itens do ERP:', e); if (manual) toast('✕ Erro ao atualizar os itens.'); }
     finally { reavaliandoItensErp = false; }
@@ -417,4 +431,4 @@ function relatarXmlErp(erpId) {
 }
 window.mudarSubRetro = mudarSubRetro; window.irParaRetroXmlErp = irParaRetroXmlErp; window.retroXmlVer = retroXmlVer; window.retroXmlVerJust = retroXmlVerJust; window.xmlErpConferir = xmlErpConferir; window.relatarXmlErp = relatarXmlErp; window.xmlErpContagem = xmlErpContagem; window.analiseXmlErp = analiseXmlErp;
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/32-auditoria-retroativa.js'] = '2.96.35';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/32-auditoria-retroativa.js'] = '2.96.54';
