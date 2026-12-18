@@ -16,18 +16,14 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.58', nome: 'Item que veio fora da cotação: justificar sem forçar associação', status: 'atual', data: '18/12/2026 às 10:30',
+        numero: '2.96.59', nome: 'Controle de NFs: "Baixar XML" baixa o XML corrigido', status: 'atual', data: '18/12/2026 às 14:40',
         novidades: [
-            'Entrada de NF: no seletor de associação de cada item há a opção "Veio fora da cotação (não constava no pedido)". O item não é associado a nenhum item da cotação; aparece um campo de justificativa (ex.: "veio sem pedido, não sei no lugar de qual") e o botão "Registrar divergência".',
-            '"Registrar divergência" abre a Nova Auditoria já com a divergência "Não foi cotado" (produto, quantidade, fornecedor, NF, pedido e a justificativa na observação). Só prepara o rascunho; você revisa e salva.',
-            'Editor da NF (NF já salva): em cada item sem associação aparece "Veio fora da cotação", com justificativa editável, "Registrar divergência" e "Desfazer fora da cotação".',
-            'Controle de NFs: o cartão da NF mostra uma linha "⚠ Fora da cotação: produto (quantidade) — justificativa" para cada item marcado.',
-            'A marca é gravada no item da NF (foraCotacao e justificativaForaCotacao) e volta ao reabrir a NF para editar.'
+            'O botão "Baixar XML" do cartão da NF no Controle de NFs agora baixa o XML corrigido (o mesmo da aba XML do Editor da NF): com as quantidades e valores salvos, o código de saída escolhido na entrada e lote/validade. Antes baixava o XML original do fornecedor, sem essas correções.'
         ],
-        implementado: ['js/10: opção no seletor, campo de justificativa, prepararDivergenciaForaCotacao, restauração ao reabrir a NF', 'js/11: marcarItemSemCotacaoXml com "fora", gravação no item', 'js/20: htmlForaCotacaoNfItem, marcar/desfazer, justificativa, divergência', 'js/17: linha no cartão do Controle', 'js/70: testes'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/17-historico-controle-nfs.js', 'js/20-editor-nf.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Caminho para item faturado fora da cotação, com justificativa e divergência', 'Aviso no cartão do Controle de NFs'],
-        testar: ['Entrada de NF: num item que não é do pedido, abra o seletor e escolha "Veio fora da cotação"; escreva a justificativa e toque em "Registrar divergência": a Nova Auditoria abre com "Não foi cotado"', 'Salve a NF e abra o Controle de NFs: o cartão mostra a linha "Fora da cotação" com a justificativa', 'Editor da NF (NF já salva): num item sem associação, use "Veio fora da cotação", edite a justificativa e desfaça']
+        implementado: ['js/17: botão do cartão chama baixarXmlCorrigidoDaNf'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/17-historico-controle-nfs.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Baixar XML do Controle de NFs vem corrigido'],
+        testar: ['Controle de NFs: numa NF em que você salvou quantidade/código diferentes do XML, toque em "Baixar XML" e confira no arquivo as quantidades e o código corrigidos']
     },
 ];
 
@@ -38,11 +34,11 @@ const HISTORICO_FASES = [
 const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
-    'index.html': '2.96.58',
-    'style.css': '2.96.58',
-    'js/14-historico-mudancas.js': '2.96.58',
+    'index.html': '2.96.59',
+    'style.css': '2.96.59',
+    'js/14-historico-mudancas.js': '2.96.59',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.58',
+    'js/70-testes-automaticos.js': '2.96.59',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.58',
@@ -76,7 +72,7 @@ const HISTORICO_ARQUIVOS = {
     'js/09-anotacoes.js': '2.96.43',
     'js/30-navegacao.js': '2.88.0',
     'js/58-assistente-associacoes.js': '2.88.0',
-    'js/17-historico-controle-nfs.js': '2.96.58',
+    'js/17-historico-controle-nfs.js': '2.96.59',
     'js/20-editor-nf.js': '2.96.58',
     'js/32-auditoria-retroativa.js': '2.96.54',
     'js/31-ajuda.js': '2.96.21',
@@ -121,8 +117,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.38',
-    'sw.js': '2.96.58',
-    'js/74-historico-legado.js': '2.96.58',
+    'sw.js': '2.96.59',
+    'js/74-historico-legado.js': '2.96.59',
 };
 
 // ===================================================================
@@ -652,4 +648,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.58';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.59';

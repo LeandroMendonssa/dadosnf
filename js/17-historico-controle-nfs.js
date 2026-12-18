@@ -334,7 +334,7 @@ function renderCardControleNf(it) {
     if (it.nf && it.nf.xmlDados && it.nf.xmlDados.xmlOriginal) {
         const idNf = String(it.nf.id).replace(/'/g, "\\'");
         botoes.push(btn('pdf', 'Baixar PDF', `pedirModeloDanfeDaNf('${idNf}')`));
-        botoes.push(btn('xml', 'Baixar XML', `baixarXmlDaNf('${idNf}')`));
+        botoes.push(btn('xml', 'Baixar XML', `baixarXmlCorrigidoDaNf('${idNf}')`));   // 2.96.59: XML corrigido (quantidades, código e lote/validade salvos) — antes baixava o original
     }
     if (editor) botoes.unshift(editor);   // 2.78.0: Editar sempre em primeiro
     // 2.78.0: mesma caixa "Observação" do Repasse de NF, quando existe uma nota ligada a esta NF (leitura em memória, sem Firebase)
@@ -1168,7 +1168,7 @@ async function compartilharLista(){const texto=DOM.saida.value;if(!texto.trim())
 async function exportar(){if(DOM.saida.value==="")return toast("Nada para copiar.");await navigator.clipboard.writeText(DOM.saida.value);toast("✓ Lista copiada!")}
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/17-historico-controle-nfs.js'] = '2.96.58';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/17-historico-controle-nfs.js'] = '2.96.59';
 
 // 2.29.0: a nota do Gerenciar é uma cópia (valor/vencimento) feita no envio. Se a NF/ERP ligada mudar depois
 // (ERP reimportado, XML corrigido), a cópia ficava velha sem aviso. Aqui só se DETECTA e se oferece "Usar da NF":

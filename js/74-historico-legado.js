@@ -4,6 +4,20 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.58', nome: 'Item que veio fora da cotação: justificar sem forçar associação', status: 'concluida', data: '18/12/2026 às 10:30',
+        novidades: [
+            'Entrada de NF: no seletor de associação de cada item há a opção "Veio fora da cotação (não constava no pedido)". O item não é associado a nenhum item da cotação; aparece um campo de justificativa (ex.: "veio sem pedido, não sei no lugar de qual") e o botão "Registrar divergência".',
+            '"Registrar divergência" abre a Nova Auditoria já com a divergência "Não foi cotado" (produto, quantidade, fornecedor, NF, pedido e a justificativa na observação). Só prepara o rascunho; você revisa e salva.',
+            'Editor da NF (NF já salva): em cada item sem associação aparece "Veio fora da cotação", com justificativa editável, "Registrar divergência" e "Desfazer fora da cotação".',
+            'Controle de NFs: o cartão da NF mostra uma linha "⚠ Fora da cotação: produto (quantidade) — justificativa" para cada item marcado.',
+            'A marca é gravada no item da NF (foraCotacao e justificativaForaCotacao) e volta ao reabrir a NF para editar.'
+        ],
+        implementado: ['js/10: opção no seletor, campo de justificativa, prepararDivergenciaForaCotacao, restauração ao reabrir a NF', 'js/11: marcarItemSemCotacaoXml com "fora", gravação no item', 'js/20: htmlForaCotacaoNfItem, marcar/desfazer, justificativa, divergência', 'js/17: linha no cartão do Controle', 'js/70: testes'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/17-historico-controle-nfs.js', 'js/20-editor-nf.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Caminho para item faturado fora da cotação, com justificativa e divergência', 'Aviso no cartão do Controle de NFs'],
+        testar: ['Entrada de NF: num item que não é do pedido, abra o seletor e escolha "Veio fora da cotação"; escreva a justificativa e toque em "Registrar divergência": a Nova Auditoria abre com "Não foi cotado"', 'Salve a NF e abra o Controle de NFs: o cartão mostra a linha "Fora da cotação" com a justificativa', 'Editor da NF (NF já salva): num item sem associação, use "Veio fora da cotação", edite a justificativa e desfaça']
+    },
+    {
         numero: '2.96.57', nome: 'Início em branco ao atualizar: arquivo que não carrega agora se recupera sozinho', status: 'concluida', data: '18/12/2026 às 09:20',
         novidades: [
             'Causa do aviso "Algumas configurações não carregaram corretamente [Can\'t find variable: renderListaFornecedoresUnificada]" e do Início em branco: um arquivo do app (js/18) não chegou ao aparelho naquela abertura (rede falhando na hora da atualização), então a função não existia.',
@@ -4626,4 +4640,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.58';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.59';
