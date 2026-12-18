@@ -423,6 +423,7 @@ function renderEditorNf() {
                 ${seletorAssoc}
                 ${htmlTratamentoNfItem(nf, it, idx, opcoesAssoc, ic)}
                 ${htmlCotacaoExternaNfItem(nf, it, idx)}
+                ${htmlForaCotacaoNfItem(nf, it, idx)}
             </div>
             <div class="nfe-sec">
                 <div class="nfe-sec-tit">Produto SP Data ${it.codigoSpData ? '' : badge('pendente', 'sem SP Data')}</div>
@@ -636,6 +637,50 @@ async function marcarCotacaoExternaNfItem(nfId, idx, ligar) {
         try { renderEditorNf(); } catch (e) { }
     } catch (e) { console.error('Erro ao marcar cotação externa:', e); toast('✕ Erro ao salvar. Tente novamente.'); }
 }
+// 2.96.58: FORA DA COTAÇÃO, depois de salvar a NF — o item veio mas não constava no pedido. Não força associação; guarda a justificativa
+// e deixa registrar a divergência "Não foi cotado". Aparece no cartão do Controle de NFs. — leandromendonssa
+function htmlForaCotacaoNfItem(nf, it, idx) {
+    if (it.devolucao || it.cotacaoExterna) return '';
+    const id = escRel(nf.id);
+    if (it.foraCotacao) return `<div class="nfe-dica" style="margin:12px 0 6px"><strong>Fora da cotação</strong>: o item veio na NF mas não constava no pedido.</div>
+        <input type="text" class="form-field" style="margin:4px 0 8px" placeholder="Justificativa (ex.: veio sem pedido, não sei no lugar de qual)" value="${escRel(it.justificativaForaCotacao || '')}" onchange="salvarJustificativaForaCotacaoNfItem('${id}', ${idx}, this.value)">
+        <div class="nfe-acoes"><button type="button" class="action-chip" style="color:var(--accent-text)" onclick="registrarDivergenciaForaCotacaoNfItem('${id}', ${idx})">Registrar divergência</button>
+        <button type="button" class="action-chip" style="color:var(--accent-text)" onclick="marcarForaCotacaoNfItem('${id}', ${idx}, false)">Desfazer fora da cotação</button></div>`;
+    if (it.codigoSmartCompras || it.tratamento) return '';
+    return `<div class="nfe-dica" style="margin:12px 0 6px">Este item veio mas não constava no pedido?</div>
+        <div class="nfe-acoes"><button type="button" class="action-chip" style="color:var(--accent-text)" onclick="marcarForaCotacaoNfItem('${id}', ${idx}, true)">Veio fora da cotação</button></div>`;
+}
+async function marcarForaCotacaoNfItem(nfId, idx, ligar) {
+    const nf = listaNfsProcessadas.find(n => n.id === nfId); const it = nf && nf.itens && nf.itens[idx];
+    if (!it) return;
+    try {
+        let recurso = null;
+        if (ligar) { const destino = destinoDaNfSalva(nf); recurso = destino ? calcularRecursoOficial(destino, 'proprio') : null; }
+        const novos = nf.itens.map((x, k) => {
+            if (k !== idx) return x;
+            const { semCotacao, foraCotacao, justificativaForaCotacao, recurso: _r, ...resto } = x;
+            return ligar ? { ...resto, codigoSmartCompras: null, semCotacao: true, foraCotacao: true, ...(recurso ? { recurso } : {}) } : resto;
+        });
+        await nfsProcessadasCollection.doc(nfId).update({ itens: novos });
+        toast(ligar ? '✓ Item marcado como fora da cotação. Escreva a justificativa.' : '✓ Marca de fora da cotação desfeita.');
+        try { const atuais = recursosAtuaisDaNf({ ...nf, itens: novos }); if (atuais.length === 1 && typeof sincronizarRecursoDaNfComNotas === 'function') await sincronizarRecursoDaNfComNotas(nfId, atuais[0]); } catch (e) { console.warn('sincronizar recurso', e); }
+        try { renderEditorNf(); } catch (e) { }
+    } catch (e) { console.error('Erro ao marcar fora da cotação:', e); toast('✕ Erro ao salvar. Tente novamente.'); }
+}
+async function salvarJustificativaForaCotacaoNfItem(nfId, idx, texto) {
+    const nf = listaNfsProcessadas.find(n => n.id === nfId); if (!nf || !nf.itens || !nf.itens[idx]) return;
+    const t = String(texto || '').trim();
+    try {
+        const novos = nf.itens.map((x, k) => { if (k !== idx) return x; const { justificativaForaCotacao, ...resto } = x; return t ? { ...resto, justificativaForaCotacao: t } : resto; });
+        await nfsProcessadasCollection.doc(nfId).update({ itens: novos });
+        toast('✓ Justificativa salva.');
+    } catch (e) { console.error('Erro ao salvar justificativa:', e); toast('✕ Erro ao salvar a justificativa.'); }
+}
+function registrarDivergenciaForaCotacaoNfItem(nfId, idx) {
+    const nf = listaNfsProcessadas.find(n => n.id === nfId); const it = nf && nf.itens && nf.itens[idx]; if (!it) return;
+    prepararDivergenciaForaCotacao({ nf: nf.nf || '', fornecedor: nf.fornecedor ? nomeExibicaoFornecedor(nf.fornecedor, nf.cnpjFornecedor) : '', pedido: nf.pedido || '', produto: it.xProd || it.cProd, quantidade: it.quantidade, justificativa: it.justificativaForaCotacao });
+}
+window.marcarForaCotacaoNfItem = marcarForaCotacaoNfItem; window.salvarJustificativaForaCotacaoNfItem = salvarJustificativaForaCotacaoNfItem; window.registrarDivergenciaForaCotacaoNfItem = registrarDivergenciaForaCotacaoNfItem;
 async function tratarNfItem(nfId, idx, tipo, codigo) {
     const nf = listaNfsProcessadas.find(n => n.id === nfId); const it = nf && nf.itens && nf.itens[idx];
     if (!it || !codigo || (tipo !== 'trocado' && tipo !== 'aceito' && tipo !== 'devolver')) return;
@@ -927,4 +972,4 @@ function alertaCodigosRepetidosNf(nf) {
     return `<div class="card nfe-alerta"><div class="nfe-alerta-tit">⚠ Itens diferentes com o mesmo produto da cotação</div>
         <div class="nfe-alerta-txt">Estes itens desta NF estão associados ao mesmo produto e suas quantidades são somadas na comparação (pode gerar divergência falsa): ${txt}. Confira a associação na aba Itens.</div></div>`;
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/20-editor-nf.js'] = '2.96.53';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/20-editor-nf.js'] = '2.96.58';

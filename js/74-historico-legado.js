@@ -4,6 +4,30 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.57', nome: 'Início em branco ao atualizar: arquivo que não carrega agora se recupera sozinho', status: 'concluida', data: '18/12/2026 às 09:20',
+        novidades: [
+            'Causa do aviso "Algumas configurações não carregaram corretamente [Can\'t find variable: renderListaFornecedoresUnificada]" e do Início em branco: um arquivo do app (js/18) não chegou ao aparelho naquela abertura (rede falhando na hora da atualização), então a função não existia.',
+            'Agora, se qualquer arquivo .js do app falhar ao carregar, a página recarrega sozinha uma vez; se falhar de novo, aparece uma faixa dizendo qual arquivo faltou.',
+            'As duas chamadas que desenham a lista de fornecedores durante o carregamento das configurações agora conferem se a função existe, então uma falha assim não derruba o resto das configurações.'
+        ],
+        implementado: ['index.html: detector de arquivo .js que não carregou (recarga única + faixa de aviso)', 'js/05: chamadas de renderListaFornecedoresUnificada protegidas'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/05-listeners-dados.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Recuperação automática quando um arquivo do app não carrega', 'Configurações não quebram por função ausente'],
+        testar: ['Atualize o app pelo atualizador e abra: o Início deve carregar normalmente, sem o aviso de configurações', 'Se algum dia aparecer a faixa vermelha, me mande o nome do arquivo que ela mostra']
+    },
+    {
+        numero: '2.96.56', nome: 'Controle de NFs: Baixar PDF e Baixar XML junto dos outros botões do cartão', status: 'concluida', data: '18/12/2026 às 09:00',
+        novidades: [
+            'Os botões "Baixar PDF" (DANFE) e "Baixar XML" agora ficam na mesma barra dos demais botões do cartão da NF, em vez de uma segunda linha separada.',
+            'Quando a barra tem mais de 5 botões, ela se divide em duas linhas equilibradas (ex.: 8 botões = 4 + 4), sem sobrar um botão sozinho.',
+            'Continuam aparecendo só quando o XML original ficou guardado na NF; em modo de seleção ficam ocultos.'
+        ],
+        implementado: ['js/17: botões Baixar PDF/XML dentro da lista de botões do cartão; colunas da barra equilibradas', 'style.css: removida a regra da linha separada'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/17-historico-controle-nfs.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Baixar PDF/XML na mesma barra de botões do cartão'],
+        testar: ['Controle de NFs: numa NF com XML, veja "Baixar PDF" e "Baixar XML" junto dos outros botões e se a barra ficou bem dividida', 'Toque em cada um: baixa o arquivo e não abre o editor']
+    },
+    {
         numero: '2.96.55', nome: 'Controle de NFs: botões Baixar PDF e Baixar XML em cada cartão', status: 'concluida', data: '18/12/2026 às 08:40',
         novidades: [
             'Cada cartão de NF no Controle de NFs ganhou uma segunda linha de botões: "Baixar PDF" (DANFE, com a escolha do modelo quando for o caso) e "Baixar XML" (o XML original, como o fornecedor emitiu).',
@@ -4602,4 +4626,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.56';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.58';

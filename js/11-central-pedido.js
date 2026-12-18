@@ -357,6 +357,7 @@ function confirmarSelecaoAssociacaoFornecedor(chave, valorDireto) {
     const valor = valorDireto != null ? valorDireto : (select ? select.value : '');
     if (!valor) return toast('✕ Selecione um item da cotação antes de confirmar.');
     if (valor === SEM_COTACAO_VALOR) return marcarItemSemCotacaoXml(chave, true);
+    if (valor === FORA_COTACAO_VALOR) return marcarItemSemCotacaoXml(chave, true, false, true);
     if (valor === COTACAO_EXTERNA_VALOR) return marcarItemSemCotacaoXml(chave, true, true);
     // Valor "pedido::código" só existe quando há mais de uma cotação
     // selecionada (evita ambiguidade quando o mesmo código do SmartCompras
@@ -375,14 +376,15 @@ function alternarCotacaoExternaXml(idx) {
     renderAssociacaoCotacaoXml();
 }
 // Compra direta: o item não passa pela associação com a cotação (só SP Data).
-function marcarItemSemCotacaoXml(chave, valor, externa) {
+function marcarItemSemCotacaoXml(chave, valor, externa, fora) {
     if (!nfeInfoAtual) return;
     const item = itensXmlDetectados.find(i => chaveAssociacaoFornecedor(nfeInfoAtual.cnpjEmit, i.cProd) === chave);
     if (!item) return;
     item.semCotacao = !!valor;
     item.cotacaoExterna = !!(valor && externa);
+    item.foraCotacao = !!(valor && fora);   // 2.96.58
     associacaoFornecedorBuscaAberta.delete(chave);
-    if (valor) toast(externa ? '✓ Item marcado como cotação externa (conta como C/C).' : 'Item marcado como compra direta (sem cotação do SmartCompras).');
+    if (valor) toast(fora ? '✓ Item marcado como fora da cotação. Escreva a justificativa e, se quiser, registre a divergência.' : externa ? '✓ Item marcado como cotação externa (conta como C/C).' : 'Item marcado como compra direta (sem cotação do SmartCompras).');
     renderAssociacaoCotacaoXml();
 }
 
@@ -531,7 +533,7 @@ function montarNfProcessadaAtual(opcoes) {
                     : (item.rastros.length && item.rastros[0].nLote ? { lote: item.rastros[0].nLote, ...(item.rastros[0].dVal ? { validade: item.rastros[0].dVal } : {}) } : {})),
                 // Fase 30: só quando o código de saída difere do original (NFs antigas não têm o campo).
                 ...((item.cProdNovo && item.cProdNovo !== item.cProd) ? { cProdSaida: item.cProdNovo } : {}),
-                ...(direto ? { semCotacao: true, recurso: (rec && rec.valor) || null, ...(item.cotacaoExterna ? { cotacaoExterna: true } : {}) } : {}),
+                ...(direto ? { semCotacao: true, recurso: (rec && rec.valor) || null, ...(item.cotacaoExterna ? { cotacaoExterna: true } : {}), ...(item.foraCotacao ? { foraCotacao: true, ...(String(item.justificativaForaCotacao || '').trim() ? { justificativaForaCotacao: String(item.justificativaForaCotacao).trim() } : {}) } : {}) } : {}),
                 ...(trat ? { tratamento: trat.tipo, ...(trat.tipo === 'trocado' ? { substituiCodigo: trat.codigo } : {}) } : {}), // 2.17.3
                 ...((trat && trat.devolver) ? { devolucao: trat.devolucaoSalva || { qtd: parseFloat((item.qComOriginal * item.fator).toFixed(4)), status: 'aguardando' } } : {}), // 2.66.0: item será devolvido
                 ...(pedidoItem ? { pedidoItem } : {})
@@ -2083,4 +2085,4 @@ function marcarFalsoPositivoUnidade(codigoSpData) {
     if (!produto.ignorarDivergenciaUnidade) alternarIgnorarDivergenciaProdutoSpData(codigoSpData);
 }
 function multiPedidoAtivo() { return pedidosAdicionaisXml.length > 0; }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.52';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.58';

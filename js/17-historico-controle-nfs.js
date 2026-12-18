@@ -286,6 +286,12 @@ function alvoToqueCardControle(it) {
     const id = it.nf ? String(it.nf.id) : (it.erp ? String(it.erp.id) : '');
     return id ? { acao: 'editar', id } : null;
 }
+// 2.96.58: itens marcados "veio fora da cotação" aparecem no cartão da NF, com a justificativa.
+function htmlForaCotacaoCardControle(nf) {
+    const fora = (Array.isArray(nf.itens) ? nf.itens : []).filter(x => x && x.foraCotacao);
+    if (!fora.length) return '';
+    return fora.map(x => { const nome = escRel(String(x.xProd || x.cProd || 'item').split(' (')[0].replace(/\s+/g, ' ').trim().slice(0, 60)); const q = x.quantidade != null ? ` (${escRel(String(x.quantidade).replace('.', ','))} un.)` : ''; return `<div class="ctl-inf">⚠ Fora da cotação: <b>${nome}</b>${q} — ${x.justificativaForaCotacao ? escRel(x.justificativaForaCotacao) : 'sem justificativa'}</div>`; }).join('');
+}
 function renderCardControleNf(it) {
     const chaveJs = it.chave.replace(/'/g, "\\'");
     const aba = abaDoItemControle(it);
@@ -355,6 +361,7 @@ function renderCardControleNf(it) {
         ${obsBoxControle}
         ${pend.length ? `<div class="ctl-inf">${pendDet.map(x => x.tipo && !sel ? `<a class="ctl-pend-link" onclick="event.stopPropagation(); irParaPendenciaControle('${chaveJs}', '${x.tipo}')">${escRel(x.txt)}</a>` : escRel(x.txt)).join(' · ')}</div>` : ''}${notaAdv}
         ${it.nf ? htmlDevolucaoCardControle(it.nf) : ''}
+        ${it.nf ? htmlForaCotacaoCardControle(it.nf) : ''}
         ${botoes.length && !sel ? `<div class="ctl-bar" style="grid-template-columns:repeat(${botoes.length > 5 ? Math.ceil(botoes.length / 2) : botoes.length},1fr)">${botoes.join('')}</div>` : ''}
     </div>`;
 }
@@ -1161,7 +1168,7 @@ async function compartilharLista(){const texto=DOM.saida.value;if(!texto.trim())
 async function exportar(){if(DOM.saida.value==="")return toast("Nada para copiar.");await navigator.clipboard.writeText(DOM.saida.value);toast("✓ Lista copiada!")}
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/17-historico-controle-nfs.js'] = '2.96.56';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/17-historico-controle-nfs.js'] = '2.96.58';
 
 // 2.29.0: a nota do Gerenciar é uma cópia (valor/vencimento) feita no envio. Se a NF/ERP ligada mudar depois
 // (ERP reimportado, XML corrigido), a cópia ficava velha sem aviso. Aqui só se DETECTA e se oferece "Usar da NF":

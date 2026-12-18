@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.56', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.58', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -1961,4 +1961,19 @@ teste('ERP', 'Código do item do ERP é estável com associações duplicadas', 
     } finally { listaAssociacoesSpData = salvo; }
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.56';
+// ---- 2.96.58: item que veio fora da cotação
+teste('NF', 'Item fora da cotação: cartão do Controle e editor mostram a justificativa', () => {
+    const nf = { id: 'n1', nf: '40125', itens: [{ xProd: 'TROMETAMINA 30 MG', quantidade: 400, semCotacao: true, foraCotacao: true, justificativaForaCotacao: 'veio sem pedido' }, { xProd: 'OUTRO', quantidade: 1 }] };
+    const h = htmlForaCotacaoCardControle(nf);
+    _ok(/Fora da cotação/.test(h) && /TROMETAMINA 30 MG/.test(h) && /veio sem pedido/.test(h) && /400/.test(h), 'cartão: ' + h);
+    _ok(!/OUTRO/.test(h), 'só o item marcado');
+    _ok(htmlForaCotacaoCardControle({ itens: [{ xProd: 'X', quantidade: 1 }] }) === '', 'sem marca, sem linha');
+    _ok(/sem justificativa/.test(htmlForaCotacaoCardControle({ itens: [{ xProd: 'X', foraCotacao: true }] })), 'sem justificativa avisa');
+    const e1 = htmlForaCotacaoNfItem({ id: 'n1' }, { xProd: 'X', foraCotacao: true, justificativaForaCotacao: 'j' }, 0);
+    _ok(/Registrar divergência/.test(e1) && /Desfazer fora da cotação/.test(e1), 'editor marcado');
+    _ok(/Veio fora da cotação/.test(htmlForaCotacaoNfItem({ id: 'n1' }, { xProd: 'X' }, 0)), 'editor oferece marcar');
+    _ok(htmlForaCotacaoNfItem({ id: 'n1' }, { xProd: 'X', codigoSmartCompras: '10' }, 0) === '', 'item já associado não oferece');
+    _ok(typeof FORA_COTACAO_VALOR === 'string' && typeof prepararDivergenciaForaCotacao === 'function', 'entrada');
+});
+
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.58';

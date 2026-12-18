@@ -37,6 +37,7 @@ let escopoAdicionalXml = {};           // 2.96.13: pedido adicional -> códigos 
 function cotacoesSelecionadasXml() { return [pedidoSelecionadoXml, ...pedidosAdicionaisXml].filter(Boolean); }
 let nfSalvaXml = false;                 // depois de salvar, trocar o recurso grava na hora
 const SEM_COTACAO_VALOR = '__SEM_COTACAO__';
+const FORA_COTACAO_VALOR = '__FORA_COTACAO__';   // 2.96.58: item faturado que não constava no pedido (sem forçar associação)
 const COTACAO_EXTERNA_VALOR = '__COTACAO_EXTERNA__';   // 2.96.33: item sem cotação no SmartCompras que teve cotação por fora — leandromendonssa
 let tratamentoBuscaAbertaXml = {}; // chave do item -> 'trocado' | 'aceito' (seletor do item pedido aberto)
 let mostrarJaAssociadosXml = false; // 2.17.0: por padrão a lista esconde os itens da cotação que OUTRO item desta NF já associou; "ver outros itens desse fornecedor" mostra todos
@@ -217,7 +218,7 @@ function processarXmlTexto(texto) {
     tratamentoBuscaAbertaXml = {};
     // 2.17.3: NF já salva com itens "trocado"/"aceito": reaplica o tratamento (vive no item da NF, não no banco de associações)
     { const salva = listaNfsProcessadas.find(n => String(n.nf) === String(nNF) && (n.serie || '') === (nfeIdentificacao.serie || '') && mesmoCnpj(n.cnpjFornecedor, cnpjEmit));
-      if (salva) (salva.itens || []).forEach(si => { if (si.semCotacao && si.cotacaoExterna) { const ie = itensXmlDetectados.find(x => String(x.cProd) === String(si.cProd)); if (ie) { ie.semCotacao = true; ie.cotacaoExterna = true; } } if (!si.tratamento) return; const it = itensXmlDetectados.find(x => String(x.cProd) === String(si.cProd)); if (it) it.tratamentoXml = { tipo: si.tratamento, codigo: si.tratamento === 'trocado' ? si.substituiCodigo : si.codigoSmartCompras, ...(si.pedidoItem ? { pedido: si.pedidoItem } : {}), ...(si.devolucao ? { devolver: true, devolucaoSalva: si.devolucao } : {}) }; }); }
+      if (salva) (salva.itens || []).forEach(si => { if (si.semCotacao && si.foraCotacao) { const ief = itensXmlDetectados.find(x => String(x.cProd) === String(si.cProd)); if (ief) { ief.semCotacao = true; ief.foraCotacao = true; ief.justificativaForaCotacao = si.justificativaForaCotacao || ''; } } if (si.semCotacao && si.cotacaoExterna) { const ie = itensXmlDetectados.find(x => String(x.cProd) === String(si.cProd)); if (ie) { ie.semCotacao = true; ie.cotacaoExterna = true; } } if (!si.tratamento) return; const it = itensXmlDetectados.find(x => String(x.cProd) === String(si.cProd)); if (it) it.tratamentoXml = { tipo: si.tratamento, codigo: si.tratamento === 'trocado' ? si.substituiCodigo : si.codigoSmartCompras, ...(si.pedidoItem ? { pedido: si.pedidoItem } : {}), ...(si.devolucao ? { devolver: true, devolucaoSalva: si.devolucao } : {}) }; }); }
 
     // 1ª prioridade: pelas associações de fornecedor já confirmadas dos
     // itens desta NF (mais forte que CNPJ, porque já foi confirmado à mão
@@ -423,6 +424,34 @@ function registrarDivergenciaSemCotacaoXml(idx) {
     renderDivergenciasAuditoria();
     switchToScreen('screen-auditoria-nova', 'Nova Auditoria');
     toast('✓ Divergência "Cotação pendente" preparada — revise e salve na tela de auditoria.');
+}
+
+
+// 2.96.58: item que veio na NF mas não constava no pedido — prepara a divergência "Não foi cotado" na Nova Auditoria
+// (a justificativa vai na observação). Só prepara o rascunho, nunca salva sozinho. — leandromendonssa
+function prepararDivergenciaForaCotacao({ nf, fornecedor, pedido, produto, quantidade, justificativa }) {
+    const nome = String(produto || '').trim().toUpperCase();
+    if (!nome) return toast('Sem nome de produto pra registrar.');
+    const telaJaAberta = document.getElementById('screen-auditoria-nova') && document.getElementById('screen-auditoria-nova').classList.contains('active');
+    const mesmaNf = telaJaAberta && document.getElementById('aud-nf') && String(nf || '') !== '' && document.getElementById('aud-nf').value.trim() === String(nf);
+    if (!mesmaNf) {
+        abrirNovaAuditoria();
+        if (nf) document.getElementById('aud-nf').value = nf;
+        const forn = document.getElementById('aud-fornecedor'); if (forn && fornecedor) forn.value = fornecedor;
+        const ped = document.getElementById('aud-pedido'); if (ped && pedido) { ped.value = pedido; try { ped.dispatchEvent(new Event('input')); } catch (e) { } }
+    }
+    const qtd = String(quantidade == null ? '' : quantidade).replace('.', ',');
+    const jaExiste = divergenciasAuditoria.some(d => d.tipo === 'nao_cotado' && (d.materiais || []).some(m => (m.campos || {}).produto === nome));
+    if (jaExiste) { renderDivergenciasAuditoria(); switchToScreen('screen-auditoria-nova', 'Nova Auditoria'); return toast('Essa divergência já está no rascunho.'); }
+    divergenciasAuditoria.forEach(d => d.aberto = false);
+    divergenciasAuditoria.push({ id: ++contadorDivergenciaId, tipo: 'nao_cotado', aberto: true, materiais: [{ id: ++contadorMaterialId, campos: { produto: nome, quantidade: qtd }, ref: null }], observacao: String(justificativa || '').trim(), campos: {} });
+    renderDivergenciasAuditoria();
+    switchToScreen('screen-auditoria-nova', 'Nova Auditoria');
+    toast('✓ Divergência "Não foi cotado" preparada — revise e salve na tela de auditoria.');
+}
+function registrarDivergenciaForaCotacaoXml(idx) {
+    const item = itensXmlDetectados[idx]; if (!item || !nfeInfoAtual) return;
+    prepararDivergenciaForaCotacao({ nf: String(nfeInfoAtual.nNF || '').trim(), fornecedor: nfeInfoAtual.fornecedor ? nomeExibicaoFornecedor(nfeInfoAtual.fornecedor, nfeInfoAtual.cnpjEmit) : '', pedido: pedidoSelecionadoXml || '', produto: item.xProd, quantidade: item.qComOriginal, justificativa: item.justificativaForaCotacao });
 }
 
 function gerarAuditoriaNaoFaturadosXml(i) {
@@ -1519,13 +1548,14 @@ function renderAssociacaoCotacaoXml() {
 
         if (item.semCotacao) {
             const spDataDiretoHTML = renderAssociacaoSpDataWidget({ codProduto: status.chaveDireta, nomeOficial: item.xProd }, 'nf-' + status.chave);
-            cotacaoSpDataHTML = `${item.cotacaoExterna ? '<strong>Cotação externa</strong> (fora do SmartCompras) — conta como C/C.' : 'Sem cotação do SmartCompras (compra direta).'}${spDataDiretoHTML}`;
+            const foraHTML = item.foraCotacao ? `<div class="xml-item-meta" style="margin:6px 0"><strong>Fora da cotação</strong> — veio na NF mas não constava no pedido. Não é associado a nenhum item da cotação.</div><input type="text" class="form-field" style="margin:4px 0 8px" placeholder="Justificativa (ex.: veio sem pedido, não sei no lugar de qual)" value="${escRel(item.justificativaForaCotacao || '')}" onclick="event.stopPropagation()" oninput="itensXmlDetectados[${idx}].justificativaForaCotacao = this.value">` : '';
+            cotacaoSpDataHTML = `${item.foraCotacao ? '' : (item.cotacaoExterna ? '<strong>Cotação externa</strong> (fora do SmartCompras) — conta como C/C.' : 'Sem cotação do SmartCompras (compra direta).')}${foraHTML}${spDataDiretoHTML}`;
             // 2.96.13: produto sem cotação nenhuma — dá pra registrar a divergência "Cotação pendente" direto daqui (tipo avulso, sem pedido obrigatório).
-            acaoHTML = (item.cotacaoExterna ? `<button type="button" class="central-status-toggle" onclick="alternarCotacaoExternaXml(${idx})">Tirar cotação externa</button>` : `<button type="button" class="central-status-toggle" onclick="alternarCotacaoExternaXml(${idx})">Cotação externa</button><button type="button" class="central-status-toggle" onclick="registrarDivergenciaSemCotacaoXml(${idx})">Registrar divergência</button>`) + (semCotacaoNfXml ? '' : `<button type="button" class="central-status-toggle" onclick="marcarItemSemCotacaoXml('${status.chave}', false)">Voltar a associar à cotação</button>`);
+            acaoHTML = item.foraCotacao ? `<button type="button" class="central-status-toggle" onclick="registrarDivergenciaForaCotacaoXml(${idx})">Registrar divergência</button>` + (semCotacaoNfXml ? '' : `<button type="button" class="central-status-toggle" onclick="marcarItemSemCotacaoXml('${status.chave}', false)">Voltar a associar à cotação</button>`) : (item.cotacaoExterna ? `<button type="button" class="central-status-toggle" onclick="alternarCotacaoExternaXml(${idx})">Tirar cotação externa</button>` : `<button type="button" class="central-status-toggle" onclick="alternarCotacaoExternaXml(${idx})">Cotação externa</button><button type="button" class="central-status-toggle" onclick="registrarDivergenciaSemCotacaoXml(${idx})">Registrar divergência</button>`) + (semCotacaoNfXml ? '' : `<button type="button" class="central-status-toggle" onclick="marcarItemSemCotacaoXml('${status.chave}', false)">Voltar a associar à cotação</button>`);
         } else if (!cotacaoAtual && !status.associacao) {
             cotacaoSpDataHTML = 'Selecione o pedido acima pra associar este item à cotação (ou marque "Esta NF não possui cotação do SmartCompras").';
         } else {
-            const opcoesSeletor = [{ valor: SEM_COTACAO_VALOR, titulo: 'Sem cotação do SmartCompras (compra direta)', especial: true }, { valor: COTACAO_EXTERNA_VALOR, titulo: 'Cotação externa (fora do SmartCompras)', especial: true }].concat(ordenarItensPorFornecedorDaNf(itensLinha, itensDoFornecedorIdentificado).map(it => {
+            const opcoesSeletor = [{ valor: SEM_COTACAO_VALOR, titulo: 'Sem cotação do SmartCompras (compra direta)', especial: true }, { valor: FORA_COTACAO_VALOR, titulo: 'Veio fora da cotação (não constava no pedido)', especial: true }, { valor: COTACAO_EXTERNA_VALOR, titulo: 'Cotação externa (fora do SmartCompras)', especial: true }].concat(ordenarItensPorFornecedorDaNf(itensLinha, itensDoFornecedorIdentificado).map(it => {
                 const cotItem = it._cotacao || cotacaoAtual;
                 const fornecedorIt = (cotItem.fornecedores || []).find(f => mesmoCnpj(f.cnpj, it.cnpjFornecedor));
                 const nomeForn = fornecedorIt ? nomeExibicaoFornecedor(fornecedorIt.razaoSocial, fornecedorIt.cnpj) : (it.cnpjFornecedor || 'fornecedor não identificado');
@@ -1845,4 +1875,4 @@ window.definirModoEntrada = definirModoEntrada;
         return orig.call(this, id, t);
     };
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.52';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.58';
