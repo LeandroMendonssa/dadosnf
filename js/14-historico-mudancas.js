@@ -16,16 +16,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.54', nome: 'Aviso "itens do ERP atualizados" deixa de repetir sozinho', status: 'atual', data: '18/12/2026 às 08:00',
+        numero: '2.96.55', nome: 'Controle de NFs: botões Baixar PDF e Baixar XML em cada cartão', status: 'atual', data: '18/12/2026 às 08:40',
         novidades: [
-            'O aviso "N item(ns) do ERP atualizado(s) com as associações mais recentes" não entra mais em loop: aparece uma única vez por mudança real e não volta enquanto nada mudar.',
-            'Quando um SP Data tem mais de uma associação, o item do ERP mantém o código que já tem (se ainda for válido); só troca se ele deixou de existir, usando a associação confirmada mais recentemente. Antes, dois aparelhos podiam escolher códigos diferentes e se corrigir um ao outro sem parar (também gastando gravações).',
-            'Na mesma sessão, a mesma correção nunca é gravada duas vezes.'
+            'Cada cartão de NF no Controle de NFs ganhou uma segunda linha de botões: "Baixar PDF" (DANFE, com a escolha do modelo quando for o caso) e "Baixar XML" (o XML original, como o fornecedor emitiu).',
+            'Os botões só aparecem quando o XML original ficou guardado na NF; em modo de seleção ficam ocultos. Tocar neles não abre o editor.'
         ],
-        implementado: ['js/32: codigoProdutoAtualDoItemErp determinístico e estável; reavaliarItensErp com memória das correções já feitas (reavaliacoesFeitasErp)', 'js/70: testes'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/32-auditoria-retroativa.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Aviso de itens do ERP atualizados sem repetir', 'Escolha estável do código quando há associações duplicadas'],
-        testar: ['Abra o app e deixe parado 1–2 minutos em qualquer tela: o aviso "itens do ERP atualizados" aparece no máximo uma vez e não volta', 'Se aparecer de novo depois de fechar e abrir o app, é porque houve mudança real em alguma associação']
+        implementado: ['js/17: barraBaixarNfControle e ícones pdf/xml no cartão do Controle', 'style.css: .ctl-bar-dl'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/17-historico-controle-nfs.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Botões Baixar PDF e Baixar XML no cartão do Controle de NFs'],
+        testar: ['Controle de NFs: numa NF que veio de XML, toque em "Baixar PDF" e em "Baixar XML" e confira os arquivos', 'Numa NF sem XML guardado (só ERP) os dois botões não aparecem', 'Toque nos botões: o editor da NF não deve abrir']
     },
 ];
 
@@ -36,11 +35,11 @@ const HISTORICO_FASES = [
 const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
-    'index.html': '2.96.54',
-    'style.css': '2.96.54',
-    'js/14-historico-mudancas.js': '2.96.54',
+    'index.html': '2.96.55',
+    'style.css': '2.96.55',
+    'js/14-historico-mudancas.js': '2.96.55',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.54',
+    'js/70-testes-automaticos.js': '2.96.55',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.52',
@@ -74,7 +73,7 @@ const HISTORICO_ARQUIVOS = {
     'js/09-anotacoes.js': '2.96.43',
     'js/30-navegacao.js': '2.88.0',
     'js/58-assistente-associacoes.js': '2.88.0',
-    'js/17-historico-controle-nfs.js': '2.96.25',
+    'js/17-historico-controle-nfs.js': '2.96.55',
     'js/20-editor-nf.js': '2.96.53',
     'js/32-auditoria-retroativa.js': '2.96.54',
     'js/31-ajuda.js': '2.96.21',
@@ -119,8 +118,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.38',
-    'sw.js': '2.96.54',
-    'js/74-historico-legado.js': '2.96.54',
+    'sw.js': '2.96.55',
+    'js/74-historico-legado.js': '2.96.55',
 };
 
 // ===================================================================
@@ -650,4 +649,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.54';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.55';

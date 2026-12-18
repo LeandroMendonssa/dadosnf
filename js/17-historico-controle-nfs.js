@@ -189,7 +189,9 @@ const ICONES_CTRL = {
     dvg: '<svg viewBox="0 0 24 24"><path d="M12 4 3 20h18z"/><path d="M12 10v4M12 17v.01"/></svg>',
     novo: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
     pend: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg>',
-    ger: '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>'
+    ger: '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>',
+    pdf: '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 11v6M9.5 14.5 12 17l2.5-2.5"/></svg>',
+    xml: '<svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 5l-4 14"/></svg>'
 };
 // leandromendonssa
 function iniciaisControle(nome) {
@@ -284,6 +286,13 @@ function alvoToqueCardControle(it) {
     const id = it.nf ? String(it.nf.id) : (it.erp ? String(it.erp.id) : '');
     return id ? { acao: 'editar', id } : null;
 }
+// 2.96.55: baixar o PDF (DANFE) e o XML direto do cartão da NF. Só aparece quando o XML original ficou guardado na NF.
+function barraBaixarNfControle(it, sel) {
+    if (sel || !it.nf || !(it.nf.xmlDados && it.nf.xmlDados.xmlOriginal)) return '';
+    const id = String(it.nf.id).replace(/'/g, "\\'");
+    const b = (icone, rotulo, fn) => `<button type="button" onclick="event.stopPropagation(); ${fn}">${ICONES_CTRL[icone]}<span>${rotulo}</span></button>`;
+    return `<div class="ctl-bar ctl-bar-dl" style="grid-template-columns:repeat(2,1fr)">${b('pdf', 'Baixar PDF', `pedirModeloDanfeDaNf('${id}')`)}${b('xml', 'Baixar XML', `baixarXmlDaNf('${id}')`)}</div>`;
+}
 function renderCardControleNf(it) {
     const chaveJs = it.chave.replace(/'/g, "\\'");
     const aba = abaDoItemControle(it);
@@ -348,6 +357,7 @@ function renderCardControleNf(it) {
         ${pend.length ? `<div class="ctl-inf">${pendDet.map(x => x.tipo && !sel ? `<a class="ctl-pend-link" onclick="event.stopPropagation(); irParaPendenciaControle('${chaveJs}', '${x.tipo}')">${escRel(x.txt)}</a>` : escRel(x.txt)).join(' · ')}</div>` : ''}${notaAdv}
         ${it.nf ? htmlDevolucaoCardControle(it.nf) : ''}
         ${botoes.length && !sel ? `<div class="ctl-bar" style="grid-template-columns:repeat(${Math.min(botoes.length, 5)},1fr)">${botoes.join('')}</div>` : ''}
+        ${barraBaixarNfControle(it, sel)}
     </div>`;
 }
 
@@ -1153,7 +1163,7 @@ async function compartilharLista(){const texto=DOM.saida.value;if(!texto.trim())
 async function exportar(){if(DOM.saida.value==="")return toast("Nada para copiar.");await navigator.clipboard.writeText(DOM.saida.value);toast("✓ Lista copiada!")}
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/17-historico-controle-nfs.js'] = '2.96.25';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/17-historico-controle-nfs.js'] = '2.96.55';
 
 // 2.29.0: a nota do Gerenciar é uma cópia (valor/vencimento) feita no envio. Se a NF/ERP ligada mudar depois
 // (ERP reimportado, XML corrigido), a cópia ficava velha sem aviso. Aqui só se DETECTA e se oferece "Usar da NF":

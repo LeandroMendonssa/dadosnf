@@ -4,6 +4,18 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.54', nome: 'Aviso "itens do ERP atualizados" deixa de repetir sozinho', status: 'concluida', data: '18/12/2026 às 08:00',
+        novidades: [
+            'O aviso "N item(ns) do ERP atualizado(s) com as associações mais recentes" não entra mais em loop: aparece uma única vez por mudança real e não volta enquanto nada mudar.',
+            'Quando um SP Data tem mais de uma associação, o item do ERP mantém o código que já tem (se ainda for válido); só troca se ele deixou de existir, usando a associação confirmada mais recentemente. Antes, dois aparelhos podiam escolher códigos diferentes e se corrigir um ao outro sem parar (também gastando gravações).',
+            'Na mesma sessão, a mesma correção nunca é gravada duas vezes.'
+        ],
+        implementado: ['js/32: codigoProdutoAtualDoItemErp determinístico e estável; reavaliarItensErp com memória das correções já feitas (reavaliacoesFeitasErp)', 'js/70: testes'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/32-auditoria-retroativa.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Aviso de itens do ERP atualizados sem repetir', 'Escolha estável do código quando há associações duplicadas'],
+        testar: ['Abra o app e deixe parado 1–2 minutos em qualquer tela: o aviso "itens do ERP atualizados" aparece no máximo uma vez e não volta', 'Se aparecer de novo depois de fechar e abrir o app, é porque houve mudança real em alguma associação']
+    },
+    {
         numero: '2.96.53', nome: 'Aviso quando o SP Data escolhido contradiz a NF/cotação; só uma versão atual no histórico', status: 'concluida', data: '18/12/2026 às 07:00',
         novidades: [
             'Ao associar ou trocar o SP Data de um item, o app compara o nome do produto SP Data com o da NF e da cotação em quatro pontos críticos: com/sem agulha, calibre, concentração e volume. Se contradisser, mostra o que diverge e só grava se você confirmar ("Associar mesmo assim").',
@@ -4579,4 +4591,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.54';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.55';

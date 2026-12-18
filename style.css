@@ -1442,6 +1442,7 @@ body[data-transition="ios"][data-aba-efeito="empurrar"] .saindo.t-troca.dir-neg 
 .ctl-bar{display:grid;margin-top:12px;padding-top:6px;border-top:1px solid var(--border-color)}
 .ctl-bar button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 2px 4px;border:0;background:transparent;color:var(--accent-text);font:inherit;font-size:var(--fs-min);font-weight:600;line-height:1.15;text-align:center;cursor:pointer}
 .ctl-bar button:active{opacity:.55}
+.ctl-bar.ctl-bar-dl{margin-top:0}
 .ctl-bar svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ctl-selbtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 
@@ -1937,7 +1938,7 @@ body.keyboard-open .dock-selecao{opacity:0;pointer-events:none}
 .uso-lin i{position:absolute;left:0;bottom:0;height:2px;background:var(--accent-color);opacity:.5}
 
 /* 2.20.8 — versão do CSS (lida por js/43 para avisar se o arquivo ficou antigo) e aviso de arquivos desatualizados */
-:root { --css-versao: '2.96.54'; }
+:root { --css-versao: '2.96.55'; }
 #aviso-arquivos{position:fixed;left:var(--space-4);right:var(--space-4);top:calc(env(safe-area-inset-top,0px) + var(--space-3));z-index:10003;display:flex;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-4);border-radius:var(--r-lg);background:var(--bg-secondary);border:1.5px solid var(--danger);box-shadow:var(--shadow-lg);color:var(--text-dark)}
 #aviso-arquivos div{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--space-1);font-size:var(--fs-aux);text-align:left;overflow-wrap:anywhere}
 #aviso-arquivos b{color:var(--danger);font-size:var(--fs-md)}
