@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.59', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.60', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -1976,4 +1976,20 @@ teste('NF', 'Item fora da cotação: cartão do Controle e editor mostram a just
     _ok(typeof FORA_COTACAO_VALOR === 'string' && typeof prepararDivergenciaForaCotacao === 'function', 'entrada');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.59';
+// ---- 2.96.60: texto colado do relatório (com tabs, recuo e linhas em branco) e arquivo HTML dão o mesmo resultado
+teste('Relatório ganhadores', 'colado da página (tabs, recuo, linha em branco) e HTML salvo leem os mesmos itens e participantes', () => {
+    const colado = 'Relatório de fornecedores ganhadores no pedido #1760\nDescrição: Teste\nForn Um Ltda\nCNPJ: 11.111.111/0001-11\t\nCód: 1001487\tCaixa Arquivo Morto\tQtd: 150 CX\n\n\n\tEmpresa\tVal. da Proposta\tMarca\tCotação\tValor Total\n\n\tForn Um Ltda\t23-11-2026\tdel\tR$ 3,1400\tR$ 471,0000\n\n\n\tOutra Ltda\t20-11-2026\tDEL\tR$ 3,4900\tR$ 523,5000\n\n\n\nCód: 1001367\tCaixa G\tQtd: 10 UNID\n\n\tEmpresa\tVal. da Proposta\tMarca\tCotação\tValor Total\n\tForn Um Ltda\t23-11-2026\tdel\tR$ 1,00\tR$ 10,00\n';
+    const html = '<html><body><h1>Relatório de fornecedores ganhadores no pedido #1760</h1><div>Descrição: Teste</div><div>Forn Um Ltda</div><div>CNPJ: 11.111.111/0001-11</div><table><tr><td><div>Cód: 1001487</div></td><td><div>Caixa Arquivo Morto</div></td><td>Qtd: 150 CX</td></tr></table><table><tr><th>Empresa</th><th>Val. da Proposta</th><th>Marca</th><th>Cotação</th><th>Valor Total</th></tr><tr><td><div>Forn Um Ltda</div></td><td><div>23-11-2026</div></td><td>del</td><td>R$ 3,1400</td><td>R$ 471,0000</td></tr><tr><td>Outra Ltda</td><td>20-11-2026</td><td>DEL</td><td>R$ 3,4900</td><td>R$ 523,5000</td></tr></table><table><tr><td>Cód: 1001367</td><td>Caixa G</td><td>Qtd: 10 UNID</td></tr></table><table><tr><th>Empresa</th><th>Val. da Proposta</th><th>Marca</th><th>Cotação</th><th>Valor Total</th></tr><tr><td>Forn Um Ltda</td><td>23-11-2026</td><td>del</td><td>R$ 1,00</td><td>R$ 10,00</td></tr></table></body></html>';
+    const sig = r => r.pedido + '|' + r.itens.map(i => [i.codigo, i.nomeProduto, i.quantidade, i.unidade, i.fornecedorVencedor.cnpj, i.participantes, i.empresas.map(e => e.nome).join(';')].join('#')).sort().join('|');
+    const rc = parseRelatorioFornecedoresGanhadores(colado), rh = parseRelatorioFornecedoresGanhadores(html);
+    _ok(rc.itens.length === 2 && rc.itens[0].participantes === 2 && rc.itens[1].participantes === 1, 'colado: ' + JSON.stringify(rc.itens.map(i => [i.codigo, i.participantes])));
+    _ok(sig(rc) === sig(rh), 'colado e HTML devem render o mesmo:\n' + sig(rc) + '\n' + sig(rh));
+});
+teste('Relatório ganhadores', 'merge acumulativo não sobrescreve participantes já complementados com leitura menor', () => {
+    const f = { cnpj: '1' }, a = [{ codigo: '1', fornecedorVencedor: f, participantes: 5 }], n = [{ codigo: '1', fornecedorVencedor: f, participantes: 2 }, { codigo: '2', fornecedorVencedor: f, participantes: 3 }];
+    const r = mesclarItensRelatorioGanhadores(a, n);
+    _ok(r.itens.find(i => i.codigo === '1').participantes === 5 && r.itens.find(i => i.codigo === '2').participantes === 3 && r.novos === 1 && r.existentes === 1, 'merge: ' + JSON.stringify(r.itens.map(i => i.codigo + ':' + i.participantes)));
+    _ok(mesclarItensRelatorioGanhadores(a, [{ codigo: '1', fornecedorVencedor: f, participantes: 7 }]).itens[0].participantes === 7, 'leitura maior vale');
+});
+
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.60';

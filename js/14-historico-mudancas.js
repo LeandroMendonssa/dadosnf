@@ -16,14 +16,17 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.59', nome: 'Controle de NFs: "Baixar XML" baixa o XML corrigido', status: 'atual', data: '18/12/2026 às 14:40',
+        numero: '2.96.60', nome: 'Relatório "Maiores que Aceito": colar o texto volta a funcionar (igual ao arquivo)', status: 'atual', data: '18/12/2026 às 21:00',
         novidades: [
-            'O botão "Baixar XML" do cartão da NF no Controle de NFs agora baixa o XML corrigido (o mesmo da aba XML do Editor da NF): com as quantidades e valores salvos, o código de saída escolhido na entrada e lote/validade. Antes baixava o XML original do fornecedor, sem essas correções.'
+            'Colar o texto do relatório (Complementar cotação e Central do Pedido) voltou a reconhecer fornecedores e itens. Na 2.96.38 entrou um filtro que descarta item sem participante; o texto colado era lido por um leitor que não pegava os participantes, então tudo era descartado. Agora o app escolhe o leitor que leu mais itens COM participantes.',
+            'Subir o arquivo (.txt ou .html salvo da página) e colar o texto passam pelo mesmo leitor e dão o mesmo resultado. No HTML, cada linha de tabela agora vira uma linha só (como no texto colado); antes cada célula caía numa linha.',
+            'Merge acumulativo: ao reprocessar o relatório, uma leitura com MENOS participantes (ou nenhum) não sobrescreve o que já estava complementado; leitura com mais participantes vale.',
+            'Conferido com o relatório real do pedido 1760 (24 itens, 3 fornecedores): texto colado e arquivo HTML dão exatamente os mesmos itens, participantes, empresas e valores. O texto puro do 1776 lê 244 itens com cotação.'
         ],
-        implementado: ['js/17: botão do cartão chama baixarXmlCorrigidoDaNf'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/17-historico-controle-nfs.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Baixar XML do Controle de NFs vem corrigido'],
-        testar: ['Controle de NFs: numa NF em que você salvou quantidade/código diferentes do XML, toque em "Baixar XML" e confira no arquivo as quantidades e o código corrigidos']
+        implementado: ['js/15: escolha do leitor por qualidade (itens com participantes), HTML com linha de tabela única, merge que preserva participantes', 'js/70: testes colado × HTML e merge'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/15-ganhadores-cotacoes.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Colar o relatório volta a reconhecer', 'Colado e arquivo dão o mesmo resultado', 'Merge não sobrescreve participantes já complementados'],
+        testar: ['Central do Pedido > Complementar com Relatório: cole o texto do relatório Maiores que Aceito e toque em Processar Relatório: deve mostrar fornecedores e itens', 'Limpe e suba o arquivo do mesmo relatório: deve mostrar os mesmos números', 'Reprocesse o mesmo relatório: os já gravados continuam e não duplicam']
     },
 ];
 
@@ -34,11 +37,11 @@ const HISTORICO_FASES = [
 const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
-    'index.html': '2.96.59',
-    'style.css': '2.96.59',
-    'js/14-historico-mudancas.js': '2.96.59',
+    'index.html': '2.96.60',
+    'style.css': '2.96.60',
+    'js/14-historico-mudancas.js': '2.96.60',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.59',
+    'js/70-testes-automaticos.js': '2.96.60',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.58',
@@ -116,9 +119,9 @@ const HISTORICO_ARQUIVOS = {
     'js/50-danfe-fontes.js': '2.27.0',
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
-    'js/15-ganhadores-cotacoes.js': '2.96.38',
-    'sw.js': '2.96.59',
-    'js/74-historico-legado.js': '2.96.59',
+    'js/15-ganhadores-cotacoes.js': '2.96.60',
+    'sw.js': '2.96.60',
+    'js/74-historico-legado.js': '2.96.60',
 };
 
 // ===================================================================
@@ -648,4 +651,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.59';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.60';

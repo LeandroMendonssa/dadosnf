@@ -4,6 +4,16 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.59', nome: 'Controle de NFs: "Baixar XML" baixa o XML corrigido', status: 'concluida', data: '18/12/2026 às 14:40',
+        novidades: [
+            'O botão "Baixar XML" do cartão da NF no Controle de NFs agora baixa o XML corrigido (o mesmo da aba XML do Editor da NF): com as quantidades e valores salvos, o código de saída escolhido na entrada e lote/validade. Antes baixava o XML original do fornecedor, sem essas correções.'
+        ],
+        implementado: ['js/17: botão do cartão chama baixarXmlCorrigidoDaNf'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/17-historico-controle-nfs.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Baixar XML do Controle de NFs vem corrigido'],
+        testar: ['Controle de NFs: numa NF em que você salvou quantidade/código diferentes do XML, toque em "Baixar XML" e confira no arquivo as quantidades e o código corrigidos']
+    },
+    {
         numero: '2.96.58', nome: 'Item que veio fora da cotação: justificar sem forçar associação', status: 'concluida', data: '18/12/2026 às 10:30',
         novidades: [
             'Entrada de NF: no seletor de associação de cada item há a opção "Veio fora da cotação (não constava no pedido)". O item não é associado a nenhum item da cotação; aparece um campo de justificativa (ex.: "veio sem pedido, não sei no lugar de qual") e o botão "Registrar divergência".',
@@ -4640,4 +4650,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.59';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.60';

@@ -95,6 +95,11 @@ function relatorioHtmlParaTexto(html) {
     const doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
     doc.querySelectorAll('script,style').forEach(n => n.remove());
     doc.querySelectorAll('br').forEach(n => n.replaceWith('\n'));
+    // 2.96.60: cada linha de tabela (sem tabela dentro) vira UMA linha com tabs — o mesmo desenho do texto colado da página; antes cada célula caía numa linha.
+    Array.from(doc.querySelectorAll('tr')).filter(tr => !tr.querySelector('table')).forEach(tr => {
+        const cel = Array.from(tr.children).filter(c => /^(TD|TH)$/.test(c.tagName)).map(c => c.textContent.replace(/\s+/g, ' ').trim());
+        if (cel.length) tr.textContent = cel.join('\t');
+    });
     doc.querySelectorAll('td,th').forEach(n => { if (!n.querySelector('table')) n.textContent = n.textContent.replace(/\s+/g, ' ').trim(); n.append('\t'); });
     doc.querySelectorAll('tr,p,div,h1,h2,h3,h4,h5,h6,li,table,section,header,footer').forEach(n => n.append('\n'));
     return (doc.body || doc.documentElement).textContent || '';
@@ -161,8 +166,12 @@ function parseRelatorioFornecedoresGanhadores(texto) {
     const t = normalizarTextoRelatorioGanhadores(texto);
     const estrito = parseRelatorioGanhadoresEstrito(t);
     const tolerante = parseRelatorioGanhadoresTolerante(t);
-    // o formato colado de sempre segue pelo parser de sempre; só vence o tolerante quando lê MAIS itens (texto achatado/HTML)
-    const r = tolerante.itens.length > estrito.itens.length ? { ...tolerante, pedido: estrito.pedido || tolerante.pedido, descricao: estrito.descricao || tolerante.descricao } : estrito;
+    // 2.96.60: o texto colado (com tabs e linha em branco entre participantes) o parser estrito lê os itens mas não os participantes; o tolerante lê os dois.
+    // Antes a escolha era só pela quantidade de itens: empatando, ficava o estrito, com 0 participantes, e o filtro abaixo descartava tudo. Agora vence quem leu mais itens COM participantes.
+    const nota = x => [x.itens.filter(it => it.participantes > 0).length, x.itens.reduce((a, it) => a + it.participantes, 0), x.itens.length];
+    const a = nota(tolerante), b = nota(estrito);
+    const tolVence = a[0] > b[0] || (a[0] === b[0] && (a[1] > b[1] || (a[1] === b[1] && a[2] > b[2])));
+    const r = tolVence ? { ...tolerante, pedido: estrito.pedido || tolerante.pedido, descricao: estrito.descricao || tolerante.descricao } : estrito;
     // item sem nenhum participante = "não recebeu nenhuma cotação" (o relatório repete esse item na página de cada fornecedor): não entra
     const comCotacao = r.itens.filter(it => it.participantes > 0);
     return { ...r, itens: comCotacao, semCotacao: r.itens.length - comCotacao.length };
@@ -172,7 +181,13 @@ function mesclarItensRelatorioGanhadores(antigos, novos) {
     const chave = it => String(it.codigo) + '|' + String((it.fornecedorVencedor || {}).cnpj || '').replace(/\D/g, '');
     const mapa = new Map(); let existentes = 0, novosN = 0;
     (antigos || []).forEach(it => mapa.set(chave(it), it));
-    (novos || []).forEach(it => { if (mapa.has(chave(it))) existentes++; else novosN++; mapa.set(chave(it), it); });
+    (novos || []).forEach(it => {
+        const k = chave(it), ant = mapa.get(k);
+        if (ant) existentes++; else novosN++;
+        // 2.96.60: não sobrescreve participantes já complementados com uma leitura que trouxe menos (ou nenhum)
+        if (ant && (ant.participantes || 0) > (it.participantes || 0)) return;
+        mapa.set(k, it);
+    });
     return { itens: [...mapa.values()], novos: novosN, existentes };
 }
 function mesclarExcecoesRelatorioGanhadores(antigas, novas) {
@@ -654,4 +669,4 @@ function cancelarImportacaoSpData() {
 function atualizarContagemSpData() {
     renderListaProdutosSpData();
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/15-ganhadores-cotacoes.js'] = '2.96.38';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/15-ganhadores-cotacoes.js'] = '2.96.60';
