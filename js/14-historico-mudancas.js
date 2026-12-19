@@ -16,18 +16,18 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.62', nome: 'Favorito "Importar completo": XML + relatório do pedido em um pacote só', status: 'atual', data: '19/12/2026 às 08:10',
+        numero: '2.96.63', nome: 'Favorito "Varrer novos": vários pedidos da lista de Finalizados numa passada', status: 'atual', data: '19/12/2026 às 09:00',
         novidades: [
-            'Novo favorito "Importar completo" (Mais > favoritos). Na tela do carrinho (Detalhes > Ver carrinho) ele faz, por código e já logado, o mesmo pedido do botão "Exportar para ERP" e guarda o XML como texto, sem baixar arquivo.',
-            'Na tela do relatório "Maiores que Aceito" (Visualizar) o mesmo favorito lê o relatório (com a Descrição). Cada toque guarda o que pegou daquele pedido; quando tem XML + relatório, copia um pacote só.',
-            'Em Cotações > Importar novos, "Colar da área de transferência" lê o pacote e a prévia já vem completa: cotação + complemento + origem, sem o aviso de falta de XML.',
-            'Se uma etapa falhar (ex.: o servidor não devolver o XML), o favorito diz qual etapa e só copia o pacote incompleto se você confirmar. Se a área de transferência não aguentar o tamanho, ele baixa um arquivo .txt para subir em Importar novos.',
-            'Colar XML solto, relatório solto, o favorito "Copiar relatório" e o modo manual continuam exatamente como eram.'
+            'Novo favorito "Varrer novos" (Mais > favoritos). Com Pedidos > Finalizados aberto, um toque: ele pergunta quais pedidos varrer (sugere os ainda não varridos, até 5 por vez, e você pode editar) e, sozinho, para cada um abre os Detalhes, pega o XML no carrinho, gera o relatório "Maiores que Aceito" (Todos Fornecedores, Fornecedor por página: Sim), lê, e volta à lista.',
+            'Mostra o progresso ("pedido 3 de 5...") e tem botão Parar. O progresso fica salvo na aba: se a página recarregar no meio, tocar no favorito de novo continua de onde parou.',
+            'Um pedido que falhar não trava os outros: o aviso final diz qual pedido e em qual etapa, e o pacote leva os que deram certo. Se a área de transferência não aguentar o tamanho, baixa um arquivo .txt para escolher em Importar novos.',
+            'Importar novos agora lê um pacote com vários pedidos de uma vez (cada um com XML + relatório); colar XML solto, relatório solto e o pacote do "Importar completo" continuam iguais.',
+            'O favorito acha os botões pelo texto visível (não depende de id) e só lê: não grava nada no SmartCompras. O modo manual e os outros favoritos não mudaram.'
         ],
-        implementado: ['js/76: favorito innFavoritoCompleto (XML por requisição ao formulário JSF da própria página + relatório da tela, juntos por pedido na sessão da aba) e leitura do pacote #DADOSNF-PACOTE# em innAdicionarTexto', 'index.html: cartão "Importar completo" com link e código para celular', 'js/70: teste do pacote'],
+        implementado: ['js/76: favorito innFavoritoVarredura (máquina de estados por tela: lista, detalhes, carrinho, relatório) e leitura de pacote com vários pedidos em innAdicionarTexto', 'index.html: cartão "Varrer novos" com link e código para celular', 'js/70: teste do pacote com vários pedidos'],
         arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js', 'js/76-importar-novos.js'],
-        mudou: ['Favorito que pega XML e relatório e entrega um pacote só', 'Importar novos entende o pacote'],
-        testar: ['Pedido finalizado > Detalhes > Ver carrinho: toque no favorito "Importar completo" e veja se avisa "tenho só XML"', 'Abra Relatórios > Maiores que Aceito > Visualizar e toque de novo: deve copiar XML + relatório', 'Cotações > Importar novos > Colar da área de transferência: a linha do pedido vem completa', 'Se o aviso disser que a etapa do XML falhou, me mande a mensagem exata']
+        mudou: ['Varredura de pedidos novos a partir da lista de Finalizados', 'Importar novos lê pacote com vários pedidos'],
+        testar: ['No SmartCompras, em Pedidos > Finalizados, toque em "Varrer novos" e confirme a lista sugerida (comece com 1 ou 2 pedidos)', 'Acompanhe o aviso no topo e veja se termina com "Copiado: N pedido(s)"', 'No app: Cotações > Importar novos > Colar da área de transferência: a prévia lista todos os pedidos', 'Se parar numa etapa, me mande a mensagem exata do aviso final']
     },
 ];
 
@@ -38,12 +38,12 @@ const HISTORICO_FASES = [
 const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
-    'js/76-importar-novos.js': '2.96.62',
-    'index.html': '2.96.62',
-    'style.css': '2.96.62',
-    'js/14-historico-mudancas.js': '2.96.62',
+    'js/76-importar-novos.js': '2.96.63',
+    'index.html': '2.96.63',
+    'style.css': '2.96.63',
+    'js/14-historico-mudancas.js': '2.96.63',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.62',
+    'js/70-testes-automaticos.js': '2.96.63',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.58',
@@ -122,8 +122,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.61',
-    'sw.js': '2.96.62',
-    'js/74-historico-legado.js': '2.96.62',
+    'sw.js': '2.96.63',
+    'js/74-historico-legado.js': '2.96.63',
 };
 
 // ===================================================================
@@ -653,4 +653,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.62';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.63';

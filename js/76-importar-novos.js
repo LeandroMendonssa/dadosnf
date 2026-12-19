@@ -1,4 +1,4 @@
-// 76-importar-novos.js — 2.96.62 (favorito "Importar completo" + leitura do pacote; leandromendonssa) / 2.96.61: "Importar novos". Uma passada só para os pedidos novos: cotação (XML) + complemento (relatório "Maiores que Aceito") + origem (linha
+// 76-importar-novos.js — 2.96.63 (favorito "Varrer novos"; leandromendonssa) / 2.96.62 (favorito "Importar completo" + leitura do pacote; leandromendonssa) / 2.96.61: "Importar novos". Uma passada só para os pedidos novos: cotação (XML) + complemento (relatório "Maiores que Aceito") + origem (linha
 // "Descrição" do relatório). Nada é adivinhado: o XML e o relatório entram por arquivo ou colados, o pedido vem de dentro deles (<PDC> / "pedido #N"), e a tela
 // mostra, por pedido, o que será feito e o que continua faltando. Pedido que já existe não é duplicado: só entra o que falta. O modo manual não muda.
 // SmartCompras continua só leitura. — leandromendonssa
@@ -26,12 +26,15 @@ function innPareceXml(texto) { const t = String(texto || '').replace(/^\uFEFF/, 
 function innAdicionarTexto(texto, rotulo) {
     const t = String(texto || '').replace(/^\uFEFF/, '');
     if (!t.trim()) return { ok: false, msg: 'Vazio.' };
-    if (/^\s*#DADOSNF-PACOTE#/.test(t)) {   // pacote do favorito "Importar completo": XML + relatório juntos, cada parte segue o caminho de sempre
-        const parte = n => { const m = t.match(new RegExp('#' + n + '#\\r?\\n([\\s\\S]*?)\\r?\\n#(?:XML|RELATORIO|FIM)#')); return m ? m[1] : ''; };
-        const xml = parte('XML'), rel = parte('RELATORIO'); const msgs = [], falhas = [];
-        [[xml, 'XML do pacote'], [rel, 'Relatório do pacote']].forEach(([x, r]) => { if (!x.trim()) return; const o = innAdicionarTexto(x, r); (o.ok ? msgs : falhas).push(o.msg); });
-        if (!msgs.length) return { ok: false, msg: falhas.join(' · ') || 'Pacote vazio.' };
-        return { ok: true, msg: msgs.join(' + ') + (falhas.length ? ' (✕ ' + falhas.join(' · ') + ')' : '') };
+    if (/#DADOSNF-PACOTE#/.test(t) && /^\s*#DADOSNF-PACOTE#/.test(t)) {   // pacote(s) dos favoritos "Importar completo" / "Varrer novos": XML + relatório por pedido, cada parte segue o caminho de sempre
+        const blocos = t.split('#DADOSNF-PACOTE#').filter(b => b.trim());
+        const msgs = [], falhas = []; let partes = 0;
+        blocos.forEach(b => {
+            const parte = n => { const m = b.match(new RegExp('#' + n + '#\\r?\\n([\\s\\S]*?)\\r?\\n#(?:XML|RELATORIO|FIM)#')); return m ? m[1] : ''; };
+            [[parte('XML'), 'XML do pacote'], [parte('RELATORIO'), 'Relatório do pacote']].forEach(([x, r]) => { if (!x.trim()) return; const o = innAdicionarTexto(x, r); if (o.ok) { partes++; msgs.push(o.msg); } else falhas.push(o.msg); });
+        });
+        if (!partes) return { ok: false, msg: falhas.join(' · ') || 'Pacote vazio.' };
+        return { ok: true, msg: (blocos.length > 1 ? 'Pacote com ' + blocos.length + ' pedidos (' + partes + ' partes)' : msgs.join(' + ')) + (falhas.length ? ' (✕ ' + falhas.join(' · ') + ')' : '') };
     }
     if (innPareceXml(t)) {
         let parsed; try { parsed = parseXmlSmartCompras(t.replace(/^[\s\u0000]+/, '')); } catch (e) { return { ok: false, msg: (rotulo || 'XML') + ': ' + (e.message || 'XML inválido.') }; }
@@ -289,6 +292,238 @@ function innFavoritoCompleto() {
             .catch(function (er) { falhou = 'XML: ' + (er && er.message ? er.message : er); fechar(); });
     } catch (er) { falhou = 'XML: ' + (er && er.message ? er.message : er); fechar(); }
 }
+
+// Favorito "Varrer novos": numa só passada, a partir da lista Pedidos > Finalizados, faz por pedido o que você faria com o dedo:
+// Detalhes (lupa) > Ver carrinho > Exportar para ERP (XML como texto) > Voltar > Relatórios > Maiores que Aceito / Todos Fornecedores / Fornecedor por página: Sim > Visualizar > lê > Voltar > lista.
+// Acha os botões pelo TEXTO visível (não depende de id). O progresso fica salvo na aba: se a página recarregar no meio, tocar de novo continua de onde parou.
+// Só lê. Não grava nada no SmartCompras. Teto de 5 pedidos por vez. Pedido que falhar não trava os outros; o aviso final diz qual pedido e em qual etapa.
+// (sem comentários de linha dentro da função: o código vira uma linha só no favorito)
+async function innFavoritoVarredura() {
+    var K = 'dadosnf_varredura', KV = 'dadosnf_varridos', TETO = 5, parar = false, passos = 0, S = null, caixa = null, linha = null;
+    function dormir(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+    function vis(e) { var b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; }
+    function texto() { return document.body.innerText || ''; }
+    function salvar() { try { sessionStorage.setItem(K, JSON.stringify(S)); } catch (e) { } }
+    function lerS(k) { try { return JSON.parse(sessionStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+    function varridos() { try { return JSON.parse(localStorage.getItem(KV) || '[]'); } catch (e) { return []; } }
+    function mostrar(m) {
+        if (!caixa) {
+            caixa = document.createElement('div');
+            caixa.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:2147483647;background:#0f3d2e;color:#fff;font:14px/1.35 -apple-system,sans-serif;padding:10px 12px;border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.4);display:flex;gap:10px;align-items:center';
+            linha = document.createElement('div'); linha.style.cssText = 'flex:1;min-width:0';
+            var b = document.createElement('button'); b.textContent = 'Parar'; b.style.cssText = 'background:#fff;color:#0f3d2e;border:0;border-radius:8px;padding:6px 12px;font-weight:600';
+            b.onclick = function () { parar = true; linha.textContent = 'Parando... (toque no favorito de novo para continuar)'; };
+            caixa.appendChild(linha); caixa.appendChild(b); document.body.appendChild(caixa);
+        }
+        linha.textContent = m;
+    }
+    function dentroMenu(e) { return !!e.closest('nav,aside,[class*=menu],[class*=Menu],[class*=sidebar],[class*=Sidebar],[id*=menu],[id*=Menu]'); }
+    function achar(re, menu, ultimo) {
+        var l = [].slice.call(document.querySelectorAll('a,button,input[type=button],input[type=submit]')).filter(function (e) {
+            return vis(e) && re.test((e.innerText || e.value || '').trim().replace(/\s+/g, ' '));
+        });
+        if (!l.length) return null;
+        if (menu !== undefined) {
+            var a = l.filter(function (e) { return dentroMenu(e) === menu; });
+            if (a.length) l = a;
+            else l.sort(function (x, y) { return menu ? x.getBoundingClientRect().left - y.getBoundingClientRect().left : y.getBoundingClientRect().left - x.getBoundingClientRect().left; });
+        }
+        return ultimo ? l[l.length - 1] : l[0];
+    }
+    function clicar(e) { var c = e.closest ? (e.closest('a,button,input') || e) : e; c.click(); }
+    async function esperar(fn, ms) {
+        var fim = Date.now() + (ms || 15000);
+        while (Date.now() < fim) { if (parar) return false; var v = false; try { v = fn(); } catch (e) { } if (v) return v; await dormir(250); }
+        return false;
+    }
+    function tela() {
+        var t = texto();
+        if (/Relat.{1,2}rio de fornecedores ganhadores/i.test(t)) return 'relvisto';
+        if (/Relat.{1,2}rio do Pedido #\d+/i.test(t)) return 'relatorio';
+        if (achar(/^Exportar para ERP$/i)) return 'carrinho';
+        if (achar(/^Ver carrinho$/i) && /Detalhes do Pedido/i.test(t)) return 'detalhes';
+        var rs = document.querySelectorAll('tr.pedidoListagemComprador');
+        if (rs.length && vis(rs[0])) return 'lista';
+        return '?';
+    }
+    function pedidoDaTela() {
+        var t = texto(), m = t.match(/N[º°o]\s*Pedido\s*:?\s*#?(\d+)/i) || t.match(/Pedido #(\d+)/i);
+        return m ? m[1] : '';
+    }
+    async function irLista() {
+        if (tela() === 'lista') return true;
+        var f = achar(/^Finalizados$/i, true);
+        if (!f) { var p = achar(/^Pedidos$/i, true); if (p) { clicar(p); await esperar(function () { return achar(/^Finalizados$/i, true); }, 4000); f = achar(/^Finalizados$/i, true); } }
+        if (!f) return false;
+        clicar(f);
+        return !!(await esperar(function () { return tela() === 'lista'; }, 20000));
+    }
+    async function voltar() {
+        var antes = tela(), b = achar(/^Voltar$/i, undefined, true);
+        if (!b) return false;
+        clicar(b);
+        return !!(await esperar(function () { return tela() !== antes; }, 15000));
+    }
+    async function abrir(re, destino, rotulo) {
+        var b = achar(re, false);
+        if (!b) return 'não achei o botão ' + rotulo;
+        clicar(b);
+        return (await esperar(function () { return tela() === destino; }, 20000)) ? '' : 'a tela "' + destino + '" não abriu';
+    }
+    async function lupa(P) {
+        var linhas = [].slice.call(document.querySelectorAll('tr.pedidoListagemComprador')), lin = linhas.filter(function (r) { var n = r.querySelector('.numeroPedido'); return n && n.textContent.replace(/\D/g, '') === P; })[0];
+        if (!lin) return 'o pedido não está na lista atual';
+        var el = lin.querySelector('[title*="etalhes"],[aria-label*="etalhes"]');
+        if (!el) { var l = lin.querySelectorAll('a,button'); el = l[l.length - 1]; }
+        if (!el) return 'não achei a lupa (ver detalhes)';
+        clicar(el);
+        return (await esperar(function () { return tela() === 'detalhes'; }, 20000)) ? '' : 'os Detalhes não abriram';
+    }
+    function pegarXml() {
+        var alvo = achar(/^Exportar para ERP$/i);
+        if (!alvo) return Promise.reject(new Error('não achei o botão Exportar para ERP'));
+        var f = alvo.form || alvo.closest('form');
+        if (!f) return Promise.reject(new Error('o botão não está dentro de um formulário'));
+        var d = new URLSearchParams();
+        new FormData(f).forEach(function (v, k) { if (typeof v === 'string') d.append(k, v); });
+        var oc = alvo.getAttribute('onclick') || '', jc = oc.match(/jsfcljs\([^,]+,\s*\{([^}]*)\}/), x;
+        if (jc) {
+            var re = /['"]([^'"]+)['"]\s*:\s*['"]([^'"]*)['"]/g;
+            while ((x = re.exec(jc[1]))) d.set(x[1], x[2]);
+        } else {
+            var pf = oc.match(/\bs\s*:\s*["']([^"']+)["']/);
+            if (pf) { d.set('javax.faces.source', pf[1]); d.set(pf[1], pf[1]); }
+            else if (alvo.name) d.set(alvo.name, alvo.value || alvo.name);
+            else if (alvo.id) d.set(alvo.id, alvo.id);
+        }
+        return fetch(f.getAttribute('action') || location.href, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }, body: d.toString() })
+            .then(function (r) { if (!r.ok) throw new Error('o servidor respondeu ' + r.status); return r.arrayBuffer(); })
+            .then(function (b) {
+                var s = new TextDecoder('utf-8').decode(b), i0 = s.search(/<\?xml|<Respostas/i);
+                if (i0 < 0 || !/<Respostas/i.test(s)) throw new Error('o servidor devolveu outra coisa, não o XML');
+                return s.slice(i0);
+            });
+    }
+    function selecionar(texto) {
+        return [].slice.call(document.querySelectorAll('select')).filter(function (s) {
+            return [].some.call(s.options, function (o) { return o.text.trim().toLowerCase() === texto.toLowerCase(); });
+        })[0];
+    }
+    function definir(sel, texto) {
+        var o = [].filter.call(sel.options, function (o) { return o.text.trim().toLowerCase() === texto.toLowerCase(); })[0];
+        if (!o) return false;
+        sel.value = o.value;
+        sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true }));
+        return sel.value === o.value;
+    }
+    async function gerarRelatorio(P) {
+        var s1 = selecionar('Maiores que Aceito');
+        if (!s1) throw new Error('não achei o campo Tipo de relatório');
+        if (!definir(s1, 'Maiores que Aceito')) throw new Error('não consegui escolher "Maiores que Aceito"');
+        var ok = await esperar(function () { return selecionar('Todos Fornecedores'); }, 8000);
+        if (!ok) throw new Error('depois de escolher o Tipo, os outros campos não apareceram');
+        await dormir(400);
+        definir(selecionar('Todos Fornecedores'), 'Todos Fornecedores');
+        await dormir(300);
+        var sp = [].slice.call(document.querySelectorAll('select')).filter(function (s) {
+            var t = [].map.call(s.options, function (o) { return o.text.trim().toLowerCase(); });
+            return t.indexOf('sim') >= 0 && t.indexOf('não') >= 0 && t.length <= 3;
+        })[0];
+        if (!sp) throw new Error('não achei o campo "Fornecedor por página"');
+        if (!definir(sp, 'Sim')) throw new Error('não consegui marcar "Fornecedor por página: Sim"');
+        await dormir(400);
+        var v = achar(/^Visualizar$/i);
+        if (!v) throw new Error('não achei o botão Visualizar');
+        clicar(v);
+        if (!(await esperar(function () { return tela() === 'relvisto'; }, 30000))) throw new Error('o relatório não apareceu');
+        await dormir(900);
+        var t = texto();
+        if (t.indexOf('#' + P) < 0) throw new Error('o relatório lido não é do pedido ' + P);
+        return t;
+    }
+    function copiar(t, nome, depois) {
+        function baixar() {
+            try { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/plain' })); a.download = nome; document.body.appendChild(a); a.click(); document.body.removeChild(a); alert('A área de transferência não aguentou. Baixei o arquivo ' + nome + ': no app, Importar novos > Escolher arquivos.'); } catch (e) { alert('Não consegui copiar nem baixar o pacote.'); }
+        }
+        function velho() {
+            var c = false;
+            try { var x = document.createElement('textarea'); x.value = t; x.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(x); x.focus(); x.select(); c = document.execCommand('copy'); document.body.removeChild(x); } catch (e) { }
+            if (c) depois(); else baixar();
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(depois, velho); else velho();
+    }
+    function finalizar(motivo) {
+        if (caixa) { caixa.remove(); caixa = null; }
+        var ped = Object.keys(S.feitos), pac = '', comDados = [], completos = [], probs = [];
+        ped.forEach(function (p) {
+            var R = S.feitos[p];
+            if (R.xml || R.rel) { comDados.push(p); pac += '#DADOSNF-PACOTE#\nPEDIDO: ' + p + '\n' + (R.xml ? '#XML#\n' + R.xml + '\n' : '') + (R.rel ? '#RELATORIO#\n' + R.rel + '\n' : '') + '#FIM#\n'; }
+            if (R.xml && R.rel) completos.push(p);
+            if (R.xmlErro || R.relErro || (!R.xml && R.fim) || (!R.rel && R.fim)) probs.push('#' + p + ': ' + [R.xmlErro, R.relErro].filter(Boolean).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(' / '));
+        });
+        var resto = S.fila.length;
+        var resumo = (motivo ? motivo + '\n' : '') + 'Pedidos lidos por completo: ' + (completos.length ? completos.map(function (p) { return '#' + p; }).join(', ') : 'nenhum') + '.' + (probs.length ? '\n\nCom problema:\n' + probs.join('\n') : '') + (resto ? '\n\nFicaram ' + resto + ' pedido(s) sem varrer; toque no favorito de novo.' : '');
+        if (!comDados.length) { try { sessionStorage.removeItem(K); } catch (e) { } alert('Nada foi copiado.\n\n' + resumo); return; }
+        var kb = Math.round(pac.length / 1024);
+        copiar(pac, 'varredura-' + comDados.length + '-pedidos.txt', function () {
+            var v = varridos(); completos.forEach(function (p) { if (v.indexOf(p) < 0) v.push(p); });
+            try { localStorage.setItem(KV, JSON.stringify(v.slice(-300))); sessionStorage.removeItem(K); } catch (e) { }
+            alert('Copiado: ' + comDados.length + ' pedido(s), ' + kb + ' KB.\n\n' + resumo + '\n\nNo app: Cotações > Importar novos > Colar da área de transferência.');
+        });
+    }
+    async function rodar() {
+        var max = (S.total + 2) * 16;
+        while (!parar && passos++ < max) {
+            if (!S.atual) { S.atual = S.fila.shift(); if (!S.atual) break; S.feitos[S.atual] = S.feitos[S.atual] || {}; salvar(); }
+            var P = S.atual, R = S.feitos[P], t = tela(), e = '';
+            R.n = (R.n || 0) + 1;
+            if (R.n > 16) { R.xmlErro = R.xmlErro || 'travou (muitas tentativas)'; R.relErro = R.relErro || 'travou (muitas tentativas)'; }
+            var prox = (!R.xml && !R.xmlErro) ? 'xml' : ((!R.rel && !R.relErro) ? 'rel' : 'fim');
+            var feitos = S.total - S.fila.length - 1;
+            mostrar('Varrendo pedido #' + P + ' (' + (feitos + 1) + ' de ' + S.total + '): ' + (prox === 'xml' ? 'XML' : prox === 'rel' ? 'relatório' : 'voltando à lista') + '...');
+            if (t === '?') { if (!(await esperar(function () { return tela() !== '?'; }, 8000))) { if (!(await irLista())) { R.xmlErro = R.xmlErro || 'tela não reconhecida'; R.relErro = R.relErro || 'tela não reconhecida'; R.fim = true; S.fila = []; S.atual = null; salvar(); break; } } continue; }
+            if (t !== 'lista' && t !== 'carrinho') { var tp = pedidoDaTela(); if (tp && tp !== P) { await irLista(); continue; } }
+            if (t === 'lista') {
+                if (prox === 'fim') { R.fim = true; S.atual = null; salvar(); continue; }
+                e = await lupa(P);
+                if (e) { R.xmlErro = R.xmlErro || e; R.relErro = R.relErro || e; }
+            } else if (t === 'detalhes') {
+                if (prox === 'xml') { e = await abrir(/^Ver carrinho$/i, 'carrinho', 'Ver carrinho'); if (e) R.xmlErro = 'carrinho: ' + e; }
+                else if (prox === 'rel') { e = await abrir(/^Relat.{1,2}rios$/i, 'relatorio', 'Relatórios'); if (e) R.relErro = 'relatório: ' + e; }
+                else if (!(await irLista())) { R.fim = true; S.fila = []; S.atual = null; salvar(); break; }
+            } else if (t === 'carrinho') {
+                if (prox === 'xml') { try { R.xml = await pegarXml(); } catch (er) { R.xmlErro = 'XML: ' + (er && er.message ? er.message : er); } salvar(); }
+                if (!(await voltar())) await irLista();
+            } else if (t === 'relatorio') {
+                if (prox === 'rel') { try { R.rel = await gerarRelatorio(P); } catch (er) { R.relErro = 'relatório: ' + (er && er.message ? er.message : er); } salvar(); }
+                if (tela() === 'relatorio' || tela() === 'relvisto') { if (!(await voltar())) await irLista(); }
+            } else if (t === 'relvisto') {
+                if (prox === 'rel') { try { R.rel = await gerarRelatorio(P); } catch (er) { R.relErro = 'relatório: ' + (er && er.message ? er.message : er); } salvar(); }
+                if (!(await voltar())) await irLista();
+            }
+            salvar();
+        }
+        if (!S.atual && !S.fila.length) finalizar('');
+        else if (parar) { if (caixa) { caixa.remove(); caixa = null; } alert('Varredura pausada. Toque no favorito de novo para continuar de onde parou.'); }
+        else finalizar('A varredura parou por excesso de passos.');
+    }
+    S = lerS(K);
+    if (S && S.fila && Date.now() - (S.ts || 0) < 1800000 && (S.atual || S.fila.length)) {
+        if (confirm('Há uma varredura em andamento (' + Object.keys(S.feitos).length + ' pedido(s) iniciados, ' + S.fila.length + ' na fila). OK = continuar de onde parou. Cancelar = começar outra.')) { S.ts = Date.now(); salvar(); await rodar(); return; }
+        try { sessionStorage.removeItem(K); } catch (e) { }
+    }
+    if (tela() !== 'lista') { alert('Abra Pedidos > Finalizados no SmartCompras (a lista) antes de tocar aqui.'); return; }
+    var todos = [].slice.call(document.querySelectorAll('tr.pedidoListagemComprador')).map(function (r) { var n = r.querySelector('.numeroPedido'); return n ? n.textContent.replace(/\D/g, '') : ''; }).filter(Boolean);
+    var ja = varridos(), novos = todos.filter(function (p) { return ja.indexOf(p) < 0; });
+    var sugeridos = novos.slice(0, TETO);
+    var r = prompt('Varrer quais pedidos? (numeros separados por virgula; pode editar)\n\nNa lista: ' + todos.length + '. Ainda não varridos por este favorito: ' + novos.length + '. Sugeridos (máx. ' + TETO + ' por vez)' + (novos.length > TETO ? '; ficam ' + (novos.length - TETO) + ' para a próxima' : '') + ':', sugeridos.join(', '));
+    if (r === null) return;
+    var fila = (r.match(/\d+/g) || []).filter(function (p, i, a) { return a.indexOf(p) === i; }).slice(0, 12);
+    if (!fila.length) { alert('Nenhum pedido informado.'); return; }
+    S = { fila: fila.slice(), feitos: {}, atual: null, total: fila.length, ts: Date.now() };
+    salvar();
+    await rodar();
+}
 function innCopiarFavorito(id) {
     const campo = document.getElementById(id || 'inn-favorito-celular'); if (!campo) return;
     campo.focus(); campo.select();
@@ -300,6 +535,8 @@ function innCopiarFavorito(id) {
     const a = document.getElementById('inn-favorito-link'); if (a && typeof smartHistCodigo === 'function') a.setAttribute('href', smartHistCodigo(innFavoritoRelatorio));
     const c = document.getElementById('inn-favorito-celular'); if (c && typeof smartHistCodigo === 'function') c.value = smartHistCodigo(innFavoritoRelatorio);
     const a2 = document.getElementById('inn-completo-link'); if (a2 && typeof smartHistCodigo === 'function') a2.setAttribute('href', smartHistCodigo(innFavoritoCompleto));
+    const a3 = document.getElementById('inn-varredura-link'); if (a3 && typeof smartHistCodigo === 'function') a3.setAttribute('href', smartHistCodigo(innFavoritoVarredura));
+    const c3 = document.getElementById('inn-varredura-celular'); if (c3 && typeof smartHistCodigo === 'function') c3.value = smartHistCodigo(innFavoritoVarredura);
     const c2 = document.getElementById('inn-completo-celular'); if (c2 && typeof smartHistCodigo === 'function') c2.value = smartHistCodigo(innFavoritoCompleto);
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/76-importar-novos.js'] = '2.96.62';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/76-importar-novos.js'] = '2.96.63';

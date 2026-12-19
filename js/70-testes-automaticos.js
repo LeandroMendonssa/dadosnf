@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.62', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.63', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2032,4 +2032,18 @@ teste('Importar novos', 'pacote XML + relatório entra pelos mesmos leitores; pa
     } finally { innPedidos = salvo; }
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.62';
+// ---- 2.96.63: pacote com vários pedidos (favorito "Varrer novos")
+teste('Importar novos', 'pacote com vários pedidos entra pedido por pedido; um pedido sem relatório não derruba os outros', () => {
+    const salvo = innPedidos;
+    try {
+        innPedidos = new Map();
+        const x = n => '<?xml version="1.0"?><Respostas><Cabecalho><PDC>' + n + '</PDC></Cabecalho><Fornecedores><Fornecedor><Razao_Social>F A</Razao_Social><CNPJ>11.111.111/0001-11</CNPJ></Fornecedor></Fornecedores><Itens><Item><Cod_Produto>77</Cod_Produto><Quantidade>2</Quantidade><Resposta><CNPJ>11.111.111/0001-11</CNPJ><Preco_Unitario>1.0000</Preco_Unitario><Preco_Total>2.0000</Preco_Total></Resposta></Item></Itens></Respostas>';
+        const rel = n => 'Relatório de fornecedores ganhadores no pedido #' + n + '\nDescrição: CTI\nF A\nCNPJ: 11.111.111/0001-11\nCód: 77\tITEM SETE\tQtd: 2 UN\nEmpresa\tV\tM\tC\tT\nF A\t25-12-2026\tM\tR$ 1,00\tR$ 2,00\n';
+        const b = (n, comRel) => '#DADOSNF-PACOTE#\nPEDIDO: ' + n + '\n#XML#\n' + x(n) + '\n' + (comRel ? '#RELATORIO#\n' + rel(n) + '\n' : '') + '#FIM#\n';
+        const r = innAdicionarTexto(b('9993', true) + b('9994', false), 'varredura');
+        _ok(r.ok && innPedidos.size === 2, 'dois pedidos: ' + JSON.stringify(r));
+        _ok(innPedidos.get('9993').xml && innPedidos.get('9993').rel && innPedidos.get('9994').xml && !innPedidos.get('9994').rel, 'XML e relatório do 9993; só XML do 9994');
+    } finally { innPedidos = salvo; }
+});
+
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.63';
