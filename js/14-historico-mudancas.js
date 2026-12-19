@@ -16,19 +16,18 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.61', nome: 'Importar novos: cotação + complemento + origem numa passada', status: 'atual', data: '19/12/2026 às 00:30',
+        numero: '2.96.62', nome: 'Favorito "Importar completo": XML + relatório do pedido em um pacote só', status: 'atual', data: '19/12/2026 às 08:10',
         novidades: [
-            'Nova tela "Importar novos" (Cotações > botão + > Importar novos; também na tela de novos finalizados). Você junta os XMLs e os relatórios "Maiores que Aceito" (arquivos, colados ou da área de transferência) e o app mostra, por pedido, o que será feito: cotação, complemento e origem. O número do pedido vem de dentro de cada arquivo (<PDC> do XML, "pedido #N" do relatório).',
-            'A origem (Santa Casa ou CTI) vem da linha "Descrição" do relatório e pode ser trocada na própria linha. Os pedidos novos lidos pelo favorito "Novos finalizados" aparecem como linhas esperando o XML e o relatório.',
-            'Uma confirmação importa tudo. Pedido que já existe não é duplicado nem sobrescrito: só entra o que falta (complemento e/ou origem). O XML de um pedido que já tem cotação não mexe nela.',
-            'No fim, um resumo por pedido: o que entrou e o que ficou pendente (ex.: "sem complemento", "sem origem", "sem cotação (falta o XML)").',
-            'Novo favorito "Copiar relatório" (Mais > favoritos): com o relatório aberto no SmartCompras, um toque copia o relatório com a Descrição; em Importar novos, "Colar da área de transferência". Só lê a página; não clica nem grava no SmartCompras. Não consegui testar esse favorito no SmartCompras (só o app), então vale conferir.',
-            'O modo manual (adicionar cotação, colar relatório, preencher origem na aba Dados) continua igual.'
+            'Novo favorito "Importar completo" (Mais > favoritos). Na tela do carrinho (Detalhes > Ver carrinho) ele faz, por código e já logado, o mesmo pedido do botão "Exportar para ERP" e guarda o XML como texto, sem baixar arquivo.',
+            'Na tela do relatório "Maiores que Aceito" (Visualizar) o mesmo favorito lê o relatório (com a Descrição). Cada toque guarda o que pegou daquele pedido; quando tem XML + relatório, copia um pacote só.',
+            'Em Cotações > Importar novos, "Colar da área de transferência" lê o pacote e a prévia já vem completa: cotação + complemento + origem, sem o aviso de falta de XML.',
+            'Se uma etapa falhar (ex.: o servidor não devolver o XML), o favorito diz qual etapa e só copia o pacote incompleto se você confirmar. Se a área de transferência não aguentar o tamanho, ele baixa um arquivo .txt para subir em Importar novos.',
+            'Colar XML solto, relatório solto, o favorito "Copiar relatório" e o modo manual continuam exatamente como eram.'
         ],
-        implementado: ['js/76 (novo): tela, leitura de XML/relatório, plano por pedido, gravação, resumo, favorito', 'js/15: gravação da cotação virou gravarCotacaoXmlSmartCompras (o caminho de sempre usa a mesma função)', 'js/54: opção no leque de Cotações', 'js/60: atalho na tela de novos finalizados', 'style.css: .inn-*', 'js/70: teste'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/15-ganhadores-cotacoes.js', 'js/54-acoes-telas.js', 'js/60-novos-finalizados.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js', 'js/76-importar-novos.js'],
-        mudou: ['Importar novos (cotação + complemento + origem) com resumo de pendências', 'Favorito que copia o relatório aberto'],
-        testar: ['Cotações > botão + > Importar novos: escolha o XML do 1782 e veja a linha com valor e "cotação será importada"', 'Cole o relatório de um pedido: a linha mostra complemento e a origem vinda da Descrição', 'Toque em Importar: o resumo mostra o que entrou e o que ficou pendente', 'Favorito novo (Mais > favoritos): com o relatório aberto no SmartCompras, toque e depois use "Colar da área de transferência"']
+        implementado: ['js/76: favorito innFavoritoCompleto (XML por requisição ao formulário JSF da própria página + relatório da tela, juntos por pedido na sessão da aba) e leitura do pacote #DADOSNF-PACOTE# em innAdicionarTexto', 'index.html: cartão "Importar completo" com link e código para celular', 'js/70: teste do pacote'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js', 'js/76-importar-novos.js'],
+        mudou: ['Favorito que pega XML e relatório e entrega um pacote só', 'Importar novos entende o pacote'],
+        testar: ['Pedido finalizado > Detalhes > Ver carrinho: toque no favorito "Importar completo" e veja se avisa "tenho só XML"', 'Abra Relatórios > Maiores que Aceito > Visualizar e toque de novo: deve copiar XML + relatório', 'Cotações > Importar novos > Colar da área de transferência: a linha do pedido vem completa', 'Se o aviso disser que a etapa do XML falhou, me mande a mensagem exata']
     },
 ];
 
@@ -39,12 +38,12 @@ const HISTORICO_FASES = [
 const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
-    'js/76-importar-novos.js': '2.96.61',
-    'index.html': '2.96.61',
-    'style.css': '2.96.61',
-    'js/14-historico-mudancas.js': '2.96.61',
+    'js/76-importar-novos.js': '2.96.62',
+    'index.html': '2.96.62',
+    'style.css': '2.96.62',
+    'js/14-historico-mudancas.js': '2.96.62',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.61',
+    'js/70-testes-automaticos.js': '2.96.62',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.58',
@@ -123,8 +122,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.61',
-    'sw.js': '2.96.61',
-    'js/74-historico-legado.js': '2.96.61',
+    'sw.js': '2.96.62',
+    'js/74-historico-legado.js': '2.96.62',
 };
 
 // ===================================================================
@@ -654,4 +653,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.61';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.62';

@@ -1,4 +1,4 @@
-// 76-importar-novos.js — 2.96.61: "Importar novos". Uma passada só para os pedidos novos: cotação (XML) + complemento (relatório "Maiores que Aceito") + origem (linha
+// 76-importar-novos.js — 2.96.62 (favorito "Importar completo" + leitura do pacote; leandromendonssa) / 2.96.61: "Importar novos". Uma passada só para os pedidos novos: cotação (XML) + complemento (relatório "Maiores que Aceito") + origem (linha
 // "Descrição" do relatório). Nada é adivinhado: o XML e o relatório entram por arquivo ou colados, o pedido vem de dentro deles (<PDC> / "pedido #N"), e a tela
 // mostra, por pedido, o que será feito e o que continua faltando. Pedido que já existe não é duplicado: só entra o que falta. O modo manual não muda.
 // SmartCompras continua só leitura. — leandromendonssa
@@ -26,6 +26,13 @@ function innPareceXml(texto) { const t = String(texto || '').replace(/^\uFEFF/, 
 function innAdicionarTexto(texto, rotulo) {
     const t = String(texto || '').replace(/^\uFEFF/, '');
     if (!t.trim()) return { ok: false, msg: 'Vazio.' };
+    if (/^\s*#DADOSNF-PACOTE#/.test(t)) {   // pacote do favorito "Importar completo": XML + relatório juntos, cada parte segue o caminho de sempre
+        const parte = n => { const m = t.match(new RegExp('#' + n + '#\\r?\\n([\\s\\S]*?)\\r?\\n#(?:XML|RELATORIO|FIM)#')); return m ? m[1] : ''; };
+        const xml = parte('XML'), rel = parte('RELATORIO'); const msgs = [], falhas = [];
+        [[xml, 'XML do pacote'], [rel, 'Relatório do pacote']].forEach(([x, r]) => { if (!x.trim()) return; const o = innAdicionarTexto(x, r); (o.ok ? msgs : falhas).push(o.msg); });
+        if (!msgs.length) return { ok: false, msg: falhas.join(' · ') || 'Pacote vazio.' };
+        return { ok: true, msg: msgs.join(' + ') + (falhas.length ? ' (✕ ' + falhas.join(' · ') + ')' : '') };
+    }
     if (innPareceXml(t)) {
         let parsed; try { parsed = parseXmlSmartCompras(t.replace(/^[\s\u0000]+/, '')); } catch (e) { return { ok: false, msg: (rotulo || 'XML') + ': ' + (e.message || 'XML inválido.') }; }
         const valor = parsed.itens.reduce((a, it) => a + (parseFloat(String(it.precoTotal || '').replace(',', '.')) || 0), 0);   // o XML traz ponto decimal (5731.9600)
@@ -208,8 +215,82 @@ function innFavoritoRelatorio() {
     }
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, velho); else velho();
 }
-function innCopiarFavorito() {
-    const campo = document.getElementById('inn-favorito-celular'); if (!campo) return;
+
+// Favorito "Importar completo": roda dentro do SmartCompras já logado, sem digitar nada.
+//  • Na tela do carrinho (onde existe "Exportar para ERP"): faz o mesmo pedido ao servidor por código e guarda o XML como texto (não baixa arquivo).
+//  • Na tela do relatório "Maiores que Aceito" (Visualizar): lê o relatório da página.
+//  • Cada toque faz o que a tela atual permite e junta com o que já guardou do MESMO pedido (sessionStorage da aba). Quando tem XML + relatório, copia o pacote.
+//  • Se uma etapa falhar, diz qual e só copia o incompleto se você confirmar. Não grava nada no SmartCompras.
+// (sem comentários de linha dentro da função: o código vira uma linha só no favorito)
+function innFavoritoCompleto() {
+    var K = 'dadosnf_pacote', txt = document.body.innerText || '', g = {}, falhou = '';
+    try { g = JSON.parse(sessionStorage.getItem(K) || '{}'); } catch (e) { g = {}; }
+    var rel = /Relat.{1,2}rio de fornecedores ganhadores/i.test(txt), mp = txt.match(/pedido #(\d+)/i);
+    function guardar() { try { sessionStorage.setItem(K, JSON.stringify(g)); } catch (e) { } }
+    function copiar(t, depois) {
+        function baixar() {
+            try { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/plain' })); a.download = 'pacote-pedido-' + (g.pedido || 'x') + '.txt'; document.body.appendChild(a); a.click(); document.body.removeChild(a); alert('A área de transferência não aguentou. Baixei o arquivo pacote-pedido-' + (g.pedido || 'x') + '.txt: no app, Importar novos > Escolher arquivos.'); } catch (e) { alert('Não consegui copiar nem baixar o pacote.'); }
+        }
+        function velho() {
+            var c = false;
+            try { var x = document.createElement('textarea'); x.value = t; x.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(x); x.focus(); x.select(); c = document.execCommand('copy'); document.body.removeChild(x); } catch (e) { }
+            if (c) depois(); else baixar();
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(depois, velho); else velho();
+    }
+    function fechar() {
+        var tem = [g.xml ? 'XML' : '', g.rel ? 'relatório' : ''].filter(Boolean), falta = [g.xml ? '' : 'XML', g.rel ? '' : 'relatório'].filter(Boolean);
+        if (!tem.length) { alert('Não consegui pegar nada.' + (falhou ? '\n' + falhou : '') + '\nAbra o carrinho (Exportar para ERP) ou o relatório (Visualizar) e toque de novo.'); return; }
+        var pac = '#DADOSNF-PACOTE#\nPEDIDO: ' + g.pedido + '\n' + (g.xml ? '#XML#\n' + g.xml + '\n' : '') + (g.rel ? '#RELATORIO#\n' + g.rel + '\n' : '') + '#FIM#\n';
+        var kb = Math.round(pac.length / 1024) + ' KB';
+        function pronto() { alert('Pedido #' + g.pedido + ': ' + tem.join(' + ') + ' copiado (' + kb + '). No app: Cotações > Importar novos > Colar da área de transferência.'); try { sessionStorage.removeItem(K); } catch (e) { } }
+        if (!falta.length) { copiar(pac, pronto); return; }
+        var msg = 'Pedido #' + g.pedido + ': tenho só ' + tem.join(' + ') + '. Falta ' + falta.join(' + ') + (falhou ? ' (' + falhou + ')' : '') + '.\n\n' + (falta[0] === 'XML' ? 'Abra Detalhes > Ver carrinho e toque neste favorito de novo (ele guarda o que já pegou).' : 'Abra Relatórios > Maiores que Aceito > Visualizar e toque neste favorito de novo (ele guarda o que já pegou).') + '\n\nOK = copiar assim mesmo, só com ' + tem.join(' + ') + '. Cancelar = continuar depois.';
+        if (confirm(msg)) copiar(pac, pronto);
+    }
+    if (rel && mp) {
+        if (g.pedido && g.pedido !== mp[1]) g = {};
+        g.pedido = mp[1]; g.rel = txt; guardar();
+    }
+    var alvo = null, els = document.querySelectorAll('a,button,input[type=submit],input[type=button],span,div');
+    for (var i = 0; i < els.length && !alvo; i++) {
+        var e = els[i], t = (e.children.length ? '' : (e.innerText || e.value || e.title || '')).trim();
+        if (t && t.length < 40 && /Exportar para ERP/i.test(t)) alvo = e.closest('a,button,input') || e;
+    }
+    if (!alvo) {
+        if (!rel) { falhou = 'não achei o botão "Exportar para ERP" nesta tela'; }
+        fechar(); return;
+    }
+    try {
+        var f = alvo.form || alvo.closest('form');
+        if (!f) throw new Error('o botão não está dentro de um formulário');
+        var d = new URLSearchParams();
+        new FormData(f).forEach(function (v, k) { if (typeof v === 'string') d.append(k, v); });
+        var oc = alvo.getAttribute('onclick') || '', jc = oc.match(/jsfcljs\([^,]+,\s*\{([^}]*)\}/), x;
+        if (jc) {
+            var re = /['"]([^'"]+)['"]\s*:\s*['"]([^'"]*)['"]/g;
+            while ((x = re.exec(jc[1]))) d.set(x[1], x[2]);
+        } else {
+            var pf = oc.match(/\bs\s*:\s*["']([^"']+)["']/);
+            if (pf) { d.set('javax.faces.source', pf[1]); d.set(pf[1], pf[1]); }
+            else if (alvo.name) d.set(alvo.name, alvo.value || alvo.name);
+            else if (alvo.id) d.set(alvo.id, alvo.id);
+        }
+        fetch(f.getAttribute('action') || location.href, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }, body: d.toString() })
+            .then(function (r) { if (!r.ok) throw new Error('o servidor respondeu ' + r.status); return r.arrayBuffer(); })
+            .then(function (b) {
+                var s = new TextDecoder('utf-8').decode(b), i0 = s.search(/<\?xml|<Respostas/i);
+                if (i0 < 0 || !/<Respostas/i.test(s)) throw new Error('o servidor devolveu outra coisa, não o XML');
+                s = s.slice(i0);
+                var mx = s.match(/<PDC>\s*(\d+)/i), pn = mx ? mx[1] : (g.pedido || '?');
+                if (g.pedido && g.pedido !== pn) g = {};
+                g.pedido = pn; g.xml = s; guardar(); fechar();
+            })
+            .catch(function (er) { falhou = 'XML: ' + (er && er.message ? er.message : er); fechar(); });
+    } catch (er) { falhou = 'XML: ' + (er && er.message ? er.message : er); fechar(); }
+}
+function innCopiarFavorito(id) {
+    const campo = document.getElementById(id || 'inn-favorito-celular'); if (!campo) return;
     campo.focus(); campo.select();
     let ok = false; try { ok = document.execCommand('copy'); } catch (e) { }
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(campo.value).then(() => toast('✓ Código copiado.')).catch(() => toast(ok ? '✓ Código copiado.' : 'Toque no campo, selecione tudo e copie.'));
@@ -218,5 +299,7 @@ function innCopiarFavorito() {
 (function innPreparaFavorito() {
     const a = document.getElementById('inn-favorito-link'); if (a && typeof smartHistCodigo === 'function') a.setAttribute('href', smartHistCodigo(innFavoritoRelatorio));
     const c = document.getElementById('inn-favorito-celular'); if (c && typeof smartHistCodigo === 'function') c.value = smartHistCodigo(innFavoritoRelatorio);
+    const a2 = document.getElementById('inn-completo-link'); if (a2 && typeof smartHistCodigo === 'function') a2.setAttribute('href', smartHistCodigo(innFavoritoCompleto));
+    const c2 = document.getElementById('inn-completo-celular'); if (c2 && typeof smartHistCodigo === 'function') c2.value = smartHistCodigo(innFavoritoCompleto);
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/76-importar-novos.js'] = '2.96.61';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/76-importar-novos.js'] = '2.96.62';

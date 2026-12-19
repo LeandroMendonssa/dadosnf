@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.61', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.62', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2016,4 +2016,20 @@ teste('Importar novos', 'XML e relatório entram pelo mesmo caminho; origem vem 
     } finally { innPedidos = salvo; listaCotacoes.length = 0; salvoCot.forEach(c => listaCotacoes.push(c)); }
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.61';
+// ---- 2.96.62: pacote do favorito "Importar completo"
+teste('Importar novos', 'pacote XML + relatório entra pelos mesmos leitores; parte faltando não quebra', () => {
+    const salvo = innPedidos;
+    try {
+        innPedidos = new Map();
+        const xml = '<?xml version="1.0"?><Respostas><Cabecalho><PDC>9992</PDC></Cabecalho><Fornecedores><Fornecedor><Razao_Social>F A</Razao_Social><CNPJ>11.111.111/0001-11</CNPJ></Fornecedor></Fornecedores><Itens><Item><Cod_Produto>77</Cod_Produto><Quantidade>2</Quantidade><Resposta><CNPJ>11.111.111/0001-11</CNPJ><Preco_Unitario>1.0000</Preco_Unitario><Preco_Total>2.0000</Preco_Total></Resposta></Item></Itens></Respostas>';
+        const rel = 'Relatório de fornecedores ganhadores no pedido #9992\nDescrição: CTI\nF A\nCNPJ: 11.111.111/0001-11\nCód: 77\tITEM SETE\tQtd: 2 UN\nEmpresa\tV\tM\tC\tT\nF A\t25-12-2026\tM\tR$ 1,00\tR$ 2,00\n';
+        const r = innAdicionarTexto('#DADOSNF-PACOTE#\nPEDIDO: 9992\n#XML#\n' + xml + '\n#RELATORIO#\n' + rel + '\n#FIM#\n', 'pacote');
+        const e = innPedidos.get('9992');
+        _ok(r.ok && e && e.xml && e.rel && e.origem === 'CTI', 'pacote completo: ' + JSON.stringify(r));
+        innPedidos = new Map();
+        _ok(innAdicionarTexto('#DADOSNF-PACOTE#\nPEDIDO: 9992\n#XML#\n' + xml + '\n#FIM#\n', 'p').ok && innPedidos.get('9992').xml && !innPedidos.get('9992').rel, 'pacote só com XML');
+        _ok(!innAdicionarTexto('#DADOSNF-PACOTE#\nPEDIDO: 1\n#FIM#\n', 'p').ok, 'pacote vazio é recusado');
+    } finally { innPedidos = salvo; }
+});
+
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.62';

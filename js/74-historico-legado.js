@@ -4,6 +4,21 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.61', nome: 'Importar novos: cotação + complemento + origem numa passada', status: 'concluida', data: '19/12/2026 às 00:30',
+        novidades: [
+            'Nova tela "Importar novos" (Cotações > botão + > Importar novos; também na tela de novos finalizados). Você junta os XMLs e os relatórios "Maiores que Aceito" (arquivos, colados ou da área de transferência) e o app mostra, por pedido, o que será feito: cotação, complemento e origem. O número do pedido vem de dentro de cada arquivo (<PDC> do XML, "pedido #N" do relatório).',
+            'A origem (Santa Casa ou CTI) vem da linha "Descrição" do relatório e pode ser trocada na própria linha. Os pedidos novos lidos pelo favorito "Novos finalizados" aparecem como linhas esperando o XML e o relatório.',
+            'Uma confirmação importa tudo. Pedido que já existe não é duplicado nem sobrescrito: só entra o que falta (complemento e/ou origem). O XML de um pedido que já tem cotação não mexe nela.',
+            'No fim, um resumo por pedido: o que entrou e o que ficou pendente (ex.: "sem complemento", "sem origem", "sem cotação (falta o XML)").',
+            'Novo favorito "Copiar relatório" (Mais > favoritos): com o relatório aberto no SmartCompras, um toque copia o relatório com a Descrição; em Importar novos, "Colar da área de transferência". Só lê a página; não clica nem grava no SmartCompras. Não consegui testar esse favorito no SmartCompras (só o app), então vale conferir.',
+            'O modo manual (adicionar cotação, colar relatório, preencher origem na aba Dados) continua igual.'
+        ],
+        implementado: ['js/76 (novo): tela, leitura de XML/relatório, plano por pedido, gravação, resumo, favorito', 'js/15: gravação da cotação virou gravarCotacaoXmlSmartCompras (o caminho de sempre usa a mesma função)', 'js/54: opção no leque de Cotações', 'js/60: atalho na tela de novos finalizados', 'style.css: .inn-*', 'js/70: teste'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/15-ganhadores-cotacoes.js', 'js/54-acoes-telas.js', 'js/60-novos-finalizados.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js', 'js/76-importar-novos.js'],
+        mudou: ['Importar novos (cotação + complemento + origem) com resumo de pendências', 'Favorito que copia o relatório aberto'],
+        testar: ['Cotações > botão + > Importar novos: escolha o XML do 1782 e veja a linha com valor e "cotação será importada"', 'Cole o relatório de um pedido: a linha mostra complemento e a origem vinda da Descrição', 'Toque em Importar: o resumo mostra o que entrou e o que ficou pendente', 'Favorito novo (Mais > favoritos): com o relatório aberto no SmartCompras, toque e depois use "Colar da área de transferência"']
+    },
+    {
         numero: '2.96.60', nome: 'Relatório "Maiores que Aceito": colar o texto volta a funcionar (igual ao arquivo)', status: 'concluida', data: '18/12/2026 às 21:00',
         novidades: [
             'Colar o texto do relatório (Complementar cotação e Central do Pedido) voltou a reconhecer fornecedores e itens. Na 2.96.38 entrou um filtro que descarta item sem participante; o texto colado era lido por um leitor que não pegava os participantes, então tudo era descartado. Agora o app escolhe o leitor que leu mais itens COM participantes.',
@@ -4663,4 +4678,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.61';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.62';
