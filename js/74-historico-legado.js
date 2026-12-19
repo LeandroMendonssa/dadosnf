@@ -4,6 +4,20 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.63', nome: 'Favorito "Varrer novos": vários pedidos da lista de Finalizados numa passada', status: 'concluida', data: '19/12/2026 às 09:00',
+        novidades: [
+            'Novo favorito "Varrer novos" (Mais > favoritos). Com Pedidos > Finalizados aberto, um toque: ele pergunta quais pedidos varrer (sugere os ainda não varridos, até 5 por vez, e você pode editar) e, sozinho, para cada um abre os Detalhes, pega o XML no carrinho, gera o relatório "Maiores que Aceito" (Todos Fornecedores, Fornecedor por página: Sim), lê, e volta à lista.',
+            'Mostra o progresso ("pedido 3 de 5...") e tem botão Parar. O progresso fica salvo na aba: se a página recarregar no meio, tocar no favorito de novo continua de onde parou.',
+            'Um pedido que falhar não trava os outros: o aviso final diz qual pedido e em qual etapa, e o pacote leva os que deram certo. Se a área de transferência não aguentar o tamanho, baixa um arquivo .txt para escolher em Importar novos.',
+            'Importar novos agora lê um pacote com vários pedidos de uma vez (cada um com XML + relatório); colar XML solto, relatório solto e o pacote do "Importar completo" continuam iguais.',
+            'O favorito acha os botões pelo texto visível (não depende de id) e só lê: não grava nada no SmartCompras. O modo manual e os outros favoritos não mudaram.'
+        ],
+        implementado: ['js/76: favorito innFavoritoVarredura (máquina de estados por tela: lista, detalhes, carrinho, relatório) e leitura de pacote com vários pedidos em innAdicionarTexto', 'index.html: cartão "Varrer novos" com link e código para celular', 'js/70: teste do pacote com vários pedidos'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js', 'js/76-importar-novos.js'],
+        mudou: ['Varredura de pedidos novos a partir da lista de Finalizados', 'Importar novos lê pacote com vários pedidos'],
+        testar: ['No SmartCompras, em Pedidos > Finalizados, toque em "Varrer novos" e confirme a lista sugerida (comece com 1 ou 2 pedidos)', 'Acompanhe o aviso no topo e veja se termina com "Copiado: N pedido(s)"', 'No app: Cotações > Importar novos > Colar da área de transferência: a prévia lista todos os pedidos', 'Se parar numa etapa, me mande a mensagem exata do aviso final']
+    },
+    {
         numero: '2.96.62', nome: 'Favorito "Importar completo": XML + relatório do pedido em um pacote só', status: 'concluida', data: '19/12/2026 às 08:10',
         novidades: [
             'Novo favorito "Importar completo" (Mais > favoritos). Na tela do carrinho (Detalhes > Ver carrinho) ele faz, por código e já logado, o mesmo pedido do botão "Exportar para ERP" e guarda o XML como texto, sem baixar arquivo.',
@@ -4692,4 +4706,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.63';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.64';

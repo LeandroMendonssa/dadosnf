@@ -1,4 +1,4 @@
-// 76-importar-novos.js — 2.96.63 (favorito "Varrer novos"; leandromendonssa) / 2.96.62 (favorito "Importar completo" + leitura do pacote; leandromendonssa) / 2.96.61: "Importar novos". Uma passada só para os pedidos novos: cotação (XML) + complemento (relatório "Maiores que Aceito") + origem (linha
+// 76-importar-novos.js — 2.96.64 (XML pelo envio real do botão; leandromendonssa) / 2.96.63 (favorito "Varrer novos"; leandromendonssa) / 2.96.62 (favorito "Importar completo" + leitura do pacote; leandromendonssa) / 2.96.61: "Importar novos". Uma passada só para os pedidos novos: cotação (XML) + complemento (relatório "Maiores que Aceito") + origem (linha
 // "Descrição" do relatório). Nada é adivinhado: o XML e o relatório entram por arquivo ou colados, o pedido vem de dentro deles (<PDC> / "pedido #N"), e a tela
 // mostra, por pedido, o que será feito e o que continua faltando. Pedido que já existe não é duplicado: só entra o que falta. O modo manual não muda.
 // SmartCompras continua só leitura. — leandromendonssa
@@ -241,9 +241,36 @@ function innFavoritoCompleto() {
         }
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(depois, velho); else velho();
     }
+    function pedirXml(alvo) {
+        return new Promise(function (resolve, reject) {
+            var cap = null, orig = HTMLFormElement.prototype.submit;
+            function ser(f) {
+                var d = new URLSearchParams();
+                new FormData(f).forEach(function (v, k) { if (typeof v === 'string') d.append(k, v); });
+                return { url: f.getAttribute('action') || location.href, metodo: (f.getAttribute('method') || 'post').toUpperCase(), corpo: d.toString() };
+            }
+            function ev(e) { if (!cap) cap = ser(e.target); e.preventDefault(); e.stopImmediatePropagation(); }
+            function fim() { HTMLFormElement.prototype.submit = orig; document.removeEventListener('submit', ev, true); }
+            HTMLFormElement.prototype.submit = function () { if (!cap) cap = ser(this); };
+            document.addEventListener('submit', ev, true);
+            try { alvo.click(); } catch (e) { fim(); reject(e); return; }
+            setTimeout(function () {
+                fim();
+                if (!cap) { reject(new Error('o clique em Exportar para ERP não enviou formulário (a página usa outro tipo de requisição)')); return; }
+                var u = cap.url, init = { method: cap.metodo, credentials: 'include' };
+                if (cap.metodo === 'GET') u += (u.indexOf('?') < 0 ? '?' : '&') + cap.corpo; else { init.headers = { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }; init.body = cap.corpo; }
+                fetch(u, init).then(function (r) { var ct = r.headers.get('content-type') || '?'; if (!r.ok) throw new Error('o servidor respondeu ' + r.status); return r.arrayBuffer().then(function (b) { return { b: b, ct: ct }; }); })
+                    .then(function (o) {
+                        var s = new TextDecoder('utf-8').decode(o.b), i0 = s.search(/<\?xml|<Respostas/i);
+                        if (i0 < 0 || !/<Respostas/i.test(s)) throw new Error('o servidor devolveu outra coisa, não o XML (' + o.ct + ', ' + s.length + ' bytes, começa com: ' + s.slice(0, 120).replace(/\s+/g, ' ') + ')');
+                        resolve(s.slice(i0));
+                    }).catch(reject);
+            }, 1200);
+        });
+    }
     function fechar() {
         var tem = [g.xml ? 'XML' : '', g.rel ? 'relatório' : ''].filter(Boolean), falta = [g.xml ? '' : 'XML', g.rel ? '' : 'relatório'].filter(Boolean);
-        if (!tem.length) { alert('Não consegui pegar nada.' + (falhou ? '\n' + falhou : '') + '\nAbra o carrinho (Exportar para ERP) ou o relatório (Visualizar) e toque de novo.'); return; }
+        if (!tem.length) { alert('[Importar completo] Não consegui pegar nada.' + (falhou ? '\n' + falhou : '') + '\nAbra o carrinho (Exportar para ERP) ou o relatório (Visualizar) e toque de novo.'); return; }
         var pac = '#DADOSNF-PACOTE#\nPEDIDO: ' + g.pedido + '\n' + (g.xml ? '#XML#\n' + g.xml + '\n' : '') + (g.rel ? '#RELATORIO#\n' + g.rel + '\n' : '') + '#FIM#\n';
         var kb = Math.round(pac.length / 1024) + ' KB';
         function pronto() { alert('Pedido #' + g.pedido + ': ' + tem.join(' + ') + ' copiado (' + kb + '). No app: Cotações > Importar novos > Colar da área de transferência.'); try { sessionStorage.removeItem(K); } catch (e) { } }
@@ -264,33 +291,11 @@ function innFavoritoCompleto() {
         if (!rel) { falhou = 'não achei o botão "Exportar para ERP" nesta tela'; }
         fechar(); return;
     }
-    try {
-        var f = alvo.form || alvo.closest('form');
-        if (!f) throw new Error('o botão não está dentro de um formulário');
-        var d = new URLSearchParams();
-        new FormData(f).forEach(function (v, k) { if (typeof v === 'string') d.append(k, v); });
-        var oc = alvo.getAttribute('onclick') || '', jc = oc.match(/jsfcljs\([^,]+,\s*\{([^}]*)\}/), x;
-        if (jc) {
-            var re = /['"]([^'"]+)['"]\s*:\s*['"]([^'"]*)['"]/g;
-            while ((x = re.exec(jc[1]))) d.set(x[1], x[2]);
-        } else {
-            var pf = oc.match(/\bs\s*:\s*["']([^"']+)["']/);
-            if (pf) { d.set('javax.faces.source', pf[1]); d.set(pf[1], pf[1]); }
-            else if (alvo.name) d.set(alvo.name, alvo.value || alvo.name);
-            else if (alvo.id) d.set(alvo.id, alvo.id);
-        }
-        fetch(f.getAttribute('action') || location.href, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }, body: d.toString() })
-            .then(function (r) { if (!r.ok) throw new Error('o servidor respondeu ' + r.status); return r.arrayBuffer(); })
-            .then(function (b) {
-                var s = new TextDecoder('utf-8').decode(b), i0 = s.search(/<\?xml|<Respostas/i);
-                if (i0 < 0 || !/<Respostas/i.test(s)) throw new Error('o servidor devolveu outra coisa, não o XML');
-                s = s.slice(i0);
-                var mx = s.match(/<PDC>\s*(\d+)/i), pn = mx ? mx[1] : (g.pedido || '?');
-                if (g.pedido && g.pedido !== pn) g = {};
-                g.pedido = pn; g.xml = s; guardar(); fechar();
-            })
-            .catch(function (er) { falhou = 'XML: ' + (er && er.message ? er.message : er); fechar(); });
-    } catch (er) { falhou = 'XML: ' + (er && er.message ? er.message : er); fechar(); }
+    pedirXml(alvo).then(function (s) {
+        var mx = s.match(/<PDC>\s*(\d+)/i), pn = mx ? mx[1] : (g.pedido || '?');
+        if (g.pedido && g.pedido !== pn) g = {};
+        g.pedido = pn; g.xml = s; guardar(); fechar();
+    }).catch(function (er) { falhou = 'XML: ' + (er && er.message ? er.message : er); fechar(); });
 }
 
 // Favorito "Varrer novos": numa só passada, a partir da lista Pedidos > Finalizados, faz por pedido o que você faria com o dedo:
@@ -379,30 +384,37 @@ async function innFavoritoVarredura() {
         clicar(el);
         return (await esperar(function () { return tela() === 'detalhes'; }, 20000)) ? '' : 'os Detalhes não abriram';
     }
+    function pedirXml(alvo) {
+        return new Promise(function (resolve, reject) {
+            var cap = null, orig = HTMLFormElement.prototype.submit;
+            function ser(f) {
+                var d = new URLSearchParams();
+                new FormData(f).forEach(function (v, k) { if (typeof v === 'string') d.append(k, v); });
+                return { url: f.getAttribute('action') || location.href, metodo: (f.getAttribute('method') || 'post').toUpperCase(), corpo: d.toString() };
+            }
+            function ev(e) { if (!cap) cap = ser(e.target); e.preventDefault(); e.stopImmediatePropagation(); }
+            function fim() { HTMLFormElement.prototype.submit = orig; document.removeEventListener('submit', ev, true); }
+            HTMLFormElement.prototype.submit = function () { if (!cap) cap = ser(this); };
+            document.addEventListener('submit', ev, true);
+            try { alvo.click(); } catch (e) { fim(); reject(e); return; }
+            setTimeout(function () {
+                fim();
+                if (!cap) { reject(new Error('o clique em Exportar para ERP não enviou formulário (a página usa outro tipo de requisição)')); return; }
+                var u = cap.url, init = { method: cap.metodo, credentials: 'include' };
+                if (cap.metodo === 'GET') u += (u.indexOf('?') < 0 ? '?' : '&') + cap.corpo; else { init.headers = { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }; init.body = cap.corpo; }
+                fetch(u, init).then(function (r) { var ct = r.headers.get('content-type') || '?'; if (!r.ok) throw new Error('o servidor respondeu ' + r.status); return r.arrayBuffer().then(function (b) { return { b: b, ct: ct }; }); })
+                    .then(function (o) {
+                        var s = new TextDecoder('utf-8').decode(o.b), i0 = s.search(/<\?xml|<Respostas/i);
+                        if (i0 < 0 || !/<Respostas/i.test(s)) throw new Error('o servidor devolveu outra coisa, não o XML (' + o.ct + ', ' + s.length + ' bytes, começa com: ' + s.slice(0, 120).replace(/\s+/g, ' ') + ')');
+                        resolve(s.slice(i0));
+                    }).catch(reject);
+            }, 1200);
+        });
+    }
     function pegarXml() {
         var alvo = achar(/^Exportar para ERP$/i);
         if (!alvo) return Promise.reject(new Error('não achei o botão Exportar para ERP'));
-        var f = alvo.form || alvo.closest('form');
-        if (!f) return Promise.reject(new Error('o botão não está dentro de um formulário'));
-        var d = new URLSearchParams();
-        new FormData(f).forEach(function (v, k) { if (typeof v === 'string') d.append(k, v); });
-        var oc = alvo.getAttribute('onclick') || '', jc = oc.match(/jsfcljs\([^,]+,\s*\{([^}]*)\}/), x;
-        if (jc) {
-            var re = /['"]([^'"]+)['"]\s*:\s*['"]([^'"]*)['"]/g;
-            while ((x = re.exec(jc[1]))) d.set(x[1], x[2]);
-        } else {
-            var pf = oc.match(/\bs\s*:\s*["']([^"']+)["']/);
-            if (pf) { d.set('javax.faces.source', pf[1]); d.set(pf[1], pf[1]); }
-            else if (alvo.name) d.set(alvo.name, alvo.value || alvo.name);
-            else if (alvo.id) d.set(alvo.id, alvo.id);
-        }
-        return fetch(f.getAttribute('action') || location.href, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }, body: d.toString() })
-            .then(function (r) { if (!r.ok) throw new Error('o servidor respondeu ' + r.status); return r.arrayBuffer(); })
-            .then(function (b) {
-                var s = new TextDecoder('utf-8').decode(b), i0 = s.search(/<\?xml|<Respostas/i);
-                if (i0 < 0 || !/<Respostas/i.test(s)) throw new Error('o servidor devolveu outra coisa, não o XML');
-                return s.slice(i0);
-            });
+        return pedirXml(alvo);
     }
     function selecionar(texto) {
         return [].slice.call(document.querySelectorAll('select')).filter(function (s) {
@@ -463,12 +475,12 @@ async function innFavoritoVarredura() {
         });
         var resto = S.fila.length;
         var resumo = (motivo ? motivo + '\n' : '') + 'Pedidos lidos por completo: ' + (completos.length ? completos.map(function (p) { return '#' + p; }).join(', ') : 'nenhum') + '.' + (probs.length ? '\n\nCom problema:\n' + probs.join('\n') : '') + (resto ? '\n\nFicaram ' + resto + ' pedido(s) sem varrer; toque no favorito de novo.' : '');
-        if (!comDados.length) { try { sessionStorage.removeItem(K); } catch (e) { } alert('Nada foi copiado.\n\n' + resumo); return; }
+        if (!comDados.length) { try { sessionStorage.removeItem(K); } catch (e) { } alert('[Varrer novos] Nada foi copiado.\n\n' + resumo); return; }
         var kb = Math.round(pac.length / 1024);
         copiar(pac, 'varredura-' + comDados.length + '-pedidos.txt', function () {
             var v = varridos(); completos.forEach(function (p) { if (v.indexOf(p) < 0) v.push(p); });
             try { localStorage.setItem(KV, JSON.stringify(v.slice(-300))); sessionStorage.removeItem(K); } catch (e) { }
-            alert('Copiado: ' + comDados.length + ' pedido(s), ' + kb + ' KB.\n\n' + resumo + '\n\nNo app: Cotações > Importar novos > Colar da área de transferência.');
+            alert('[Varrer novos] Copiado: ' + comDados.length + ' pedido(s), ' + kb + ' KB.\n\n' + resumo + '\n\nNo app: Cotações > Importar novos > Colar da área de transferência.');
         });
     }
     async function rodar() {
@@ -539,4 +551,4 @@ function innCopiarFavorito(id) {
     const c3 = document.getElementById('inn-varredura-celular'); if (c3 && typeof smartHistCodigo === 'function') c3.value = smartHistCodigo(innFavoritoVarredura);
     const c2 = document.getElementById('inn-completo-celular'); if (c2 && typeof smartHistCodigo === 'function') c2.value = smartHistCodigo(innFavoritoCompleto);
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/76-importar-novos.js'] = '2.96.63';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/76-importar-novos.js'] = '2.96.64';

@@ -16,18 +16,17 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.63', nome: 'Favorito "Varrer novos": vários pedidos da lista de Finalizados numa passada', status: 'atual', data: '19/12/2026 às 09:00',
+        numero: '2.96.64', nome: 'Favoritos "Varrer novos" e "Importar completo": XML pelo envio real do botão', status: 'atual', data: '19/12/2026 às 13:40',
         novidades: [
-            'Novo favorito "Varrer novos" (Mais > favoritos). Com Pedidos > Finalizados aberto, um toque: ele pergunta quais pedidos varrer (sugere os ainda não varridos, até 5 por vez, e você pode editar) e, sozinho, para cada um abre os Detalhes, pega o XML no carrinho, gera o relatório "Maiores que Aceito" (Todos Fornecedores, Fornecedor por página: Sim), lê, e volta à lista.',
-            'Mostra o progresso ("pedido 3 de 5...") e tem botão Parar. O progresso fica salvo na aba: se a página recarregar no meio, tocar no favorito de novo continua de onde parou.',
-            'Um pedido que falhar não trava os outros: o aviso final diz qual pedido e em qual etapa, e o pacote leva os que deram certo. Se a área de transferência não aguentar o tamanho, baixa um arquivo .txt para escolher em Importar novos.',
-            'Importar novos agora lê um pacote com vários pedidos de uma vez (cada um com XML + relatório); colar XML solto, relatório solto e o pacote do "Importar completo" continuam iguais.',
-            'O favorito acha os botões pelo texto visível (não depende de id) e só lê: não grava nada no SmartCompras. O modo manual e os outros favoritos não mudaram.'
+            'O XML agora é pedido do mesmo jeito que o próprio botão "Exportar para ERP" faz: o favorito aciona o botão, captura o envio do formulário (com os campos que o SmartCompras monta na hora) e repete esse envio para ler o XML como texto, sem baixar arquivo. Antes ele adivinhava os campos e o servidor devolvia outra coisa.',
+            'Se o servidor ainda devolver outra coisa, o aviso agora diz o que veio (tipo, tamanho e o começo da resposta), para ajustar na hora.',
+            'Os avisos dos favoritos passam a começar com o nome do favorito ([Varrer novos] / [Importar completo]), para saber qual deles falou.',
+            'Modo manual, colar XML/relatório e o pacote continuam iguais.'
         ],
-        implementado: ['js/76: favorito innFavoritoVarredura (máquina de estados por tela: lista, detalhes, carrinho, relatório) e leitura de pacote com vários pedidos em innAdicionarTexto', 'index.html: cartão "Varrer novos" com link e código para celular', 'js/70: teste do pacote com vários pedidos'],
+        implementado: ['js/76: pedirXml (captura de form.submit/evento submit do clique em Exportar para ERP) usado por innFavoritoCompleto e innFavoritoVarredura; mensagens de erro detalhadas; prefixo do favorito nos avisos'],
         arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js', 'js/76-importar-novos.js'],
-        mudou: ['Varredura de pedidos novos a partir da lista de Finalizados', 'Importar novos lê pacote com vários pedidos'],
-        testar: ['No SmartCompras, em Pedidos > Finalizados, toque em "Varrer novos" e confirme a lista sugerida (comece com 1 ou 2 pedidos)', 'Acompanhe o aviso no topo e veja se termina com "Copiado: N pedido(s)"', 'No app: Cotações > Importar novos > Colar da área de transferência: a prévia lista todos os pedidos', 'Se parar numa etapa, me mande a mensagem exata do aviso final']
+        mudou: ['Etapa do XML dos favoritos', 'Avisos identificam o favorito'],
+        testar: ['Refaça o código do favorito "Varrer novos" (o código mudou): copie do cartão e cole no endereço do favorito', 'Na lista de Finalizados toque nele: deve abrir a pergunta com os pedidos sugeridos', 'Se falhar, me mande a mensagem exata (agora ela mostra o que o servidor devolveu)']
     },
 ];
 
@@ -38,12 +37,12 @@ const HISTORICO_FASES = [
 const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
-    'js/76-importar-novos.js': '2.96.63',
-    'index.html': '2.96.63',
-    'style.css': '2.96.63',
-    'js/14-historico-mudancas.js': '2.96.63',
+    'js/76-importar-novos.js': '2.96.64',
+    'index.html': '2.96.64',
+    'style.css': '2.96.64',
+    'js/14-historico-mudancas.js': '2.96.64',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.63',
+    'js/70-testes-automaticos.js': '2.96.64',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.58',
@@ -122,8 +121,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.61',
-    'sw.js': '2.96.63',
-    'js/74-historico-legado.js': '2.96.63',
+    'sw.js': '2.96.64',
+    'js/74-historico-legado.js': '2.96.64',
 };
 
 // ===================================================================
@@ -653,4 +652,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.63';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.64';
