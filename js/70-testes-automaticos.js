@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.60', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.61', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -1992,4 +1992,28 @@ teste('Relatório ganhadores', 'merge acumulativo não sobrescreve participantes
     _ok(mesclarItensRelatorioGanhadores(a, [{ codigo: '1', fornecedorVencedor: f, participantes: 7 }]).itens[0].participantes === 7, 'leitura maior vale');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.60';
+// ---- 2.96.61: Importar novos
+teste('Importar novos', 'XML e relatório entram pelo mesmo caminho; origem vem da Descrição; plano só faz o que falta', () => {
+    _ok(typeof innAdicionarTexto === 'function' && typeof gravarCotacaoXmlSmartCompras === 'function', 'funções ausentes');
+    _ok(innOrigemDaDescricao('Santa Casa') === 'Santa Casa' && innOrigemDaDescricao('UTI CTI adulto') === 'CTI' && innOrigemDaDescricao('Outra coisa') === '' && innOrigemDaDescricao('') === '', 'origem da Descrição');
+    const salvo = innPedidos, salvoCot = listaCotacoes.slice();
+    try {
+        innPedidos = new Map(); listaCotacoes.length = 0;
+        const xml = '<?xml version="1.0"?><Respostas><Cabecalho><PDC>9991</PDC><Data_Vencimento>18/12/2026</Data_Vencimento></Cabecalho><Fornecedores><Fornecedor><Razao_Social>F A</Razao_Social><CNPJ>11.111.111/0001-11</CNPJ></Fornecedor></Fornecedores><Itens><Item><Cod_Produto>77</Cod_Produto><Quantidade>2</Quantidade><Resposta><CNPJ>11.111.111/0001-11</CNPJ><Preco_Unitario>2865.9800</Preco_Unitario><Preco_Total>5731.9600</Preco_Total></Resposta></Item></Itens></Respostas>';
+        const rel = 'Relatório de fornecedores ganhadores no pedido #9991\nDescrição: CTI\nF A\nCNPJ: 11.111.111/0001-11\nCód: 77\tITEM SETE\tQtd: 2 UN\nEmpresa\tV\tM\tC\tT\nF A\t25-12-2026\tM\tR$ 1,00\tR$ 2,00\n\nB\t25-12-2026\tM\tR$ 1,50\tR$ 3,00\n';
+        _ok(innAdicionarTexto(xml, 'a.xml').ok && innAdicionarTexto(rel, 'rel').ok, 'leitura');
+        _ok(!innAdicionarTexto('texto qualquer', 'x').ok, 'texto sem pedido é recusado');
+        const e = innPedidos.get('9991');
+        _ok(e && e.xml && e.rel && Math.abs(e.xml.valor - 5731.96) < 0.001 && e.origem === 'CTI', 'pedido 9991: valor ' + (e && e.xml && e.xml.valor));
+        let pl = innPlano(e);
+        _ok(pl.fazCotacao && pl.fazComplemento && pl.fazOrigem && pl.origemFinal === 'CTI', 'pedido novo: faz tudo');
+        listaCotacoes.push({ pedido: '9991', origem: '', itens: [{ codProduto: '77', cnpjFornecedor: '11111111000111' }] });
+        pl = innPlano(e);
+        _ok(!pl.fazCotacao && pl.fazComplemento && pl.fazOrigem, 'cotação existente sem origem/complemento: completa só o que falta');
+        listaCotacoes[0] = { pedido: '9991', origem: 'Santa Casa', itens: [{ codProduto: '77', nomeOficial: 'ITEM SETE' }] };
+        pl = innPlano(e);
+        _ok(!pl.fazCotacao && !pl.fazComplemento && !pl.fazOrigem && pl.origemFinal === 'Santa Casa', 'tudo completo: não faz nada nem troca a origem');
+    } finally { innPedidos = salvo; listaCotacoes.length = 0; salvoCot.forEach(c => listaCotacoes.push(c)); }
+});
+
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.61';

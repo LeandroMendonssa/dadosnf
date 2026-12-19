@@ -16,17 +16,19 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.60', nome: 'Relatório "Maiores que Aceito": colar o texto volta a funcionar (igual ao arquivo)', status: 'atual', data: '18/12/2026 às 21:00',
+        numero: '2.96.61', nome: 'Importar novos: cotação + complemento + origem numa passada', status: 'atual', data: '19/12/2026 às 00:30',
         novidades: [
-            'Colar o texto do relatório (Complementar cotação e Central do Pedido) voltou a reconhecer fornecedores e itens. Na 2.96.38 entrou um filtro que descarta item sem participante; o texto colado era lido por um leitor que não pegava os participantes, então tudo era descartado. Agora o app escolhe o leitor que leu mais itens COM participantes.',
-            'Subir o arquivo (.txt ou .html salvo da página) e colar o texto passam pelo mesmo leitor e dão o mesmo resultado. No HTML, cada linha de tabela agora vira uma linha só (como no texto colado); antes cada célula caía numa linha.',
-            'Merge acumulativo: ao reprocessar o relatório, uma leitura com MENOS participantes (ou nenhum) não sobrescreve o que já estava complementado; leitura com mais participantes vale.',
-            'Conferido com o relatório real do pedido 1760 (24 itens, 3 fornecedores): texto colado e arquivo HTML dão exatamente os mesmos itens, participantes, empresas e valores. O texto puro do 1776 lê 244 itens com cotação.'
+            'Nova tela "Importar novos" (Cotações > botão + > Importar novos; também na tela de novos finalizados). Você junta os XMLs e os relatórios "Maiores que Aceito" (arquivos, colados ou da área de transferência) e o app mostra, por pedido, o que será feito: cotação, complemento e origem. O número do pedido vem de dentro de cada arquivo (<PDC> do XML, "pedido #N" do relatório).',
+            'A origem (Santa Casa ou CTI) vem da linha "Descrição" do relatório e pode ser trocada na própria linha. Os pedidos novos lidos pelo favorito "Novos finalizados" aparecem como linhas esperando o XML e o relatório.',
+            'Uma confirmação importa tudo. Pedido que já existe não é duplicado nem sobrescrito: só entra o que falta (complemento e/ou origem). O XML de um pedido que já tem cotação não mexe nela.',
+            'No fim, um resumo por pedido: o que entrou e o que ficou pendente (ex.: "sem complemento", "sem origem", "sem cotação (falta o XML)").',
+            'Novo favorito "Copiar relatório" (Mais > favoritos): com o relatório aberto no SmartCompras, um toque copia o relatório com a Descrição; em Importar novos, "Colar da área de transferência". Só lê a página; não clica nem grava no SmartCompras. Não consegui testar esse favorito no SmartCompras (só o app), então vale conferir.',
+            'O modo manual (adicionar cotação, colar relatório, preencher origem na aba Dados) continua igual.'
         ],
-        implementado: ['js/15: escolha do leitor por qualidade (itens com participantes), HTML com linha de tabela única, merge que preserva participantes', 'js/70: testes colado × HTML e merge'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/15-ganhadores-cotacoes.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Colar o relatório volta a reconhecer', 'Colado e arquivo dão o mesmo resultado', 'Merge não sobrescreve participantes já complementados'],
-        testar: ['Central do Pedido > Complementar com Relatório: cole o texto do relatório Maiores que Aceito e toque em Processar Relatório: deve mostrar fornecedores e itens', 'Limpe e suba o arquivo do mesmo relatório: deve mostrar os mesmos números', 'Reprocesse o mesmo relatório: os já gravados continuam e não duplicam']
+        implementado: ['js/76 (novo): tela, leitura de XML/relatório, plano por pedido, gravação, resumo, favorito', 'js/15: gravação da cotação virou gravarCotacaoXmlSmartCompras (o caminho de sempre usa a mesma função)', 'js/54: opção no leque de Cotações', 'js/60: atalho na tela de novos finalizados', 'style.css: .inn-*', 'js/70: teste'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/15-ganhadores-cotacoes.js', 'js/54-acoes-telas.js', 'js/60-novos-finalizados.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js', 'js/76-importar-novos.js'],
+        mudou: ['Importar novos (cotação + complemento + origem) com resumo de pendências', 'Favorito que copia o relatório aberto'],
+        testar: ['Cotações > botão + > Importar novos: escolha o XML do 1782 e veja a linha com valor e "cotação será importada"', 'Cole o relatório de um pedido: a linha mostra complemento e a origem vinda da Descrição', 'Toque em Importar: o resumo mostra o que entrou e o que ficou pendente', 'Favorito novo (Mais > favoritos): com o relatório aberto no SmartCompras, toque e depois use "Colar da área de transferência"']
     },
 ];
 
@@ -37,11 +39,12 @@ const HISTORICO_FASES = [
 const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
-    'index.html': '2.96.60',
-    'style.css': '2.96.60',
-    'js/14-historico-mudancas.js': '2.96.60',
+    'js/76-importar-novos.js': '2.96.61',
+    'index.html': '2.96.61',
+    'style.css': '2.96.61',
+    'js/14-historico-mudancas.js': '2.96.61',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.60',
+    'js/70-testes-automaticos.js': '2.96.61',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.58',
@@ -62,7 +65,7 @@ const HISTORICO_ARQUIVOS = {
     'favorito-historico.html': '2.95.2',
     'icones/fav-cotacao.svg': '2.95.2',
     'icones/fav-historico.svg': '2.95.2',
-    'js/60-novos-finalizados.js': '2.95.2',
+    'js/60-novos-finalizados.js': '2.96.61',
     'js/24-novidades-versao.js': '2.95.1',
     'js/01-nucleo-config-estado.js': '2.96.42',
     'js/62-linguagem.js': '2.92.1',
@@ -110,7 +113,7 @@ const HISTORICO_ARQUIVOS = {
     'avisos/worker-avisos.js': '2.55.11',
     'js/44-catalogo-cache.js': '2.55.10',
     'js/46-uso-aparelhos.js': '2.54.0',
-    'js/54-acoes-telas.js': '2.96.28',
+    'js/54-acoes-telas.js': '2.96.61',
     'js/02-layout-setup.js': '2.96.18',
     'js/37-assistente.js': '2.96.23',
     'js/22-vidro-liquido.js': '2.42.0',
@@ -119,9 +122,9 @@ const HISTORICO_ARQUIVOS = {
     'js/50-danfe-fontes.js': '2.27.0',
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
-    'js/15-ganhadores-cotacoes.js': '2.96.60',
-    'sw.js': '2.96.60',
-    'js/74-historico-legado.js': '2.96.60',
+    'js/15-ganhadores-cotacoes.js': '2.96.61',
+    'sw.js': '2.96.61',
+    'js/74-historico-legado.js': '2.96.61',
 };
 
 // ===================================================================
@@ -651,4 +654,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.60';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.61';

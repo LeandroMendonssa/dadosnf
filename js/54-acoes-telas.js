@@ -133,8 +133,8 @@
         if ($('fab-leque').classList.contains('on')) return fecharLeque();
         if (t === 'screen-cotacoes') {
             const l = $('fab-leque');
-            l.innerHTML = '<button type="button" data-a="arq"><i class="fa-solid fa-file-arrow-up"></i>Escolher arquivo XML</button><button type="button" data-a="colar"><i class="fa-solid fa-paste"></i>Colar XML</button>';
-            l.querySelectorAll('button').forEach(b => b.onclick = () => { fecharLeque(); if (b.dataset.a === 'arq') { const i = $('cotacao-xml-file-input'); if (i) i.click(); } else if (typeof abrirImportarCotacaoXml === 'function') abrirImportarCotacaoXml(); });
+            l.innerHTML = '<button type="button" data-a="arq"><i class="fa-solid fa-file-arrow-up"></i>Escolher arquivo XML</button><button type="button" data-a="colar"><i class="fa-solid fa-paste"></i>Colar XML</button><button type="button" data-a="novos"><i class="fa-solid fa-layer-group"></i>Importar novos</button>';
+            l.querySelectorAll('button').forEach(b => b.onclick = () => { fecharLeque(); if (b.dataset.a === 'arq') { const i = $('cotacao-xml-file-input'); if (i) i.click(); } else if (b.dataset.a === 'novos') { if (typeof abrirImportarNovos === 'function') abrirImportarNovos(); } else if (typeof abrirImportarCotacaoXml === 'function') abrirImportarCotacaoXml(); });
             requestAnimationFrame(() => { l.classList.add('on'); $('fab-veu').classList.add('on'); $('fab-acoes').classList.add('aberto'); });
         }
         else if (t === 'screen-manage') {
@@ -168,4 +168,4 @@
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ligar); else ligar();
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/54-acoes-telas.js'] = '2.96.28';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/54-acoes-telas.js'] = '2.96.61';

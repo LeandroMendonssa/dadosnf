@@ -299,9 +299,12 @@ function preservarNomeOficialAoReimportar(itensAntigos, itensNovosXml) {
     });
 }
 
-async function confirmarImportacaoXmlSmartCompras() {
-    if (!importacaoXmlPendente) return;
-    const { parsed, existente, diff } = importacaoXmlPendente;
+// 2.96.61: a gravação virou função própria para a tela "Importar novos" gravar vários pedidos sem abrir a Central de cada um.
+// opc.silencioso: sem avisos na tela. opc.origem: origem já conhecida (da Descrição do relatório). opc.relatorioItens: itens do relatório
+// recém-gravado (a lista em memória ainda não os tem). O caminho de sempre (confirmar a prévia) continua igual.
+async function gravarCotacaoXmlSmartCompras(parsed, existente, diff, opc) {
+    opc = opc || {};
+    const aviso = t => { if (!opc.silencioso) toast(t); };
     const agora = new Date().toISOString();
     const proximaVersao = existente ? (existente.versaoAtual || 1) + 1 : 1;
     const dataLimiteSugerida = sugerirDataLimiteXml(parsed.itens);
@@ -335,28 +338,28 @@ async function confirmarImportacaoXmlSmartCompras() {
             // item, já que o XML reimportado nunca traz esse campo.
             dadosPrincipal.itens = preservarNomeOficialAoReimportar(existente.itens, parsed.itens);
             await cotacoesCollection.doc(parsed.pedido).set(dadosPrincipal, { merge: true });
-            toast(`✓ Pedido ${parsed.pedido} atualizado para a versão ${proximaVersao}!`);
+            aviso(`✓ Pedido ${parsed.pedido} atualizado para a versão ${proximaVersao}!`);
         } else {
             // Data do Pedido = data de finalização do pedido no XML (Data_Vencimento
             // do Cabeçalho) — antes ficava com a data do dia da importação, que não
             // tem relação com quando o pedido de fato fechou. Data Limite sugerida =
             // Data do Pedido + 5 dias ÚTEIS (prazo padrão, 2.23.0), sempre editável manualmente.
             const dataPedidoDoXml = converterDataBRparaISO(parsed.dataVencimento);
-            dadosPrincipal.origem = '';
+            dadosPrincipal.origem = opc.origem || '';
             dadosPrincipal.dataPedido = dataPedidoDoXml || dataLocalISO();
             dadosPrincipal.dataLimite = dataPedidoDoXml ? somarDiasUteisISO(dataPedidoDoXml, 5) : '';
             dadosPrincipal.observacao = '';
             dadosPrincipal.criadoEm = agora;
             await cotacoesCollection.doc(parsed.pedido).set(dadosPrincipal);
-            toast(`✓ Pedido ${parsed.pedido} importado! Defina a Origem (Santa Casa/CTI) — datas já sugeridas a partir do XML.`);
+            aviso(`✓ Pedido ${parsed.pedido} importado! ${dadosPrincipal.origem ? 'Origem ' + dadosPrincipal.origem + '.' : 'Defina a Origem (Santa Casa/CTI).'} Datas já sugeridas a partir do XML.`);
             // Anotação "resumo vivo" do pedido, criada automaticamente na primeira
             // importação — só nesse branch (cotação nova), nunca no de reimportação/
             // atualização, que não deve ser alterado.
-            await criarOuAtualizarAnotacaoDaCotacao(parsed.pedido, '', dadosPrincipal.dataPedido, dadosPrincipal.dataLimite, dadosPrincipal.fornecedores);
+            await criarOuAtualizarAnotacaoDaCotacao(parsed.pedido, dadosPrincipal.origem || '', dadosPrincipal.dataPedido, dadosPrincipal.dataLimite, dadosPrincipal.fornecedores);
         }
 
         if (dataLimiteSugerida && existente) {
-            toast(`Sugestão de data limite de entrega: ${dataLimiteSugerida.split('-').reverse().join('/')} (baseada no XML — confirme manualmente).`);
+            aviso(`Sugestão de data limite de entrega: ${dataLimiteSugerida.split('-').reverse().join('/')} (baseada no XML — confirme manualmente).`);
         }
 
         // Se um relatório de fornecedores ganhadores já tinha sido colado
@@ -365,7 +368,7 @@ async function confirmarImportacaoXmlSmartCompras() {
         // o usuário colar de novo. Usa dadosPrincipal.itens (o que acabou
         // de ser gravado) direto, não a lista em cache — o snapshot local
         // ainda não teve tempo de refletir esta escrita.
-        const relatorioPendente = listaRelatorioGanhadores.find(r => r.pedido === parsed.pedido);
+        const relatorioPendente = opc.relatorioItens ? { itens: opc.relatorioItens } : listaRelatorioGanhadores.find(r => r.pedido === parsed.pedido);
         if (relatorioPendente) {
             const cruzamento = cruzarRelatorioComCotacao({ pedido: parsed.pedido, itens: dadosPrincipal.itens }, agruparGanhadoresPorFornecedor(relatorioPendente.itens));
             if (cruzamento.atualizacoes.length > 0) {
@@ -374,17 +377,29 @@ async function confirmarImportacaoXmlSmartCompras() {
                     return match ? { ...it, nomeOficial: match.nomeOficial } : it;
                 });
                 await cotacoesCollection.doc(parsed.pedido).update({ itens: itensComplementados, atualizadoEm: new Date().toISOString() });
-                toast(`✓ ${cruzamento.atualizacoes.length} nome(s) de produto complementado(s) a partir do relatório de ganhadores já importado.`);
+                aviso(`✓ ${cruzamento.atualizacoes.length} nome(s) de produto complementado(s) a partir do relatório de ganhadores já importado.`);
+                dadosPrincipal.itens = itensComplementados;
             }
         }
 
-        cancelarImportacaoXml();
-        await abrirCentralPedido(parsed.pedido);
+        return { criada: !existente, itens: dadosPrincipal.itens };
     } catch (e) {
+        if (opc.silencioso) throw e;
         console.error('Erro ao importar cotação:', e);
         toast('✕ Erro ao importar. Tente novamente.');
+        return null;
     }
 }
+
+async function confirmarImportacaoXmlSmartCompras() {
+    if (!importacaoXmlPendente) return;
+    const { parsed, existente, diff } = importacaoXmlPendente;
+    const r = await gravarCotacaoXmlSmartCompras(parsed, existente, diff);
+    if (!r) return;
+    cancelarImportacaoXml();
+    await abrirCentralPedido(parsed.pedido);
+}
+
 
 // ============================================================
 // RELATÓRIO TEXTUAL DO SMARTCOMPRAS — complementa o XML com o nome oficial
@@ -669,4 +684,4 @@ function cancelarImportacaoSpData() {
 function atualizarContagemSpData() {
     renderListaProdutosSpData();
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/15-ganhadores-cotacoes.js'] = '2.96.60';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/15-ganhadores-cotacoes.js'] = '2.96.61';

@@ -144,7 +144,7 @@ function finDesenhar(animar) {
         <p class="fin-lead">Todos os pedidos finalizados que li já têm cotação.</p></div>
         ${listaJa}`;
     const barra = primeiro
-        ? `<button type="button" class="fin-chip" onclick="finAdicionar('${finEsc(primeiro.pedido)}')">Adicionar cotação do pedido #${finEsc(primeiro.pedido)}</button><button type="button" class="fin-sec-btn" onclick="finIgnorar('${finEsc(primeiro.pedido)}')">Ignorar este pedido</button>`
+        ? `<button type="button" class="fin-chip" onclick="finAdicionar('${finEsc(primeiro.pedido)}')">Adicionar cotação do pedido #${finEsc(primeiro.pedido)}</button>${(!window.SMART_HIST_NEUTRO && typeof abrirImportarNovos === 'function') ? `<button type="button" class="fin-sec-btn" onclick="finFechar();abrirImportarNovos()">Importar novos (cotação + relatório + origem)</button>` : ''}<button type="button" class="fin-sec-btn" onclick="finIgnorar('${finEsc(primeiro.pedido)}')">Ignorar este pedido</button>`
         : `<button type="button" class="fin-chip" onclick="finFechar()">Fechar</button>`;
     const fecha = window.SMART_HIST_NEUTRO ? 'window.close()' : 'finFechar()';
     main.innerHTML = `<div class="fin-topo"><div class="fin-mark">${FIN_ICONE_ETIQUETA}</div><div class="fin-topo-txt"><b>Pedidos finalizados</b><span>Verificador de cotações</span></div><button type="button" class="asst-x" onclick="${fecha}" aria-label="Sair">✕</button></div>
@@ -190,4 +190,4 @@ if (!window.SMART_HIST_NEUTRO && window.firebase) {
 }
 // Na página leve: ao voltar para esta janela depois de adicionar a cotação no app, confere de novo só o que faltava.
 window.addEventListener('focus', () => { if (window.SMART_HIST_NEUTRO && finEsperando && finDados) { finEsperando = null; finVerificarServidor().then(() => finDesenhar(false)); } });
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/60-novos-finalizados.js'] = '2.95.2';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/60-novos-finalizados.js'] = '2.96.61';
