@@ -3,7 +3,7 @@
 // produto trocado / aceito / devolvido / compra direta, SP Data), numa roupagem de uma pergunta por tela.
 // Nada é gravado por conta própria: tudo passa pelas funções da entrada (confirmarAssociacaoFornecedor, definirTratamentoXml,
 // marcarItemSemCotacaoXml, atualizarFatorXml, confirmarFatorXml, confirmarAssociacaoSpData).
-(window.ARQ_V = window.ARQ_V || {})['js/58-assistente-associacoes.js'] = '2.88.0';
+(window.ARQ_V = window.ARQ_V || {})['js/77-assistente-associacoes.js'] = '2.96.67';
 
 const ASST_ETAPAS = ['conv', 'cot', 'sp'];
 const ASST_ROTULO = { conv: 'Conversão', cot: 'Cotação', sp: 'SP Data' };

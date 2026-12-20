@@ -105,4 +105,4 @@ async function flCriar() {
         finDesenhar(true);
     } catch (e) { console.error('Erro ao criar cotação', e); toast('✕ Erro ao criar a cotação. Tente de novo.'); if (b) { b.disabled = false; b.textContent = 'Criar cotação do pedido #' + parsed.pedido; } }
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/61-cotacao-leve.js'] = '2.90.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/79-cotacao-leve.js'] = '2.96.67';

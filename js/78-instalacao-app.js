@@ -1,4 +1,4 @@
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/60-instalacao-app.js'] = '2.57.4';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/78-instalacao-app.js'] = '2.96.67';
 // 2.57.1: sugestão para instalar o app na tela inicial.
 // Computador (Chrome/Edge) e Android: usa o botão do próprio navegador.
 // iPhone (Safari): não há botão, então mostra o passo a passo.

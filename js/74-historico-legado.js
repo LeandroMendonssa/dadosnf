@@ -4,6 +4,33 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.66', nome: 'Varrer novos compara com o app e sugere só os pedidos sem cotação', status: 'concluida', data: '20/12/2026 às 07:20',
+        novidades: [
+            'O favorito "Varrer novos" agora consulta o app sozinho antes de perguntar: abre por alguns segundos uma janelinha do app, que confere no servidor quais pedidos da lista ainda não têm cotação (os ignorados ficam de fora) e devolve a resposta. A pergunta já vem preenchida só com os que faltam (até 5 por vez); é só confirmar, sem digitar números.',
+            'Se todos os pedidos da lista já têm cotação, ele avisa "Tudo em dia" e não pergunta nada.',
+            'Se não conseguir consultar o app (janelinha bloqueada, sem login ou sem conexão), ele avisa e sugere só pelos pedidos que ele mesmo ainda não varreu, como antes.',
+            'A conferência é a mesma da varredura simples: uma leitura por pedido ainda desconhecido; os que já têm cotação ficam lembrados e não são lidos de novo.'
+        ],
+        implementado: ['js/60: #verificar= + finVerificarRemoto (confere no servidor e responde ao SmartCompras por postMessage)', 'js/76: consultarApp no favorito de varredura; pergunta pré-preenchida só com os sem cotação; "Tudo em dia"', 'index.html: texto do cartão'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/60-novos-finalizados.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js', 'js/76-importar-novos.js'],
+        mudou: ['Varrer novos sugere automaticamente só os pedidos que ainda não têm cotação'],
+        testar: ['Estar logado no app, abrir Pedidos > Finalizados no SmartCompras e tocar em "Varrer novos": deve abrir uma janelinha rápida e a pergunta vir só com os pedidos sem cotação', 'Permitir pop-ups do SmartCompras no navegador, se ele bloquear a janelinha', 'Com tudo importado, deve avisar "Tudo em dia"']
+    },
+    {
+        numero: '2.96.65', nome: 'Favoritos enxutos: varredura simples e varredura + implantação; avisos e conexão', status: 'concluida', data: '19/12/2026 às 23:50',
+        novidades: [
+            'Limpeza dos favoritos: saem "Importar completo" e "Copiar relatório". Ficam o Histórico de pedidos e dois de varredura, explicados no cartão: VARREDURA SIMPLES ("Novos pedidos finalizados": só informa quais pedidos ainda não têm cotação no app, sem pedir XML e sem importar) e VARREDURA + IMPLANTAÇÃO ("Varrer novos": varre a lista, pega XML e relatório de cada pedido e entrega o pacote para importar).',
+            'A tela do favorito de varredura simples agora é só conferência: não tem mais "Adicionar cotação" (nem pede XML).',
+            'Se o SmartCompras mostrar uma janela por cima da tela (ex.: "Prazo esgotado para realizar alterações — pedido finalizado há mais de 60 dias"), o favorito fecha sozinho no botão Fechar/OK e segue. O texto do aviso aparece no resumo final, por pedido.',
+            'Se a internet cair, a varredura pausa na hora, guarda o progresso e avisa "Sem conexão". Quando voltar, tocar no favorito de novo continua de onde parou.',
+            'Falha de rede na hora de pegar o XML agora diz "sem conexão com o servidor do SmartCompras".'
+        ],
+        implementado: ['js/76: fecharAvisos (janelas modal/dialog), verificação de navigator.onLine na espera e no laço, resumo com avisos do SmartCompras'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/60-novos-finalizados.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js', 'js/76-importar-novos.js'],
+        mudou: ['Favoritos reduzidos a dois de varredura (simples e + implantação) mais o Histórico', 'Varrer novos mais robusto contra avisos e queda de conexão'],
+        testar: ['Varrer um pedido com mais de 60 dias: o aviso deve ser fechado sozinho e listado no resumo', 'Com a varredura rodando, ligue o modo avião: deve pausar com "Sem conexão"; desligue e toque de novo para continuar']
+    },
+    {
         numero: '2.96.64', nome: 'Favoritos "Varrer novos" e "Importar completo": XML pelo envio real do botão', status: 'concluida', data: '19/12/2026 às 13:40',
         novidades: [
             'O XML agora é pedido do mesmo jeito que o próprio botão "Exportar para ERP" faz: o favorito aciona o botão, captura o envio do formulário (com os campos que o SmartCompras monta na hora) e repete esse envio para ler o XML como texto, sem baixar arquivo. Antes ele adivinhava os campos e o servidor devolvia outra coisa.',
@@ -4719,4 +4746,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.65';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.67';
