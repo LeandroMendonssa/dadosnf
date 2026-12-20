@@ -4,6 +4,19 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.64', nome: 'Favoritos "Varrer novos" e "Importar completo": XML pelo envio real do botão', status: 'concluida', data: '19/12/2026 às 13:40',
+        novidades: [
+            'O XML agora é pedido do mesmo jeito que o próprio botão "Exportar para ERP" faz: o favorito aciona o botão, captura o envio do formulário (com os campos que o SmartCompras monta na hora) e repete esse envio para ler o XML como texto, sem baixar arquivo. Antes ele adivinhava os campos e o servidor devolvia outra coisa.',
+            'Se o servidor ainda devolver outra coisa, o aviso agora diz o que veio (tipo, tamanho e o começo da resposta), para ajustar na hora.',
+            'Os avisos dos favoritos passam a começar com o nome do favorito ([Varrer novos] / [Importar completo]), para saber qual deles falou.',
+            'Modo manual, colar XML/relatório e o pacote continuam iguais.'
+        ],
+        implementado: ['js/76: pedirXml (captura de form.submit/evento submit do clique em Exportar para ERP) usado por innFavoritoCompleto e innFavoritoVarredura; mensagens de erro detalhadas; prefixo do favorito nos avisos'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js', 'js/76-importar-novos.js'],
+        mudou: ['Etapa do XML dos favoritos', 'Avisos identificam o favorito'],
+        testar: ['Refaça o código do favorito "Varrer novos" (o código mudou): copie do cartão e cole no endereço do favorito', 'Na lista de Finalizados toque nele: deve abrir a pergunta com os pedidos sugeridos', 'Se falhar, me mande a mensagem exata (agora ela mostra o que o servidor devolveu)']
+    },
+    {
         numero: '2.96.63', nome: 'Favorito "Varrer novos": vários pedidos da lista de Finalizados numa passada', status: 'concluida', data: '19/12/2026 às 09:00',
         novidades: [
             'Novo favorito "Varrer novos" (Mais > favoritos). Com Pedidos > Finalizados aberto, um toque: ele pergunta quais pedidos varrer (sugere os ainda não varridos, até 5 por vez, e você pode editar) e, sozinho, para cada um abre os Detalhes, pega o XML no carrinho, gera o relatório "Maiores que Aceito" (Todos Fornecedores, Fornecedor por página: Sim), lê, e volta à lista.',
@@ -4706,4 +4719,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.64';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.65';

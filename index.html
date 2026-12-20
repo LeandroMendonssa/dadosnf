@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="author" content="Leandro Mendonça">
-    <meta name="app-versao" content="2.96.64">
+    <meta name="app-versao" content="2.96.65">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Minhas Notas</title>
     <meta name="mobile-web-app-capable" content="yes">
@@ -22,7 +22,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Slab:wght@400;700&family=Source+Code+Pro:wght@400;600&family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
      
-    <link rel="stylesheet" href="style.css?v=2.96.64">
+    <link rel="stylesheet" href="style.css?v=2.96.65">
     <link rel="stylesheet" id="nv-css" href="novo-visual.css?v=2.73.0">
     <link rel="stylesheet" href="style-xp.css?v=2.60.0">
     <link rel="stylesheet" href="style-vidro.css?v=2.64.0">
@@ -396,8 +396,8 @@
                     <button class="actions-button is-primary" onclick="smartHistCopiarFavoritoCelular()" style="margin-top:10px;"><span class="icon-wrapper"><i class="fa-solid fa-copy"></i></span> Copiar código</button>
                 </div>
                 <div class="card">
-                    <h4 style="margin:0 0 8px;">Novos pedidos finalizados</h4>
-                    <p style="margin:0 0 12px;font-size:13px;">Abra Pedidos &gt; Finalizados no SmartCompras e toque no favorito. O app mostra os pedidos novos (do mais recente para o mais antigo) e leva direto para adicionar a cotação.</p>
+                    <h4 style="margin:0 0 8px;">Varredura simples (só conferir)</h4>
+                    <p style="margin:0 0 12px;font-size:13px;"><b>Só informa.</b> Abra Pedidos &gt; Finalizados no SmartCompras e toque no favorito. O app mostra quais pedidos finalizados ainda não têm cotação (do mais recente para o mais antigo), com selo para os que já têm. Não pede XML, não importa nada: é uma conferência rápida.</p>
                     <p style="margin:0 0 8px;font-size:13px;"><b>No computador:</b> arraste o botão para a barra de favoritos do Chrome ou do Edge. Ele abre uma janelinha separada, sem sair do SmartCompras.</p>
                     <a id="fin-favorito-link" href="#" draggable="true" onclick="return false;" class="actions-button is-primary" style="display:inline-block;text-decoration:none;"><span class="icon-wrapper"><i class="fa-solid fa-list-check"></i></span> Novos finalizados</a>
                     <p style="margin:16px 0 8px;font-size:13px;"><b>No iPhone ou celular:</b> copie o código, crie um favorito, edite o endereço e cole. No iPhone abre a página leve na mesma aba, não numa janela nova.</p>
@@ -405,28 +405,12 @@
                     <button class="actions-button is-primary" onclick="finCopiarFavorito()" style="margin-top:10px;"><span class="icon-wrapper"><i class="fa-solid fa-copy"></i></span> Copiar código</button>
                 </div>
                 <div class="card">
-                    <h4 style="margin:0 0 8px;">Varrer novos (lista &rarr; vários pedidos de uma vez)</h4>
-                    <p style="margin:0 0 12px;font-size:13px;">Com Pedidos &gt; Finalizados aberto (a lista), toque neste favorito. Ele pergunta quais pedidos varrer (já sugere os ainda não varridos, até 5 por vez) e, sozinho, para cada um: abre os Detalhes, pega o XML no carrinho, gera o relatório "Maiores que Aceito" e volta à lista. Mostra o progresso e tem botão Parar. No fim copia tudo num pacote só: no app, Cotações &gt; Importar novos &gt; Colar da área de transferência (ou escolher o arquivo, se for grande). Se um pedido falhar, o aviso final diz qual e em que etapa, e os outros seguem. Só lê; não grava nada no SmartCompras.</p>
+                    <h4 style="margin:0 0 8px;">Varredura + implantação (Varrer novos)</h4>
+                    <p style="margin:0 0 12px;font-size:13px;"><b>Varre e prepara a implantação.</b> Com Pedidos &gt; Finalizados aberto (a lista), toque neste favorito. Ele pergunta quais pedidos varrer (já sugere os ainda não varridos, até 5 por vez) e, sozinho, para cada um: abre os Detalhes, pega o XML no carrinho, gera o relatório "Maiores que Aceito" e volta à lista. Mostra o progresso e tem botão Parar. No fim copia tudo num pacote só: no app, Cotações &gt; Importar novos &gt; Colar da área de transferência (ou escolher o arquivo, se for grande). Se um pedido falhar, o aviso final diz qual e em que etapa, e os outros seguem. Só lê; não grava nada no SmartCompras.</p>
                     <a id="inn-varredura-link" href="#" draggable="true" onclick="return false;" class="actions-button is-primary" style="display:inline-block;text-decoration:none;"><span class="icon-wrapper"><i class="fa-solid fa-list-check"></i></span> Varrer novos</a>
                     <p style="margin:16px 0 8px;font-size:13px;"><b>No iPhone ou celular:</b> copie o código, crie um favorito, edite o endereço e cole.</p>
                     <textarea id="inn-varredura-celular" readonly rows="4" class="form-field" onclick="this.select()" style="font-size:12px;width:100%;box-sizing:border-box;"></textarea>
                     <button class="actions-button is-primary" onclick="innCopiarFavorito('inn-varredura-celular')" style="margin-top:10px;"><span class="icon-wrapper"><i class="fa-solid fa-copy"></i></span> Copiar código</button>
-                </div>
-                <div class="card">
-                    <h4 style="margin:0 0 8px;">Importar completo (XML + relatório)</h4>
-                    <p style="margin:0 0 12px;font-size:13px;">No pedido finalizado: na tela do carrinho (Detalhes &gt; Ver carrinho) toque neste favorito, ele pega o XML sozinho (o mesmo do "Exportar para ERP", sem baixar arquivo). Depois abra Relatórios &gt; Maiores que Aceito &gt; Visualizar e toque de novo: ele junta com o XML e copia o pacote. No app, em Cotações &gt; Importar novos, toque em "Colar da área de transferência". Se faltar uma parte ou algo falhar, ele avisa qual. Só lê; não grava nada no SmartCompras.</p>
-                    <a id="inn-completo-link" href="#" draggable="true" onclick="return false;" class="actions-button is-primary" style="display:inline-block;text-decoration:none;"><span class="icon-wrapper"><i class="fa-solid fa-file-import"></i></span> Importar completo</a>
-                    <p style="margin:16px 0 8px;font-size:13px;"><b>No iPhone ou celular:</b> copie o código, crie um favorito, edite o endereço e cole.</p>
-                    <textarea id="inn-completo-celular" readonly rows="4" class="form-field" onclick="this.select()" style="font-size:12px;width:100%;box-sizing:border-box;"></textarea>
-                    <button class="actions-button is-primary" onclick="innCopiarFavorito('inn-completo-celular')" style="margin-top:10px;"><span class="icon-wrapper"><i class="fa-solid fa-copy"></i></span> Copiar código</button>
-                </div>
-                <div class="card">
-                    <h4 style="margin:0 0 8px;">Relatório aberto &rarr; Importar novos</h4>
-                    <p style="margin:0 0 12px;font-size:13px;">Com o relatório "Maiores que Aceito" já na tela do SmartCompras (botão Visualizar), toque neste favorito: ele copia o relatório (com a Descrição e o número do pedido). No app, em Cotações &gt; Importar novos, toque em "Colar da área de transferência". Ele só lê a página; não clica em nada nem grava no SmartCompras.</p>
-                    <a id="inn-favorito-link" href="#" draggable="true" onclick="return false;" class="actions-button is-primary" style="display:inline-block;text-decoration:none;"><span class="icon-wrapper"><i class="fa-solid fa-copy"></i></span> Copiar relatório</a>
-                    <p style="margin:16px 0 8px;font-size:13px;"><b>No iPhone ou celular:</b> copie o código, crie um favorito, edite o endereço e cole.</p>
-                    <textarea id="inn-favorito-celular" readonly rows="4" class="form-field" onclick="this.select()" style="font-size:12px;width:100%;box-sizing:border-box;"></textarea>
-                    <button class="actions-button is-primary" onclick="innCopiarFavorito()" style="margin-top:10px;"><span class="icon-wrapper"><i class="fa-solid fa-copy"></i></span> Copiar código</button>
                 </div>
             </div>
 

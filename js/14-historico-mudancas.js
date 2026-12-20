@@ -16,17 +16,18 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.64', nome: 'Favoritos "Varrer novos" e "Importar completo": XML pelo envio real do botão', status: 'atual', data: '19/12/2026 às 13:40',
+        numero: '2.96.65', nome: 'Favoritos enxutos: varredura simples e varredura + implantação; avisos e conexão', status: 'atual', data: '19/12/2026 às 23:50',
         novidades: [
-            'O XML agora é pedido do mesmo jeito que o próprio botão "Exportar para ERP" faz: o favorito aciona o botão, captura o envio do formulário (com os campos que o SmartCompras monta na hora) e repete esse envio para ler o XML como texto, sem baixar arquivo. Antes ele adivinhava os campos e o servidor devolvia outra coisa.',
-            'Se o servidor ainda devolver outra coisa, o aviso agora diz o que veio (tipo, tamanho e o começo da resposta), para ajustar na hora.',
-            'Os avisos dos favoritos passam a começar com o nome do favorito ([Varrer novos] / [Importar completo]), para saber qual deles falou.',
-            'Modo manual, colar XML/relatório e o pacote continuam iguais.'
+            'Limpeza dos favoritos: saem "Importar completo" e "Copiar relatório". Ficam o Histórico de pedidos e dois de varredura, explicados no cartão: VARREDURA SIMPLES ("Novos pedidos finalizados": só informa quais pedidos ainda não têm cotação no app, sem pedir XML e sem importar) e VARREDURA + IMPLANTAÇÃO ("Varrer novos": varre a lista, pega XML e relatório de cada pedido e entrega o pacote para importar).',
+            'A tela do favorito de varredura simples agora é só conferência: não tem mais "Adicionar cotação" (nem pede XML).',
+            'Se o SmartCompras mostrar uma janela por cima da tela (ex.: "Prazo esgotado para realizar alterações — pedido finalizado há mais de 60 dias"), o favorito fecha sozinho no botão Fechar/OK e segue. O texto do aviso aparece no resumo final, por pedido.',
+            'Se a internet cair, a varredura pausa na hora, guarda o progresso e avisa "Sem conexão". Quando voltar, tocar no favorito de novo continua de onde parou.',
+            'Falha de rede na hora de pegar o XML agora diz "sem conexão com o servidor do SmartCompras".'
         ],
-        implementado: ['js/76: pedirXml (captura de form.submit/evento submit do clique em Exportar para ERP) usado por innFavoritoCompleto e innFavoritoVarredura; mensagens de erro detalhadas; prefixo do favorito nos avisos'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js', 'js/76-importar-novos.js'],
-        mudou: ['Etapa do XML dos favoritos', 'Avisos identificam o favorito'],
-        testar: ['Refaça o código do favorito "Varrer novos" (o código mudou): copie do cartão e cole no endereço do favorito', 'Na lista de Finalizados toque nele: deve abrir a pergunta com os pedidos sugeridos', 'Se falhar, me mande a mensagem exata (agora ela mostra o que o servidor devolveu)']
+        implementado: ['js/76: fecharAvisos (janelas modal/dialog), verificação de navigator.onLine na espera e no laço, resumo com avisos do SmartCompras'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/60-novos-finalizados.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js', 'js/76-importar-novos.js'],
+        mudou: ['Favoritos reduzidos a dois de varredura (simples e + implantação) mais o Histórico', 'Varrer novos mais robusto contra avisos e queda de conexão'],
+        testar: ['Varrer um pedido com mais de 60 dias: o aviso deve ser fechado sozinho e listado no resumo', 'Com a varredura rodando, ligue o modo avião: deve pausar com "Sem conexão"; desligue e toque de novo para continuar']
     },
 ];
 
@@ -37,12 +38,12 @@ const HISTORICO_FASES = [
 const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
-    'js/76-importar-novos.js': '2.96.64',
-    'index.html': '2.96.64',
-    'style.css': '2.96.64',
-    'js/14-historico-mudancas.js': '2.96.64',
+    'js/76-importar-novos.js': '2.96.65',
+    'index.html': '2.96.65',
+    'style.css': '2.96.65',
+    'js/14-historico-mudancas.js': '2.96.65',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.64',
+    'js/70-testes-automaticos.js': '2.96.65',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.58',
@@ -63,7 +64,7 @@ const HISTORICO_ARQUIVOS = {
     'favorito-historico.html': '2.95.2',
     'icones/fav-cotacao.svg': '2.95.2',
     'icones/fav-historico.svg': '2.95.2',
-    'js/60-novos-finalizados.js': '2.96.61',
+    'js/60-novos-finalizados.js': '2.96.65',
     'js/24-novidades-versao.js': '2.95.1',
     'js/01-nucleo-config-estado.js': '2.96.42',
     'js/62-linguagem.js': '2.92.1',
@@ -121,8 +122,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.61',
-    'sw.js': '2.96.64',
-    'js/74-historico-legado.js': '2.96.64',
+    'sw.js': '2.96.65',
+    'js/74-historico-legado.js': '2.96.65',
 };
 
 // ===================================================================
@@ -652,4 +653,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.64';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.65';

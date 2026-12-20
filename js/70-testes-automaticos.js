@@ -569,11 +569,11 @@ teste('Verificador igual ao histórico', 'Tela de finalizados no visual do hist�
         _ok(!html.includes('fin-grade'), 'ainda com fin-grade');
         _ok(!html.includes('onb-top') && !html.includes('onb-stage') && !html.includes('onb-foot') && !html.includes('fin-rodape'), 'ainda com chrome do assistente');
         _ok(html.includes('2 pedidos novos finalizados'), 'sem título dos novos');
-        _ok(html.includes('Adicionar cotação do pedido #101'), 'sem ação principal na barra');
+        _ok(html.includes('Fechar') && !html.includes('Adicionar cotação do pedido') && !html.includes('finAdicionar('), 'varredura simples: só informa, sem pedir XML (barra com Fechar)');
         _ok(html.includes('Outros novos'), 'sem seção dos outros');
     } finally { finDados = dadosAntes; listaCotacoes = cotAntes; finFechar(); }
 });
-teste('Verificador igual ao histórico', 'Adicionar cotação e Ignorar continuam lá', () => {
+teste('Verificador igual ao histórico', 'Varredura simples: só Ignorar no cartão, sem Adicionar cotação', () => {
     const dadosAntes = finDados, cotAntes = listaCotacoes;
     try {
         listaCotacoes = [{ pedido: '999' }];
@@ -584,7 +584,7 @@ teste('Verificador igual ao histórico', 'Adicionar cotação e Ignorar continua
         ] };
         finDesenhar(false);
         const html = document.getElementById('fin-main').innerHTML;
-        _ok(html.includes("finAdicionar('102')"), 'sem Adicionar cotação no cartão');
+        _ok(html.includes("finIgnorar('102')") && !html.includes("finAdicionar('102')"), 'cartão só com Ignorar (sem Adicionar cotação)');
         _ok(html.includes("finIgnorar('102')"), 'sem Ignorar no cartão');
         _ok(html.includes("finIgnorar('101')"), 'sem Ignorar na barra');
         _ok(html.includes('Ver os 1 que já têm cotação'), 'sem botão dos que já têm cotação');
@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.64', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.65', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2046,4 +2046,4 @@ teste('Importar novos', 'pacote com vários pedidos entra pedido por pedido; um 
     } finally { innPedidos = salvo; }
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.64';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.65';

@@ -128,14 +128,14 @@ function finDesenhar(animar) {
             <div class="fin-num">#${finEsc(x.pedido)}</div>
             <div class="fin-cat">${finEsc(x.categorias || 'Sem categoria')}</div>
             <div class="fin-meta"><span>Finalizado <b>${finEsc(finDataCurta(x.fim))}</b>${finQuando(x.fim) ? ' · ' + finQuando(x.fim) : ''}</span>${x.usuario ? `<span>Comprador: ${finEsc(x.usuario)}</span>` : ''}${x.inicio ? `<span>Iniciado em ${finEsc(finDataCurta(x.inicio))}</span>` : ''}</div>
-            ${hero ? '' : `<div class="fin-acoes"><button type="button" class="onb-btn onb-peq" onclick="finAdicionar('${finEsc(x.pedido)}')">Adicionar cotação</button><button type="button" class="fin-link" onclick="finIgnorar('${finEsc(x.pedido)}')">Ignorar</button></div>`}
+            ${hero ? '' : `<div class="fin-acoes"><button type="button" class="fin-link" onclick="finIgnorar('${finEsc(x.pedido)}')">Ignorar</button></div>`}
         </div>`;
     const primeiro = novos[0], outros = novos.slice(1);
     const listaJa = `${ja.length ? `<button type="button" class="fin-link fin-ja" onclick="finMostrarJa=!finMostrarJa;finDesenhar(false)">${finMostrarJa ? 'Esconder' : 'Ver'} os ${ja.length} que já têm cotação</button>${finMostrarJa ? `<div class="fin-jalista">${ja.map(x => `<div class="fin-linha"><b>#${finEsc(x.pedido)}</b><span>${finEsc(x.categorias)}</span><em>${finEsc(finDataCurta(x.fim))}</em></div>`).join('')}</div>` : ''}` : ''}
         ${ign.length ? `<button type="button" class="fin-link fin-ja" onclick="finRestaurarIgnorados()">Voltar a mostrar ${ign.length} ignorado${ign.length > 1 ? 's' : ''}</button>` : ''}`;
     const corpo = primeiro
         ? `<h1 class="fin-h1">${novos.length === 1 ? '1 pedido novo finalizado' : novos.length + ' pedidos novos finalizados'}</h1>
-        <p class="fin-lead">Do mais recente para o mais antigo, pela data em que o pedido foi finalizado (não pelo número).</p>
+        <p class="fin-lead">Conferência rápida: só informa quais pedidos ainda não têm cotação no app, do mais recente para o mais antigo (pela data de finalização). Para trazer XML, relatório e origem, use o favorito "Varrer novos".</p>
         ${card(primeiro, true)}
         ${outros.length ? `<div class="fin-sec">Outros novos</div><div class="fin-cards">${outros.map(x => card(x, false)).join('')}</div>` : ''}
         ${listaJa}`
@@ -144,7 +144,7 @@ function finDesenhar(animar) {
         <p class="fin-lead">Todos os pedidos finalizados que li já têm cotação.</p></div>
         ${listaJa}`;
     const barra = primeiro
-        ? `<button type="button" class="fin-chip" onclick="finAdicionar('${finEsc(primeiro.pedido)}')">Adicionar cotação do pedido #${finEsc(primeiro.pedido)}</button>${(!window.SMART_HIST_NEUTRO && typeof abrirImportarNovos === 'function') ? `<button type="button" class="fin-sec-btn" onclick="finFechar();abrirImportarNovos()">Importar novos (cotação + relatório + origem)</button>` : ''}<button type="button" class="fin-sec-btn" onclick="finIgnorar('${finEsc(primeiro.pedido)}')">Ignorar este pedido</button>`
+        ? `<button type="button" class="fin-chip" onclick="${window.SMART_HIST_NEUTRO ? 'window.close()' : 'finFechar()'}">Fechar</button><button type="button" class="fin-sec-btn" onclick="finIgnorar('${finEsc(primeiro.pedido)}')">Ignorar este pedido</button>`
         : `<button type="button" class="fin-chip" onclick="finFechar()">Fechar</button>`;
     const fecha = window.SMART_HIST_NEUTRO ? 'window.close()' : 'finFechar()';
     main.innerHTML = `<div class="fin-topo"><div class="fin-mark">${FIN_ICONE_ETIQUETA}</div><div class="fin-topo-txt"><b>Pedidos finalizados</b><span>Verificador de cotações</span></div><button type="button" class="asst-x" onclick="${fecha}" aria-label="Sair">✕</button></div>
@@ -190,4 +190,4 @@ if (!window.SMART_HIST_NEUTRO && window.firebase) {
 }
 // Na página leve: ao voltar para esta janela depois de adicionar a cotação no app, confere de novo só o que faltava.
 window.addEventListener('focus', () => { if (window.SMART_HIST_NEUTRO && finEsperando && finDados) { finEsperando = null; finVerificarServidor().then(() => finDesenhar(false)); } });
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/60-novos-finalizados.js'] = '2.96.61';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/60-novos-finalizados.js'] = '2.96.65';

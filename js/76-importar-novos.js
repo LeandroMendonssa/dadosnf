@@ -1,4 +1,4 @@
-// 76-importar-novos.js — 2.96.64 (XML pelo envio real do botão; leandromendonssa) / 2.96.63 (favorito "Varrer novos"; leandromendonssa) / 2.96.62 (favorito "Importar completo" + leitura do pacote; leandromendonssa) / 2.96.61: "Importar novos". Uma passada só para os pedidos novos: cotação (XML) + complemento (relatório "Maiores que Aceito") + origem (linha
+// 76-importar-novos.js — 2.96.65 (avisos e conexão; leandromendonssa) / 2.96.64 (XML pelo envio real do botão; leandromendonssa) / 2.96.63 (favorito "Varrer novos"; leandromendonssa) / 2.96.62 (favorito "Importar completo" + leitura do pacote; leandromendonssa) / 2.96.61: "Importar novos". Uma passada só para os pedidos novos: cotação (XML) + complemento (relatório "Maiores que Aceito") + origem (linha
 // "Descrição" do relatório). Nada é adivinhado: o XML e o relatório entram por arquivo ou colados, o pedido vem de dentro deles (<PDC> / "pedido #N"), e a tela
 // mostra, por pedido, o que será feito e o que continua faltando. Pedido que já existe não é duplicado: só entra o que falta. O modo manual não muda.
 // SmartCompras continua só leitura. — leandromendonssa
@@ -203,108 +203,15 @@ async function innImportar() {
     try { if (typeof finAposCotacoes === 'function') finAposCotacoes(); } catch (e) { }
 }
 
-// ---------- favorito que lê o relatório já aberto no SmartCompras ----------
-// Com o relatório "Maiores que Aceito" na tela, um toque copia o texto da página (relatório + Descrição + número do pedido) — o mesmo que selecionar tudo e copiar.
-// Depois, em "Importar novos", é só tocar em "Colar da área de transferência". Só lê a página; não clica em nada nem grava no SmartCompras.
-function innFavoritoRelatorio() {
-    var txt = document.body.innerText || '';
-    if (!/Relat[óo]rio de fornecedores ganhadores/i.test(txt)) { alert('Abra o relatório "Maiores que Aceito" (botão Visualizar) antes de tocar aqui.'); return; }
-    var m = txt.match(/pedido #(\d+)/i), n = m ? m[1] : '?';
-    function ok() { alert('Relatório do pedido #' + n + ' copiado (' + Math.round(txt.length / 1024) + ' KB). Agora abra o app > Importar novos > Colar da área de transferência.'); }
-    function velho() {
-        var t = document.createElement('textarea'); t.value = txt; t.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(t); t.focus(); t.select();
-        var c = false; try { c = document.execCommand('copy'); } catch (e) { } document.body.removeChild(t);
-        if (c) ok(); else alert('Não consegui copiar sozinho. Selecione a página inteira e copie.');
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, velho); else velho();
-}
-
-// Favorito "Importar completo": roda dentro do SmartCompras já logado, sem digitar nada.
-//  • Na tela do carrinho (onde existe "Exportar para ERP"): faz o mesmo pedido ao servidor por código e guarda o XML como texto (não baixa arquivo).
-//  • Na tela do relatório "Maiores que Aceito" (Visualizar): lê o relatório da página.
-//  • Cada toque faz o que a tela atual permite e junta com o que já guardou do MESMO pedido (sessionStorage da aba). Quando tem XML + relatório, copia o pacote.
-//  • Se uma etapa falhar, diz qual e só copia o incompleto se você confirmar. Não grava nada no SmartCompras.
-// (sem comentários de linha dentro da função: o código vira uma linha só no favorito)
-function innFavoritoCompleto() {
-    var K = 'dadosnf_pacote', txt = document.body.innerText || '', g = {}, falhou = '';
-    try { g = JSON.parse(sessionStorage.getItem(K) || '{}'); } catch (e) { g = {}; }
-    var rel = /Relat.{1,2}rio de fornecedores ganhadores/i.test(txt), mp = txt.match(/pedido #(\d+)/i);
-    function guardar() { try { sessionStorage.setItem(K, JSON.stringify(g)); } catch (e) { } }
-    function copiar(t, depois) {
-        function baixar() {
-            try { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/plain' })); a.download = 'pacote-pedido-' + (g.pedido || 'x') + '.txt'; document.body.appendChild(a); a.click(); document.body.removeChild(a); alert('A área de transferência não aguentou. Baixei o arquivo pacote-pedido-' + (g.pedido || 'x') + '.txt: no app, Importar novos > Escolher arquivos.'); } catch (e) { alert('Não consegui copiar nem baixar o pacote.'); }
-        }
-        function velho() {
-            var c = false;
-            try { var x = document.createElement('textarea'); x.value = t; x.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(x); x.focus(); x.select(); c = document.execCommand('copy'); document.body.removeChild(x); } catch (e) { }
-            if (c) depois(); else baixar();
-        }
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(depois, velho); else velho();
-    }
-    function pedirXml(alvo) {
-        return new Promise(function (resolve, reject) {
-            var cap = null, orig = HTMLFormElement.prototype.submit;
-            function ser(f) {
-                var d = new URLSearchParams();
-                new FormData(f).forEach(function (v, k) { if (typeof v === 'string') d.append(k, v); });
-                return { url: f.getAttribute('action') || location.href, metodo: (f.getAttribute('method') || 'post').toUpperCase(), corpo: d.toString() };
-            }
-            function ev(e) { if (!cap) cap = ser(e.target); e.preventDefault(); e.stopImmediatePropagation(); }
-            function fim() { HTMLFormElement.prototype.submit = orig; document.removeEventListener('submit', ev, true); }
-            HTMLFormElement.prototype.submit = function () { if (!cap) cap = ser(this); };
-            document.addEventListener('submit', ev, true);
-            try { alvo.click(); } catch (e) { fim(); reject(e); return; }
-            setTimeout(function () {
-                fim();
-                if (!cap) { reject(new Error('o clique em Exportar para ERP não enviou formulário (a página usa outro tipo de requisição)')); return; }
-                var u = cap.url, init = { method: cap.metodo, credentials: 'include' };
-                if (cap.metodo === 'GET') u += (u.indexOf('?') < 0 ? '?' : '&') + cap.corpo; else { init.headers = { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }; init.body = cap.corpo; }
-                fetch(u, init).then(function (r) { var ct = r.headers.get('content-type') || '?'; if (!r.ok) throw new Error('o servidor respondeu ' + r.status); return r.arrayBuffer().then(function (b) { return { b: b, ct: ct }; }); })
-                    .then(function (o) {
-                        var s = new TextDecoder('utf-8').decode(o.b), i0 = s.search(/<\?xml|<Respostas/i);
-                        if (i0 < 0 || !/<Respostas/i.test(s)) throw new Error('o servidor devolveu outra coisa, não o XML (' + o.ct + ', ' + s.length + ' bytes, começa com: ' + s.slice(0, 120).replace(/\s+/g, ' ') + ')');
-                        resolve(s.slice(i0));
-                    }).catch(reject);
-            }, 1200);
-        });
-    }
-    function fechar() {
-        var tem = [g.xml ? 'XML' : '', g.rel ? 'relatório' : ''].filter(Boolean), falta = [g.xml ? '' : 'XML', g.rel ? '' : 'relatório'].filter(Boolean);
-        if (!tem.length) { alert('[Importar completo] Não consegui pegar nada.' + (falhou ? '\n' + falhou : '') + '\nAbra o carrinho (Exportar para ERP) ou o relatório (Visualizar) e toque de novo.'); return; }
-        var pac = '#DADOSNF-PACOTE#\nPEDIDO: ' + g.pedido + '\n' + (g.xml ? '#XML#\n' + g.xml + '\n' : '') + (g.rel ? '#RELATORIO#\n' + g.rel + '\n' : '') + '#FIM#\n';
-        var kb = Math.round(pac.length / 1024) + ' KB';
-        function pronto() { alert('Pedido #' + g.pedido + ': ' + tem.join(' + ') + ' copiado (' + kb + '). No app: Cotações > Importar novos > Colar da área de transferência.'); try { sessionStorage.removeItem(K); } catch (e) { } }
-        if (!falta.length) { copiar(pac, pronto); return; }
-        var msg = 'Pedido #' + g.pedido + ': tenho só ' + tem.join(' + ') + '. Falta ' + falta.join(' + ') + (falhou ? ' (' + falhou + ')' : '') + '.\n\n' + (falta[0] === 'XML' ? 'Abra Detalhes > Ver carrinho e toque neste favorito de novo (ele guarda o que já pegou).' : 'Abra Relatórios > Maiores que Aceito > Visualizar e toque neste favorito de novo (ele guarda o que já pegou).') + '\n\nOK = copiar assim mesmo, só com ' + tem.join(' + ') + '. Cancelar = continuar depois.';
-        if (confirm(msg)) copiar(pac, pronto);
-    }
-    if (rel && mp) {
-        if (g.pedido && g.pedido !== mp[1]) g = {};
-        g.pedido = mp[1]; g.rel = txt; guardar();
-    }
-    var alvo = null, els = document.querySelectorAll('a,button,input[type=submit],input[type=button],span,div');
-    for (var i = 0; i < els.length && !alvo; i++) {
-        var e = els[i], t = (e.children.length ? '' : (e.innerText || e.value || e.title || '')).trim();
-        if (t && t.length < 40 && /Exportar para ERP/i.test(t)) alvo = e.closest('a,button,input') || e;
-    }
-    if (!alvo) {
-        if (!rel) { falhou = 'não achei o botão "Exportar para ERP" nesta tela'; }
-        fechar(); return;
-    }
-    pedirXml(alvo).then(function (s) {
-        var mx = s.match(/<PDC>\s*(\d+)/i), pn = mx ? mx[1] : (g.pedido || '?');
-        if (g.pedido && g.pedido !== pn) g = {};
-        g.pedido = pn; g.xml = s; guardar(); fechar();
-    }).catch(function (er) { falhou = 'XML: ' + (er && er.message ? er.message : er); fechar(); });
-}
-
+// ---------- favoritos ----------
+// Só restam dois: "Novos pedidos finalizados" (varredura simples, js/60: só informa) e "Varrer novos" (varredura + implantação, abaixo).
 // Favorito "Varrer novos": numa só passada, a partir da lista Pedidos > Finalizados, faz por pedido o que você faria com o dedo:
 // Detalhes (lupa) > Ver carrinho > Exportar para ERP (XML como texto) > Voltar > Relatórios > Maiores que Aceito / Todos Fornecedores / Fornecedor por página: Sim > Visualizar > lê > Voltar > lista.
 // Acha os botões pelo TEXTO visível (não depende de id). O progresso fica salvo na aba: se a página recarregar no meio, tocar de novo continua de onde parou.
 // Só lê. Não grava nada no SmartCompras. Teto de 5 pedidos por vez. Pedido que falhar não trava os outros; o aviso final diz qual pedido e em qual etapa.
 // (sem comentários de linha dentro da função: o código vira uma linha só no favorito)
 async function innFavoritoVarredura() {
-    var K = 'dadosnf_varredura', KV = 'dadosnf_varridos', TETO = 5, parar = false, passos = 0, S = null, caixa = null, linha = null;
+    var K = 'dadosnf_varredura', KV = 'dadosnf_varridos', TETO = 5, parar = false, passos = 0, S = null, caixa = null, linha = null, sem = false;
     function dormir(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
     function vis(e) { var b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; }
     function texto() { return document.body.innerText || ''; }
@@ -314,7 +221,7 @@ async function innFavoritoVarredura() {
     function mostrar(m) {
         if (!caixa) {
             caixa = document.createElement('div');
-            caixa.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:2147483647;background:#0f3d2e;color:#fff;font:14px/1.35 -apple-system,sans-serif;padding:10px 12px;border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.4);display:flex;gap:10px;align-items:center';
+            caixa.id = 'dadosnf-varredura'; caixa.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:2147483647;background:#0f3d2e;color:#fff;font:14px/1.35 -apple-system,sans-serif;padding:10px 12px;border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.4);display:flex;gap:10px;align-items:center';
             linha = document.createElement('div'); linha.style.cssText = 'flex:1;min-width:0';
             var b = document.createElement('button'); b.textContent = 'Parar'; b.style.cssText = 'background:#fff;color:#0f3d2e;border:0;border-radius:8px;padding:6px 12px;font-weight:600';
             b.onclick = function () { parar = true; linha.textContent = 'Parando... (toque no favorito de novo para continuar)'; };
@@ -336,9 +243,20 @@ async function innFavoritoVarredura() {
         return ultimo ? l[l.length - 1] : l[0];
     }
     function clicar(e) { var c = e.closest ? (e.closest('a,button,input') || e) : e; c.click(); }
+    function fecharAvisos() {
+        var ms = [].slice.call(document.querySelectorAll('.modal,.ui-dialog,[role=dialog],.swal2-popup,.bootbox')).filter(function (m) { return vis(m) && !m.closest('#dadosnf-varredura'); });
+        ms.forEach(function (m) {
+            var tx = (m.innerText || '').trim().replace(/\s+/g, ' ');
+            var bt = [].slice.call(m.querySelectorAll('button,a,input[type=button]')).filter(function (e) { return vis(e) && /^(Fechar|OK|Ok|Entendi|Continuar)$/i.test((e.innerText || e.value || '').trim()); })[0];
+            if (!bt) return;
+            if (S && S.atual && S.feitos[S.atual]) { var R = S.feitos[S.atual]; R.avisos = R.avisos || []; var c = tx.slice(0, 220); if (R.avisos.indexOf(c) < 0) R.avisos.push(c); }
+            clicar(bt);
+        });
+        return ms.length;
+    }
     async function esperar(fn, ms) {
         var fim = Date.now() + (ms || 15000);
-        while (Date.now() < fim) { if (parar) return false; var v = false; try { v = fn(); } catch (e) { } if (v) return v; await dormir(250); }
+        while (Date.now() < fim) { if (parar) return false; if (navigator.onLine === false) { sem = true; parar = true; return false; } try { fecharAvisos(); } catch (e) { } var v = false; try { v = fn(); } catch (e) { } if (v) return v; await dormir(250); }
         return false;
     }
     function tela() {
@@ -407,7 +325,7 @@ async function innFavoritoVarredura() {
                         var s = new TextDecoder('utf-8').decode(o.b), i0 = s.search(/<\?xml|<Respostas/i);
                         if (i0 < 0 || !/<Respostas/i.test(s)) throw new Error('o servidor devolveu outra coisa, não o XML (' + o.ct + ', ' + s.length + ' bytes, começa com: ' + s.slice(0, 120).replace(/\s+/g, ' ') + ')');
                         resolve(s.slice(i0));
-                    }).catch(reject);
+                    }).catch(function (er) { reject(new Error(navigator.onLine === false || /Failed to fetch|NetworkError|Load failed/i.test(String(er && er.message)) ? 'sem conexão com o servidor do SmartCompras' : er)); });
             }, 1200);
         });
     }
@@ -473,8 +391,9 @@ async function innFavoritoVarredura() {
             if (R.xml && R.rel) completos.push(p);
             if (R.xmlErro || R.relErro || (!R.xml && R.fim) || (!R.rel && R.fim)) probs.push('#' + p + ': ' + [R.xmlErro, R.relErro].filter(Boolean).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(' / '));
         });
+        var avs = []; ped.forEach(function (p) { (S.feitos[p].avisos || []).forEach(function (t) { avs.push('#' + p + ': ' + t); }); });
         var resto = S.fila.length;
-        var resumo = (motivo ? motivo + '\n' : '') + 'Pedidos lidos por completo: ' + (completos.length ? completos.map(function (p) { return '#' + p; }).join(', ') : 'nenhum') + '.' + (probs.length ? '\n\nCom problema:\n' + probs.join('\n') : '') + (resto ? '\n\nFicaram ' + resto + ' pedido(s) sem varrer; toque no favorito de novo.' : '');
+        var resumo = (motivo ? motivo + '\n' : '') + 'Pedidos lidos por completo: ' + (completos.length ? completos.map(function (p) { return '#' + p; }).join(', ') : 'nenhum') + '.' + (probs.length ? '\n\nCom problema:\n' + probs.join('\n') : '') + (avs.length ? '\n\nAvisos que o SmartCompras mostrou (fechei sozinho):\n' + avs.join('\n') : '') + (resto ? '\n\nFicaram ' + resto + ' pedido(s) sem varrer; toque no favorito de novo.' : '');
         if (!comDados.length) { try { sessionStorage.removeItem(K); } catch (e) { } alert('[Varrer novos] Nada foi copiado.\n\n' + resumo); return; }
         var kb = Math.round(pac.length / 1024);
         copiar(pac, 'varredura-' + comDados.length + '-pedidos.txt', function () {
@@ -486,6 +405,8 @@ async function innFavoritoVarredura() {
     async function rodar() {
         var max = (S.total + 2) * 16;
         while (!parar && passos++ < max) {
+            if (navigator.onLine === false) { sem = true; parar = true; break; }
+            try { fecharAvisos(); } catch (e) { }
             if (!S.atual) { S.atual = S.fila.shift(); if (!S.atual) break; S.feitos[S.atual] = S.feitos[S.atual] || {}; salvar(); }
             var P = S.atual, R = S.feitos[P], t = tela(), e = '';
             R.n = (R.n || 0) + 1;
@@ -516,7 +437,7 @@ async function innFavoritoVarredura() {
             salvar();
         }
         if (!S.atual && !S.fila.length) finalizar('');
-        else if (parar) { if (caixa) { caixa.remove(); caixa = null; } alert('Varredura pausada. Toque no favorito de novo para continuar de onde parou.'); }
+        else if (parar) { if (caixa) { caixa.remove(); caixa = null; } alert(sem ? '[Varrer novos] Sem conexão com a internet. Pausei e guardei o progresso (' + Object.keys(S.feitos).length + ' pedido(s) iniciados). Quando a conexão voltar, toque no favorito de novo para continuar de onde parou.' : '[Varrer novos] Varredura pausada. Toque no favorito de novo para continuar de onde parou.'); }
         else finalizar('A varredura parou por excesso de passos.');
     }
     S = lerS(K);
@@ -537,18 +458,14 @@ async function innFavoritoVarredura() {
     await rodar();
 }
 function innCopiarFavorito(id) {
-    const campo = document.getElementById(id || 'inn-favorito-celular'); if (!campo) return;
+    const campo = document.getElementById(id || 'inn-varredura-celular'); if (!campo) return;
     campo.focus(); campo.select();
     let ok = false; try { ok = document.execCommand('copy'); } catch (e) { }
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(campo.value).then(() => toast('✓ Código copiado.')).catch(() => toast(ok ? '✓ Código copiado.' : 'Toque no campo, selecione tudo e copie.'));
     else toast(ok ? '✓ Código copiado.' : 'Toque no campo, selecione tudo e copie.');
 }
 (function innPreparaFavorito() {
-    const a = document.getElementById('inn-favorito-link'); if (a && typeof smartHistCodigo === 'function') a.setAttribute('href', smartHistCodigo(innFavoritoRelatorio));
-    const c = document.getElementById('inn-favorito-celular'); if (c && typeof smartHistCodigo === 'function') c.value = smartHistCodigo(innFavoritoRelatorio);
-    const a2 = document.getElementById('inn-completo-link'); if (a2 && typeof smartHistCodigo === 'function') a2.setAttribute('href', smartHistCodigo(innFavoritoCompleto));
     const a3 = document.getElementById('inn-varredura-link'); if (a3 && typeof smartHistCodigo === 'function') a3.setAttribute('href', smartHistCodigo(innFavoritoVarredura));
     const c3 = document.getElementById('inn-varredura-celular'); if (c3 && typeof smartHistCodigo === 'function') c3.value = smartHistCodigo(innFavoritoVarredura);
-    const c2 = document.getElementById('inn-completo-celular'); if (c2 && typeof smartHistCodigo === 'function') c2.value = smartHistCodigo(innFavoritoCompleto);
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/76-importar-novos.js'] = '2.96.64';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/76-importar-novos.js'] = '2.96.65';
