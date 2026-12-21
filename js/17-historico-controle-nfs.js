@@ -557,7 +557,7 @@ function enviarNfAoFinanceiro(chave) {
     const titulo = tituloFornNf(it.nomeFornecedor, it.cnpj, it.numeroNf);
     showConfirmModal({
         title: 'Enviada ao financeiro?',
-        message: `${titulo} vai para Arquivadas.${it.nota ? ' Só esta nota sai da relação; as outras continuam como estão.' : ' As notas da relação não são afetadas.'}`,
+        message: `${(it.tipo === 'nf' && !it.erp) ? '⚠ Esta NF não consta no relatório do ERP importado — confira se já foi lançada no ERP.\n\n' : ''}${titulo} vai para Arquivadas.${it.nota ? ' Só esta nota sai da relação; as outras continuam como estão.' : ' As notas da relação não são afetadas.'}`,
         confirmText: 'Marcar como enviada', confirmClass: 'success',
         onConfirm: async () => {
             try { await arquivarItemControle(it); toast('✓ NF enviada ao financeiro — está em Arquivadas.'); }
@@ -569,7 +569,7 @@ function marcarSelecionadasEnviadas() {
     const itens = [...selecionadasControle].map(itemControlePorChave).filter(Boolean);
     if (!itens.length) return;
     showConfirmModal({
-        title: 'Enviada ao financeiro', message: `Marcar ${itens.length} NF(s) como enviadas ao financeiro? Elas vão para Arquivadas (dá para voltar depois). Só as NFs selecionadas saem da relação.`,
+        title: 'Enviada ao financeiro', message: `${(() => { const sem = itens.filter(i => i.tipo === 'nf' && !i.erp); return sem.length ? '⚠ ' + sem.length + ' NF(s) não constam no relatório do ERP importado: ' + sem.map(i => i.numeroNf).join(', ') + '. Confira se foram lançadas no ERP.\n\n' : ''; })()}Marcar ${itens.length} NF(s) como enviadas ao financeiro? Elas vão para Arquivadas (dá para voltar depois). Só as NFs selecionadas saem da relação.`,
         confirmText: 'Marcar como enviadas', confirmClass: 'success',
         onConfirm: async () => {
             let n = 0;
@@ -639,6 +639,43 @@ async function criarNotaDoControle(it, d) {
     } catch (e) { console.error('Erro ao ligar a NF à nota criada:', e); }
     return ref.id;
 }
+// 2.96.71: aviso "esta NF ainda não consta no ERP" ao colocar a NF na relação (e ao marcar como enviada ao financeiro).
+// Cruza com o relatório do ERP já importado (mesmo pareamento do Controle: número da NF + fornecedor/CNPJ/valor).
+// Se a lista do ERP ainda não chegou, espera um pouco (a mesma assinatura que o app já faz em segundo plano);
+// se não der para conferir, NÃO bloqueia. // leandromendonssa
+async function conferirNfNoErp(d) {
+    const num = normNfNumero(d && d.nf);
+    if (!num) return { estado: 'incerto' };
+    if (!window.__erpChegou) {
+        try { if (typeof assinarDados === 'function') assinarDados('entradasErp'); } catch (e) { }
+        for (let t = 0; t < 40 && !window.__erpChegou; t++) await new Promise(r => setTimeout(r, 150));
+        if (!window.__erpChegou) return { estado: 'incerto' };
+    }
+    const ultima = listaEntradasErp.reduce((m, e) => (e.atualizadoEm && e.atualizadoEm > m ? e.atualizadoEm : m), '') || null;
+    const dias = ultima ? Math.floor((Date.now() - Date.parse(ultima)) / 864e5) : null;
+    if (!listaEntradasErp.length) return { estado: 'ausente', ultima: null, dias: null, semRelatorio: true };
+    const nova = { id: '__novo', nf: d.nf, fornecedor: d.fornecedor || '', cnpjFornecedor: d.cnpj || null, valorTotal: d.valor };
+    const pares = parearNfsEErps([nova], listaEntradasErp, (n, e) => String(((n || e).nf)) + '_' + ((n || e).id || ''));
+    const consta = Object.values(pares).some(p => p.nf && p.nf.id === '__novo' && p.erp);
+    return { estado: consta ? 'consta' : 'ausente', ultima, dias };
+}
+function textoAvisoNfForaDoErp(d, r) {
+    const quando = r.ultima ? new Date(r.ultima).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : null;
+    const rel = r.semRelatorio ? 'Ainda não há relatório do ERP importado neste app.'
+        : `O último relatório do ERP foi importado em ${quando}${r.dias ? ` (há ${r.dias} dia(s))` : ''}.${r.dias >= 2 ? ' Ele pode estar desatualizado: importe o relatório de hoje para conferir.' : ''}`;
+    return `A NF ${d.nf}${d.fornecedor ? ' (' + d.fornecedor + ')' : ''} não aparece no relatório do ERP. ${rel}\n\nConfirme se ela já foi lançada no ERP antes de enviar ao financeiro.`;
+}
+async function avisarSeNfForaDoErp(d, prosseguir) {
+    let r = { estado: 'incerto' };
+    try { r = await conferirNfNoErp(d); } catch (e) { console.warn('conferirNfNoErp:', e); }
+    if (r.estado !== 'ausente') { prosseguir(); return; }
+    showConfirmModal({
+        title: 'Esta NF não consta no ERP',
+        message: textoAvisoNfForaDoErp(d, r),
+        confirmText: 'Continuar assim mesmo', confirmClass: 'warning',
+        onConfirm: prosseguir
+    });
+}
 async function enviarNfParaRelacao(chave) {
     if (envioControleEmAndamento) return;
     const it = itemControlePorChave(chave); if (!it || it.tipo !== 'nf') return;
@@ -664,15 +701,16 @@ async function enviarNfParaRelacao(chave) {
         } catch (e) { console.error('Erro ao enviar NF para a relação:', e); toastRico({ tipo: 'erro', titulo: 'Não enviou a NF para a relação', detalhe: 'Deu erro ao enviar. Tente de novo.' }); }
         finally { envioControleEmAndamento = false; }
     };
+    const executarComErp = () => it.erp ? executar() : avisarSeNfForaDoErp({ nf: d.nf, fornecedor: d.fornecedor, cnpj: it.cnpj, valor: d.valor }, executar);   // 2.96.71
     if (duplicata) {
         showConfirmModal({
             title: 'Nota Duplicada',
             message: `Já existe uma nota ${duplicata.origem === 'historico' ? 'ARQUIVADA (histórico)' : 'PENDENTE'} para "${d.fornecedor}" com a NF "${d.nf}". Enviar mesmo assim?`,
-            confirmText: 'Enviar mesmo assim', confirmClass: 'warning', onConfirm: executar
+            confirmText: 'Enviar mesmo assim', confirmClass: 'warning', onConfirm: () => setTimeout(executarComErp, 60)
         });
         return;
     }
-    await executar();
+    await executarComErp();
 }
 async function vincularNotaCriadaAoControle(notaId, nfDigitada) {
     const p = envioPendenteControle;
@@ -1168,7 +1206,7 @@ async function compartilharLista(){const texto=DOM.saida.value;if(!texto.trim())
 async function exportar(){if(DOM.saida.value==="")return toast("Nada para copiar.");await navigator.clipboard.writeText(DOM.saida.value);toast("✓ Lista copiada!")}
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/17-historico-controle-nfs.js'] = '2.96.59';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/17-historico-controle-nfs.js'] = '2.96.71';
 
 // 2.29.0: a nota do Gerenciar é uma cópia (valor/vencimento) feita no envio. Se a NF/ERP ligada mudar depois
 // (ERP reimportado, XML corrigido), a cópia ficava velha sem aviso. Aqui só se DETECTA e se oferece "Usar da NF":

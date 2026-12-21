@@ -4,6 +4,20 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.70', nome: 'Entrada de NF: código vigente já vem preenchido e o código digitado mostra confirmação', status: 'concluida', data: '21/12/2026 às 08:40',
+        novidades: [
+            'Ao carregar o XML (ou ao associar à cotação), o código de fornecedor VIGENTE do produto no SP Data já entra como código de saída, item por item. Não é mais preciso voltar e tocar em "Usar … na saída" para cada um.',
+            'Só aplica quando não há dúvida: um único código vigente, ou vários com ordem confiável (usa o principal). Com várias datas aproximadas ou iguais, continua pedindo a sua escolha e o aviso antes de gerar o XML.',
+            'Nunca passa por cima de uma escolha sua: "Manter código original", um código digitado ou "Usar …" continuam valendo. Se a associação mudar e o código automático deixar de valer, o item volta ao original.',
+            'Ao digitar ou alterar o "Cód. fornecedor" de um item aparece na hora "✓ Saída: X (original Y)" (ou "✓ Mantendo o código original") e, ao sair do campo, um aviso; o resumo do item também atualiza. O código automático mostra "já aplicado automaticamente (código vigente)".',
+            'A confirmação "original → novo" antes de gerar o XML continua obrigatória.'
+        ],
+        implementado: ['js/11: aplicarVigentesPadraoXml (regra de escolha segura, respeita decisão do usuário, desfaz automático que deixou de valer)', 'js/10: chamada antes de desenhar os itens; atualizarCProdXml com confirmação visual (linha de status, resumo do item, aviso) e digitar o código original vira "mantido original"', 'style.css: linha de confirmação com destaque rápido', 'js/70: dois testes novos'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Código vigente entra sozinho como código de saída na Entrada de NF', 'Confirmação visual ao alterar o código do fornecedor'],
+        testar: ['No iPhone: abrir uma NF cujo produto já tem código vigente no SP Data: o item deve abrir com "Original → Saída" preenchido e "Usando … já aplicado automaticamente"; Baixar XML deve listar a troca na confirmação', 'Digitar outro código no campo "Cód. fornecedor": deve aparecer "✓ Saída: …" logo abaixo e o aviso ao sair do campo', 'Tocar em "Manter código original": o item deve ficar com o original e não voltar a mudar sozinho']
+    },
+    {
         numero: '2.96.69', nome: 'Cache dos catálogos: lista de alterações (só lê o que mudou)', status: 'concluida', data: '21/12/2026 às 00:10',
         novidades: [
             'Quando um aparelho grava num cadastro em cache (produtos, fornecedores, associações, exceções de XML), o app agora também registra no documento de versão QUAIS documentos mudaram (gravados e apagados), numa lista curta e encadeada, dentro de uma transação.',
@@ -4784,4 +4798,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.70';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.71';

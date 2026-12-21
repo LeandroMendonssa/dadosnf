@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.70', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.71', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2046,6 +2046,25 @@ teste('Importar novos', 'pacote com vários pedidos entra pedido por pedido; um 
     } finally { innPedidos = salvo; }
 });
 
+// ---- 2.96.71: aviso "NF não consta no ERP"
+teste('Aviso de NF fora do ERP', 'confere pelo relatório do ERP importado e não bloqueia quando não dá para conferir', async () => {
+    _ok(typeof conferirNfNoErp === 'function' && typeof textoAvisoNfForaDoErp === 'function', 'funções ausentes');
+    const sErp = listaEntradasErp, sCheg = window.__erpChegou;
+    try {
+        window.__erpChegou = Date.now();
+        const antes = new Date(Date.now() - 3 * 864e5).toISOString();
+        listaEntradasErp = [{ id: '123_1', nf: '123', serie: '1', fornecedorNomeRelatorio: 'FORNECEDOR TESTE LTDA', cnpjFornecedor: '11222333000144', valor: 'R$ 100,00', atualizadoEm: antes }];
+        let r = await conferirNfNoErp({ nf: '000123', fornecedor: 'FORNECEDOR TESTE', cnpj: '11222333000144', valor: '100,00' });
+        _ok(r.estado === 'consta', 'NF 123 devia constar: ' + JSON.stringify(r));
+        r = await conferirNfNoErp({ nf: '999', fornecedor: 'FORNECEDOR TESTE', cnpj: '11222333000144', valor: '50,00' });
+        _ok(r.estado === 'ausente' && r.dias === 3, 'NF 999 devia estar ausente, relatório de 3 dias: ' + JSON.stringify(r));
+        _ok(/não aparece no relatório do ERP/.test(textoAvisoNfForaDoErp({ nf: '999', fornecedor: 'X' }, r)) && /desatualizado/.test(textoAvisoNfForaDoErp({ nf: '999' }, r)), 'texto do aviso (relatório antigo)');
+        listaEntradasErp = [];
+        _ok((await conferirNfNoErp({ nf: '999', fornecedor: 'X', valor: '1' })).semRelatorio === true, 'sem relatório importado');
+        _ok((await conferirNfNoErp({ nf: '', fornecedor: 'X' })).estado === 'incerto', 'sem número de NF não avisa');
+    } finally { listaEntradasErp = sErp; window.__erpChegou = sCheg; }
+});
+
 // ---- 2.96.70: código vigente já vem preenchido ao carregar o XML
 teste('Código vigente', 'padrão automático: aplica o vigente, respeita decisão do usuário e desfaz se deixar de valer', () => {
     _ok(typeof aplicarVigentesPadraoXml === 'function', 'função ausente');
@@ -2093,4 +2112,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.70';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.71';

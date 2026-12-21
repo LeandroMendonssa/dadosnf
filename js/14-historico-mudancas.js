@@ -16,18 +16,17 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.70', nome: 'Entrada de NF: código vigente já vem preenchido e o código digitado mostra confirmação', status: 'atual', data: '21/12/2026 às 08:40',
+        numero: '2.96.71', nome: 'Aviso quando a NF ainda não consta no ERP (relação e envio ao financeiro)', status: 'atual', data: '21/12/2026 às 11:40',
         novidades: [
-            'Ao carregar o XML (ou ao associar à cotação), o código de fornecedor VIGENTE do produto no SP Data já entra como código de saída, item por item. Não é mais preciso voltar e tocar em "Usar … na saída" para cada um.',
-            'Só aplica quando não há dúvida: um único código vigente, ou vários com ordem confiável (usa o principal). Com várias datas aproximadas ou iguais, continua pedindo a sua escolha e o aviso antes de gerar o XML.',
-            'Nunca passa por cima de uma escolha sua: "Manter código original", um código digitado ou "Usar …" continuam valendo. Se a associação mudar e o código automático deixar de valer, o item volta ao original.',
-            'Ao digitar ou alterar o "Cód. fornecedor" de um item aparece na hora "✓ Saída: X (original Y)" (ou "✓ Mantendo o código original") e, ao sair do campo, um aviso; o resumo do item também atualiza. O código automático mostra "já aplicado automaticamente (código vigente)".',
-            'A confirmação "original → novo" antes de gerar o XML continua obrigatória.'
+            'Ao colocar uma NF na relação (Adicionar > Salvar, ou "Enviar para a relação" no Controle de NFs sem ERP), o app confere o relatório do ERP já importado. Se a NF não aparecer lá, abre o aviso "Esta NF não consta no ERP", com a data do último relatório importado e quantos dias faz. Dá para continuar assim mesmo.',
+            'Se o último relatório tem 2 dias ou mais, o aviso diz que ele pode estar desatualizado e pede para importar o de hoje antes de conferir. Se nunca houve relatório importado, o aviso também diz isso.',
+            'No Controle de NFs, ao marcar como "Enviada ao financeiro" (uma ou várias), as NFs que não constam no ERP aparecem listadas no topo da confirmação.',
+            'A conferência usa o mesmo pareamento do Controle (número da NF + CNPJ/nome/valor). Se não for possível conferir (lista do ERP não chegou a tempo, NF sem número), o app não bloqueia nada.'
         ],
-        implementado: ['js/11: aplicarVigentesPadraoXml (regra de escolha segura, respeita decisão do usuário, desfaz automático que deixou de valer)', 'js/10: chamada antes de desenhar os itens; atualizarCProdXml com confirmação visual (linha de status, resumo do item, aviso) e digitar o código original vira "mantido original"', 'style.css: linha de confirmação com destaque rápido', 'js/70: dois testes novos'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Código vigente entra sozinho como código de saída na Entrada de NF', 'Confirmação visual ao alterar o código do fornecedor'],
-        testar: ['No iPhone: abrir uma NF cujo produto já tem código vigente no SP Data: o item deve abrir com "Original → Saída" preenchido e "Usando … já aplicado automaticamente"; Baixar XML deve listar a troca na confirmação', 'Digitar outro código no campo "Cód. fornecedor": deve aparecer "✓ Saída: …" logo abaixo e o aviso ao sair do campo', 'Tocar em "Manter código original": o item deve ficar com o original e não voltar a mudar sozinho']
+        implementado: ['js/17: conferirNfNoErp, textoAvisoNfForaDoErp, avisarSeNfForaDoErp; enviarNfParaRelacao e confirmações de "Enviada ao financeiro" com aviso', 'js/03: salvarNota confere antes de salvar (também depois do aviso de duplicada)', 'js/05: marca de chegada da lista do ERP', 'js/70: teste do aviso'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/03-dados-notas.js', 'js/05-listeners-dados.js', 'js/14-historico-mudancas.js', 'js/17-historico-controle-nfs.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Aviso "NF não consta no ERP" ao colocar na relação e ao enviar ao financeiro'],
+        testar: ['Em Adicionar, digitar uma NF que não está no ERP e tocar em Salvar: deve abrir "Esta NF não consta no ERP" com a data do último relatório', 'Digitar uma NF que está no ERP: deve salvar direto, sem aviso', 'Controle de NFs: uma NF só de XML (sem ERP) > Enviar para a relação: deve avisar; marcar "Enviada ao financeiro" nela deve mostrar o ⚠ na confirmação']
     },
 ];
 
@@ -39,11 +38,11 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.68',
-    'index.html': '2.96.70',
-    'style.css': '2.96.70',
-    'js/14-historico-mudancas.js': '2.96.70',
+    'index.html': '2.96.71',
+    'style.css': '2.96.71',
+    'js/14-historico-mudancas.js': '2.96.71',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.70',
+    'js/70-testes-automaticos.js': '2.96.71',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.70',
@@ -70,14 +69,14 @@ const HISTORICO_ARQUIVOS = {
     'js/62-linguagem.js': '2.92.1',
     'js/40-agenda-trabalho.js': '2.92.0',
     'js/41-notificacoes-push.js': '2.92.0',
-    'js/05-listeners-dados.js': '2.96.68',
+    'js/05-listeners-dados.js': '2.96.71',
     'js/43-verificar-arquivos.js': '2.96.18',
     'importar.html': '2.96.67',
     'js/79-cotacao-leve.js': '2.96.67',
     'js/09-anotacoes.js': '2.96.43',
     'js/30-navegacao.js': '2.88.0',
     'js/77-assistente-associacoes.js': '2.96.67',
-    'js/17-historico-controle-nfs.js': '2.96.59',
+    'js/17-historico-controle-nfs.js': '2.96.71',
     'js/20-editor-nf.js': '2.96.58',
     'js/32-auditoria-retroativa.js': '2.96.54',
     'js/31-ajuda.js': '2.96.21',
@@ -98,7 +97,7 @@ const HISTORICO_ARQUIVOS = {
     'js/07-login-conta-backup.js': '2.73.9',
     'novo-visual.css': '2.73.0',
     'js/64-novo-visual.js': '2.96.21',
-    'js/03-dados-notas.js': '2.70.0',
+    'js/03-dados-notas.js': '2.96.71',
     'js/29-busca-ajustes.js': '2.96.26',
     'js/63-modo-dev.js': '2.68.0',
     'style-vidro.css': '2.64.0',
@@ -122,8 +121,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.61',
-    'sw.js': '2.96.70',
-    'js/74-historico-legado.js': '2.96.70',
+    'sw.js': '2.96.71',
+    'js/74-historico-legado.js': '2.96.71',
 };
 
 // ===================================================================
@@ -653,4 +652,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.70';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.71';

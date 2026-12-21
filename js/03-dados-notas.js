@@ -72,6 +72,11 @@ async function salvarNota(){
         return toast("O campo 'Fornecedor' é obrigatório.");
     }
 
+    // 2.96.71: antes de salvar na relação, avisa se a NF não consta no relatório do ERP.
+    const salvarComConferenciaErp = () => (typeof avisarSeNfForaDoErp === 'function' && nf)
+        ? avisarSeNfForaDoErp({ nf, fornecedor, cnpj: null, valor: DOM.valor.value.trim() }, () => executaSalvamento(fornecedor, nf))
+        : executaSalvamento(fornecedor, nf);
+
     // VERIFICAÇÃO DE DUPLICIDADE
     await historicoPrepararNfs([nf]);
     const duplicata = verificarDuplicidade(fornecedor, nf);
@@ -93,12 +98,12 @@ async function salvarNota(){
             message: `${mensagemOrigem} Deseja salvar mesmo assim?`,
             confirmText: "Sim, Salvar",
             confirmClass: "warning",
-            onConfirm: () => executaSalvamento(fornecedor, nf)
+            onConfirm: () => setTimeout(salvarComConferenciaErp, 60)
         });
         return;
     }
 
-    await executaSalvamento(fornecedor, nf);
+    await salvarComConferenciaErp();
 }
 
 async function executaSalvamento(fornecedor, nf) {
@@ -201,4 +206,4 @@ function limparFormularioPrincipal(comFoco=true){
     
     if(comFoco) setTimeout(()=>DOM.nf.focus(), 350);
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/03-dados-notas.js'] = '2.70.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/03-dados-notas.js'] = '2.96.71';
