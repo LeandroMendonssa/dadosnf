@@ -985,13 +985,23 @@ function sincronizarCProdDigitadosXml() {
         });
     } catch (e) { console.warn('sincronizarCProdDigitadosXml:', e); }
 }
-function atualizarCProdXml(idx, valor) {
+function atualizarCProdXml(idx, valor, confirmar) {
     const item = itensXmlDetectados[idx];
     if (!item) return;
     const v = valor.trim();
     item.cProdNovo = v || null;
     item.possibilidadeEscolhida = null; // edição manual substitui qualquer sugestão do histórico
-    item.decisaoTomada = (item.cProdNovo && item.cProdNovo !== item.cProd) ? 'aplicado_manual' : 'nao_decidido';
+    item.vigenteAuto = false;
+    item.decisaoTomada = (item.cProdNovo && item.cProdNovo !== item.cProd) ? 'aplicado_manual' : (v ? 'mantido_original' : 'nao_decidido');
+    // 2.96.70: confirmação visível ao digitar (sem redesenhar a tela, pra não perder o foco do campo). // leandromendonssa
+    try {
+        const diferente = item.cProdNovo && item.cProdNovo !== item.cProd;
+        const msg = diferente ? `✓ Saída: ${item.cProdNovo} (original ${item.cProd})` : (v ? '✓ Mantendo o código original' : '');
+        document.querySelectorAll('.cprod-status[data-idx="' + idx + '"]').forEach(el => { el.textContent = msg; el.classList.remove('cprod-status-piscar'); void el.offsetWidth; if (msg) el.classList.add('cprod-status-piscar'); });
+        const sub = document.querySelector('.xml-item-colapsavel[data-xml-idx="' + idx + '"] .xml-item-resumo-sub');
+        if (sub) { const q = sub.textContent.split(' · ').slice(1).filter(t => !/^saída /.test(t)); sub.textContent = ['Cód. ' + (item.cProdNovo || item.cProd)].concat(q).concat(diferente ? ['saída ' + item.cProdNovo] : []).join(' · '); }
+        if (confirmar) toast(diferente ? `✓ Código de saída definido: ${item.cProdNovo}. O original (${item.cProd}) continua preservado.` : (v ? '✓ Código original mantido.' : ''));
+    } catch (e) { /* só visual */ }
 }
 function limparBancoExcecoesXml() {
     showConfirmModal({
@@ -1501,6 +1511,7 @@ function renderAssociacaoCotacaoXml() {
     // atualizarCProdXml, que dependem da posição real em itensXmlDetectados)
     // e seu status já calculado uma vez — reaproveitado tanto pro filtro
     // quanto pro resumo.
+    if (typeof aplicarVigentesPadraoXml === 'function') aplicarVigentesPadraoXml();   // 2.96.70: já preenche o código vigente ao carregar
     const itensComStatus = itensXmlDetectados.map((item, idx) => ({ item, idx, status: statusItemXml(item) }));
     const totalPendentes = itensComStatus.filter(x => !x.status.pronto).length;
 
@@ -1685,7 +1696,7 @@ function renderAssociacaoCotacaoXml() {
             <div class="xml-item-topo">
                 <div>
                     <div class="xml-produto-nome">${item.xProd}${item.deExcecao ? ' <span class="badge-excecao">lembrado</span>' : ''}${item.deFatorFixo ? ' <span class="badge-excecao">fator fixo do produto</span>' : ''}</div>
-                    <div class="xml-item-meta">Cód. fornecedor: <input type="text" class="cprod-input" data-idx="${idx}" value="${item.cProdNovo || item.cProd}" oninput="atualizarCProdXml(${idx}, this.value)" onchange="atualizarCProdXml(${idx}, this.value)">${item.ncm ? ` · NCM ${escRel(item.ncm)}` : ''}</div>
+                    <div class="xml-item-meta">Cód. fornecedor: <input type="text" class="cprod-input" data-idx="${idx}" value="${item.cProdNovo || item.cProd}" oninput="atualizarCProdXml(${idx}, this.value)" onchange="atualizarCProdXml(${idx}, this.value, true)">${item.ncm ? ` · NCM ${escRel(item.ncm)}` : ''}<div class="cprod-status" data-idx="${idx}" aria-live="polite"></div></div>
                     ${codigoSaidaDiferente ? `<div class="xml-item-meta">Original: <strong>${escRel(item.cProd)}</strong> → Saída: <strong>${escRel(item.cProdNovo)}</strong>${item.possibilidadeEscolhida && item.possibilidadeEscolhida.produtoNome ? ' (' + escRel(item.possibilidadeEscolhida.produtoNome) + ')' : ''}</div>` : ''}
                 </div>
                 <span class="xml-item-badge ${status.pronto ? 'pronto' : 'pendente'}">${status.pronto ? '✓ Pronto' : status.motivos.join(' · ')}</span>
@@ -1875,4 +1886,4 @@ window.definirModoEntrada = definirModoEntrada;
         return orig.call(this, id, t);
     };
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.58';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.70';

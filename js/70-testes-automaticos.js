@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.69', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.70', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2046,6 +2046,39 @@ teste('Importar novos', 'pacote com vários pedidos entra pedido por pedido; um 
     } finally { innPedidos = salvo; }
 });
 
+// ---- 2.96.70: código vigente já vem preenchido ao carregar o XML
+teste('Código vigente', 'padrão automático: aplica o vigente, respeita decisão do usuário e desfaz se deixar de valer', () => {
+    _ok(typeof aplicarVigentesPadraoXml === 'function', 'função ausente');
+    const sNfs = listaNfsProcessadas, sInfo = nfeInfoAtual, sItens = itensXmlDetectados, sAlvo = spDataAlvoReaproveitamentoXml;
+    try {
+        listaNfsProcessadas = [{ id: 'x', nf: '1', cnpjFornecedor: '17183484000316', processadoEm: '2026-01-01T10:00:00Z', itens: [{ cProd: '5000', codigoSpData: 'T-1167' }] }];
+        nfeInfoAtual = { cnpjEmit: '17183484000316' };
+        let alvo = 'T-1167';
+        spDataAlvoReaproveitamentoXml = () => alvo;
+        const mk = () => ({ cProd: '17788', cProdNovo: null, decisaoTomada: 'nao_decidido', possibilidadeEscolhida: null, spDataReferenciaXml: null });
+        const a = mk(), b = mk(), c = mk(); b.decisaoTomada = 'mantido_original'; c.cProdNovo = '123'; c.decisaoTomada = 'aplicado_manual';
+        itensXmlDetectados = [a, b, c];
+        _ok(aplicarVigentesPadraoXml() === 1, 'devia aplicar só no item sem decisão');
+        _ok(a.cProdNovo === '5000' && a.decisaoTomada === 'aplicado_codigo_fornecedor' && a.vigenteAuto === true, 'item A: ' + JSON.stringify([a.cProdNovo, a.decisaoTomada]));
+        _ok(b.cProdNovo === null && b.decisaoTomada === 'mantido_original', 'Manter código original não pode ser desfeito sozinho');
+        _ok(c.cProdNovo === '123', 'digitação manual não pode ser trocada');
+        alvo = null;
+        aplicarVigentesPadraoXml();
+        _ok(a.cProdNovo === null && a.decisaoTomada === 'nao_decidido' && !a.vigenteAuto, 'automático que deixou de valer volta ao original');
+    } finally { listaNfsProcessadas = sNfs; nfeInfoAtual = sInfo; itensXmlDetectados = sItens; spDataAlvoReaproveitamentoXml = sAlvo; }
+});
+teste('Código vigente', 'digitar o código de saída mostra confirmação sem redesenhar a tela', () => {
+    const sItens = itensXmlDetectados, box = document.createElement('div');
+    try {
+        itensXmlDetectados = [{ cProd: '17788', cProdNovo: null, decisaoTomada: 'nao_decidido' }];
+        box.innerHTML = '<div class="cprod-status" data-idx="0"></div>'; document.body.appendChild(box);
+        atualizarCProdXml(0, '5000');
+        _ok(/Saída: 5000/.test(box.textContent) && itensXmlDetectados[0].decisaoTomada === 'aplicado_manual', 'confirmação: ' + box.textContent);
+        atualizarCProdXml(0, '17788');
+        _ok(/original/.test(box.textContent) && itensXmlDetectados[0].decisaoTomada === 'mantido_original', 'voltar ao original: ' + box.textContent);
+    } finally { itensXmlDetectados = sItens; box.remove(); }
+});
+
 // ---- 2.96.69: lista de alterações do cache dos catálogos
 teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia quebrada e poda', async () => {
     _ok(typeof catalogoDelta === 'function' && typeof catalogoPodarLog === 'function', 'funções ausentes');
@@ -2060,4 +2093,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.69';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.70';

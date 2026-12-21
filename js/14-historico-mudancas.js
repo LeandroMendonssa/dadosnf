@@ -16,18 +16,18 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.69', nome: 'Cache dos catálogos: lista de alterações (só lê o que mudou)', status: 'atual', data: '21/12/2026 às 00:10',
+        numero: '2.96.70', nome: 'Entrada de NF: código vigente já vem preenchido e o código digitado mostra confirmação', status: 'atual', data: '21/12/2026 às 08:40',
         novidades: [
-            'Quando um aparelho grava num cadastro em cache (produtos, fornecedores, associações, exceções de XML), o app agora também registra no documento de versão QUAIS documentos mudaram (gravados e apagados), numa lista curta e encadeada, dentro de uma transação.',
-            'Um aparelho com a cópia antiga percorre essa lista a partir do seu token e lê SÓ os documentos que mudaram; os apagados saem da cópia (não ressuscitam). Antes, qualquer alteração fazia cada outro aparelho baixar o cadastro inteiro (ex.: 1.073 leituras do xmlExcecoes por uma exceção aprendida).',
-            'Se a lista não cobrir o intervalo, se mais de 300 documentos mudaram ou se algo falhar, baixa tudo como antes. Nada deixa de funcionar.',
-            'Cópia atrasada que também grava não carimba mais o token novo (antes podia ficar sem ver o que outro aparelho gravou); ela guarda o token antigo e se atualiza pela lista na próxima abertura.',
-            'Em Mais > Uso do Firebase, o cache dos catálogos mostra "cópia local + só o que mudou · N leitura(s)" quando usa a lista.'
+            'Ao carregar o XML (ou ao associar à cotação), o código de fornecedor VIGENTE do produto no SP Data já entra como código de saída, item por item. Não é mais preciso voltar e tocar em "Usar … na saída" para cada um.',
+            'Só aplica quando não há dúvida: um único código vigente, ou vários com ordem confiável (usa o principal). Com várias datas aproximadas ou iguais, continua pedindo a sua escolha e o aviso antes de gerar o XML.',
+            'Nunca passa por cima de uma escolha sua: "Manter código original", um código digitado ou "Usar …" continuam valendo. Se a associação mudar e o código automático deixar de valer, o item volta ao original.',
+            'Ao digitar ou alterar o "Cód. fornecedor" de um item aparece na hora "✓ Saída: X (original Y)" (ou "✓ Mantendo o código original") e, ao sair do campo, um aviso; o resumo do item também atualiza. O código automático mostra "já aplicado automaticamente (código vigente)".',
+            'A confirmação "original → novo" antes de gerar o XML continua obrigatória.'
         ],
-        implementado: ['js/44: catalogoDelta, catalogoPublicarVersao (transação), catalogoPodarLog; leitor tenta a lista antes do download completo; diagnóstico mostra "delta"', 'js/70: teste da lista de alterações (cadeia, apagados, cadeia quebrada)'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/44-catalogo-cache.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Aparelho desatualizado lê só o que mudou nos cadastros em cache, em vez da coleção inteira'],
-        testar: ['Num aparelho, abrir o app (copia local); no outro, aprender/gravar uma exceção de XML ou associação; voltar ao primeiro e abrir: Mais > Uso do Firebase deve mostrar "cópia local + só o que mudou" com poucas leituras', 'Conferir que o item gravado no outro aparelho aparece, e que um item apagado não volta', 'Medir num dia de trabalho pesado e comparar com o pico de 64.692 leituras de 15/12']
+        implementado: ['js/11: aplicarVigentesPadraoXml (regra de escolha segura, respeita decisão do usuário, desfaz automático que deixou de valer)', 'js/10: chamada antes de desenhar os itens; atualizarCProdXml com confirmação visual (linha de status, resumo do item, aviso) e digitar o código original vira "mantido original"', 'style.css: linha de confirmação com destaque rápido', 'js/70: dois testes novos'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Código vigente entra sozinho como código de saída na Entrada de NF', 'Confirmação visual ao alterar o código do fornecedor'],
+        testar: ['No iPhone: abrir uma NF cujo produto já tem código vigente no SP Data: o item deve abrir com "Original → Saída" preenchido e "Usando … já aplicado automaticamente"; Baixar XML deve listar a troca na confirmação', 'Digitar outro código no campo "Cód. fornecedor": deve aparecer "✓ Saída: …" logo abaixo e o aviso ao sair do campo', 'Tocar em "Manter código original": o item deve ficar com o original e não voltar a mudar sozinho']
     },
 ];
 
@@ -39,15 +39,15 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.68',
-    'index.html': '2.96.69',
-    'style.css': '2.96.69',
-    'js/14-historico-mudancas.js': '2.96.69',
+    'index.html': '2.96.70',
+    'style.css': '2.96.70',
+    'js/14-historico-mudancas.js': '2.96.70',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.69',
+    'js/70-testes-automaticos.js': '2.96.70',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
-    'js/10-entrada-nf-xml.js': '2.96.58',
-    'js/11-central-pedido.js': '2.96.58',
+    'js/10-entrada-nf-xml.js': '2.96.70',
+    'js/11-central-pedido.js': '2.96.70',
     'js/33-verificacoes-entrada.js': '2.96.41',
     'js/47-resumo-pendencias.js': '2.96.43',
     'js/48-inicio-lote.js': '2.96.51',
@@ -122,8 +122,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.61',
-    'sw.js': '2.96.69',
-    'js/74-historico-legado.js': '2.96.69',
+    'sw.js': '2.96.70',
+    'js/74-historico-legado.js': '2.96.70',
 };
 
 // ===================================================================
@@ -653,4 +653,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.69';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.70';

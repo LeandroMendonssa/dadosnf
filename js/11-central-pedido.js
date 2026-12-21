@@ -169,6 +169,39 @@ function buscarCodigosFornecedorPorSpData(cnpjEmit, cProdAtual, spDataAlvo) {
     return resultado;
 }
 
+// 2.96.70: ao carregar o XML (e sempre que a cotação/associação muda) o código VIGENTE do produto já entra como código
+// de saída — o usuário não precisa mais tocar em "Usar … na saída" item por item. Regras: só quando não há dúvida
+// (um único vigente, ou ordem confiável -> o principal); nunca sobrescreve escolha manual, "Manter código original"
+// ou digitação; se a associação mudar e o código automático deixar de valer, volta ao original. A confirmação final
+// "original → novo" continua obrigatória antes de gerar o XML, e "Manter código original" desfaz. // leandromendonssa
+function aplicarVigentesPadraoXml() {
+    if (!nfeInfoAtual || !Array.isArray(itensXmlDetectados)) return 0;
+    let n = 0;
+    itensXmlDetectados.forEach(item => {
+        try {
+            const auto = !!item.vigenteAuto;
+            if (!auto && (item.decisaoTomada !== 'nao_decidido' || (item.cProdNovo && item.cProdNovo !== item.cProd))) return;   // decisão do usuário vence
+            const alvo = item.spDataReferenciaXml ? null : spDataAlvoReaproveitamentoXml(item);
+            let escolhido = null, r = null;
+            if (alvo) {
+                r = buscarCodigosFornecedorPorSpData(nfeInfoAtual.cnpjEmit, item.cProd, alvo);
+                if (r.vigentes.length === 1) escolhido = r.vigentes[0];
+                else if (r.vigentes.length > 1 && r.ordemConfiavel) escolhido = r.vigentes[0];
+            }
+            if (escolhido) {
+                if (item.cProdNovo === escolhido.codigoFornecedor && auto) return;
+                item.cProdNovo = escolhido.codigoFornecedor;
+                item.possibilidadeEscolhida = { produtoNome: r.produtoNome, spDataCodigo: alvo };
+                item.decisaoTomada = 'aplicado_codigo_fornecedor';
+                item.vigenteAuto = true; n++;
+            } else if (auto) {   // o automático deixou de valer
+                item.cProdNovo = null; item.possibilidadeEscolhida = null; item.decisaoTomada = 'nao_decidido'; item.vigenteAuto = false;
+            }
+        } catch (e) { console.warn('aplicarVigentesPadraoXml:', e); }
+    });
+    return n;
+}
+
 // Bloco do item: "Código de fornecedor já associado a este produto". Não
 // aparece quando não há nada pra mostrar. Nunca escolhe sozinho.
 function renderReaproveitamentoCodigoXml(item, idx) {
@@ -203,7 +236,7 @@ function renderReaproveitamentoCodigoXml(item, idx) {
                 ${(i === 0 && r.ordemConfiavel) ? '<span class="xml-item-badge pronto">sugestão principal</span>' : ''}
             </div>
             <div class="xml-item-acao">
-                <button type="button" class="central-status-toggle" onclick="usarCodigoFornecedorReaproveitadoXml(${idx}, ${i})">${usando ? '✓ Usando' : 'Usar'} ${escRel(c.codigoFornecedor)} na saída</button>
+                <button type="button" class="central-status-toggle" onclick="usarCodigoFornecedorReaproveitadoXml(${idx}, ${i})">${usando ? '✓ Usando' : 'Usar'} ${escRel(c.codigoFornecedor)} na saída</button>${(usando && item.vigenteAuto) ? '<span class="nota-detalhes" style="margin-left:8px;">já aplicado automaticamente (código vigente)</span>' : ''}
             </div>
         </div>`;
     }).join('');
@@ -245,6 +278,7 @@ function usarCodigoFornecedorReaproveitadoXml(idx, candidatoIdx) {
     // Só pro nome do produto aparecer em "Original → Saída" e na confirmação.
     item.possibilidadeEscolhida = { produtoNome: r.produtoNome, spDataCodigo: alvo };
     item.decisaoTomada = 'aplicado_codigo_fornecedor';
+    item.vigenteAuto = false;
     renderAssociacaoCotacaoXml();
     toast(`✓ Código de saída definido: ${c.codigoFornecedor}. O código original (${item.cProd}) continua preservado internamente.`);
 }
@@ -265,6 +299,7 @@ function manterCodigoOriginalXml(idx) {
     item.cProdNovo = null;
     item.possibilidadeEscolhida = null;
     item.decisaoTomada = 'mantido_original';
+    item.vigenteAuto = false;
     renderAssociacaoCotacaoXml();
     toast('Código original mantido pra este item.');
 }
@@ -324,6 +359,7 @@ function itensComVigenteNaoEscolhidoXml() {
 }
 function confirmarAlteracoesEExecutar(acao) {
     if (typeof sincronizarCProdDigitadosXml === 'function') sincronizarCProdDigitadosXml();   // 2.96.50: código digitado entra antes da conferência
+    aplicarVigentesPadraoXml();   // 2.96.70: garante o código vigente mesmo que a tela não tenha sido redesenhada
     const alteracoes = calcularAlteracoesCodigoXml();
     const semEscolha = itensComVigenteNaoEscolhidoXml();
     if (alteracoes.length === 0 && semEscolha.length === 0) { acao(); return; }
@@ -2085,4 +2121,4 @@ function marcarFalsoPositivoUnidade(codigoSpData) {
     if (!produto.ignorarDivergenciaUnidade) alternarIgnorarDivergenciaProdutoSpData(codigoSpData);
 }
 function multiPedidoAtivo() { return pedidosAdicionaisXml.length > 0; }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.58';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.70';

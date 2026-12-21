@@ -4,6 +4,20 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.69', nome: 'Cache dos catálogos: lista de alterações (só lê o que mudou)', status: 'concluida', data: '21/12/2026 às 00:10',
+        novidades: [
+            'Quando um aparelho grava num cadastro em cache (produtos, fornecedores, associações, exceções de XML), o app agora também registra no documento de versão QUAIS documentos mudaram (gravados e apagados), numa lista curta e encadeada, dentro de uma transação.',
+            'Um aparelho com a cópia antiga percorre essa lista a partir do seu token e lê SÓ os documentos que mudaram; os apagados saem da cópia (não ressuscitam). Antes, qualquer alteração fazia cada outro aparelho baixar o cadastro inteiro (ex.: 1.073 leituras do xmlExcecoes por uma exceção aprendida).',
+            'Se a lista não cobrir o intervalo, se mais de 300 documentos mudaram ou se algo falhar, baixa tudo como antes. Nada deixa de funcionar.',
+            'Cópia atrasada que também grava não carimba mais o token novo (antes podia ficar sem ver o que outro aparelho gravou); ela guarda o token antigo e se atualiza pela lista na próxima abertura.',
+            'Em Mais > Uso do Firebase, o cache dos catálogos mostra "cópia local + só o que mudou · N leitura(s)" quando usa a lista.'
+        ],
+        implementado: ['js/44: catalogoDelta, catalogoPublicarVersao (transação), catalogoPodarLog; leitor tenta a lista antes do download completo; diagnóstico mostra "delta"', 'js/70: teste da lista de alterações (cadeia, apagados, cadeia quebrada)'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/44-catalogo-cache.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Aparelho desatualizado lê só o que mudou nos cadastros em cache, em vez da coleção inteira'],
+        testar: ['Num aparelho, abrir o app (copia local); no outro, aprender/gravar uma exceção de XML ou associação; voltar ao primeiro e abrir: Mais > Uso do Firebase deve mostrar "cópia local + só o que mudou" com poucas leituras', 'Conferir que o item gravado no outro aparelho aparece, e que um item apagado não volta', 'Medir num dia de trabalho pesado e comparar com o pico de 64.692 leituras de 15/12']
+    },
+    {
         numero: '2.96.68', nome: 'Reenvio de arquivos que ficaram na versão antiga no GitHub', status: 'concluida', data: '20/12/2026 às 22:40',
         novidades: [
             'O aviso "Atualização incompleta" mostrou três arquivos desatualizados no repositório: js/76-importar-novos.js e js/60-novos-finalizados.js (ficaram na 2.96.65, e eram da 2.96.66) e js/05-listeners-dados.js (ficou na 2.96.51, e era da 2.96.57). Este pacote leva os três na versão certa.',
@@ -4770,4 +4784,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.69';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.70';
