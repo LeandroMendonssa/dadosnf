@@ -13,8 +13,8 @@ function catalogoDiagInc(nome, campo) { const d = catalogoDiag[nome] = catalogoD
 function catalogoDiagSet(nome, o) { catalogoDiag[nome] = { ...(catalogoDiag[nome] || {}), ...o, em: Date.now() }; }
 function catalogoDiagHTML() {
     const nomes = Object.keys(catalogoDiag); if (!nomes.length && !catalogoCacheDesligado()) return '';
-    const rot = { copia: 'cópia local (sem leitura)', servidor: 'baixado do servidor', normal: 'escuta normal do Firestore' };
-    return '<div class="ctl-card"><div class="xml-item-meta"><b>Cache dos catálogos</b>Como cada cadastro foi carregado nesta abertura</div>' + nomes.map(n => { const d = catalogoDiag[n]; return '<div class="uso-lin"><span>' + n + ' · ' + (rot[d.como] || d.como) + (d.ms != null ? ' · ' + d.ms + ' ms (ler ' + d.msLer + ', exibir ' + d.msCb + ')' : '') + (d.entregas > 1 ? ' · ' + d.entregas + ' entregas' : '') + (d.erro ? ' · ' + String(d.erro).replace(/[<>&]/g, '') : '') + '</span><b>' + (d.docs != null ? d.docs : '') + '</b></div>'; }).join('') + '<div class="xml-item-acao"><button type="button" class="central-status-toggle" onclick="catalogoAlternar()">' + (catalogoCacheDesligado() ? 'Ligar cache dos catálogos' : 'Desligar cache dos catálogos (teste)') + '</button></div></div>';
+    const rot = { copia: 'cópia local (sem leitura)', servidor: 'baixado do servidor', delta: 'cópia local + só o que mudou', normal: 'escuta normal do Firestore' };
+    return '<div class="ctl-card"><div class="xml-item-meta"><b>Cache dos catálogos</b>Como cada cadastro foi carregado nesta abertura</div>' + nomes.map(n => { const d = catalogoDiag[n]; return '<div class="uso-lin"><span>' + n + ' · ' + (rot[d.como] || d.como) + (d.ms != null ? ' · ' + d.ms + ' ms (ler ' + d.msLer + ', exibir ' + d.msCb + ')' : '') + (d.como === 'delta' ? ' · só ' + d.lidos + ' leitura(s)' : '') + (d.entregas > 1 ? ' · ' + d.entregas + ' entregas' : '') + (d.erro ? ' · ' + String(d.erro).replace(/[<>&]/g, '') : '') + '</span><b>' + (d.docs != null ? d.docs : '') + '</b></div>'; }).join('') + '<div class="xml-item-acao"><button type="button" class="central-status-toggle" onclick="catalogoAlternar()">' + (catalogoCacheDesligado() ? 'Ligar cache dos catálogos' : 'Desligar cache dos catálogos (teste)') + '</button></div></div>';
 }
 
 function catalogoNovoToken() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
@@ -56,6 +56,59 @@ function catalogoAlternar() {
     if (typeof toast === 'function') toast(catalogoCacheDesligado() ? 'Cache dos catálogos desligado. Feche e abra o app.' : 'Cache dos catálogos ligado. Feche e abra o app.');
     if (typeof renderUsoFirebase === 'function') renderUsoFirebase();
 }
+// 2.96.69: LISTA DE ALTERAÇÕES (leandromendonssa). Junto com o token de versão, o documento config/catalogosVersao guarda, por catálogo, uma lista curta e encadeada do que mudou
+// ({ de: token anterior, v: token novo, ids: [gravados], del: [apagados] }). Um aparelho desatualizado percorre a cadeia a partir do SEU token e lê só esses
+// documentos (apagados saem da cópia), em vez de baixar a coleção inteira. Se a cadeia não cobrir o intervalo, ou qualquer coisa fizer dúvida, baixa tudo como antes.
+const CATALOGO_LOG_MAX_ENTRADAS = 40, CATALOGO_LOG_MAX_IDS = 600;
+function catalogoPodarLog(log) {
+    log = log.slice(-CATALOGO_LOG_MAX_ENTRADAS);
+    let n = log.reduce((a, e) => a + (e.ids || []).length + (e.del || []).length, 0);
+    while (log.length > 1 && n > CATALOGO_LOG_MAX_IDS) { const e = log.shift(); n -= (e.ids || []).length + (e.del || []).length; }
+    return log;
+}
+async function catalogoDelta(nome, col, reg, versoes, versaoSrv) {
+    try {
+        const log = versoes && versoes['log_' + nome];
+        if (!Array.isArray(log) || !log.length || !reg || !reg.versao || !versaoSrv) return null;
+        let cur = reg.versao, guarda = 0; const estado = new Map();
+        while (cur !== versaoSrv && guarda++ < CATALOGO_LOG_MAX_ENTRADAS + 5) {
+            const e = log.find(x => x && x.de === cur); if (!e || !e.v) return null;
+            (e.ids || []).forEach(id => estado.set(id, false)); (e.del || []).forEach(id => estado.set(id, true));   // o último estado de cada documento vale (apagado depois de gravado = apagado)
+            cur = e.v;
+        }
+        if (cur !== versaoSrv || estado.size > CATALOGO_LIMITE_DOCS) return null;
+        const mapa = new Map(reg.docs); let lidos = 0; const lista = [...estado.entries()];
+        for (let i = 0; i < lista.length; i += 20) {
+            await Promise.all(lista.slice(i, i + 20).map(async ([id, apagou]) => {
+                if (apagou) { mapa.delete(id); return; }
+                const d = await col.doc(id).get(); lidos++;
+                if (d.exists) mapa.set(id, d.data()); else mapa.delete(id);
+            }));
+        }
+        return { mapa, lidos, mudaram: estado.size };
+    } catch (e) { console.warn('Catálogo', nome, '— atualização só do que mudou falhou, baixa tudo:', e && (e.code || e.message)); return null; }
+}
+// Grava o token novo e acrescenta a entrada na lista, numa transação (a cadeia não se quebra se dois aparelhos gravarem juntos).
+// ids = Map(id→apagou) ou null (gravação grande: zera a lista, os outros aparelhos baixam tudo). Devolve o token que estava no servidor antes.
+async function catalogoPublicarVersao(nome, versaoNova, ids) {
+    const ref = catalogoVersaoRef(); let anterior;
+    try {
+        await firestore.runTransaction(async tx => {
+            const d = await tx.get(ref), atual = d.exists ? d.data() : {};
+            anterior = atual[nome];
+            let log = Array.isArray(atual['log_' + nome]) ? atual['log_' + nome].slice() : [];
+            if (ids && anterior) {
+                const l = [...ids.entries()];
+                log.push({ de: anterior, v: versaoNova, ids: l.filter(x => !x[1]).map(x => x[0]), del: l.filter(x => x[1]).map(x => x[0]) });
+                log = catalogoPodarLog(log);
+            } else log = [];
+            tx.set(ref, { [nome]: versaoNova, ['log_' + nome]: log }, { merge: true });
+        });
+    } catch (e) {   // transação indisponível: grava só o token (a lista fica quebrada de propósito, os outros baixam tudo — nunca fica errado)
+        await ref.set({ [nome]: versaoNova, ['log_' + nome]: [] }, { merge: true }); anterior = undefined;
+    }
+    return anterior;
+}
 function catalogoOnSnapshot(nome, col, cb, errCb) {
     if (catalogoCacheDesligado()) { catalogoDiagSet(nome, { como: 'normal', docs: null, erro: 'cache desligado por você' }); return col.onSnapshot(cb, errCb); }
     let ativo = true, escutaNormal = null;
@@ -83,6 +136,16 @@ function catalogoOnSnapshot(nome, col, cb, errCb) {
             if (!ativo) return;
             const versaoSrv = versoes ? versoes[nome] : undefined;
             if (reg && (!versoes || versaoSrv === reg.versao)) return;   // cópia vale (ou sem rede: fica com ela)
+            if (reg && versoes && versaoSrv !== undefined) {         // 2.96.69: só o que mudou desde o meu token
+                const dl = await catalogoDelta(nome, col, reg, versoes, versaoSrv);
+                if (!ativo) return;
+                if (dl) {
+                    try { await catalogoGravar({ nome, uid, versao: versaoSrv, em: reg.em, docs: [...dl.mapa.entries()] }); } catch (e) { catalogoDiagSet(nome, { erro: 'cópia local não gravou: ' + (e && (e.name || e.message)) }); }
+                    catalogoEstado[nome] = { mapa: dl.mapa, cb, col, versao: versaoSrv, em: reg.em, uid };
+                    entregar(dl.mapa, 'delta', { lidos: dl.lidos, mudaram: dl.mudaram });
+                    return;
+                }
+            }
             let versao = versaoSrv;
             if (versao === undefined) {                             // primeira vez: precisa conseguir gravar a versão; se não der, não usa o cache
                 versao = catalogoNovoToken();
@@ -120,11 +183,11 @@ function catalogoAlterado(nome, itens) {
 }
 async function catalogoProcessar(nome, ids) {
     const uid = uidAtualCache(), est = catalogoEstado[nome], col = firestore.collection(nome);
-    let mapa = est ? est.mapa : null, em = est ? est.em : Date.now();
+    let mapa = est ? est.mapa : null, em = est ? est.em : Date.now(), regLocal = null;
     if (!mapa) {                                        // catálogo não foi carregado nesta sessão: ajusta a cópia guardada, se houver
         let reg = null; try { reg = await catalogoLer(nome); } catch (e) { reg = null; }
-        if (!reg || reg.uid !== uid) { try { await catalogoVersaoRef().set({ [nome]: catalogoNovoToken() }, { merge: true }); } catch (e) { } return; }
-        mapa = new Map(reg.docs); em = reg.em;
+        if (!reg || reg.uid !== uid) { try { await catalogoPublicarVersao(nome, catalogoNovoToken(), null); } catch (e) { } return; }
+        mapa = new Map(reg.docs); em = reg.em; regLocal = reg;
     }
     if (ids.size > CATALOGO_LIMITE_DOCS) {
         const snap = await col.get(); mapa = new Map(snap.docs.map(d => [d.id, d.data()])); em = Date.now();
@@ -138,12 +201,18 @@ async function catalogoProcessar(nome, ids) {
             }));
         }
     }
-    const versao = catalogoNovoToken();
-    try { await catalogoVersaoRef().set({ [nome]: versao }, { merge: true }); }
+    const versao = catalogoNovoToken(), grande = ids.size > CATALOGO_LIMITE_DOCS;
+    let anterior;
+    try { anterior = await catalogoPublicarVersao(nome, versao, grande ? null : ids); }
     catch (e) { catalogoDiagSet(nome, { erro: 'versão não gravou: ' + (e && e.code) }); try { await catalogoGravar({ nome, uid, versao: null, em: 0, docs: [] }); } catch (e2) { } return; }
     if (catalogoVersoesPromessa) catalogoVersoesPromessa = catalogoVersoesPromessa.then(v => ({ ...(v || {}), [nome]: versao }));
-    try { await catalogoGravar({ nome, uid, versao, em, docs: [...mapa.entries()] }); } catch (e) { console.warn('Catálogo: cópia local de', nome, e && e.message); }
-    if (est) { est.mapa = mapa; est.versao = versao; catalogoDiagInc(nome, 'entregas'); catalogoDiagInc(nome, 'porEscrita'); try { est.cb(catalogoSnapshot(mapa)); } catch (e) { console.error('Catálogo', nome, '— erro ao exibir:', e); } }
+    // Só carimba o token novo na cópia se ela estava em dia (token igual ao do servidor antes desta gravação). Cópia atrasada guarda o token antigo:
+    // na próxima abertura a lista de alterações traz o que faltou (e o que ela mesma gravou é lido de novo, sem prejuízo).
+    const meuToken = est ? est.versao : (regLocal ? regLocal.versao : null);
+    const emDia = grande || (anterior !== undefined && meuToken === anterior);
+    const versaoLocal = emDia ? versao : meuToken;
+    try { await catalogoGravar({ nome, uid, versao: versaoLocal, em, docs: [...mapa.entries()] }); } catch (e) { console.warn('Catálogo: cópia local de', nome, e && e.message); }
+    if (est) { est.mapa = mapa; est.versao = versaoLocal; catalogoDiagInc(nome, 'entregas'); catalogoDiagInc(nome, 'porEscrita'); try { est.cb(catalogoSnapshot(mapa)); } catch (e) { console.error('Catálogo', nome, '— erro ao exibir:', e); } }
 }
 function catalogoDoCaminho(ref) {
     try { const p = String(ref.path || '').split('/'); return CATALOGOS.includes(p[0]) && p.length === 2 ? { nome: p[0], id: p[1] } : null; } catch (e) { return null; }
@@ -212,4 +281,4 @@ function catalogoRelatorioTexto() {
     return L.join('\n');
 }
 try { if (window.firebase && firebase.firestore) catalogoInstalarEscritas(firebase.firestore); } catch (e) { console.warn('Cache de catálogos: gravações não monitoradas:', e); }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/44-catalogo-cache.js'] = '2.55.10';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/44-catalogo-cache.js'] = '2.96.69';

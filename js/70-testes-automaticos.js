@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.68', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.69', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2046,4 +2046,18 @@ teste('Importar novos', 'pacote com vários pedidos entra pedido por pedido; um 
     } finally { innPedidos = salvo; }
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.68';
+// ---- 2.96.69: lista de alterações do cache dos catálogos
+teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia quebrada e poda', async () => {
+    _ok(typeof catalogoDelta === 'function' && typeof catalogoPodarLog === 'function', 'funções ausentes');
+    const col = { doc: id => ({ get: async () => (id === 'nao' ? { exists: false } : { exists: true, data: () => ({ id, novo: 1 }) }) }) };
+    const reg = { versao: 'T1', docs: [['a', { x: 1 }], ['b', { x: 2 }], ['c', { x: 3 }]] };
+    const versoes = { xmlTeste: 'T3', log_xmlTeste: [{ de: 'T1', v: 'T2', ids: ['a', 'nao'], del: [] }, { de: 'T2', v: 'T3', ids: [], del: ['b'] }] };
+    const r = await catalogoDelta('xmlTeste', col, reg, versoes, 'T3');
+    _ok(r && r.lidos === 2 && r.mapa.get('a').novo === 1 && !r.mapa.has('b') && !r.mapa.has('nao') && r.mapa.get('c').x === 3, 'delta: ' + JSON.stringify(r && [r.lidos, [...r.mapa.keys()]]));
+    _ok((await catalogoDelta('xmlTeste', col, { ...reg, versao: 'T9' }, versoes, 'T3')) === null, 'cadeia que não cobre: baixa tudo');
+    _ok((await catalogoDelta('xmlTeste', col, reg, { xmlTeste: 'T3' }, 'T3')) === null, 'sem lista: baixa tudo');
+    const longo = Array.from({ length: 60 }, (_, i) => ({ de: 'k' + i, v: 'k' + (i + 1), ids: ['i' + i], del: [] }));
+    _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
+});
+
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.69';

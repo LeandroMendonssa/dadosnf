@@ -4,6 +4,18 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.68', nome: 'Reenvio de arquivos que ficaram na versão antiga no GitHub', status: 'concluida', data: '20/12/2026 às 22:40',
+        novidades: [
+            'O aviso "Atualização incompleta" mostrou três arquivos desatualizados no repositório: js/76-importar-novos.js e js/60-novos-finalizados.js (ficaram na 2.96.65, e eram da 2.96.66) e js/05-listeners-dados.js (ficou na 2.96.51, e era da 2.96.57). Este pacote leva os três na versão certa.',
+            'Com isso voltam a valer: a comparação do "Varrer novos" com as cotações do app (2.96.66), o aviso/fechamento automático de janelas do SmartCompras e a pausa sem internet (2.96.65), e a proteção que recarrega sozinho quando um arquivo não carrega (2.96.57).',
+            'Nenhuma função nova: é só colocar no repositório os arquivos que faltavam.'
+        ],
+        implementado: ['Reenvio de js/05-listeners-dados.js, js/60-novos-finalizados.js e js/76-importar-novos.js (conteúdo já existente, agora com o carimbo da versão nova)'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/05-listeners-dados.js', 'js/14-historico-mudancas.js', 'js/60-novos-finalizados.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js', 'js/76-importar-novos.js'],
+        mudou: ['Três arquivos do repositório atualizados para a versão certa'],
+        testar: ['Depois de atualizar e recarregar, o aviso "Atualização incompleta" não deve voltar', 'Na lista de Finalizados do SmartCompras, tocar em Varrer novos: deve abrir a janelinha do app e sugerir só os pedidos sem cotação']
+    },
+    {
         numero: '2.96.67', nome: 'Organização dos nomes: cada arquivo de js/ com número exclusivo', status: 'concluida', data: '20/12/2026 às 09:00',
         novidades: [
             'Três pares de arquivos dividiam o mesmo número (58, 60 e 61). Agora cada arquivo tem número próprio: 58-assistente-associacoes → 77-assistente-associacoes, 60-instalacao-app → 78-instalacao-app, 61-cotacao-leve → 79-cotacao-leve.',
@@ -4758,4 +4770,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.68';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.69';

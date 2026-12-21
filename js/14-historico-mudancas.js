@@ -16,16 +16,18 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.68', nome: 'Reenvio de arquivos que ficaram na versão antiga no GitHub', status: 'atual', data: '20/12/2026 às 22:40',
+        numero: '2.96.69', nome: 'Cache dos catálogos: lista de alterações (só lê o que mudou)', status: 'atual', data: '21/12/2026 às 00:10',
         novidades: [
-            'O aviso "Atualização incompleta" mostrou três arquivos desatualizados no repositório: js/76-importar-novos.js e js/60-novos-finalizados.js (ficaram na 2.96.65, e eram da 2.96.66) e js/05-listeners-dados.js (ficou na 2.96.51, e era da 2.96.57). Este pacote leva os três na versão certa.',
-            'Com isso voltam a valer: a comparação do "Varrer novos" com as cotações do app (2.96.66), o aviso/fechamento automático de janelas do SmartCompras e a pausa sem internet (2.96.65), e a proteção que recarrega sozinho quando um arquivo não carrega (2.96.57).',
-            'Nenhuma função nova: é só colocar no repositório os arquivos que faltavam.'
+            'Quando um aparelho grava num cadastro em cache (produtos, fornecedores, associações, exceções de XML), o app agora também registra no documento de versão QUAIS documentos mudaram (gravados e apagados), numa lista curta e encadeada, dentro de uma transação.',
+            'Um aparelho com a cópia antiga percorre essa lista a partir do seu token e lê SÓ os documentos que mudaram; os apagados saem da cópia (não ressuscitam). Antes, qualquer alteração fazia cada outro aparelho baixar o cadastro inteiro (ex.: 1.073 leituras do xmlExcecoes por uma exceção aprendida).',
+            'Se a lista não cobrir o intervalo, se mais de 300 documentos mudaram ou se algo falhar, baixa tudo como antes. Nada deixa de funcionar.',
+            'Cópia atrasada que também grava não carimba mais o token novo (antes podia ficar sem ver o que outro aparelho gravou); ela guarda o token antigo e se atualiza pela lista na próxima abertura.',
+            'Em Mais > Uso do Firebase, o cache dos catálogos mostra "cópia local + só o que mudou · N leitura(s)" quando usa a lista.'
         ],
-        implementado: ['Reenvio de js/05-listeners-dados.js, js/60-novos-finalizados.js e js/76-importar-novos.js (conteúdo já existente, agora com o carimbo da versão nova)'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/05-listeners-dados.js', 'js/14-historico-mudancas.js', 'js/60-novos-finalizados.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js', 'js/76-importar-novos.js'],
-        mudou: ['Três arquivos do repositório atualizados para a versão certa'],
-        testar: ['Depois de atualizar e recarregar, o aviso "Atualização incompleta" não deve voltar', 'Na lista de Finalizados do SmartCompras, tocar em Varrer novos: deve abrir a janelinha do app e sugerir só os pedidos sem cotação']
+        implementado: ['js/44: catalogoDelta, catalogoPublicarVersao (transação), catalogoPodarLog; leitor tenta a lista antes do download completo; diagnóstico mostra "delta"', 'js/70: teste da lista de alterações (cadeia, apagados, cadeia quebrada)'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/44-catalogo-cache.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Aparelho desatualizado lê só o que mudou nos cadastros em cache, em vez da coleção inteira'],
+        testar: ['Num aparelho, abrir o app (copia local); no outro, aprender/gravar uma exceção de XML ou associação; voltar ao primeiro e abrir: Mais > Uso do Firebase deve mostrar "cópia local + só o que mudou" com poucas leituras', 'Conferir que o item gravado no outro aparelho aparece, e que um item apagado não volta', 'Medir num dia de trabalho pesado e comparar com o pico de 64.692 leituras de 15/12']
     },
 ];
 
@@ -37,11 +39,11 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.68',
-    'index.html': '2.96.68',
-    'style.css': '2.96.68',
-    'js/14-historico-mudancas.js': '2.96.68',
+    'index.html': '2.96.69',
+    'style.css': '2.96.69',
+    'js/14-historico-mudancas.js': '2.96.69',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.68',
+    'js/70-testes-automaticos.js': '2.96.69',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.58',
@@ -108,7 +110,7 @@ const HISTORICO_ARQUIVOS = {
     'js/57-primeira-entrada.js': '2.55.12',
     'js/58-fila-cota.js': '2.55.12',
     'avisos/worker-avisos.js': '2.55.11',
-    'js/44-catalogo-cache.js': '2.55.10',
+    'js/44-catalogo-cache.js': '2.96.69',
     'js/46-uso-aparelhos.js': '2.54.0',
     'js/54-acoes-telas.js': '2.96.61',
     'js/02-layout-setup.js': '2.96.18',
@@ -120,8 +122,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.61',
-    'sw.js': '2.96.68',
-    'js/74-historico-legado.js': '2.96.68',
+    'sw.js': '2.96.69',
+    'js/74-historico-legado.js': '2.96.69',
 };
 
 // ===================================================================
@@ -651,4 +653,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.68';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.69';
