@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.72', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.73', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2046,6 +2046,44 @@ teste('Importar novos', 'pacote com vários pedidos entra pedido por pedido; um 
     } finally { innPedidos = salvo; }
 });
 
+// ---- 2.96.73: auditoria sem repetição (uma ocorrência por fato)
+function _cenarioAudit(qCot, pCot, qNf, vNf) {
+    const ctx = cenarioCancelarNf();
+    dupExcluida = () => false;
+    listaCotacoes[0].itens[0].quantidade = String(qCot); listaCotacoes[0].itens[0].precoUnitario = String(pCot);
+    listaNfsProcessadas[0].itens[0].quantidade = qNf; listaNfsProcessadas[0].itens[0].valorUnitario = vNf;
+    return ctx;
+}
+teste('Auditoria sem repetição', 'caixa fechada (total fecha, razão não inteira) vira UMA ocorrência de unidade, não quantidade + valor', () => {
+    const ctx = _cenarioAudit(100, '10,00', 40, 25);
+    try {
+        const it = _compararFontesPedidoCalc('1770').find(x => x.codProduto === '144');
+        const tipos = it.divergencias.map(d => d.tipo).join(',');
+        _ok(tipos === 'unidade_diferente' && it.divergencias[0].fator === 2.5 && !it.divergencias[0].aplicado, 'tipos: ' + tipos);
+    } finally { restaurarCancelarNf(ctx); }
+});
+teste('Auditoria sem repetição', 'diferença real de quantidade/valor (razão pequena) continua como divergência', () => {
+    const ctx = _cenarioAudit(100, '10,00', 99, 10.1);
+    try {
+        const tipos = _compararFontesPedidoCalc('1770').find(x => x.codProduto === '144').divergencias.map(d => d.tipo).sort().join(',');
+        _ok(tipos === 'quantidade_cotada_nf,valor_cotado_nf', 'tipos: ' + tipos);
+    } finally { restaurarCancelarNf(ctx); }
+});
+teste('Auditoria sem repetição', 'fator confirmado em outro pedido só vale se a conversão fecha a quantidade', () => {
+    const ctx = _cenarioAudit(200, '0,0694', 4, 3.47);
+    try {
+        listaCotacoes.push({ pedido: '1700', origem: 'CTI', fornecedores: [], itens: [{ codProduto: '144', cnpjFornecedor: CNPJ_CANCELAR_TESTE, quantidade: '100' }], fatorUnidadePorItem: { '144': { cotNf: 50 } } });
+        let it = _compararFontesPedidoCalc('1770').find(x => x.codProduto === '144');
+        _ok(!it.divergencias.some(d => d.tipo === 'quantidade_cotada_nf') && it.divergencias.some(d => d.tipo === 'unidade_diferente' && d.aplicado && d.herdadoDe === '1700'), 'fecha: ' + it.divergencias.map(d => d.tipo + (d.herdadoDe ? ':' + d.herdadoDe : '')).join(','));
+        listaNfsProcessadas[0].itens[0].quantidade = 5;
+        it = _compararFontesPedidoCalc('1770').find(x => x.codProduto === '144');
+        _ok(it.divergencias.some(d => d.tipo === 'quantidade_cotada_nf') && !it.divergencias.some(d => d.herdadoDe), 'não fecha: ' + it.divergencias.map(d => d.tipo).join(','));
+    } finally { restaurarCancelarNf(ctx); }
+});
+teste('Auditoria sem repetição', 'texto do fator: inteiro, 1/n e decimal', () => {
+    _ok(textoFatorUnidade(50) === '50' && textoFatorUnidade(0.02) === '1/50' && textoFatorUnidade(2.5) === '2,5' && textoFatorUnidade(0.4) === '0,4', [textoFatorUnidade(50), textoFatorUnidade(0.02), textoFatorUnidade(2.5), textoFatorUnidade(0.4)].join('|'));
+});
+
 // ---- 2.96.72: NF repetida no relatório do ERP / na relação
 teste('NF repetida', 'relatório: linhas iguais (mesmo não consecutivas ou com Documento diferente) viram uma nota só', () => {
     _ok(typeof juntarNotasIguaisDoRelatorioErp === 'function', 'função ausente');
@@ -2136,4 +2174,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.72';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.73';

@@ -120,9 +120,9 @@ function renderCentralAuditoria() {
         if (o.estado === 'relatada' && o.item.relatadoManual) acoes.push(`<button type="button" class="central-status-toggle" onclick="desfazerRelatoOcorrenciaItem('${p}','${c}')">Voltar para em aberto</button>`);
         if (o.estado === 'excluida') acoes.push(`<button type="button" class="central-status-toggle" onclick="restaurarOcorrenciaItem('${p}','${c}')">Restaurar</button>`);
         else acoes.push(`<button type="button" class="central-status-toggle is-danger" onclick="descartarOcorrenciaItem('${p}','${c}')">Excluir</button>`);
-        const sugHTML = sug ? `<div class="aud-sug"><b>Parece só diferença de unidade.</b> Quantidade e valor mudaram em proporção inversa e o total fecha. Se ${sug.par === 'nf_erp' ? '1 un. do ERP' : '1 un. da NF'} = ${sug.fator >= 1 ? sug.fator : '1/' + Math.round(1 / sug.fator)} ${sug.par === 'nf_erp' ? 'da NF' : 'da cotação'}, não há divergência real.
-            <div class="xml-item-acao"><button type="button" class="central-status-toggle" onclick="audAplicarFator('${p}','${c}','${sug.par}',${sug.fator})">Aplicar fator ${sug.fator >= 1 ? sug.fator : '1/' + Math.round(1 / sug.fator)}</button></div></div>` : '';
-        const aplicadaHTML = aplicada ? `<div class="aud-sug ok"><b>Fator ${aplicada.fator >= 1 ? aplicada.fator : '1/' + Math.round(1 / aplicada.fator)} aplicado.</b> Vale para este produto nas próximas NFs.
+        const sugHTML = sug ? `<div class="aud-sug"><b>Parece só diferença de unidade.</b> Quantidade e valor mudaram em proporção inversa e o total fecha. Se ${sug.par === 'nf_erp' ? '1 un. do ERP' : '1 un. da NF'} = ${textoFatorUnidade(sug.fator)} ${sug.par === 'nf_erp' ? 'da NF' : 'da cotação'}, não há divergência real.
+            <div class="xml-item-acao"><button type="button" class="central-status-toggle" onclick="audAplicarFator('${p}','${c}','${sug.par}',${sug.fator})">Aplicar fator ${textoFatorUnidade(sug.fator)}</button></div></div>` : '';
+        const aplicadaHTML = aplicada ? `<div class="aud-sug ok"><b>Fator ${textoFatorUnidade(aplicada.fator)} aplicado.</b> Vale para este produto nas próximas NFs.
             <div class="xml-item-acao"><button type="button" class="central-status-toggle" onclick="audAplicarFator('${p}','${c}','${aplicada.par}',null)">Desfazer fator</button></div></div>` : '';
         const detalhe = aberto ? `<div class="aud-detalhe">
             ${sugHTML}${aplicadaHTML}
@@ -203,4 +203,4 @@ async function exportarDivergenciasPedido(pedido) {
 });
 
 // leandromendonssa
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/39-central-auditoria.js'] = '2.96.37';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/39-central-auditoria.js'] = '2.96.73';

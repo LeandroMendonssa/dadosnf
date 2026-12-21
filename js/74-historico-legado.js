@@ -4,6 +4,19 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.72', nome: 'NF repetida ao importar o relatório do ERP: agora é mesclada', status: 'concluida', data: '21/12/2026 às 17:10',
+        novidades: [
+            'Ao ler o relatório do ERP, a mesma NF repetida (mesmo número, série, fornecedor, valor e vencimento) vira UMA nota só, mesmo que as linhas venham separadas ou com Documento diferente. A nota mostra o aviso "aparece N vezes no relatório: foram juntadas". Valor ou vencimento diferentes continuam como notas separadas.',
+            'Na prévia da importação, uma linha repetida aparece marcada "Repetida neste relatório", bloqueada e desmarcada. "Marcar todas" não reativa mais linha bloqueada.',
+            'Na confirmação da importação há uma barreira final: se ainda assim houver NF repetida entre as marcadas, só a primeira é criada e o aviso diz quantas foram ignoradas.',
+            'Repasse de NF: quando já existem notas repetidas na relação (como as 4 notas da NF 31895), aparece o aviso "N nota(s) repetida(s) na relação" com o botão Mesclar. Ele mostra o que vai sair, mantém a nota ligada à NF/ERP (ou a mais adiantada, ou a mais antiga) e apaga as outras. Notas já enviadas não entram.'
+        ],
+        implementado: ['js/18: juntarNotasIguaisDoRelatorioErp ao final de parseRelatorioERP', 'js/19: prévia marca repetida no relatório; Marcar todas respeita bloqueio; barreira final em confirmarImportacaoLote', 'js/06: gruposNotasRepetidas, aviso e mesclarNotasRepetidas', 'index.html/style.css: aviso no Repasse no mesmo padrão do aviso de recursos', 'js/70: dois testes novos'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/06-exportar-pdf.js', 'js/14-historico-mudancas.js', 'js/18-erp-fornecedores-spdata.js', 'js/19-erp-reconciliacao.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Importar relatório do ERP não duplica mais a mesma NF', 'Botão Mesclar para notas repetidas já existentes na relação'],
+        testar: ['Repasse de NF > Para saída: deve aparecer "3 nota(s) repetida(s) na relação" com o botão Mesclar; tocar, conferir a lista e confirmar: deve ficar 1 nota da NF 31895', 'Importar de novo o mesmo relatório: NF 31895 deve vir uma vez só, com o aviso de linhas juntadas (se o relatório tiver repetição)']
+    },
+    {
         numero: '2.96.71', nome: 'Aviso quando a NF ainda não consta no ERP (relação e envio ao financeiro)', status: 'concluida', data: '21/12/2026 às 11:40',
         novidades: [
             'Ao colocar uma NF na relação (Adicionar > Salvar, ou "Enviar para a relação" no Controle de NFs sem ERP), o app confere o relatório do ERP já importado. Se a NF não aparecer lá, abre o aviso "Esta NF não consta no ERP", com a data do último relatório importado e quantos dias faz. Dá para continuar assim mesmo.',
@@ -4811,4 +4824,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.72';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.73';

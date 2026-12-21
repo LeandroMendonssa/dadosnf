@@ -739,6 +739,28 @@ function itemEsperadoNoPedido(codProduto, pedido, nfs) {
     return !viuEscopo;
 }
 
+// 2.96.73: texto do fator (inteiro ou 1/n quando for assim; senão o número em pt-BR) e fator já confirmado em OUTRO pedido.
+function textoFatorUnidade(f) {
+    if (!(f > 0)) return '?';
+    if (f >= 1) return String(Math.round(f * 10000) / 10000).replace('.', ',');
+    const n = 1 / f;
+    return Math.abs(n - Math.round(n)) < 0.01 * n ? '1/' + Math.round(n) : String(Math.round(f * 10000) / 10000).replace('.', ',');
+}
+// Fator confirmado por você em outro pedido para o MESMO produto e fornecedor (o mais recente). Só serve de candidato:
+// quem decide é a conta do item — o fator só vale no pedido atual se a conversão FECHA a quantidade. // leandromendonssa
+function fatorConfirmadoOutroPedido(pedido, codProduto, cnpjFornecedor) {
+    const chave = normalizarCnpj(cnpjFornecedor); if (!codProduto || !chave) return null;
+    let melhor = null;
+    (listaCotacoes || []).forEach(c => {
+        if (c.pedido === pedido) return;
+        const f = (c.fatorUnidadePorItem || {})[codProduto]; if (!f) return;
+        if (!(c.itens || []).some(it => it.codProduto === codProduto && normalizarCnpj(it.cnpjFornecedor) === chave)) return;
+        const cotNf = Number(f.cotNf) > 0 ? Number(f.cotNf) : null, nfErp = Number(f.nfErp) > 0 ? Number(f.nfErp) : null;
+        if (!cotNf && !nfErp) return;
+        if (!melhor || (parseInt(c.pedido, 10) || 0) > (parseInt(melhor.de, 10) || 0)) melhor = { de: c.pedido, cotNf, nfErp };
+    });
+    return melhor;
+}
 function compararFontesPedido(pedido, opcoes) {
     if (_memoComparacao && !opcoes) {
         const k = String(pedido);
@@ -815,8 +837,15 @@ function _compararFontesPedidoCalc(pedido, opcoes) {
         // 2.19.0: fatores de unidade confirmados por você neste item (cotacao.fatorUnidadePorItem[cod] = {cotNf, nfErp}).
         //   cotNf: 1 un. da NF = cotNf un. da cotação (ex.: pacote c/50 → 50) · nfErp: 1 un. do ERP = nfErp un. da NF (ex.: ERP em unidade, NF em frasco → 0,001).
         const fatoresUn = (cotacao.fatorUnidadePorItem || {})[itemCotacao.codProduto] || {};
-        const fCot = Number(fatoresUn.cotNf) > 0 ? Number(fatoresUn.cotNf) : 1;
-        const fErp = Number(fatoresUn.nfErp) > 0 ? Number(fatoresUn.nfErp) : 1;
+        let fCot = Number(fatoresUn.cotNf) > 0 ? Number(fatoresUn.cotNf) : 1;
+        let fErp = Number(fatoresUn.nfErp) > 0 ? Number(fatoresUn.nfErp) : 1;
+        // 2.96.73: fator confirmado em outro pedido (mesmo produto + fornecedor) vale aqui SÓ se a conversão fecha a quantidade; senão a divergência aparece como antes.
+        let herdadoDe = null, fatorHerdadoErpCandidato = null, herdadoErpDe = null;
+        if (!(Number(fatoresUn.cotNf) > 0) || !(Number(fatoresUn.nfErp) > 0)) {
+            const herd = fatorConfirmadoOutroPedido(pedido, itemCotacao.codProduto, itemCotacao.cnpjFornecedor);
+            if (herd && herd.cotNf && herd.cotNf !== 1 && !(Number(fatoresUn.cotNf) > 0) && quantidadeFaturada !== null && Math.abs(Number(itemCotacao.quantidade) - quantidadeFaturada * herd.cotNf) < 0.01) { fCot = herd.cotNf; herdadoDe = herd.de; }
+            if (herd) fatorHerdadoErpCandidato = herd;
+        }
         const marcaRelatado = (cotacao.relatadosPorItem || {})[itemCotacao.codProduto] || null;
         const marcaDescartado = (cotacao.descartadosPorItem || {})[itemCotacao.codProduto] || null;
 
@@ -835,6 +864,8 @@ function _compararFontesPedidoCalc(pedido, opcoes) {
             : entradasErpDoItem;
         const itensErp = codigoSpData ? entradasErpComparaveis.flatMap(e => (e.itens || []).filter(it => it.codigoSpData === codigoSpData)) : [];
         const quantidadeLancada = itensErp.length ? itensErp.reduce((s, it) => s + it.quantidade, 0) : null;
+        if (fatorHerdadoErpCandidato && fatorHerdadoErpCandidato.nfErp && fatorHerdadoErpCandidato.nfErp !== 1 && !(Number(fatoresUn.nfErp) > 0) && quantidadeLancada !== null && quantidadeFaturada !== null
+            && Math.abs(quantidadeFaturada - quantidadeLancada * fatorHerdadoErpCandidato.nfErp) < 0.001) { fErp = fatorHerdadoErpCandidato.nfErp; herdadoErpDe = fatorHerdadoErpCandidato.de; }
         const quantidadeLancadaEq = quantidadeLancada === null ? null : quantidadeLancada * fErp; // na unidade da NF
 
         const divergencias = [];
@@ -883,7 +914,7 @@ function _compararFontesPedidoCalc(pedido, opcoes) {
             // comparáveis, então essas duas divergências não são geradas.
             const ignoraUnidade = !!(codigoSpData && (listaProdutosSpData.find(pr => pr.codigo === codigoSpData) || {}).ignorarDivergenciaUnidade);
             const qNf = quantidadeFaturada * fCot, qNfConv = quantidadeFaturadaConvertida * fCot; // 2.19.0: NF já na unidade da cotação (fator confirmado)
-            const bateDireto = ignoraUnidade || Number(itemCotacao.quantidade) === qNf;
+            const bateDireto = ignoraUnidade || Math.abs(Number(itemCotacao.quantidade) - qNf) < 0.001;   // 2.96.73: sem falso positivo por arredondamento de decimal
             const bateConvertido = Math.abs(Number(itemCotacao.quantidade) - qNfConv) < 0.01;
             const qtdCotadaNum = Number(itemCotacao.quantidade);
             cobertura = (bateDireto || bateConvertido || !Number.isFinite(qtdCotadaNum) || qNf > qtdCotadaNum || qNfConv > qtdCotadaNum) ? 'nf_completa' : 'nf_parcial';
@@ -934,7 +965,9 @@ function _compararFontesPedidoCalc(pedido, opcoes) {
             const idxQ = divergencias.findIndex(d => d.tipo === 'quantidade_cotada_nf'), idxV = divergencias.findIndex(d => d.tipo === 'valor_cotado_nf');
             if (idxQ >= 0 && idxV >= 0) {
                 const qCot = Number(itemCotacao.quantidade), pCot = parseFloat(itemCotacao.precoUnitario);
-                const totalCot = qCot * pCot, fSug = razaoLimpa(qCot / quantidadeFaturada);
+                const totalCot = qCot * pCot, razaoQ = qCot / quantidadeFaturada;
+                // 2.96.73: o TOTAL fecha mas a razão não é inteira (caixa fechada fora do molde): continua sendo UMA ocorrência de unidade, para ciência, e não quantidade + valor separados.
+                const fSug = razaoLimpa(razaoQ) || ((razaoQ > 0 && Number.isFinite(razaoQ) && Math.max(razaoQ, 1 / razaoQ) >= 2) ? Math.round(razaoQ * 10000) / 10000 : null);
                 if (fSug && Number.isFinite(totalCot) && Math.abs(totalCot - totalNfItens) <= Math.max(0.5, totalCot * 0.005)) {
                     divergencias.splice(Math.max(idxQ, idxV), 1); divergencias.splice(Math.min(idxQ, idxV), 1);
                     divergencias.push({ tipo: 'unidade_diferente', par: 'cotacao_nf', nome, fator: fSug, quantidadeCotada: qCot, quantidadeFaturada, valorCotado: pCot, valorFaturado: valorUnitarioFaturado, totalCotado: totalCot, totalNf: totalNfItens, nfs: nfsQueFaturaram });
@@ -942,15 +975,16 @@ function _compararFontesPedidoCalc(pedido, opcoes) {
             }
             const idxQe = divergencias.findIndex(d => d.tipo === 'quantidade_nf_erp'), idxVe = divergencias.findIndex(d => d.tipo === 'valor_nf_erp');
             if (idxQe >= 0 && idxVe >= 0) {
-                const dv = divergencias[idxVe], fSugE = razaoLimpa(quantidadeFaturada / quantidadeLancada);
+                const dv = divergencias[idxVe], razaoE = quantidadeFaturada / quantidadeLancada;
+                const fSugE = razaoLimpa(razaoE) || ((razaoE > 0 && Number.isFinite(razaoE) && Math.max(razaoE, 1 / razaoE) >= 2) ? Math.round(razaoE * 10000) / 10000 : null);   // 2.96.73: idem, NF × ERP
                 if (fSugE && Math.abs(dv.valorTotalNf - dv.valorTotalErp) <= Math.max(0.5, dv.valorTotalNf * 0.005)) {
                     divergencias.splice(Math.max(idxQe, idxVe), 1); divergencias.splice(Math.min(idxQe, idxVe), 1);
                     divergencias.push({ tipo: 'unidade_diferente', par: 'nf_erp', nome, fator: fSugE, quantidadeFaturada, quantidadeLancada, valorUnitarioNf: dv.valorUnitarioNf, valorUnitarioErp: dv.valorUnitarioErp, totalNf: dv.valorTotalNf, totalErp: dv.valorTotalErp, nfs: nfsQueFaturaram });
                 }
             }
             // fator já aplicado: fica o registro (resolvido), com o que foi usado
-            if (fCot !== 1) divergencias.push({ tipo: 'unidade_diferente', par: 'cotacao_nf', aplicado: true, nome, fator: fCot, quantidadeCotada: Number(itemCotacao.quantidade), quantidadeFaturada, totalNf: totalNfItens, nfs: nfsQueFaturaram });
-            if (fErp !== 1 && itensErp.length) divergencias.push({ tipo: 'unidade_diferente', par: 'nf_erp', aplicado: true, nome, fator: fErp, quantidadeFaturada, quantidadeLancada, nfs: nfsQueFaturaram });
+            if (fCot !== 1) divergencias.push({ tipo: 'unidade_diferente', par: 'cotacao_nf', aplicado: true, ...(herdadoDe ? { herdadoDe } : {}), nome, fator: fCot, quantidadeCotada: Number(itemCotacao.quantidade), quantidadeFaturada, totalNf: totalNfItens, nfs: nfsQueFaturaram });
+            if (fErp !== 1 && itensErp.length) divergencias.push({ tipo: 'unidade_diferente', par: 'nf_erp', aplicado: true, ...(herdadoErpDe ? { herdadoDe: herdadoErpDe } : {}), nome, fator: fErp, quantidadeFaturada, quantidadeLancada, nfs: nfsQueFaturaram });
         }
 
         const nomeItemAud = nome;
@@ -1168,7 +1202,7 @@ function textoDivergenciaNatural(div) {
         }
         case 'unidade_diferente': {
             const fmt = v => (Math.round(v * 10000) / 10000).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
-            const fator = div.fator >= 1 ? String(div.fator) : '1/' + Math.round(1 / div.fator);
+            const fator = textoFatorUnidade(div.fator);
             if (div.par === 'nf_erp') return `${div.nome}${div.nfs && div.nfs.length ? ` (NF ${div.nfs.join(', ')})` : ''}: a NF traz ${div.quantidadeFaturada} e o ERP ${div.quantidadeLancada}, mas o total é o mesmo${div.totalNf ? ` (R$ ${fmt(div.totalNf)})` : ''} — só a unidade é diferente (fator ${fator})${div.aplicado ? '. Fator aplicado.' : '.'}`;
             return `${div.nome}${div.nfs && div.nfs.length ? ` (NF ${div.nfs.join(', ')})` : ''}: cotado ${div.quantidadeCotada} un.${div.valorCotado ? ` a R$ ${fmt(div.valorCotado)}` : ''} e faturado ${div.quantidadeFaturada}${div.valorFaturado ? ` a R$ ${fmt(div.valorFaturado)}` : ''}, mas o total é o mesmo${div.totalNf ? ` (R$ ${fmt(div.totalNf)})` : ''} — só a unidade/embalagem é diferente (fator ${fator})${div.aplicado ? '. Fator aplicado.' : '.'}`;
         }
@@ -2106,7 +2140,7 @@ function renderResultadoSalvarNF() {
         return `<div class="xml-item-linha pendente">
         <div class="xml-item-topo"><div class="xml-produto-nome">${escRel(item.nome)}${multiPedidoAtivo() ? ` <span class="xml-item-meta">(Pedido ${p})</span>` : ''}</div></div>
         <div class="xml-item-cotacao">${item.divergencias.filter(d => !d.aplicado).map(d => '• ' + escRel(textoDivergenciaNatural(d))).join('<br>')}</div>
-        <div class="xml-item-acao">${sug ? `<button type="button" class="central-status-toggle" onclick="alterarFatorUnidadeItem('${p}','${c}','${sug.par}',${sug.fator})">Aplicar fator ${sug.fator >= 1 ? sug.fator : '1/' + Math.round(1 / sug.fator)}</button>` : ''}${item.divergencias.some(d => !d.aplicado && d.tipo !== 'unidade_diferente') ? `<button type="button" class="central-status-toggle" onclick="registrarDivergenciaDaComparacao('${p}','${c}')">Gerar auditoria</button>` : ''}${item.divergencias.some(d => d.tipo === 'quantidade_cotada_nf' || d.tipo === 'valor_cotado_nf') && item.codigoSpData ? `<button type="button" class="central-status-toggle" onclick="marcarFalsoPositivoUnidade('${escRel(item.codigoSpData)}')">Falso positivo (unidade)</button>` : ''}</div>
+        <div class="xml-item-acao">${sug ? `<button type="button" class="central-status-toggle" onclick="alterarFatorUnidadeItem('${p}','${c}','${sug.par}',${sug.fator})">Aplicar fator ${textoFatorUnidade(sug.fator)}</button>` : ''}${item.divergencias.some(d => !d.aplicado && d.tipo !== 'unidade_diferente') ? `<button type="button" class="central-status-toggle" onclick="registrarDivergenciaDaComparacao('${p}','${c}')">Gerar auditoria</button>` : ''}${item.divergencias.some(d => d.tipo === 'quantidade_cotada_nf' || d.tipo === 'valor_cotado_nf') && item.codigoSpData ? `<button type="button" class="central-status-toggle" onclick="marcarFalsoPositivoUnidade('${escRel(item.codigoSpData)}')">Falso positivo (unidade)</button>` : ''}</div>
     </div>`; }).join('');
     const revisar = nfSalvaXml && comparacao.some(item => item.divergencias.length > 0)
         ? `<div class="xml-item-acao"><button type="button" class="central-status-toggle" onclick="switchToScreen('screen-auditoria-central','Auditoria'); prepararCentralAuditoria()">Revisar na Auditoria</button></div>` : '';
@@ -2121,4 +2155,4 @@ function marcarFalsoPositivoUnidade(codigoSpData) {
     if (!produto.ignorarDivergenciaUnidade) alternarIgnorarDivergenciaProdutoSpData(codigoSpData);
 }
 function multiPedidoAtivo() { return pedidosAdicionaisXml.length > 0; }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.70';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.73';
