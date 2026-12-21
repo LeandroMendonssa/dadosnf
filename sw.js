@@ -5,7 +5,7 @@
 // precisa entrar no ZIP da atualização (o nome do cache abaixo muda junto com a versão).
 // Regras (2.96.29): HTML, CSS, JS, manifest e ícones abrem pela rede e caem para o cache só quando não há internet. Pedidos com cache:'reload' (o recarregamento forçado do atualizador) sempre
 // vão para a rede. Firebase, CDNs e outros sites nunca passam pelo cache.
-const APP_VERSAO_SW = '2.96.71';
+const APP_VERSAO_SW = '2.96.72';
 const CACHE_NOME = 'dadosnf-shell-' + APP_VERSAO_SW;
 const SHELL_ESSENCIAL = ['./', './index.html', './style.css', './manifest.webmanifest', './icones/icone-192.png', './icones/icone-512.png'];
 self.addEventListener('install', e => {

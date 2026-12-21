@@ -103,7 +103,7 @@ function parseRelatorioERP(textoOriginal) {
         i = j;
     }
 
-    return blocks.map(({ nf, doc, texto: bloco }) => {
+    const notas = blocks.map(({ nf, doc, texto: bloco }) => {
         const avisos = [];
 
         // Fornecedor: código de cadastro no SP Data (útil por si só, e é a
@@ -208,6 +208,27 @@ function parseRelatorioERP(textoOriginal) {
             avisos
         };
     });
+    return juntarNotasIguaisDoRelatorioErp(notas);
+}
+
+// 2.96.72: a mesma NF repetida no relatório (páginas intercaladas, ou Documento diferente) virava várias notas na prévia
+// e depois várias notas no Repasse. NF + série + fornecedor + valor + vencimento iguais = a MESMA nota: fica a 1ª e
+// um aviso diz quantas linhas foram juntadas. Valor ou vencimento diferentes continuam separadas. // leandromendonssa
+function juntarNotasIguaisDoRelatorioErp(notas) {
+    const norm = v => String(v == null ? '' : v).replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+    const vistas = new Map(), saida = [];
+    notas.forEach(n => {
+        const num = typeof normNfNumero === 'function' ? normNfNumero(n.nf) : norm(n.nf);
+        if (!num) { saida.push(n); return; }
+        const valor = typeof valorNfNumerico === 'function' ? valorNfNumerico(n.valor) : n.valor;
+        const chave = [num, norm(n.serie), norm(n.codigoFornecedorSpData) || norm(n.fornecedor), valor, norm(n.vencimento)].join('|');
+        const primeira = vistas.get(chave);
+        if (!primeira) { n.repeticoesNoRelatorio = 1; vistas.set(chave, n); saida.push(n); return; }
+        primeira.repeticoesNoRelatorio++;
+        primeira.avisos = (primeira.avisos || []).filter(x => !/^Esta NF aparece \d+ vezes/.test(x));
+        primeira.avisos.push(`Esta NF aparece ${primeira.repeticoesNoRelatorio} vezes no relatório com os mesmos dados: foram juntadas em uma só nota.`);
+    });
+    return saida;
 }
 
 // ===================================================================
@@ -913,4 +934,4 @@ function vincularEntidadeSelecionada(chave, principalId) {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/18-erp-fornecedores-spdata.js'] = '2.80.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/18-erp-fornecedores-spdata.js'] = '2.96.72';

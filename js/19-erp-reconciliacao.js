@@ -608,6 +608,7 @@ function renderPreviewImportacao() {
         return;
     }
 
+    const _chavesVistasPrevia = new Map();   // 2.96.72: linhas iguais dentro do próprio relatório
     const linhas = notasImportadasPreview.map((nota, idx) => {
         const apelidoEncontrado = encontrarApelidoFornecedor(nota.fornecedor);
         // NF + fornecedor são um dado absoluto: duas notas iguais ativas ao
@@ -617,25 +618,29 @@ function renderPreviewImportacao() {
         // porque reimportar algo já resolvido antes pode ser legítimo.
         const fornecedorExibido = (typeof apelidoEncontrado === 'string' && apelidoEncontrado) || (typeof nota.fornecedor === 'string' && nota.fornecedor) || 'Fornecedor não identificado';
         const duplicata = verificarDuplicidade(fornecedorExibido, nota.nf, nota.valor); // Fase 41: também por nº + valor
-        const duplicataAtiva = !!(duplicata && duplicata.origem === 'pendente'); // Fase 40: tinha que vir DEPOIS de "duplicata" (ReferenceError ao importar o relatório ERP)
+        const _kPrev = [normNfNumero(nota.nf), String(fornecedorExibido).replace(/[^a-zA-Z0-9]/g, '').toUpperCase(), valorNfNumerico(nota.valor), String(nota.vencimento || '')].join('|');
+        const repetidaNoRelatorio = normNfNumero(nota.nf) ? _chavesVistasPrevia.has(_kPrev) : false;
+        if (!repetidaNoRelatorio) _chavesVistasPrevia.set(_kPrev, idx);
+        const duplicataAtiva = !!(duplicata && duplicata.origem === 'pendente') || repetidaNoRelatorio; // Fase 40: tinha que vir DEPOIS de "duplicata" (ReferenceError ao importar o relatório ERP)
         const ignorado = fornecedoresIgnorados.has(fornecedorExibido) || fornecedoresIgnorados.has(nota.fornecedor);
 
         let status = 'novo';
         if (ignorado) status = 'ignorado';
-        else if (duplicata) status = 'duplicata';
+        else if (duplicata || repetidaNoRelatorio) status = 'duplicata';
 
-        return { nota, idx, apelidoEncontrado, fornecedorExibido, duplicata, duplicataAtiva, ignorado, status, recursoSugerido: sugerirRecursoImportacaoErp(nota) };
+        return { nota, idx, apelidoEncontrado, fornecedorExibido, duplicata, duplicataAtiva, ignorado, status, repetidaNoRelatorio, recursoSugerido: sugerirRecursoImportacaoErp(nota) };
     });
 
     const totalNovas = linhas.filter(l => l.status === 'novo').length;
     const totalProcessadas = linhas.length - totalNovas;
 
-    const itensHTML = linhas.map(({ nota, idx, apelidoEncontrado, fornecedorExibido, duplicata, duplicataAtiva, ignorado, status, recursoSugerido }) => {
+    const itensHTML = linhas.map(({ nota, idx, apelidoEncontrado, fornecedorExibido, duplicata, duplicataAtiva, ignorado, status, recursoSugerido, repetidaNoRelatorio }) => {
         const todosAvisos = [...nota.avisos, ...verificacoesNotaErp(nota).map(v => v.texto)]; // 2.11.1: verificações da entrada
         const avisosHTML = todosAvisos.length
             ? `<div class="import-avisos">${todosAvisos.map(a => `<div class="import-aviso"><i class="fa-solid fa-triangle-exclamation"></i> ${escRel(a)}</div>`).join('')}</div>`
             : '';
         const badgeIgnorado = ignorado ? `<div class="import-badge import-badge-ignorado"><i class="fa-solid fa-ban"></i> Fornecedor ignorado — não entra na importação</div>` : '';
+        const badgeRepetida = repetidaNoRelatorio ? `<div class="import-badge"><i class="fa-solid fa-clone"></i> Repetida neste relatório (mesma NF, fornecedor, valor e vencimento) — não entra de novo</div>` : '';
         const badgeDup = !duplicata ? '' : (
             duplicata.origem === 'historico'
                 ? `<div class="import-badge import-badge-historico"><i class="fa-solid fa-box-archive"></i> Já foi arquivada antes${duplicata.nota.dataHistorico ? ` (em ${duplicata.nota.dataHistorico})` : ''}</div>`
@@ -647,9 +652,10 @@ function renderPreviewImportacao() {
         <div class="nota-item import-item" data-import-idx="${idx}" data-status="${status}">
             <label class="import-checkbox-row">
                 <input type="checkbox" class="import-check" data-idx="${idx}" ${status === 'novo' && !duplicataAtiva ? 'checked' : ''} ${duplicataAtiva ? 'disabled' : ''} onchange="atualizarContadorImportacao()">
-                <span>Importar esta nota${nota.parcelas > 1 ? ` (parcelada ${nota.parcelas}x)` : ''}${duplicataAtiva ? ' — bloqueada (NF + fornecedor já pendente)' : ''}</span>
+                <span>Importar esta nota${nota.parcelas > 1 ? ` (parcelada ${nota.parcelas}x)` : ''}${duplicataAtiva ? (repetidaNoRelatorio && !(duplicata && duplicata.origem === 'pendente') ? ' — bloqueada (repetida no relatório)' : ' — bloqueada (NF + fornecedor já pendente)') : ''}</span>
             </label>
             ${badgeIgnorado}
+            ${badgeRepetida}
             ${badgeDup}
             ${badgeApelido}
             <div class="campo"><label>Fornecedor</label><input type="text" class="form-field import-field-forn" data-idx="${idx}" data-original="${escRel(nomeTextoSeguro(nota.fornecedor)).replace(/"/g, '&quot;')}" value="${fornecedorExibido}" onblur="handleEdicaoFornecedorImportacao(this)"></div>
@@ -791,7 +797,7 @@ function selecionarTodasImportacao(marcar) {
     document.querySelectorAll('.import-item').forEach(item => {
         if (item.style.display === 'none') return;
         const chk = item.querySelector('.import-check');
-        if (chk) chk.checked = marcar;
+        if (chk && !chk.disabled) chk.checked = marcar;   // 2.96.72: linha bloqueada por duplicata não reativa
     });
     atualizarContadorImportacao();
 }
@@ -823,6 +829,7 @@ async function confirmarImportacaoLote() {
                 const checklistInicial = Object.keys(checklistDefinition).reduce((acc, key) => ({ ...acc, [key]: false }), {});
                 checklistInicial.tirarFoto = false;
 
+                const _jaCriadas = new Set(); let _ignoradasRepetidas = 0;   // 2.96.72: barreira final contra NF repetida na mesma importação
                 selecionadas.forEach(chk => {
                     const idx = chk.dataset.idx;
                     const fornecedor = document.querySelector(`.import-field-forn[data-idx="${idx}"]`).value.trim().toUpperCase();
@@ -834,6 +841,9 @@ async function confirmarImportacaoLote() {
                     const obs = obsEl ? obsEl.value : '';
 
                     if (!fornecedor) return;
+                    const _kNova = [normNfNumero(nf), fornecedor.replace(/[^a-zA-Z0-9]/g, '').toUpperCase(), valorNfNumerico(valor), vencimento].join('|');
+                    if (normNfNumero(nf) && _jaCriadas.has(_kNova)) { _ignoradasRepetidas++; return; }
+                    _jaCriadas.add(_kNova);
 
                     const novaNotaRef = notasCollection.doc();
                     vinculosErp.push({ idx, notaId: novaNotaRef.id });
@@ -882,7 +892,7 @@ async function confirmarImportacaoLote() {
                     console.error('Erro ao salvar histórico entradasErp:', e);
                 }
 
-                toast(`✓ ${selecionadas.length} nota(s) importada(s) com sucesso!${msgEntradasErp}`);
+                toast(`✓ ${selecionadas.length - _ignoradasRepetidas} nota(s) importada(s) com sucesso!${_ignoradasRepetidas ? ` (${_ignoradasRepetidas} repetida(s) ignorada(s))` : ''}${msgEntradasErp}`);
 
                 notasImportadasPreview = [];
                 document.getElementById('import-preview-container').innerHTML = '';
@@ -894,4 +904,4 @@ async function confirmarImportacaoLote() {
         }
     });
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/19-erp-reconciliacao.js'] = '2.96.24';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/19-erp-reconciliacao.js'] = '2.96.72';

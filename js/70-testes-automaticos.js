@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.71', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.72', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2046,6 +2046,30 @@ teste('Importar novos', 'pacote com vários pedidos entra pedido por pedido; um 
     } finally { innPedidos = salvo; }
 });
 
+// ---- 2.96.72: NF repetida no relatório do ERP / na relação
+teste('NF repetida', 'relatório: linhas iguais (mesmo não consecutivas ou com Documento diferente) viram uma nota só', () => {
+    _ok(typeof juntarNotasIguaisDoRelatorioErp === 'function', 'função ausente');
+    const mk = (nf, doc, valor, venc) => ({ nf, documento: doc, serie: '1', codigoFornecedorSpData: '77', fornecedor: 'BMG', valor, vencimento: venc, avisos: [] });
+    const r = juntarNotasIguaisDoRelatorioErp([mk('31895', 'A', '2.509,20', '13/01/2027'), mk('31911', 'B', '1.387,00', '13/01/2027'), mk('31895', 'C', '2.509,20', '13/01/2027'), mk('31895', 'A', '2.509,20', '13/01/2027'), mk('31895', 'D', '2.509,20', '13/01/2027')]);
+    _ok(r.length === 2 && r[0].nf === '31895' && r[1].nf === '31911', 'devia sobrar 2 notas: ' + r.map(x => x.nf).join(','));
+    _ok(r[0].repeticoesNoRelatorio === 4 && r[0].avisos.some(a => /4 vezes/.test(a)), 'aviso de 4 repetições');
+    const r2 = juntarNotasIguaisDoRelatorioErp([mk('1', 'A', '10,00', '01/01/2027'), mk('1', 'B', '20,00', '01/01/2027')]);
+    _ok(r2.length === 2, 'valor diferente não pode ser juntado');
+});
+teste('NF repetida', 'relação: agrupa repetidas e mantém a ligada ao ERP/NF', () => {
+    _ok(typeof gruposNotasRepetidas === 'function', 'função ausente');
+    const sN = notasPendentes, sE = listaEntradasErp, sP = listaNfsProcessadas;
+    try {
+        const n = (id, extra) => Object.assign({ id, nf: '31895', fornecedor: 'BMG', valor: '2.509,20', vencimento: '13/01/2027', enviada: false, dataCriacao: '2026-12-21T10:0' + id.slice(-1) + ':00Z', checklist: {} }, extra || {});
+        notasPendentes = [n('a1'), n('a2'), n('a3'), n('a4'), { id: 'b1', nf: '31911', fornecedor: 'BMG', valor: '1.387,00', vencimento: '13/01/2027', enviada: false, checklist: {} }, n('a5', { enviada: true })];
+        listaEntradasErp = [{ id: '31895_1', notaVinculadaId: 'a3' }]; listaNfsProcessadas = [];
+        const g = gruposNotasRepetidas();
+        _ok(g.length === 1 && g[0].manter.id === 'a3' && g[0].apagar.length === 3, 'grupo: ' + JSON.stringify(g.map(x => [x.manter.id, x.apagar.map(y => y.id)])));
+        listaEntradasErp = [];
+        _ok(gruposNotasRepetidas()[0].manter.id === 'a1', 'sem ligação mantém a mais antiga');
+    } finally { notasPendentes = sN; listaEntradasErp = sE; listaNfsProcessadas = sP; }
+});
+
 // ---- 2.96.71: aviso "NF não consta no ERP"
 teste('Aviso de NF fora do ERP', 'confere pelo relatório do ERP importado e não bloqueia quando não dá para conferir', async () => {
     _ok(typeof conferirNfNoErp === 'function' && typeof textoAvisoNfForaDoErp === 'function', 'funções ausentes');
@@ -2112,4 +2136,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.71';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.72';

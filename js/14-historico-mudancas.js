@@ -16,17 +16,17 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.71', nome: 'Aviso quando a NF ainda não consta no ERP (relação e envio ao financeiro)', status: 'atual', data: '21/12/2026 às 11:40',
+        numero: '2.96.72', nome: 'NF repetida ao importar o relatório do ERP: agora é mesclada', status: 'atual', data: '21/12/2026 às 17:10',
         novidades: [
-            'Ao colocar uma NF na relação (Adicionar > Salvar, ou "Enviar para a relação" no Controle de NFs sem ERP), o app confere o relatório do ERP já importado. Se a NF não aparecer lá, abre o aviso "Esta NF não consta no ERP", com a data do último relatório importado e quantos dias faz. Dá para continuar assim mesmo.',
-            'Se o último relatório tem 2 dias ou mais, o aviso diz que ele pode estar desatualizado e pede para importar o de hoje antes de conferir. Se nunca houve relatório importado, o aviso também diz isso.',
-            'No Controle de NFs, ao marcar como "Enviada ao financeiro" (uma ou várias), as NFs que não constam no ERP aparecem listadas no topo da confirmação.',
-            'A conferência usa o mesmo pareamento do Controle (número da NF + CNPJ/nome/valor). Se não for possível conferir (lista do ERP não chegou a tempo, NF sem número), o app não bloqueia nada.'
+            'Ao ler o relatório do ERP, a mesma NF repetida (mesmo número, série, fornecedor, valor e vencimento) vira UMA nota só, mesmo que as linhas venham separadas ou com Documento diferente. A nota mostra o aviso "aparece N vezes no relatório: foram juntadas". Valor ou vencimento diferentes continuam como notas separadas.',
+            'Na prévia da importação, uma linha repetida aparece marcada "Repetida neste relatório", bloqueada e desmarcada. "Marcar todas" não reativa mais linha bloqueada.',
+            'Na confirmação da importação há uma barreira final: se ainda assim houver NF repetida entre as marcadas, só a primeira é criada e o aviso diz quantas foram ignoradas.',
+            'Repasse de NF: quando já existem notas repetidas na relação (como as 4 notas da NF 31895), aparece o aviso "N nota(s) repetida(s) na relação" com o botão Mesclar. Ele mostra o que vai sair, mantém a nota ligada à NF/ERP (ou a mais adiantada, ou a mais antiga) e apaga as outras. Notas já enviadas não entram.'
         ],
-        implementado: ['js/17: conferirNfNoErp, textoAvisoNfForaDoErp, avisarSeNfForaDoErp; enviarNfParaRelacao e confirmações de "Enviada ao financeiro" com aviso', 'js/03: salvarNota confere antes de salvar (também depois do aviso de duplicada)', 'js/05: marca de chegada da lista do ERP', 'js/70: teste do aviso'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/03-dados-notas.js', 'js/05-listeners-dados.js', 'js/14-historico-mudancas.js', 'js/17-historico-controle-nfs.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Aviso "NF não consta no ERP" ao colocar na relação e ao enviar ao financeiro'],
-        testar: ['Em Adicionar, digitar uma NF que não está no ERP e tocar em Salvar: deve abrir "Esta NF não consta no ERP" com a data do último relatório', 'Digitar uma NF que está no ERP: deve salvar direto, sem aviso', 'Controle de NFs: uma NF só de XML (sem ERP) > Enviar para a relação: deve avisar; marcar "Enviada ao financeiro" nela deve mostrar o ⚠ na confirmação']
+        implementado: ['js/18: juntarNotasIguaisDoRelatorioErp ao final de parseRelatorioERP', 'js/19: prévia marca repetida no relatório; Marcar todas respeita bloqueio; barreira final em confirmarImportacaoLote', 'js/06: gruposNotasRepetidas, aviso e mesclarNotasRepetidas', 'index.html/style.css: aviso no Repasse no mesmo padrão do aviso de recursos', 'js/70: dois testes novos'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/06-exportar-pdf.js', 'js/14-historico-mudancas.js', 'js/18-erp-fornecedores-spdata.js', 'js/19-erp-reconciliacao.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Importar relatório do ERP não duplica mais a mesma NF', 'Botão Mesclar para notas repetidas já existentes na relação'],
+        testar: ['Repasse de NF > Para saída: deve aparecer "3 nota(s) repetida(s) na relação" com o botão Mesclar; tocar, conferir a lista e confirmar: deve ficar 1 nota da NF 31895', 'Importar de novo o mesmo relatório: NF 31895 deve vir uma vez só, com o aviso de linhas juntadas (se o relatório tiver repetição)']
     },
 ];
 
@@ -38,11 +38,11 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.68',
-    'index.html': '2.96.71',
-    'style.css': '2.96.71',
-    'js/14-historico-mudancas.js': '2.96.71',
+    'index.html': '2.96.72',
+    'style.css': '2.96.72',
+    'js/14-historico-mudancas.js': '2.96.72',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.71',
+    'js/70-testes-automaticos.js': '2.96.72',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.70',
@@ -80,14 +80,14 @@ const HISTORICO_ARQUIVOS = {
     'js/20-editor-nf.js': '2.96.58',
     'js/32-auditoria-retroativa.js': '2.96.54',
     'js/31-ajuda.js': '2.96.21',
-    'js/18-erp-fornecedores-spdata.js': '2.80.0',
-    'js/19-erp-reconciliacao.js': '2.96.24',
+    'js/18-erp-fornecedores-spdata.js': '2.96.72',
+    'js/19-erp-reconciliacao.js': '2.96.72',
     'js/67-saude-cadastros.js': '2.79.2',
     'js/65-notas-pendentes.js': '2.79.0',
     'js/08-fornecedores-logo.js': '2.77.0',
     'js/39-central-auditoria.js': '2.96.37',
     'js/71-divergencias-cards.js': '2.96.43',
-    'js/06-exportar-pdf.js': '2.96.39',
+    'js/06-exportar-pdf.js': '2.96.72',
     'js/28-transicoes-ios.js': '2.96.26',
     'js/69-unir-fornecedores.js': '2.73.30',
     'js/34-atencao.js': '2.96.33',
@@ -121,8 +121,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.61',
-    'sw.js': '2.96.71',
-    'js/74-historico-legado.js': '2.96.71',
+    'sw.js': '2.96.72',
+    'js/74-historico-legado.js': '2.96.72',
 };
 
 // ===================================================================
@@ -652,4 +652,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.71';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.72';

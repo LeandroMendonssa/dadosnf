@@ -254,10 +254,55 @@ async function sincronizarRecursoDaNfComNotas(nfId, recurso) {
 function atualizarAvisoRecursosGerenciar() {
     const el = document.getElementById('gerenciar-aplicar-recursos'); if (!el) return;
     autoAplicarRecursosSugeridos();
+    atualizarAvisoRepetidasGerenciar();
     const falhou = Date.now() - _autoRecFalhouEm < 60000;
     const n = falhou ? notasPendentes.filter(x => recursoSugeridoDaNota(x)).length : 0;
     el.style.display = n ? 'flex' : 'none';
     const t = document.getElementById('gerenciar-aplicar-recursos-txt'); if (t) t.textContent = `${n} nota(s) sem recurso, mas o recurso já é conhecido pela Entrada de NF`;
+}
+
+// 2.96.72: notas repetidas na relação (mesma NF + fornecedor + valor + vencimento). "Mesclar" mantém UMA por grupo e apaga as outras.
+// Fica a nota ligada à NF/ERP; se nenhuma está ligada, a que tem mais etapas do checklist; empate = a mais antiga.
+// Só junta notas ainda não enviadas ao financeiro. Sempre com confirmação listando o que será apagado. // leandromendonssa
+function gruposNotasRepetidas() {
+    const norm = v => String(v == null ? '' : v).replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+    const mapa = new Map();
+    (notasPendentes || []).forEach(n => {
+        const num = normNfNumero(n.nf); if (!num || n.enviada) return;
+        const k = [num, norm(n.fornecedor), valorNfNumerico(n.valor), norm(n.vencimento)].join('|');
+        if (!mapa.has(k)) mapa.set(k, []);
+        mapa.get(k).push(n);
+    });
+    return [...mapa.values()].filter(g => g.length > 1).map(g => {
+        const ligada = n => (listaEntradasErp || []).some(e => e.notaVinculadaId === n.id) || (listaNfsProcessadas || []).some(x => x.notaVinculadaId === n.id);
+        const etapas = n => Object.values(n.checklist || {}).filter(Boolean).length;
+        const ordenada = [...g].sort((a, b) => (ligada(b) - ligada(a)) || (etapas(b) - etapas(a)) || String(a.dataCriacao || '').localeCompare(String(b.dataCriacao || '')));
+        return { manter: ordenada[0], apagar: ordenada.slice(1) };
+    });
+}
+function atualizarAvisoRepetidasGerenciar() {
+    const el = document.getElementById('gerenciar-mesclar-repetidas'); if (!el) return;
+    const g = gruposNotasRepetidas(), n = g.reduce((t, x) => t + x.apagar.length, 0);
+    el.style.display = n ? 'flex' : 'none';
+    const t = document.getElementById('gerenciar-mesclar-repetidas-txt'); if (t) t.textContent = n ? `${n} nota(s) repetida(s) na relação (mesma NF, fornecedor, valor e vencimento)` : '';
+}
+function mesclarNotasRepetidas() {
+    const grupos = gruposNotasRepetidas(); if (!grupos.length) { toast('Não há notas repetidas.'); return; }
+    const total = grupos.reduce((t, x) => t + x.apagar.length, 0);
+    const lista = grupos.map(g => `NF ${g.manter.nf} · ${g.manter.fornecedor}: fica 1, ${g.apagar.length} repetida(s) sai(em)`).join('\n');
+    showConfirmModal({
+        title: 'Mesclar notas repetidas',
+        message: `${total} nota(s) repetida(s) serão apagadas da relação. Em cada grupo fica a nota ligada à NF/ERP (ou a mais adiantada).\n\n${lista}`,
+        confirmText: 'Mesclar', confirmClass: 'warning',
+        onConfirm: async () => {
+            try {
+                const batch = firestore.batch();
+                grupos.forEach(g => g.apagar.forEach(n => batch.delete(notasCollection.doc(n.id))));
+                await batch.commit();
+                toast(`✓ ${total} nota(s) repetida(s) mesclada(s).`);
+            } catch (e) { console.error('Erro ao mesclar notas repetidas:', e); toast('✕ Erro ao mesclar as notas.'); }
+        }
+    });
 }
 
 function notasDaAbaGerenciar() { return notasPendentes.filter(n => !notaRetidaPorPendencia(n) && (abaGerenciar === 'espera' ? !!n.emEspera : !n.emEspera)); }
@@ -506,4 +551,4 @@ function marcaAutoriaPdf(doc) {
 // Assinatura discreta no console do navegador.
 try { console.log('%cAlmoxarifado · desenvolvido por Leandro Mendonça', 'color:#8a97a8;font-size:11px'); } catch (e) { }
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/06-exportar-pdf.js'] = '2.96.39';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/06-exportar-pdf.js'] = '2.96.72';

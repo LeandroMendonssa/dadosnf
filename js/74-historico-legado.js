@@ -4,6 +4,19 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.71', nome: 'Aviso quando a NF ainda não consta no ERP (relação e envio ao financeiro)', status: 'concluida', data: '21/12/2026 às 11:40',
+        novidades: [
+            'Ao colocar uma NF na relação (Adicionar > Salvar, ou "Enviar para a relação" no Controle de NFs sem ERP), o app confere o relatório do ERP já importado. Se a NF não aparecer lá, abre o aviso "Esta NF não consta no ERP", com a data do último relatório importado e quantos dias faz. Dá para continuar assim mesmo.',
+            'Se o último relatório tem 2 dias ou mais, o aviso diz que ele pode estar desatualizado e pede para importar o de hoje antes de conferir. Se nunca houve relatório importado, o aviso também diz isso.',
+            'No Controle de NFs, ao marcar como "Enviada ao financeiro" (uma ou várias), as NFs que não constam no ERP aparecem listadas no topo da confirmação.',
+            'A conferência usa o mesmo pareamento do Controle (número da NF + CNPJ/nome/valor). Se não for possível conferir (lista do ERP não chegou a tempo, NF sem número), o app não bloqueia nada.'
+        ],
+        implementado: ['js/17: conferirNfNoErp, textoAvisoNfForaDoErp, avisarSeNfForaDoErp; enviarNfParaRelacao e confirmações de "Enviada ao financeiro" com aviso', 'js/03: salvarNota confere antes de salvar (também depois do aviso de duplicada)', 'js/05: marca de chegada da lista do ERP', 'js/70: teste do aviso'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/03-dados-notas.js', 'js/05-listeners-dados.js', 'js/14-historico-mudancas.js', 'js/17-historico-controle-nfs.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Aviso "NF não consta no ERP" ao colocar na relação e ao enviar ao financeiro'],
+        testar: ['Em Adicionar, digitar uma NF que não está no ERP e tocar em Salvar: deve abrir "Esta NF não consta no ERP" com a data do último relatório', 'Digitar uma NF que está no ERP: deve salvar direto, sem aviso', 'Controle de NFs: uma NF só de XML (sem ERP) > Enviar para a relação: deve avisar; marcar "Enviada ao financeiro" nela deve mostrar o ⚠ na confirmação']
+    },
+    {
         numero: '2.96.70', nome: 'Entrada de NF: código vigente já vem preenchido e o código digitado mostra confirmação', status: 'concluida', data: '21/12/2026 às 08:40',
         novidades: [
             'Ao carregar o XML (ou ao associar à cotação), o código de fornecedor VIGENTE do produto no SP Data já entra como código de saída, item por item. Não é mais preciso voltar e tocar em "Usar … na saída" para cada um.',
@@ -4798,4 +4811,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.71';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.72';
