@@ -4,6 +4,18 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.67', nome: 'Organização dos nomes: cada arquivo de js/ com número exclusivo', status: 'concluida', data: '20/12/2026 às 09:00',
+        novidades: [
+            'Três pares de arquivos dividiam o mesmo número (58, 60 e 61). Agora cada arquivo tem número próprio: 58-assistente-associacoes → 77-assistente-associacoes, 60-instalacao-app → 78-instalacao-app, 61-cotacao-leve → 79-cotacao-leve.',
+            'Só mudou o nome: o conteúdo e o funcionamento são os mesmos. A ordem de carregamento continua a das tags do index.html (e do importar.html).',
+            'O ZIP leva um apagar.txt para o app remover do GitHub os três nomes antigos.'
+        ],
+        implementado: ['Renomeados js/58-assistente-associacoes.js, js/60-instalacao-app.js e js/61-cotacao-leve.js', 'index.html e importar.html: tags apontam para os nomes novos', 'js/14: mapa arquivo → versão com os nomes novos'],
+        arquivos: ['index.html', 'importar.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js', 'js/77-assistente-associacoes.js', 'js/78-instalacao-app.js', 'js/79-cotacao-leve.js'],
+        mudou: ['Nomes de arquivos organizados (sem número repetido em js/)'],
+        testar: ['Depois de atualizar, abrir o app normalmente (Início, Cotações, Configurações): tudo deve abrir igual', 'Abrir o favorito Varredura simples (importar.html) e o Histórico: devem abrir igual', 'Em Configurações > Atualizar, conferir que os três nomes antigos aparecem para apagar']
+    },
+    {
         numero: '2.96.66', nome: 'Varrer novos compara com o app e sugere só os pedidos sem cotação', status: 'concluida', data: '20/12/2026 às 07:20',
         novidades: [
             'O favorito "Varrer novos" agora consulta o app sozinho antes de perguntar: abre por alguns segundos uma janelinha do app, que confere no servidor quais pedidos da lista ainda não têm cotação (os ignorados ficam de fora) e devolve a resposta. A pergunta já vem preenchida só com os que faltam (até 5 por vez); é só confirmar, sem digitar números.',
@@ -4746,4 +4758,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.67';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.68';

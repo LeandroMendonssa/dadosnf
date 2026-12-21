@@ -16,16 +16,16 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.67', nome: 'Organização dos nomes: cada arquivo de js/ com número exclusivo', status: 'atual', data: '20/12/2026 às 09:00',
+        numero: '2.96.68', nome: 'Reenvio de arquivos que ficaram na versão antiga no GitHub', status: 'atual', data: '20/12/2026 às 22:40',
         novidades: [
-            'Três pares de arquivos dividiam o mesmo número (58, 60 e 61). Agora cada arquivo tem número próprio: 58-assistente-associacoes → 77-assistente-associacoes, 60-instalacao-app → 78-instalacao-app, 61-cotacao-leve → 79-cotacao-leve.',
-            'Só mudou o nome: o conteúdo e o funcionamento são os mesmos. A ordem de carregamento continua a das tags do index.html (e do importar.html).',
-            'O ZIP leva um apagar.txt para o app remover do GitHub os três nomes antigos.'
+            'O aviso "Atualização incompleta" mostrou três arquivos desatualizados no repositório: js/76-importar-novos.js e js/60-novos-finalizados.js (ficaram na 2.96.65, e eram da 2.96.66) e js/05-listeners-dados.js (ficou na 2.96.51, e era da 2.96.57). Este pacote leva os três na versão certa.',
+            'Com isso voltam a valer: a comparação do "Varrer novos" com as cotações do app (2.96.66), o aviso/fechamento automático de janelas do SmartCompras e a pausa sem internet (2.96.65), e a proteção que recarrega sozinho quando um arquivo não carrega (2.96.57).',
+            'Nenhuma função nova: é só colocar no repositório os arquivos que faltavam.'
         ],
-        implementado: ['Renomeados js/58-assistente-associacoes.js, js/60-instalacao-app.js e js/61-cotacao-leve.js', 'index.html e importar.html: tags apontam para os nomes novos', 'js/14: mapa arquivo → versão com os nomes novos'],
-        arquivos: ['index.html', 'importar.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js', 'js/77-assistente-associacoes.js', 'js/78-instalacao-app.js', 'js/79-cotacao-leve.js'],
-        mudou: ['Nomes de arquivos organizados (sem número repetido em js/)'],
-        testar: ['Depois de atualizar, abrir o app normalmente (Início, Cotações, Configurações): tudo deve abrir igual', 'Abrir o favorito Varredura simples (importar.html) e o Histórico: devem abrir igual', 'Em Configurações > Atualizar, conferir que os três nomes antigos aparecem para apagar']
+        implementado: ['Reenvio de js/05-listeners-dados.js, js/60-novos-finalizados.js e js/76-importar-novos.js (conteúdo já existente, agora com o carimbo da versão nova)'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/05-listeners-dados.js', 'js/14-historico-mudancas.js', 'js/60-novos-finalizados.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js', 'js/76-importar-novos.js'],
+        mudou: ['Três arquivos do repositório atualizados para a versão certa'],
+        testar: ['Depois de atualizar e recarregar, o aviso "Atualização incompleta" não deve voltar', 'Na lista de Finalizados do SmartCompras, tocar em Varrer novos: deve abrir a janelinha do app e sugerir só os pedidos sem cotação']
     },
 ];
 
@@ -36,12 +36,12 @@ const HISTORICO_FASES = [
 const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
-    'js/76-importar-novos.js': '2.96.66',
-    'index.html': '2.96.67',
-    'style.css': '2.96.67',
-    'js/14-historico-mudancas.js': '2.96.67',
+    'js/76-importar-novos.js': '2.96.68',
+    'index.html': '2.96.68',
+    'style.css': '2.96.68',
+    'js/14-historico-mudancas.js': '2.96.68',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.67',
+    'js/70-testes-automaticos.js': '2.96.68',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.58',
@@ -62,13 +62,13 @@ const HISTORICO_ARQUIVOS = {
     'favorito-historico.html': '2.95.2',
     'icones/fav-cotacao.svg': '2.95.2',
     'icones/fav-historico.svg': '2.95.2',
-    'js/60-novos-finalizados.js': '2.96.66',
+    'js/60-novos-finalizados.js': '2.96.68',
     'js/24-novidades-versao.js': '2.95.1',
     'js/01-nucleo-config-estado.js': '2.96.42',
     'js/62-linguagem.js': '2.92.1',
     'js/40-agenda-trabalho.js': '2.92.0',
     'js/41-notificacoes-push.js': '2.92.0',
-    'js/05-listeners-dados.js': '2.96.57',
+    'js/05-listeners-dados.js': '2.96.68',
     'js/43-verificar-arquivos.js': '2.96.18',
     'importar.html': '2.96.67',
     'js/79-cotacao-leve.js': '2.96.67',
@@ -120,8 +120,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.61',
-    'sw.js': '2.96.67',
-    'js/74-historico-legado.js': '2.96.67',
+    'sw.js': '2.96.68',
+    'js/74-historico-legado.js': '2.96.68',
 };
 
 // ===================================================================
@@ -651,4 +651,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.67';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.68';

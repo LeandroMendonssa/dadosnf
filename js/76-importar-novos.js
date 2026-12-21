@@ -1,4 +1,4 @@
-// 76-importar-novos.js — 2.96.65 (avisos e conexão; leandromendonssa) / 2.96.64 (XML pelo envio real do botão; leandromendonssa) / 2.96.63 (favorito "Varrer novos"; leandromendonssa) / 2.96.62 (favorito "Importar completo" + leitura do pacote; leandromendonssa) / 2.96.61: "Importar novos". Uma passada só para os pedidos novos: cotação (XML) + complemento (relatório "Maiores que Aceito") + origem (linha
+// 76-importar-novos.js — 2.96.66 (compara com o app; leandromendonssa) / 2.96.65 (avisos e conexão; leandromendonssa) / 2.96.64 (XML pelo envio real do botão; leandromendonssa) / 2.96.63 (favorito "Varrer novos"; leandromendonssa) / 2.96.62 (favorito "Importar completo" + leitura do pacote; leandromendonssa) / 2.96.61: "Importar novos". Uma passada só para os pedidos novos: cotação (XML) + complemento (relatório "Maiores que Aceito") + origem (linha
 // "Descrição" do relatório). Nada é adivinhado: o XML e o relatório entram por arquivo ou colados, o pedido vem de dentro deles (<PDC> / "pedido #N"), e a tela
 // mostra, por pedido, o que será feito e o que continua faltando. Pedido que já existe não é duplicado: só entra o que falta. O modo manual não muda.
 // SmartCompras continua só leitura. — leandromendonssa
@@ -371,6 +371,18 @@ async function innFavoritoVarredura() {
         if (t.indexOf('#' + P) < 0) throw new Error('o relatório lido não é do pedido ' + P);
         return t;
     }
+    function consultarApp(lista) {
+        return new Promise(function (resolve) {
+            var feito = false, tm = null, w = null, ORI = 'https://leandromendonssa.github.io';
+            function fim(v) { if (feito) return; feito = true; window.removeEventListener('message', h); clearTimeout(tm); resolve(v); }
+            function h(e) { if (e.origin !== ORI) return; var d = e.data; if (d && d.tipo === 'dadosnf-faltam') fim(d); }
+            window.addEventListener('message', h);
+            var b64 = btoa(unescape(encodeURIComponent(JSON.stringify({ lista: lista, o: location.origin }))));
+            try { w = window.open(ORI + '/dadosnf/importar.html#verificar=' + b64, 'dadosnfVerificar', 'width=420,height=320'); } catch (e) { w = null; }
+            if (!w) { fim(null); return; }
+            tm = setTimeout(function () { fim(null); }, 30000);
+        });
+    }
     function copiar(t, nome, depois) {
         function baixar() {
             try { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/plain' })); a.download = nome; document.body.appendChild(a); a.click(); document.body.removeChild(a); alert('A área de transferência não aguentou. Baixei o arquivo ' + nome + ': no app, Importar novos > Escolher arquivos.'); } catch (e) { alert('Não consegui copiar nem baixar o pacote.'); }
@@ -447,9 +459,17 @@ async function innFavoritoVarredura() {
     }
     if (tela() !== 'lista') { alert('Abra Pedidos > Finalizados no SmartCompras (a lista) antes de tocar aqui.'); return; }
     var todos = [].slice.call(document.querySelectorAll('tr.pedidoListagemComprador')).map(function (r) { var n = r.querySelector('.numeroPedido'); return n ? n.textContent.replace(/\D/g, '') : ''; }).filter(Boolean);
-    var ja = varridos(), novos = todos.filter(function (p) { return ja.indexOf(p) < 0; });
+    var resp = await consultarApp(todos), novos, comparou = !!(resp && resp.ok), nota;
+    if (comparou) {
+        novos = todos.filter(function (p) { return resp.faltam.indexOf(p) >= 0; });
+        if (!novos.length) { alert('[Varrer novos] Tudo em dia: os ' + todos.length + ' pedidos da lista já têm cotação no app' + (resp.ignorados && resp.ignorados.length ? ' (ou foram ignorados)' : '') + '.'); return; }
+        nota = 'Comparei com o app: ' + resp.tem.length + ' já têm cotação, ' + novos.length + ' ainda não têm.';
+    } else {
+        var ja = varridos(); novos = todos.filter(function (p) { return ja.indexOf(p) < 0; });
+        nota = 'Não consegui consultar o app (popup bloqueado, sem login ou sem conexão). Sugeri só pelos que este favorito ainda não varreu.';
+    }
     var sugeridos = novos.slice(0, TETO);
-    var r = prompt('Varrer quais pedidos? (numeros separados por virgula; pode editar)\n\nNa lista: ' + todos.length + '. Ainda não varridos por este favorito: ' + novos.length + '. Sugeridos (máx. ' + TETO + ' por vez)' + (novos.length > TETO ? '; ficam ' + (novos.length - TETO) + ' para a próxima' : '') + ':', sugeridos.join(', '));
+    var r = prompt('Varrer quais pedidos? (confirme ou edite a lista)\n\n' + nota + '\nSugeridos (máx. ' + TETO + ' por vez)' + (novos.length > TETO ? '; ficam ' + (novos.length - TETO) + ' para a próxima' : '') + ':', sugeridos.join(', '));
     if (r === null) return;
     var fila = (r.match(/\d+/g) || []).filter(function (p, i, a) { return a.indexOf(p) === i; }).slice(0, 12);
     if (!fila.length) { alert('Nenhum pedido informado.'); return; }
@@ -468,4 +488,4 @@ function innCopiarFavorito(id) {
     const a3 = document.getElementById('inn-varredura-link'); if (a3 && typeof smartHistCodigo === 'function') a3.setAttribute('href', smartHistCodigo(innFavoritoVarredura));
     const c3 = document.getElementById('inn-varredura-celular'); if (c3 && typeof smartHistCodigo === 'function') c3.value = smartHistCodigo(innFavoritoVarredura);
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/76-importar-novos.js'] = '2.96.65';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/76-importar-novos.js'] = '2.96.68';

@@ -11,6 +11,10 @@ const FIN_IGNORADOS = 'finIgnorados';
         try { sessionStorage.setItem('smartFinPendente', decodeURIComponent(escape(atob(h.slice(10))))); }
         catch (e) { console.error('Novos finalizados: link inválido', e); }
         history.replaceState(null, '', location.pathname + location.search);
+    } else if (h.indexOf('#verificar=') === 0) {   // favorito "Varrer novos": pergunta quais pedidos ainda não têm cotação (resposta volta por postMessage)
+        try { sessionStorage.setItem('smartVerificar', decodeURIComponent(escape(atob(h.slice(11))))); }
+        catch (e) { console.error('Verificar pedidos: link inválido', e); }
+        history.replaceState(null, '', location.pathname + location.search);
     } else if (h.indexOf('#addCotacao=') === 0) {
         try { sessionStorage.setItem('smartFinAdd', h.slice(12).replace(/\D/g, '')); } catch (e) { }
         history.replaceState(null, '', location.pathname + location.search);
@@ -93,7 +97,22 @@ function finSeparar() {
 }
 
 // ---------- tela ----------
+// Responde ao favorito "Varrer novos" (que roda no SmartCompras): confere no servidor quais pedidos ainda não têm cotação e devolve a lista por postMessage.
+// Mesma conferência da varredura simples: um get por pedido ainda desconhecido; o que já tem cotação fica lembrado e não é lido de novo.
+async function finVerificarRemoto(d) {
+    const lista = (d.lista || []).map(String);
+    finDados = { lista: lista.map(p => ({ pedido: p })) };
+    finMensagem('Conferindo os pedidos…');
+    const ok = await finVerificarServidor();
+    const conh = finConhecidos(), ign = finIgnorados();
+    const resp = { tipo: 'dadosnf-faltam', ok: !!ok, faltam: ok ? lista.filter(p => !conh.has(p) && !ign.has(p)) : [], tem: ok ? lista.filter(p => conh.has(p)) : [], ignorados: ok ? lista.filter(p => ign.has(p)) : [] };
+    try { if (window.opener) window.opener.postMessage(resp, d.o || '*'); } catch (e) { }
+    if (ok) setTimeout(() => { try { window.close(); } catch (e) { } }, 300);
+    else finMensagem('Não consegui conferir. Abra o app e entre antes, depois tente de novo.');
+}
 function finProcessarPendentes() {
+    let ver = null; try { ver = sessionStorage.getItem('smartVerificar'); sessionStorage.removeItem('smartVerificar'); } catch (e) { }
+    if (ver) { try { finVerificarRemoto(JSON.parse(ver)); } catch (e) { console.error(e); } return; }
     let pend = null;
     try { pend = sessionStorage.getItem('smartFinPendente'); sessionStorage.removeItem('smartFinPendente'); } catch (e) { }
     if (!pend) return;
@@ -190,4 +209,4 @@ if (!window.SMART_HIST_NEUTRO && window.firebase) {
 }
 // Na página leve: ao voltar para esta janela depois de adicionar a cotação no app, confere de novo só o que faltava.
 window.addEventListener('focus', () => { if (window.SMART_HIST_NEUTRO && finEsperando && finDados) { finEsperando = null; finVerificarServidor().then(() => finDesenhar(false)); } });
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/60-novos-finalizados.js'] = '2.96.65';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/60-novos-finalizados.js'] = '2.96.68';
