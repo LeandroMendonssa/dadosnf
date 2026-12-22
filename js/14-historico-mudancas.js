@@ -16,16 +16,17 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.75', nome: 'Retroativa: divergências XML × ERP agrupadas por causa', status: 'atual', data: '21/12/2026 às 22:10',
+        numero: '2.96.76', nome: 'Por causa só agrupa o que se repete + ajustes da Auditoria', status: 'atual', data: '22/12/2026 às 06:40',
         novidades: [
-            'Auditoria > Retroativa > XML × ERP: em "Com divergência" aparece o seletor "Por causa" (padrão) e "NF a NF". Por causa junta o mesmo problema repetido em várias NFs num cartão só: fornecedor + produto + causa (centavos de arredondamento, valor do item, item que não casou com o ERP, valor total, parcelas ou CNPJ), com as NFs listadas e um exemplo do que difere.',
-            '"Conferir as N que só têm esta causa" marca como conferidas (a mesma marca por NF de sempre) apenas as NFs cuja única diferença é aquela. NF com outra diferença além da do grupo não é marcada, para nada ficar escondido.',
-            'Nada muda na conta nem nos dados gravados; "NF a NF" continua igual a antes.'
+            'XML × ERP "Por causa": só vira cartão de causa o que se repete em 2 ou mais NFs ("Mesma causa em 2 ou mais NFs"). As NFs com diferenças que não se repetem aparecem uma vez, no cartão da própria NF, em "Casos sem repetição". Antes uma NF com várias causas únicas virava vários cartões e a lista crescia. O seletor mostra "N grupos + M avulsas".',
+            'Botão do grupo no singular quando é uma só: "Conferir a 1 que só tem esta causa".',
+            'Auditoria: a data do cartão sem divergência calculada aparece em dd/mm/aaaa e a frase "Auditoria registrada" não se repete quando há mais de uma auditoria.',
+            'Auditoria: a busca agora também acha o texto que aparece no cartão (tipo, produto, descrição).'
         ],
-        implementado: ['js/32: xeCausaItem, xeCausasDaNf, agruparXmlErpPorCausa, cartões agrupados, xmlErpConferirGrupo, seletor Por causa / NF a NF', 'js/70: teste novo'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/32-auditoria-retroativa.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['XML × ERP da Retroativa por causa (fornecedor + produto + causa)'],
-        testar: ['Auditoria > Retroativa > XML × ERP: os 15 casos devem virar poucos cartões "Por causa"; "NF a NF" mostra a lista de antes', 'Tocar em "NF xxx" dentro de um cartão abre o editor da NF', 'Conferir um grupo: só as NFs com aquela única causa somem de "Com divergência"']
+        implementado: ['js/32: dividirGruposXmlErp, cartão da NF reaproveitado (htmlRetroXmlErpNfs), títulos e contador do seletor', 'js/39: textoSemEvidenciaAud sem repetição e com data BR; busca inclui o texto do cartão', 'js/70: testes'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/32-auditoria-retroativa.js', 'js/39-central-auditoria.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Por causa não aumenta mais a lista', 'Detalhes de texto, data, busca e plural na Auditoria'],
+        testar: ['Retroativa > XML × ERP > Por causa: deve mostrar poucos cartões de causa repetida e, abaixo, as NFs avulsas (uma vez cada)', 'Auditoria: buscar uma palavra do texto de um cartão (ex.: "Não faturado") e achar', 'Datas dos cartões sem texto em dd/mm/aaaa']
     },
 ];
 
@@ -37,11 +38,11 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.68',
-    'index.html': '2.96.75',
-    'style.css': '2.96.75',
-    'js/14-historico-mudancas.js': '2.96.75',
+    'index.html': '2.96.76',
+    'style.css': '2.96.76',
+    'js/14-historico-mudancas.js': '2.96.76',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.75',
+    'js/70-testes-automaticos.js': '2.96.76',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.70',
@@ -77,14 +78,14 @@ const HISTORICO_ARQUIVOS = {
     'js/77-assistente-associacoes.js': '2.96.67',
     'js/17-historico-controle-nfs.js': '2.96.71',
     'js/20-editor-nf.js': '2.96.58',
-    'js/32-auditoria-retroativa.js': '2.96.75',
+    'js/32-auditoria-retroativa.js': '2.96.76',
     'js/31-ajuda.js': '2.96.21',
     'js/18-erp-fornecedores-spdata.js': '2.96.72',
     'js/19-erp-reconciliacao.js': '2.96.72',
     'js/67-saude-cadastros.js': '2.79.2',
     'js/65-notas-pendentes.js': '2.79.0',
     'js/08-fornecedores-logo.js': '2.77.0',
-    'js/39-central-auditoria.js': '2.96.74',
+    'js/39-central-auditoria.js': '2.96.76',
     'js/71-divergencias-cards.js': '2.96.43',
     'js/06-exportar-pdf.js': '2.96.72',
     'js/28-transicoes-ios.js': '2.96.26',
@@ -120,8 +121,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.61',
-    'sw.js': '2.96.75',
-    'js/74-historico-legado.js': '2.96.75',
+    'sw.js': '2.96.76',
+    'js/74-historico-legado.js': '2.96.76',
 };
 
 // ===================================================================
@@ -651,4 +652,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.75';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.76';

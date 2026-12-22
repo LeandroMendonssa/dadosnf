@@ -70,12 +70,16 @@ function textoOcorrenciaAud(o) { return o.divs.map(d => textoDivergenciaNatural(
 function textoSemEvidenciaAud(o) {
     const auds = (o.item && o.item.auditorias) || [];
     if (!auds.length) return '';
+    const dataBR = v => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(v || ''); };
     const rotSt = { pendente: 'pendente', resolvida: 'resolvida', encerrada: 'encerrada' };
-    return auds.map(x => {
+    const partes = [];
+    auds.forEach(x => {
         const d = x.d || {}, t = (typeof TIPOS_DIVERGENCIA_AUDITORIA !== 'undefined' && TIPOS_DIVERGENCIA_AUDITORIA[d.tipo]) ? TIPOS_DIVERGENCIA_AUDITORIA[d.tipo].label : (d.tipo || 'ocorrência');
         const h = (d.historico || []).map(k => k.data).filter(Boolean).sort().pop();
-        return `Auditoria registrada: ${t}, ${rotSt[d.status || 'pendente'] || d.status}${h ? ' em ' + h : ''}. A diferença não aparece mais no cálculo atual.`;
-    }).join(' ');
+        const p = `${t}, ${rotSt[d.status || 'pendente'] || d.status}${h ? ' em ' + dataBR(h) : ''}`;
+        if (!partes.includes(p)) partes.push(p);   // 2.96.76: mesma auditoria repetida não repete a frase
+    });
+    return `Auditoria registrada: ${partes.join('; ')}. A diferença não aparece mais no cálculo atual.`;
 }
 function sugestaoUnidadeAud(o) {
     const d = o.divs.find(x => x.tipo === 'unidade_diferente' && !x.aplicado);
@@ -119,7 +123,7 @@ function renderCentralAuditoria() {
     };
     const termo = normalizarBuscaRel(audBusca);
     let lista = todas.filter(o => o.grupo === audFiltro);
-    if (termo) lista = lista.filter(o => normalizarBuscaRel([o.pedido, o.fornecedor, o.nome, o.nfs.join(' ')].join(' ')).includes(termo));
+    if (termo) lista = lista.filter(o => normalizarBuscaRel([o.pedido, o.fornecedor, o.nome, o.nfs.join(' '), o.divs.length ? textoOcorrenciaAud(o) : textoSemEvidenciaAud(o)].join(' ')).includes(termo));   // 2.96.76: a busca também acha o texto do cartão
     const chips = ['detectada', 'naochegou', 'relatada', 'resolvida', 'excluida'].map(k => `<button type="button" class="retro-chip${audFiltro === k ? ' on' : ''}" onclick="audFiltrar('${k}')">${rot[k]} (${conta(k)})</button>`).join('');
     const corpo = lista.slice(0, audLimite).map(o => {
         const chave = o.pedido + '::' + o.codProduto;
@@ -215,4 +219,4 @@ async function exportarDivergenciasPedido(pedido) {
 });
 
 // leandromendonssa
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/39-central-auditoria.js'] = '2.96.74';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/39-central-auditoria.js'] = '2.96.76';

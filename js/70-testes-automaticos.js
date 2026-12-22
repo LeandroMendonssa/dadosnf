@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.75', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.76', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2046,11 +2046,31 @@ teste('Importar novos', 'pacote com vários pedidos entra pedido por pedido; um 
     } finally { innPedidos = salvo; }
 });
 
+// ---- 2.96.76: ajustes do Por causa e do texto sem evidência
+teste('Retroativa por causa', 'só vira grupo o que se repete; NF com causas únicas aparece uma vez; plural correto', () => {
+    const it = (nome, dif) => ({ nome, a: '10 × R$ 1,00 = R$ 10,00', b: '10 × R$ 1,01 = R$ 10,10', par: true, dif });
+    const nf = (id, num, forn, itensDif, linhas) => ({ id, nfNum: num, forn, itensDif, linhas: linhas || [], pares: [], semLigacao: 0, pedido: '', usuario: '' });
+    const lista = [nf('e1', '100', 'LEEDSAY', [it('FIO', -0.1)]), nf('e2', '101', 'LEEDSAY', [it('FIO', -0.1)]), nf('e3', '102', 'LEEDSAY', [it('FIO', -0.1), it('AGULHA', 3)]),
+        nf('e4', '200', 'DCB', [{ nome: 'GAZE', a: '— (não está no ERP)', b: '5 × R$ 2,00 = R$ 10,00' }]), nf('e5', '300', 'DCB', [it('LUVA', 7)])];
+    const d = dividirGruposXmlErp(lista);
+    _ok(d.grupos.length === 1 && d.grupos[0].nfs.length === 3, 'grupos: ' + JSON.stringify(d.grupos.map(g => [g.causa, g.nfs.length])));
+    _ok(d.avulsas.map(a => a.id).sort().join(',') === 'e3,e4,e5', 'avulsas: ' + d.avulsas.map(a => a.id));
+    const h = htmlRetroXmlErpAgrupado(lista);
+    _ok(/Mesma causa em 2 ou mais NFs/.test(h) && /Casos sem repetição \(3 NFs\)/.test(h) && /Conferir as 2 que só têm esta causa/.test(h), 'html do agrupamento');
+    const dois = [nf('p1', '1', 'ZZ', [it('FIO', -0.1)]), nf('p2', '2', 'ZZ', [it('FIO', -0.1), it('AGULHA', 3)])];
+    _ok(/Conferir a 1 que só tem esta causa/.test(htmlRetroXmlErpAgrupado(dois)), 'plural singular');
+});
+teste('Auditoria sem repetição', 'texto sem evidência: data dd/mm/aaaa e frase sem repetir', () => {
+    const a = { d: { tipo: 'nao_faturado', status: 'resolvida', historico: [{ data: '2026-12-10' }] } };
+    const t = textoSemEvidenciaAud({ item: { auditorias: [a, a] } });
+    _ok(/10\/12\/2026/.test(t) && !/2026-12-10/.test(t) && (t.match(/Auditoria registrada/g) || []).length === 1 && (t.match(/Não faturado/g) || []).length === 1, t);
+});
+
 // ---- 2.96.75: Retroativa agrupada por causa
 teste('Retroativa por causa', 'agrupa por fornecedor + produto + causa e marca quais NFs só têm essa causa', () => {
     _ok(typeof agruparXmlErpPorCausa === 'function', 'função ausente');
     const it = (nome, dif, a, b) => ({ nome, a: a || '10 × R$ 1,00 = R$ 10,00', b: b || '10 × R$ 1,01 = R$ 10,10', par: true, dif });
-    const nf = (id, num, forn, itensDif, linhas) => ({ id, nfNum: num, forn, itensDif, linhas: linhas || [] });
+    const nf = (id, num, forn, itensDif, linhas) => ({ id, nfNum: num, forn, itensDif, linhas: linhas || [], pares: [], semLigacao: 0, pedido: '', usuario: '' });
     const lista = [
         nf('e1', '100', 'LEEDSAY', [it('FIO NYLON 3-0', -0.1)]),
         nf('e2', '101', 'LEEDSAY', [it('Fio Nylon 3-0', -0.2)]),
@@ -2071,7 +2091,7 @@ teste('Auditoria sem repetição', 'cartão sem divergência calculada mostra a 
     _ok(typeof textoSemEvidenciaAud === 'function', 'função ausente');
     const o = { item: { auditorias: [{ d: { tipo: 'nao_faturado', status: 'resolvida', historico: [{ data: '2026-12-10' }] } }] } };
     const t = textoSemEvidenciaAud(o);
-    _ok(/Não faturado/.test(t) && /resolvida/.test(t) && /2026-12-10/.test(t) && /não aparece mais/.test(t), t);
+    _ok(/Não faturado/.test(t) && /resolvida/.test(t) && /10\/12\/2026/.test(t) && /não aparece mais/.test(t), t);
     _ok(textoSemEvidenciaAud({ item: { auditorias: [] } }) === '', 'sem auditoria devolve vazio');
 });
 
@@ -2203,4 +2223,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.75';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.76';

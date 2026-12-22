@@ -4,6 +4,18 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.75', nome: 'Retroativa: divergências XML × ERP agrupadas por causa', status: 'concluida', data: '21/12/2026 às 22:10',
+        novidades: [
+            'Auditoria > Retroativa > XML × ERP: em "Com divergência" aparece o seletor "Por causa" (padrão) e "NF a NF". Por causa junta o mesmo problema repetido em várias NFs num cartão só: fornecedor + produto + causa (centavos de arredondamento, valor do item, item que não casou com o ERP, valor total, parcelas ou CNPJ), com as NFs listadas e um exemplo do que difere.',
+            '"Conferir as N que só têm esta causa" marca como conferidas (a mesma marca por NF de sempre) apenas as NFs cuja única diferença é aquela. NF com outra diferença além da do grupo não é marcada, para nada ficar escondido.',
+            'Nada muda na conta nem nos dados gravados; "NF a NF" continua igual a antes.'
+        ],
+        implementado: ['js/32: xeCausaItem, xeCausasDaNf, agruparXmlErpPorCausa, cartões agrupados, xmlErpConferirGrupo, seletor Por causa / NF a NF', 'js/70: teste novo'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/32-auditoria-retroativa.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['XML × ERP da Retroativa por causa (fornecedor + produto + causa)'],
+        testar: ['Auditoria > Retroativa > XML × ERP: os 15 casos devem virar poucos cartões "Por causa"; "NF a NF" mostra a lista de antes', 'Tocar em "NF xxx" dentro de um cartão abre o editor da NF', 'Conferir um grupo: só as NFs com aquela única causa somem de "Com divergência"']
+    },
+    {
         numero: '2.96.74', nome: 'Auditoria: cartão sem texto agora mostra o que está registrado', status: 'concluida', data: '21/12/2026 às 19:20',
         novidades: [
             'Na Auditoria, cartão que tem auditoria gravada mas nenhuma divergência calculada no momento (a diferença foi corrigida, ou só existe o registro) deixava a linha de texto vazia. Agora mostra o tipo, a situação e a data da auditoria registrada, e avisa que o cálculo atual não vê mais a diferença.'
@@ -4847,4 +4859,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.75';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.76';
