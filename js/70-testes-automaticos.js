@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.76', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.77', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2046,6 +2046,49 @@ teste('Importar novos', 'pacote com vários pedidos entra pedido por pedido; um 
     } finally { innPedidos = salvo; }
 });
 
+// ---- 2.96.77: lotes somados, centavos justificados e associação suspeita
+teste('Retroativa XML × ERP', 'lotes do mesmo item somam; produtos diferentes no mesmo código não', () => {
+    _ok(typeof xeSomarLotes === 'function', 'função ausente');
+    const tot = y => Number(y.valorTotal);
+    const r = xeSomarLotes([{ codigoSpData: '10', nome: 'LANCETA', quantidade: 500, valorTotal: 50 }, { codigoSpData: '10', nome: 'LANCETA', quantidade: 500, valorTotal: 50 }, { codigoSpData: '11', nome: 'A', quantidade: 1, valorTotal: 1 }, { codigoSpData: '11', nome: 'B', quantidade: 1, valorTotal: 2 }], y => xeNormTxt(y.nome), tot);
+    _ok(r.length === 3 && r[0].quantidade === 1000 && r[0].valorTotal === 100 && r[0]._linhas === 2, 'soma: ' + JSON.stringify(r));
+});
+teste('Retroativa XML × ERP', 'medidas diferentes e tolerância de arredondamento', () => {
+    _ok(xeMedidasDiferem('PAPEL SMS 50G 75X75', 'PAPEL SMS 50G 50X50') === true, '75x75 × 50x50');
+    _ok(xeMedidasDiferem('AGUA PARA INJECAO 250ML', 'AGUA PARA INJECAO 250 ML') === false, 'mesma medida com espaço');
+    _ok(xeMedidasDiferem('METARAMINOL 10MG', 'AGUA PARA INJECAO 250ML') === true, 'medidas totalmente diferentes');
+    _ok(xeMedidasDiferem('FIO NYLON', 'FIO NYLON 3-0') === false, 'sem medida de um lado não acusa');
+    _ok(xeTolArredondamento(100) === 0.51 && xeTolArredondamento(0) === 0.01, 'tolerância');
+});
+teste('Retroativa XML × ERP', 'causa de associação suspeita e de centavos no agrupamento', () => {
+    _ok(xeCausaItem({ assoc: 'x', a: '', b: '', par: true, dif: 5 }) === 'assoc' && xeCausaItem({ arredondamento: true, a: '', b: '', par: true, dif: 0.1 }) === 'centavos', 'causas');
+    _ok(/associação SP Data errada/.test(XE_ROTULOS_CAUSA.assoc), 'rótulo');
+});
+
+teste('Retroativa XML × ERP', 'analiseXmlErp: lotes somados, associação suspeita e centavos justificados (fluxo completo)', () => {
+    const salvo = montarControleNfs, cache = _xeCache;
+    try {
+        const cnpj = '11222333000144', par = [{ data: '10/01/2027', valor: 0 }];
+        const mk = (id, nfItens, erpItens, totX, totE) => ({ tipo: 'nf', numeroNf: id, nomeFornecedor: 'FORN ' + id, nf: { id: 'n' + id, valorTotal: totX, cnpjFornecedor: cnpj, itens: nfItens, pedido: '1', emissao: '2026-12-14' }, erp: { id: 'e' + id, cnpjFornecedor: cnpj, parcelas: [{ data: '10/01/2027', valor: totE }], itens: erpItens, data: '15/12/2026' } });
+        const x = (cod, cProd, nome, q, tot) => ({ codigoSpData: cod, cProd, xProd: nome, nome, quantidade: q, valorUnitario: tot / q, valorTotal: tot });
+        const e = (cod, nome, q, tot) => ({ codigoSpData: cod, nome, quantidade: q, valorUnitario: Math.round(tot / q * 100) / 100, valorTotal: tot });
+        montarControleNfs = () => [
+            mk('A', [x('10', 'L1', 'LANCETA', 1000, 100)], [e('10', 'LANCETA', 500, 50), e('10', 'LANCETA', 500, 50)], 100, 100),
+            mk('B', [x('2541', '568829', 'METARAMINOL 10MG', 50, 925)], [e('2541', 'AGUA PARA INJECAO 250ML', 48, 180), e('2540', 'METARAMINOL 10MG', 50, 925)], 925, 1105),
+            mk('C', [x('5', 'P5', 'LUVA', 100, 100)], [e('5', 'LUVA', 100, 100.2)], 100, 100.2)
+        ];
+        _xeCache = { sig: '', dados: null };
+        const sigOrig = xeAssinatura; xeAssinatura = () => 'teste-' + Math.random();
+        const d = analiseXmlErp();
+        xeAssinatura = sigOrig;
+        const A = d.todos.find(a => a.nfNum === 'A'), B = d.todos.find(a => a.nfNum === 'B'), C = d.todos.find(a => a.nfNum === 'C');
+        _ok(!A, 'lotes somados: NF A não devia ter divergência: ' + JSON.stringify(A && A.itensDif));
+        _ok(B && B.itensDif.some(i => i.assoc && /bate com/.test(i.assoc)), 'NF B devia sinalizar associação suspeita: ' + JSON.stringify(B && B.itensDif));
+        _ok(C && C.explicada === true && /arredondamento/.test(C.motivoExpl), 'NF C devia ser justificada por arredondamento: ' + JSON.stringify(C && [C.explicada, C.motivoExpl]));
+        _ok(B.emissao === '14/12/2026' && B.dataErp === '15/12/2026', 'datas: ' + B.emissao + ' / ' + B.dataErp);
+    } finally { montarControleNfs = salvo; _xeCache = cache; }
+});
+
 // ---- 2.96.76: ajustes do Por causa e do texto sem evidência
 teste('Retroativa por causa', 'só vira grupo o que se repete; NF com causas únicas aparece uma vez; plural correto', () => {
     const it = (nome, dif) => ({ nome, a: '10 × R$ 1,00 = R$ 10,00', b: '10 × R$ 1,01 = R$ 10,10', par: true, dif });
@@ -2223,4 +2266,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.76';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.77';

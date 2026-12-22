@@ -16,17 +16,17 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.76', nome: 'Por causa só agrupa o que se repete + ajustes da Auditoria', status: 'atual', data: '22/12/2026 às 06:40',
+        numero: '2.96.77', nome: 'Retroativa XML × ERP: data no cartão, lotes somados, centavos justificados e aviso de associação suspeita', status: 'atual', data: '22/12/2026 às 15:30',
         novidades: [
-            'XML × ERP "Por causa": só vira cartão de causa o que se repete em 2 ou mais NFs ("Mesma causa em 2 ou mais NFs"). As NFs com diferenças que não se repetem aparecem uma vez, no cartão da própria NF, em "Casos sem repetição". Antes uma NF com várias causas únicas virava vários cartões e a lista crescia. O seletor mostra "N grupos + M avulsas".',
-            'Botão do grupo no singular quando é uma só: "Conferir a 1 que só tem esta causa".',
-            'Auditoria: a data do cartão sem divergência calculada aparece em dd/mm/aaaa e a frase "Auditoria registrada" não se repete quando há mais de uma auditoria.',
-            'Auditoria: a busca agora também acha o texto que aparece no cartão (tipo, produto, descrição).'
+            'O cartão da NF na aba XML × ERP mostra a data de emissão (do XML) e a data do ERP; nos grupos "Por causa" o botão de cada NF traz o dia/mês.',
+            'Lotes: várias linhas do mesmo item (mesmo código SP Data e mesmo produto) agora são somadas antes de comparar com o XML, dos dois lados. Antes só a primeira linha era usada (ex.: lanceta com 2 lotes de 500 contra 1000 no XML). Produtos diferentes ligados ao mesmo código NÃO são somados. Itens somados mostram "(soma de N lotes)".',
+            'Centavos: diferença de arredondamento do preço unitário (o ERP guarda 2 casas: erro de até meio centavo por unidade) não conta mais como divergência; a NF vai para "Justificadas" com o motivo, e continua visível lá.',
+            'Associação suspeita: quando o valor do item do XML bate com OUTRO item do ERP, quando as medidas do nome diferem (ex.: 75x75 × 50x50) ou quando vários produtos do XML estão ligados ao mesmo código SP Data, o item aparece como "Possível associação errada" (causa própria em Por causa) e não como erro de lançamento no ERP. Só sinaliza: nada é gravado e a associação não é alterada.'
         ],
-        implementado: ['js/32: dividirGruposXmlErp, cartão da NF reaproveitado (htmlRetroXmlErpNfs), títulos e contador do seletor', 'js/39: textoSemEvidenciaAud sem repetição e com data BR; busca inclui o texto do cartão', 'js/70: testes'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/32-auditoria-retroativa.js', 'js/39-central-auditoria.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Por causa não aumenta mais a lista', 'Detalhes de texto, data, busca e plural na Auditoria'],
-        testar: ['Retroativa > XML × ERP > Por causa: deve mostrar poucos cartões de causa repetida e, abaixo, as NFs avulsas (uma vez cada)', 'Auditoria: buscar uma palavra do texto de um cartão (ex.: "Não faturado") e achar', 'Datas dos cartões sem texto em dd/mm/aaaa']
+        implementado: ['js/32: xeSomarLotes, xeTolArredondamento, xeMedidasDiferem, justificativa por arredondamento, assoc nos itens e no agrupamento, datas no cartão', 'js/70: três testes novos'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/32-auditoria-retroativa.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['XML × ERP mais fiel (lotes, centavos) e sem acusar o ERP quando a associação parece errada'],
+        testar: ['Retroativa > XML × ERP: Realpharma 78922 (lanceta) deve comparar 1000 contra 1000; Futura 38301/37832, Dipha 70799 e Ativa 202495 devem ir para Justificadas', 'Futura 37457, Equipex 52596 e Rioclarense 947054 devem mostrar "Possível associação errada" em vez de divergência comum', 'Cartões com data de emissão e do ERP']
     },
 ];
 
@@ -38,11 +38,11 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.68',
-    'index.html': '2.96.76',
-    'style.css': '2.96.76',
-    'js/14-historico-mudancas.js': '2.96.76',
+    'index.html': '2.96.77',
+    'style.css': '2.96.77',
+    'js/14-historico-mudancas.js': '2.96.77',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.76',
+    'js/70-testes-automaticos.js': '2.96.77',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.70',
@@ -78,7 +78,7 @@ const HISTORICO_ARQUIVOS = {
     'js/77-assistente-associacoes.js': '2.96.67',
     'js/17-historico-controle-nfs.js': '2.96.71',
     'js/20-editor-nf.js': '2.96.58',
-    'js/32-auditoria-retroativa.js': '2.96.76',
+    'js/32-auditoria-retroativa.js': '2.96.77',
     'js/31-ajuda.js': '2.96.21',
     'js/18-erp-fornecedores-spdata.js': '2.96.72',
     'js/19-erp-reconciliacao.js': '2.96.72',
@@ -121,8 +121,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.61',
-    'sw.js': '2.96.76',
-    'js/74-historico-legado.js': '2.96.76',
+    'sw.js': '2.96.77',
+    'js/74-historico-legado.js': '2.96.77',
 };
 
 // ===================================================================
@@ -652,4 +652,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.76';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.77';

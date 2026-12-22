@@ -284,6 +284,33 @@ function xeJustificarItens(itensDif, tt) {
     const alvo = comp.some(c => c[0] === 'IPI') ? 'IPI' : 'esses valores';
     return { explicada: true, texto: ajuste > 0 ? `Justificada: ${nomes.join(' + ')} (destacado na NF) somado no ERP — o SP Data não tem campo de ${alvo}.` : `Justificada: ${nomes.join(' − ')} (destacado na NF) abatido no ERP — o SP Data não tem campo de desconto.` };
 }
+// 2.96.77: vários LOTES do mesmo item (o SP Data conta cada lote como uma linha) somam antes de comparar: mesmo código SP Data + mesmo produto
+// (ERP: mesmo nome; XML: mesmo cProd). Produtos diferentes ligados ao mesmo código NÃO se somam (é associação suspeita). // leandromendonssa
+function xeSomarLotes(itens, chaveProduto, totalDe) {
+    const mapa = new Map(), saida = [];
+    itens.forEach(x => {
+        if (!x.codigoSpData) { saida.push(x); return; }
+        const k = x.codigoSpData + '|' + chaveProduto(x);
+        if (!mapa.has(k)) { const base = { ...x, _linhas: 1, valorTotal: totalDe(x) }; mapa.set(k, base); saida.push(base); return; }
+        const b = mapa.get(k);
+        b._linhas++; b.quantidade = Number(b.quantidade) + Number(x.quantidade); b.valorTotal = Number(b.valorTotal) + totalDe(x);
+        b.valorUnitario = b.quantidade ? b.valorTotal / b.quantidade : b.valorUnitario;
+    });
+    return saida;
+}
+// Tolerância de arredondamento: o preço unitário do ERP vem com 2 casas (erro de até meio centavo por unidade).
+function xeTolArredondamento(qtd) { return 0.005 * Math.abs(Number(qtd) || 0) + 0.01; }
+// Pistas de nome para "associação errada": medidas/dimensões/concentrações (75X75, 250ML, 50G) que existem num lado e não no outro.
+function xeTokensMedida(nome) {
+    const t = String(nome || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/,/g, '.');
+    return new Set((t.match(/\d+(?:\.\d+)?(?:\s?X\s?\d+(?:\.\d+)?)+|\d+(?:\.\d+)?\s?(?:ML|MG|MCG|G|KG|L|CM|MM|UI|%)\b/g) || []).map(x => x.replace(/\s+/g, '')));
+}
+function xeMedidasDiferem(nomeA, nomeB) {
+    const a = xeTokensMedida(nomeA), b = xeTokensMedida(nomeB);
+    if (!a.size || !b.size) return false;
+    const soA = [...a].filter(x => !b.has(x)), soB = [...b].filter(x => !a.has(x));
+    return soA.length > 0 && soB.length > 0;
+}
 // Compara o par XML + ERP de cada NF. Devolve { todos: [achados com divergência], comparadas }.
 function analiseXmlErp() {
     const sig = xeAssinatura();
@@ -318,8 +345,11 @@ function analiseXmlErp() {
         if (ce && cx && ce !== cx) L('resumo', ce.slice(0, 8) === cx.slice(0, 8) ? 'CNPJ (mesma raiz: matriz/filial)' : 'CNPJ', ce, cx, true);
         // itens (2.80.1): 1) liga pelo código SP Data; 2) o que sobra casa pelo valor total (qtd × unit.) e, em empate, pelas palavras do nome;
         // só vira divergência o que não casa de jeito nenhum. Casados com valor igual não aparecem (podem ter código ou unidade diferentes).
-        const itE = (erp.itens || []).map(x => ({ ...x, _u: false }));
-        const itX = (nf.itens || []).map(x => ({ ...x, _u: false, _fator: Number(x.fatorAplicado) || 1 }));
+        const _tE = y => { const v = Number(y.valorTotal); return (Number.isFinite(v) && v > 0) ? v : Number(y.quantidade) * Number(y.valorUnitario); };
+        const _tX = x => { const v = Number(x.valorTotal); return (Number.isFinite(v) && v > 0) ? v : Number(x.quantidade) * Number(x.valorUnitario); };
+        const itE = xeSomarLotes((erp.itens || []).map(x => ({ ...x })), y => xeNormTxt(y.nome), _tE).map(x => ({ ...x, _u: false }));
+        const itX = xeSomarLotes((nf.itens || []).map(x => ({ ...x })), x => String(x.cProd || xeNormTxt(x.xProd || x.nome)), _tX).map(x => ({ ...x, _u: false, _fator: Number(x.fatorAplicado) || 1 }));
+        const codigosVariosProdutosX = new Set(); { const c = {}; itX.forEach(x => { if (x.codigoSpData) (c[x.codigoSpData] = c[x.codigoSpData] || []).push(x); }); Object.keys(c).forEach(k => { if (c[k].length > 1) codigosVariosProdutosX.add(k); }); }
         const nomeIt = x => String(x.nome || x.xProd || x.descricao || x.codigoSpData || 'Item').slice(0, 60);
         // 2.80.2: usa o TOTAL real de cada lado (coluna do relatório / vProd do XML). O preço unitário do relatório vem com 2 casas
         // (0,93 pode ser 0,925), então multiplicar qtd × unit. errava centavos × quantidade (600 × 0,93 = 558 em vez de 555).
@@ -328,8 +358,8 @@ function analiseXmlErp() {
         // tolerância só de centavos: o total já é exato até o centavo, então nada de percentual que esconda diferença
         const difTotal = (a, b) => Math.abs(a - b) > 0.05;
         const origem = x => x._fator !== 1 ? ` (XML ${numeroLimpo(Number(x.quantidade) / x._fator)} × fator ${numeroLimpo(x._fator)})` : '';
-        const descE = y => `${numeroLimpo(Number(y.quantidade))} × ${xeFmt(Number(y.valorUnitario))} = ${xeFmt(totalE(y))}`;   // total real do relatório
-        const descX = x => `${numeroLimpo(Number(x.quantidade))} × ${xeFmt(Number(x.valorUnitario))} = ${xeFmt(totalX(x))}${origem(x)}`;
+        const descE = y => `${numeroLimpo(Number(y.quantidade))} × ${xeFmt(Number(y.valorUnitario))} = ${xeFmt(totalE(y))}${y._linhas > 1 ? ' (soma de ' + y._linhas + ' lotes)' : ''}`;   // total real do relatório
+        const descX = x => `${numeroLimpo(Number(x.quantidade))} × ${xeFmt(Number(x.valorUnitario))} = ${xeFmt(totalX(x))}${origem(x)}${x._linhas > 1 ? ' (soma de ' + x._linhas + ' linhas)' : ''}`;
         const palavras = s => String(s || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^A-Z0-9]+/).filter(q => q.length >= 4);
         const pares = [];
         let semLigacao = 0;
@@ -338,7 +368,17 @@ function analiseXmlErp() {
             const e = itE.find(y => !y._u && y.codigoSpData === x.codigoSpData);
             if (!e) return;
             e._u = true; x._u = true;
-            if (difTotal(totalE(e), totalX(x))) itensDif.push({ nome: nomeIt(x), a: descE(e), b: descX(x), par: true, dif: totalE(e) - totalX(x) });
+            if (difTotal(totalE(e), totalX(x))) {
+                const dif = totalE(e) - totalX(x), item = { nome: nomeIt(x), a: descE(e), b: descX(x), par: true, dif };
+                // 2.96.77: associação SP Data suspeita (NÃO é erro de lançamento no ERP): o valor deste item do XML bate com OUTRO item do ERP,
+                // as medidas do nome diferem, ou há vários produtos do XML ligados ao mesmo código. Só sinaliza; nada é gravado.
+                const outro = itE.find(y => !y._u && y !== e && !difTotal(totalE(y), totalX(x)));
+                if (outro) { outro._u = true; item.assoc = `O valor deste item do XML bate com «${nomeIt(outro)}» do ERP (código ${outro.codigoSpData}): provável associação SP Data errada (o XML está ligado ao código ${x.codigoSpData}), não erro de lançamento.`; }
+                else if (codigosVariosProdutosX.has(x.codigoSpData)) item.assoc = `Há mais de um produto do XML ligado ao mesmo código SP Data (${x.codigoSpData}): provável associação errada, não erro de lançamento.`;
+                else if (xeMedidasDiferem(nomeIt(x), nomeIt(e))) item.assoc = `As medidas do produto do XML e do item do ERP são diferentes (${nomeIt(x)} × ${nomeIt(e)}): provável associação SP Data errada, não erro de lançamento.`;
+                else if (Math.abs(dif) <= xeTolArredondamento(x.quantidade)) { item.arredondamento = true; item.justificativa = 'Arredondamento do preço unitário (o ERP guarda 2 casas): diferença de centavos.'; }
+                itensDif.push(item);
+            }
         });
         itX.filter(x => !x._u).forEach(x => {
             const cands = itE.filter(y => !y._u && !difTotal(totalE(y), totalX(x)));
@@ -358,12 +398,24 @@ function analiseXmlErp() {
         // 2.96.34: o SP Data não tem campo de IPI/desconto, então quem lança no ERP soma o IPI (ou abate o desconto) em UM produto à escolha.
         // Se a soma das diferenças dos itens for EXATAMENTE o IPI + ST + outras despesas + seguro − desconto destacados na NF, a diferença é justificada
         // (continua aparecendo, mas não conta como divergência a resolver). Qualquer outra diferença segue como divergência. Frete não entra: o ERP trata à parte. — leandromendonssa
-        const just = xeJustificarItens(itensDif, (nf.xmlDados && nf.xmlDados.totais) || {});
+        let just = xeJustificarItens(itensDif, (nf.xmlDados && nf.xmlDados.totais) || {});
+        // 2.96.77: só centavos de arredondamento: itens dentro da tolerância e (se houver) o valor total dentro da soma delas. Continua aparecendo em "Justificadas".
+        if (!just.explicada) {
+            const difLin = linhas.filter(l => l.dif);
+            const tolTot = itensDif.reduce((m, i) => m + (i.arredondamento ? xeTolArredondamento(0) + Math.abs(i.dif) : 0), 0);
+            const totalLinha = difLin.find(l => l.campo === 'Valor total');
+            const soTotal = difLin.length === difLin.filter(l => l.campo === 'Valor total').length;
+            const qtdTot = itE.reduce((m, y) => m + Math.abs(Number(y.quantidade) || 0), 0);
+            const difTot = (totErp != null && totXml != null) ? Math.abs(totErp - totXml) : 0;
+            const itensOk = itensDif.every(i => i.arredondamento);
+            if (soTotal && itensOk && (itensDif.length || totalLinha) && (!totalLinha || difTot <= Math.max(tolTot, xeTolArredondamento(qtdTot))))
+                just = { explicada: true, texto: 'Justificada: só centavos de arredondamento do preço unitário (o ERP guarda o unitário com 2 casas).' };
+        }
         const explicada = just.explicada, motivoExpl = just.texto;
         if (explicada) itensDif.forEach(i => { i.justificativa = motivoExpl; });
         if (!(linhas.some(l => l.dif) || itensDif.length)) return;
         const assin = xeHash(JSON.stringify([linhas.filter(l => l.dif), itensDif]));
-        todos.push({ explicada: explicada && !linhas.some(l => l.dif), motivoExpl, id: erp.id, nfId: nf.id, nfNum: it.numeroNf, forn: it.nomeFornecedor || erp.fornecedorNomeRelatorio || '', usuario: nomeUsuarioExibido(erp.usuarioConsolidacao) || '', pedido: String(nf.pedido || ''), linhas, itensDif, semLigacao, pares, assin, conferida: erp.xmlErpConferido === assin });
+        todos.push({ explicada: explicada && (!linhas.some(l => l.dif) || /arredondamento/.test(motivoExpl)), motivoExpl, id: erp.id, nfId: nf.id, nfNum: it.numeroNf, forn: it.nomeFornecedor || erp.fornecedorNomeRelatorio || '', usuario: nomeUsuarioExibido(erp.usuarioConsolidacao) || '', pedido: String(nf.pedido || ''), emissao: xeData(nf.emissao || ''), dataErp: String(erp.data || ''), linhas, itensDif, semLigacao, pares, assin, conferida: erp.xmlErpConferido === assin });
     });
     const dados = { todos, comparadas };
     _xeCache = { sig, dados };
@@ -383,10 +435,13 @@ const XE_ROTULOS_CAUSA = {
     so_erp: 'Item do ERP que não casou com o XML (nome ou código diferente)',
     valor_total: 'Valor total da NF diferente',
     parcela: 'Parcelas diferentes (número, vencimento ou valor)',
-    cnpj: 'CNPJ diferente entre ERP e XML'
+    cnpj: 'CNPJ diferente entre ERP e XML',
+    assoc: 'Possível associação SP Data errada (não é erro de lançamento no ERP)'
 };
 function xeNormTxt(t) { return String(t || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z0-9]+/g, ' ').trim(); }
 function xeCausaItem(i) {
+    if (i.assoc) return 'assoc';
+    if (i.arredondamento) return 'centavos';
     if (String(i.a || '').indexOf('não está no ERP') >= 0) return 'so_xml';
     if (String(i.b || '').indexOf('não está no XML') >= 0) return 'so_erp';
     return (i.par && Math.abs(Number(i.dif) || 0) <= 0.5) ? 'centavos' : 'valor_item';
@@ -409,7 +464,7 @@ function agruparXmlErpPorCausa(lista) {
         causas.forEach(c => {
             const k = xeNormTxt(a.forn) + '#' + c.causa + '#' + c.produto;
             if (!grupos.has(k)) grupos.set(k, { forn: a.forn, causa: c.causa, rotulo: XE_ROTULOS_CAUSA[c.causa] || c.causa, produto: c.nomeProduto || '', exemplo: c.exemplo || null, nfs: [] });
-            grupos.get(k).nfs.push({ id: a.id, nfNum: a.nfNum, exclusiva: causas.length === 1 });
+            grupos.get(k).nfs.push({ id: a.id, nfNum: a.nfNum, data: a.emissao || a.dataErp || '', exclusiva: causas.length === 1 });
         });
     });
     return [...grupos.values()].sort((x, y) => (y.nfs.length - x.nfs.length) || String(x.forn).localeCompare(String(y.forn)));
@@ -445,7 +500,7 @@ function htmlRetroXmlErpAgrupado(pend) {
         const chave = xeNormTxt(g.forn) + '#' + g.causa + '#' + xeNormTxt(g.produto);
         const excl = g.nfs.filter(n => n.exclusiva).length;
         const ex = g.exemplo ? `<div class="xml-item-meta" style="margin-top:6px">Exemplo: ERP ${escRel(g.exemplo.a)} × XML ${escRel(g.exemplo.b)}</div>` : '';
-        const nfs = g.nfs.map(n => `<button type="button" class="central-status-toggle" onclick="abrirEditorNf('${escRel(n.id).replace(/'/g, '')}')">NF ${escRel(n.nfNum)}</button>`).join(' ');
+        const nfs = g.nfs.map(n => `<button type="button" class="central-status-toggle" onclick="abrirEditorNf('${escRel(n.id).replace(/'/g, '')}')">NF ${escRel(n.nfNum)}${n.data ? ' · ' + escRel(String(n.data).slice(0, 5)) : ''}</button>`).join(' ');
         return `<div class="ctl-card">
             <div class="ctl-top"><div class="ctl-av">${avatarFornConteudo(g.forn)}</div>
                 <div class="ctl-nm"><b>${escRel(g.forn || '(sem fornecedor)')}</b><small>${escRel(g.rotulo)}${g.produto ? ' · ' + escRel(g.produto) : ''}</small></div>
@@ -461,12 +516,12 @@ function htmlRetroXmlErpNfs(lista) {
     return lista.map(a => {
         const resumoL = a.linhas.filter(l => l.grupo === 'resumo'), parc = a.linhas.filter(l => l.grupo === 'parcela');
         const grade = rows => `<div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:4px 8px;margin-top:8px;font-size:var(--fs-aux)"><span></span><span class="xml-item-meta"><b>ERP</b></span><span class="xml-item-meta"><b>XML</b></span>${rows.map(xeCelulas).join('')}</div>`;
-        const itens = a.itensDif.length ? `<details class="retro-det" open><summary>Itens com diferença (${a.itensDif.length})</summary>${a.itensDif.map(i => `<div class="retro-linha" style="display:block"><b style="font-size:var(--fs-aux)">${escRel(i.nome)}</b>${i.justificativa ? `<div class="xml-item-meta" style="margin-top:4px">${escRel(i.justificativa)}</div>` : ''}${grade([{ campo: 'Qtd × unit.', a: i.a, b: i.b, dif: true }])}</div>`).join('')}</details>` : '';
+        const itens = a.itensDif.length ? `<details class="retro-det" open><summary>Itens com diferença (${a.itensDif.length})</summary>${a.itensDif.map(i => `<div class="retro-linha" style="display:block"><b style="font-size:var(--fs-aux)">${escRel(i.nome)}</b>${i.justificativa ? `<div class="xml-item-meta" style="margin-top:4px">${escRel(i.justificativa)}</div>` : ''}${i.assoc ? `<div class="xml-item-meta" style="margin-top:4px"><b>Possível associação errada.</b> ${escRel(i.assoc)}</div>` : ''}${grade([{ campo: 'Qtd × unit.', a: i.a, b: i.b, dif: true }])}</div>`).join('')}</details>` : '';
         const nDif = a.linhas.filter(l => l.dif).length + a.itensDif.length;
         const id = escRel(a.id).replace(/'/g, '');
         return `<div class="ctl-card">
             <div class="ctl-top"><div class="ctl-av">${avatarFornConteudo(a.forn)}</div>
-                <div class="ctl-nm"><b>${escRel(a.forn || '(sem fornecedor)')}</b><small>NF ${escRel(a.nfNum)} · ${a.pedido ? 'Pedido ' + escRel(a.pedido) : 'sem pedido'}${a.usuario ? ' · lançada no ERP por ' + escRel(a.usuario) : ''}</small></div>
+                <div class="ctl-nm"><b>${escRel(a.forn || '(sem fornecedor)')}</b><small>NF ${escRel(a.nfNum)} · ${a.pedido ? 'Pedido ' + escRel(a.pedido) : 'sem pedido'}${a.emissao ? ' · emissão ' + escRel(a.emissao) : ''}${a.dataErp ? ' · ERP ' + escRel(a.dataErp) : ''}${a.usuario ? ' · lançada no ERP por ' + escRel(a.usuario) : ''}</small></div>
                 <span class="ctl-st ${(a.conferida || a.explicada) ? 'ok' : ''}">${a.conferida ? 'Conferida' : (a.explicada ? 'Justificada' : nDif + ' diferença' + (nDif === 1 ? '' : 's'))}</span></div>
             ${resumoL.length ? grade(resumoL) : ''}${parc.length ? `<details class="retro-det" ${parc.some(l => l.dif) ? 'open' : ''}><summary>Parcelas (${parc.length})</summary>${grade(parc)}</details>` : ''}${itens}
             ${a.semLigacao ? `<div class="xml-item-meta" style="margin-top:6px">${a.semLigacao} item(ns) do XML sem ligação ao SP Data: não foram comparados.</div>` : ''}
@@ -520,4 +575,4 @@ function relatarXmlErp(erpId) {
 }
 window.retroXmlModo = retroXmlModo; window.xmlErpConferirGrupo = xmlErpConferirGrupo; window.mudarSubRetro = mudarSubRetro; window.irParaRetroXmlErp = irParaRetroXmlErp; window.retroXmlVer = retroXmlVer; window.retroXmlVerJust = retroXmlVerJust; window.xmlErpConferir = xmlErpConferir; window.relatarXmlErp = relatarXmlErp; window.xmlErpContagem = xmlErpContagem; window.analiseXmlErp = analiseXmlErp;
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/32-auditoria-retroativa.js'] = '2.96.76';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/32-auditoria-retroativa.js'] = '2.96.77';

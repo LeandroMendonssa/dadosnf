@@ -4,6 +4,19 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.76', nome: 'Por causa só agrupa o que se repete + ajustes da Auditoria', status: 'concluida', data: '22/12/2026 às 06:40',
+        novidades: [
+            'XML × ERP "Por causa": só vira cartão de causa o que se repete em 2 ou mais NFs ("Mesma causa em 2 ou mais NFs"). As NFs com diferenças que não se repetem aparecem uma vez, no cartão da própria NF, em "Casos sem repetição". Antes uma NF com várias causas únicas virava vários cartões e a lista crescia. O seletor mostra "N grupos + M avulsas".',
+            'Botão do grupo no singular quando é uma só: "Conferir a 1 que só tem esta causa".',
+            'Auditoria: a data do cartão sem divergência calculada aparece em dd/mm/aaaa e a frase "Auditoria registrada" não se repete quando há mais de uma auditoria.',
+            'Auditoria: a busca agora também acha o texto que aparece no cartão (tipo, produto, descrição).'
+        ],
+        implementado: ['js/32: dividirGruposXmlErp, cartão da NF reaproveitado (htmlRetroXmlErpNfs), títulos e contador do seletor', 'js/39: textoSemEvidenciaAud sem repetição e com data BR; busca inclui o texto do cartão', 'js/70: testes'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/32-auditoria-retroativa.js', 'js/39-central-auditoria.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Por causa não aumenta mais a lista', 'Detalhes de texto, data, busca e plural na Auditoria'],
+        testar: ['Retroativa > XML × ERP > Por causa: deve mostrar poucos cartões de causa repetida e, abaixo, as NFs avulsas (uma vez cada)', 'Auditoria: buscar uma palavra do texto de um cartão (ex.: "Não faturado") e achar', 'Datas dos cartões sem texto em dd/mm/aaaa']
+    },
+    {
         numero: '2.96.75', nome: 'Retroativa: divergências XML × ERP agrupadas por causa', status: 'concluida', data: '21/12/2026 às 22:10',
         novidades: [
             'Auditoria > Retroativa > XML × ERP: em "Com divergência" aparece o seletor "Por causa" (padrão) e "NF a NF". Por causa junta o mesmo problema repetido em várias NFs num cartão só: fornecedor + produto + causa (centavos de arredondamento, valor do item, item que não casou com o ERP, valor total, parcelas ou CNPJ), com as NFs listadas e um exemplo do que difere.',
@@ -4859,4 +4872,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.76';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.77';
