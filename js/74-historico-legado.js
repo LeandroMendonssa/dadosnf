@@ -4,6 +4,16 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.74', nome: 'Auditoria: cartão sem texto agora mostra o que está registrado', status: 'concluida', data: '21/12/2026 às 19:20',
+        novidades: [
+            'Na Auditoria, cartão que tem auditoria gravada mas nenhuma divergência calculada no momento (a diferença foi corrigida, ou só existe o registro) deixava a linha de texto vazia. Agora mostra o tipo, a situação e a data da auditoria registrada, e avisa que o cálculo atual não vê mais a diferença.'
+        ],
+        implementado: ['js/39: textoSemEvidenciaAud e uso no cartão', 'js/70: teste novo'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/39-central-auditoria.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Cartões da Auditoria sem texto passam a ter texto'],
+        testar: ['Auditoria > Resolvidas / Relatadas: os cartões que apareciam sem texto devem mostrar "Auditoria registrada: …"']
+    },
+    {
         numero: '2.96.73', nome: 'Auditoria: uma ocorrência por fato (menos repetição)', status: 'concluida', data: '21/12/2026 às 19:30',
         novidades: [
             'Caixa fechada fora do molde: quando o TOTAL da NF fecha com o cotado (ou o da NF com o ERP) e a razão entre as quantidades é de 2x ou mais, o app passa a mostrar UMA ocorrência "unidade diferente" (sugerida, para ciência, com o botão de aplicar o fator), em vez de quantidade + valor separados (até 4 linhas na NF × ERP). Diferença real (ex.: 99 faturados contra 100 cotados, preço diferente) continua como divergência.',
@@ -4837,4 +4847,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.74';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.75';

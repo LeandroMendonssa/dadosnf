@@ -16,14 +16,16 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.74', nome: 'Auditoria: cartão sem texto agora mostra o que está registrado', status: 'atual', data: '21/12/2026 às 19:20',
+        numero: '2.96.75', nome: 'Retroativa: divergências XML × ERP agrupadas por causa', status: 'atual', data: '21/12/2026 às 22:10',
         novidades: [
-            'Na Auditoria, cartão que tem auditoria gravada mas nenhuma divergência calculada no momento (a diferença foi corrigida, ou só existe o registro) deixava a linha de texto vazia. Agora mostra o tipo, a situação e a data da auditoria registrada, e avisa que o cálculo atual não vê mais a diferença.'
+            'Auditoria > Retroativa > XML × ERP: em "Com divergência" aparece o seletor "Por causa" (padrão) e "NF a NF". Por causa junta o mesmo problema repetido em várias NFs num cartão só: fornecedor + produto + causa (centavos de arredondamento, valor do item, item que não casou com o ERP, valor total, parcelas ou CNPJ), com as NFs listadas e um exemplo do que difere.',
+            '"Conferir as N que só têm esta causa" marca como conferidas (a mesma marca por NF de sempre) apenas as NFs cuja única diferença é aquela. NF com outra diferença além da do grupo não é marcada, para nada ficar escondido.',
+            'Nada muda na conta nem nos dados gravados; "NF a NF" continua igual a antes.'
         ],
-        implementado: ['js/39: textoSemEvidenciaAud e uso no cartão', 'js/70: teste novo'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/39-central-auditoria.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Cartões da Auditoria sem texto passam a ter texto'],
-        testar: ['Auditoria > Resolvidas / Relatadas: os cartões que apareciam sem texto devem mostrar "Auditoria registrada: …"']
+        implementado: ['js/32: xeCausaItem, xeCausasDaNf, agruparXmlErpPorCausa, cartões agrupados, xmlErpConferirGrupo, seletor Por causa / NF a NF', 'js/70: teste novo'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/32-auditoria-retroativa.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['XML × ERP da Retroativa por causa (fornecedor + produto + causa)'],
+        testar: ['Auditoria > Retroativa > XML × ERP: os 15 casos devem virar poucos cartões "Por causa"; "NF a NF" mostra a lista de antes', 'Tocar em "NF xxx" dentro de um cartão abre o editor da NF', 'Conferir um grupo: só as NFs com aquela única causa somem de "Com divergência"']
     },
 ];
 
@@ -35,11 +37,11 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.68',
-    'index.html': '2.96.74',
-    'style.css': '2.96.74',
-    'js/14-historico-mudancas.js': '2.96.74',
+    'index.html': '2.96.75',
+    'style.css': '2.96.75',
+    'js/14-historico-mudancas.js': '2.96.75',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.74',
+    'js/70-testes-automaticos.js': '2.96.75',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.70',
@@ -75,7 +77,7 @@ const HISTORICO_ARQUIVOS = {
     'js/77-assistente-associacoes.js': '2.96.67',
     'js/17-historico-controle-nfs.js': '2.96.71',
     'js/20-editor-nf.js': '2.96.58',
-    'js/32-auditoria-retroativa.js': '2.96.54',
+    'js/32-auditoria-retroativa.js': '2.96.75',
     'js/31-ajuda.js': '2.96.21',
     'js/18-erp-fornecedores-spdata.js': '2.96.72',
     'js/19-erp-reconciliacao.js': '2.96.72',
@@ -118,8 +120,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.61',
-    'sw.js': '2.96.74',
-    'js/74-historico-legado.js': '2.96.74',
+    'sw.js': '2.96.75',
+    'js/74-historico-legado.js': '2.96.75',
 };
 
 // ===================================================================
@@ -649,4 +651,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.74';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.75';

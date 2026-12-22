@@ -374,6 +374,80 @@ function xeCelulas(l) {
     const st = 'padding:5px 8px;border-radius:8px;word-break:break-word;white-space:pre-line;' + (l.dif ? 'background:color-mix(in srgb,#e0a100 22%,transparent)' : 'background:rgba(0,0,0,.035)');
     return `<span class="xml-item-meta" style="align-self:center">${escRel(l.campo)}</span><span style="${st}">${escRel(l.a)}</span><span style="${st}">${escRel(l.b)}</span>`;
 }
+// 2.96.75: agrupamento por CAUSA (fornecedor + produto + causa). O mesmo problema repetido NF a NF vira um cartão só, com as NFs listadas.
+// Funções puras (testáveis). Nada é gravado aqui. // leandromendonssa
+const XE_ROTULOS_CAUSA = {
+    centavos: 'Centavos de arredondamento (preço unitário ou fator)',
+    valor_item: 'Valor do item diferente entre ERP e XML',
+    so_xml: 'Item do XML que não casou com o ERP (nome ou código diferente)',
+    so_erp: 'Item do ERP que não casou com o XML (nome ou código diferente)',
+    valor_total: 'Valor total da NF diferente',
+    parcela: 'Parcelas diferentes (número, vencimento ou valor)',
+    cnpj: 'CNPJ diferente entre ERP e XML'
+};
+function xeNormTxt(t) { return String(t || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z0-9]+/g, ' ').trim(); }
+function xeCausaItem(i) {
+    if (String(i.a || '').indexOf('não está no ERP') >= 0) return 'so_xml';
+    if (String(i.b || '').indexOf('não está no XML') >= 0) return 'so_erp';
+    return (i.par && Math.abs(Number(i.dif) || 0) <= 0.5) ? 'centavos' : 'valor_item';
+}
+// Causas de UMA NF: [{ causa, produto }] sem repetição.
+function xeCausasDaNf(a) {
+    const v = new Map();
+    (a.linhas || []).filter(l => l.dif).forEach(l => {
+        const c = l.grupo === 'parcela' || l.campo === 'Nº de parcelas' ? 'parcela' : (l.campo === 'Valor total' ? 'valor_total' : 'cnpj');
+        v.set(c + '|', { causa: c, produto: '' });
+    });
+    (a.itensDif || []).forEach(i => { const c = xeCausaItem(i), p = xeNormTxt(i.nome); v.set(c + '|' + p, { causa: c, produto: p, nomeProduto: i.nome, exemplo: i }); });
+    return [...v.values()];
+}
+// Junta as NFs pendentes em grupos { forn, causa, rotulo, produto, nfs:[{id, nfNum, exclusiva}] }. "exclusiva" = todas as diferenças da NF estão neste grupo.
+function agruparXmlErpPorCausa(lista) {
+    const grupos = new Map();
+    lista.forEach(a => {
+        const causas = xeCausasDaNf(a);
+        causas.forEach(c => {
+            const k = xeNormTxt(a.forn) + '#' + c.causa + '#' + c.produto;
+            if (!grupos.has(k)) grupos.set(k, { forn: a.forn, causa: c.causa, rotulo: XE_ROTULOS_CAUSA[c.causa] || c.causa, produto: c.nomeProduto || '', exemplo: c.exemplo || null, nfs: [] });
+            grupos.get(k).nfs.push({ id: a.id, nfNum: a.nfNum, exclusiva: causas.length === 1 });
+        });
+    });
+    return [...grupos.values()].sort((x, y) => (y.nfs.length - x.nfs.length) || String(x.forn).localeCompare(String(y.forn)));
+}
+let retroXmlAgrupar = true;
+function retroXmlModo(g) { retroXmlAgrupar = !!g; retroXmlLimite = 40; renderAuditoriaRetroativa(); }
+// Marca como conferidas (mesma marca por NF de sempre) só as NFs do grupo cuja ÚNICA causa é esta: assim nada fica escondido.
+async function xmlErpConferirGrupo(chaveGrupo) {
+    const d = analiseXmlErp();
+    const g = agruparXmlErpPorCausa(d.todos.filter(a => !a.conferida && !a.explicada)).find(x => xeNormTxt(x.forn) + '#' + x.causa + '#' + xeNormTxt(x.produto) === chaveGrupo);
+    if (!g) return;
+    const ids = g.nfs.filter(n => n.exclusiva).map(n => n.id);
+    if (!ids.length) { toast('Nenhuma NF deste grupo tem só esta causa: confira uma a uma.'); return; }
+    try {
+        const batch = firestore.batch(), agora = new Date().toISOString();
+        ids.forEach(id => { const a = d.todos.find(x => x.id === id); if (a) batch.update(entradasErpCollection.doc(id), { xmlErpConferido: a.assin, xmlErpConferidoEm: agora }); });
+        await batch.commit();
+        toast(`✓ ${ids.length} NF(s) marcada(s) como conferida(s).`);
+    } catch (e) { console.error('conferir grupo XML × ERP', e); toast('✕ Não consegui salvar agora.'); }
+}
+function htmlRetroXmlErpAgrupado(pend) {
+    const grupos = agruparXmlErpPorCausa(pend);
+    if (!grupos.length) return '<div class="empty-state">✓ Nenhuma divergência entre XML e ERP.</div>';
+    const cartoes = grupos.slice(0, retroXmlLimite).map(g => {
+        const chave = xeNormTxt(g.forn) + '#' + g.causa + '#' + xeNormTxt(g.produto);
+        const excl = g.nfs.filter(n => n.exclusiva).length;
+        const ex = g.exemplo ? `<div class="xml-item-meta" style="margin-top:6px">Exemplo: ERP ${escRel(g.exemplo.a)} × XML ${escRel(g.exemplo.b)}</div>` : '';
+        const nfs = g.nfs.map(n => `<button type="button" class="central-status-toggle" onclick="abrirEditorNf('${escRel(n.id).replace(/'/g, '')}')">NF ${escRel(n.nfNum)}</button>`).join(' ');
+        return `<div class="ctl-card">
+            <div class="ctl-top"><div class="ctl-av">${avatarFornConteudo(g.forn)}</div>
+                <div class="ctl-nm"><b>${escRel(g.forn || '(sem fornecedor)')}</b><small>${escRel(g.rotulo)}${g.produto ? ' · ' + escRel(g.produto) : ''}</small></div>
+                <span class="ctl-st">${g.nfs.length} NF${g.nfs.length === 1 ? '' : 's'}</span></div>
+            ${ex}<div class="xml-item-acao" style="margin-top:8px;flex-wrap:wrap">${nfs}</div>
+            ${excl ? `<div class="xml-item-acao" style="margin-top:8px"><button type="button" class="central-status-toggle" onclick="xmlErpConferirGrupo('${escRel(chave).replace(/'/g, '&#39;')}')">Conferir as ${excl} que só têm esta causa</button></div>` : ''}
+        </div>`;
+    }).join('');
+    return cartoes + (grupos.length > retroXmlLimite ? `<div class="nfe-acoes"><button type="button" class="central-status-toggle" onclick="retroXmlLimite += 40; renderAuditoriaRetroativa()">Mostrar mais (${grupos.length - retroXmlLimite})</button></div>` : '');
+}
 function htmlRetroXmlErp() {
     let d; try { d = analiseXmlErp(); } catch (e) { console.error('XML × ERP', e); return '<div class="xml-item-meta">Não consegui comparar agora. Os dados podem estar carregando; tente de novo.</div>'; }
     const pend = d.todos.filter(a => !a.conferida && !a.explicada), conf = d.todos.filter(a => a.conferida), just = d.todos.filter(a => !a.conferida && a.explicada);
@@ -382,6 +456,9 @@ function htmlRetroXmlErp() {
         <div class="retro-grade"><div><b>${d.comparadas}</b><span>NFs com XML e ERP</span></div><div><b>${pend.length}</b><span>com divergência</span></div><div><b>${just.length}</b><span>justificadas</span></div><div><b>${conf.length}</b><span>conferidas</span></div></div>
         <div class="xml-item-meta">Compara valor total, parcelas (número, vencimento e valor de cada uma), CNPJ e itens (quantidade e valor unitário, já com o fator de conversão do item). Em amarelo está o que difere. Justificada é a diferença que o app explica sozinho pelo IPI, desconto ou outras despesas da NF (conta exata, até o centavo). Marque como conferida a NF que você já verificou: ela só volta se algum dado mudar.</div></div>`;
     const chips = `<div class="retro-chips"><button type="button" class="retro-chip${(retroXmlConferidas || retroXmlJust) ? '' : ' on'}" onclick="retroXmlVer(false)">Com divergência (${pend.length})</button><button type="button" class="retro-chip${retroXmlJust ? ' on' : ''}" onclick="retroXmlVerJust()">Justificadas (${just.length})</button><button type="button" class="retro-chip${retroXmlConferidas ? ' on' : ''}" onclick="retroXmlVer(true)">Conferidas (${conf.length})</button></div>`;
+    const verAgrupado = retroXmlAgrupar && !retroXmlJust && !retroXmlConferidas;
+    const modo = (!retroXmlJust && !retroXmlConferidas) ? `<div class="retro-chips"><button type="button" class="retro-chip${retroXmlAgrupar ? ' on' : ''}" onclick="retroXmlModo(true)">Por causa (${agruparXmlErpPorCausa(pend).length})</button><button type="button" class="retro-chip${retroXmlAgrupar ? '' : ' on'}" onclick="retroXmlModo(false)">NF a NF (${pend.length})</button></div>` : '';
+    if (verAgrupado) return resumo + chips + modo + htmlRetroXmlErpAgrupado(pend);
     const cards = lista.slice(0, retroXmlLimite).map(a => {
         const resumoL = a.linhas.filter(l => l.grupo === 'resumo'), parc = a.linhas.filter(l => l.grupo === 'parcela');
         const grade = rows => `<div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:4px 8px;margin-top:8px;font-size:var(--fs-aux)"><span></span><span class="xml-item-meta"><b>ERP</b></span><span class="xml-item-meta"><b>XML</b></span>${rows.map(xeCelulas).join('')}</div>`;
@@ -401,7 +478,7 @@ function htmlRetroXmlErp() {
                 <button type="button" onclick="relatarXmlErp('${id}')">${ICONES_CTRL.dvg}<span>Divergência</span></button></div>
         </div>`;
     }).join('');
-    return resumo + chips + (cards || `<div class="empty-state">${retroXmlJust ? 'Nenhuma diferença justificada.' : (retroXmlConferidas ? 'Nenhuma NF conferida ainda.' : '✓ Nenhuma divergência entre XML e ERP.')}</div>`)
+    return resumo + chips + modo + (cards || `<div class="empty-state">${retroXmlJust ? 'Nenhuma diferença justificada.' : (retroXmlConferidas ? 'Nenhuma NF conferida ainda.' : '✓ Nenhuma divergência entre XML e ERP.')}</div>`)
         + (lista.length > retroXmlLimite ? `<div class="nfe-acoes"><button type="button" class="central-status-toggle" onclick="retroXmlLimite += 40; renderAuditoriaRetroativa()">Mostrar mais (${lista.length - retroXmlLimite})</button></div>` : '');
 }
 function retroXmlVerJust() { retroXmlJust = true; retroXmlConferidas = false; retroXmlLimite = 40; renderAuditoriaRetroativa(); }
@@ -429,6 +506,6 @@ function relatarXmlErp(erpId) {
     switchToScreen('screen-auditoria-nova', 'Nova Auditoria');
     toast('Divergência XML × ERP preparada: confira e salve.');
 }
-window.mudarSubRetro = mudarSubRetro; window.irParaRetroXmlErp = irParaRetroXmlErp; window.retroXmlVer = retroXmlVer; window.retroXmlVerJust = retroXmlVerJust; window.xmlErpConferir = xmlErpConferir; window.relatarXmlErp = relatarXmlErp; window.xmlErpContagem = xmlErpContagem; window.analiseXmlErp = analiseXmlErp;
+window.retroXmlModo = retroXmlModo; window.xmlErpConferirGrupo = xmlErpConferirGrupo; window.mudarSubRetro = mudarSubRetro; window.irParaRetroXmlErp = irParaRetroXmlErp; window.retroXmlVer = retroXmlVer; window.retroXmlVerJust = retroXmlVerJust; window.xmlErpConferir = xmlErpConferir; window.relatarXmlErp = relatarXmlErp; window.xmlErpContagem = xmlErpContagem; window.analiseXmlErp = analiseXmlErp;
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/32-auditoria-retroativa.js'] = '2.96.54';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/32-auditoria-retroativa.js'] = '2.96.75';

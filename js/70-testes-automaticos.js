@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.74', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.75', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2046,6 +2046,26 @@ teste('Importar novos', 'pacote com vários pedidos entra pedido por pedido; um 
     } finally { innPedidos = salvo; }
 });
 
+// ---- 2.96.75: Retroativa agrupada por causa
+teste('Retroativa por causa', 'agrupa por fornecedor + produto + causa e marca quais NFs só têm essa causa', () => {
+    _ok(typeof agruparXmlErpPorCausa === 'function', 'função ausente');
+    const it = (nome, dif, a, b) => ({ nome, a: a || '10 × R$ 1,00 = R$ 10,00', b: b || '10 × R$ 1,01 = R$ 10,10', par: true, dif });
+    const nf = (id, num, forn, itensDif, linhas) => ({ id, nfNum: num, forn, itensDif, linhas: linhas || [] });
+    const lista = [
+        nf('e1', '100', 'LEEDSAY', [it('FIO NYLON 3-0', -0.1)]),
+        nf('e2', '101', 'LEEDSAY', [it('Fio Nylon 3-0', -0.2)]),
+        nf('e3', '102', 'LEEDSAY', [it('FIO NYLON 3-0', -0.1)], [{ grupo: 'parcela', campo: 'Parcela 1', a: 'x', b: 'y', dif: true }]),
+        nf('e4', '200', 'DCB', [{ nome: 'GAZE', a: '— (não está no ERP)', b: '5 × R$ 2,00 = R$ 10,00' }]),
+        nf('e5', '300', 'DCB', [it('GAZE', 7, '1 × R$ 17,00', '1 × R$ 10,00')])
+    ];
+    const g = agruparXmlErpPorCausa(lista);
+    const fio = g.find(x => x.causa === 'centavos' && /LEEDSAY/.test(x.forn));
+    _ok(fio && fio.nfs.length === 3 && fio.nfs.filter(n => n.exclusiva).length === 2, 'centavos: ' + JSON.stringify(fio && fio.nfs));
+    _ok(g.some(x => x.causa === 'parcela' && x.nfs.length === 1 && !x.nfs[0].exclusiva), 'parcela da NF 102 deve existir e a NF não ser exclusiva');
+    _ok(g.some(x => x.causa === 'so_xml' && x.nfs[0].nfNum === '200') && g.some(x => x.causa === 'valor_item' && x.nfs[0].nfNum === '300'), 'causas de DCB: ' + g.map(x => x.causa).join(','));
+    _ok(/NF 100/.test(htmlRetroXmlErpAgrupado(lista)) && /Conferir as 2 que só têm esta causa/.test(htmlRetroXmlErpAgrupado(lista)), 'cartões do agrupamento');
+});
+
 // ---- 2.96.74: cartão da Auditoria sem texto
 teste('Auditoria sem repetição', 'cartão sem divergência calculada mostra a auditoria registrada', () => {
     _ok(typeof textoSemEvidenciaAud === 'function', 'função ausente');
@@ -2183,4 +2203,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.74';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.75';
