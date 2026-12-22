@@ -4,6 +4,19 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.73', nome: 'Auditoria: uma ocorrência por fato (menos repetição)', status: 'concluida', data: '21/12/2026 às 19:30',
+        novidades: [
+            'Caixa fechada fora do molde: quando o TOTAL da NF fecha com o cotado (ou o da NF com o ERP) e a razão entre as quantidades é de 2x ou mais, o app passa a mostrar UMA ocorrência "unidade diferente" (sugerida, para ciência, com o botão de aplicar o fator), em vez de quantidade + valor separados (até 4 linhas na NF × ERP). Diferença real (ex.: 99 faturados contra 100 cotados, preço diferente) continua como divergência.',
+            'Fator de unidade já confirmado em outro pedido para o MESMO produto e fornecedor passa a valer no pedido seguinte, mas só quando a conta fecha a quantidade (ex.: cotado 200, NF 4 × fator 50). Se não fecha, a divergência aparece normalmente. Fica um registro "fator herdado do pedido N".',
+            'A igualdade de quantidade cotada × faturada agora tolera arredondamento de decimal (diferença menor que 0,001).',
+            'Fator mostrado certo também quando não é inteiro (2,5 aparecia como 1/…).'
+        ],
+        implementado: ['js/11: fatorConfirmadoOutroPedido (herança só se a conversão fecha), razão livre quando o total fecha, tolerância na quantidade, textoFatorUnidade', 'js/39: usa textoFatorUnidade', 'js/70: quatro testes novos'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/39-central-auditoria.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Menos divergências repetidas na Auditoria (caixa fechada = 1 ocorrência)', 'Fator confirmado vale no pedido seguinte quando fecha a quantidade'],
+        testar: ['Auditoria: abrir o pedido com Atadura/Insulina que gerava várias linhas: deve ficar uma só, "unidade diferente", ou nenhuma se o fator já foi confirmado em pedido anterior', 'Conferir que a diferença real (Atadura 3840 × 3200, Fenobarbital R$ 0,04) continua aparecendo']
+    },
+    {
         numero: '2.96.72', nome: 'NF repetida ao importar o relatório do ERP: agora é mesclada', status: 'concluida', data: '21/12/2026 às 17:10',
         novidades: [
             'Ao ler o relatório do ERP, a mesma NF repetida (mesmo número, série, fornecedor, valor e vencimento) vira UMA nota só, mesmo que as linhas venham separadas ou com Documento diferente. A nota mostra o aviso "aparece N vezes no relatório: foram juntadas". Valor ou vencimento diferentes continuam como notas separadas.',
@@ -4824,4 +4837,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.73';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.74';

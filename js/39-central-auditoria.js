@@ -65,6 +65,18 @@ function listarOcorrenciasAuditoria() {
     return out;
 }
 function textoOcorrenciaAud(o) { return o.divs.map(d => textoDivergenciaNatural(d)).join(' '); }
+// 2.96.74: cartão sem divergência calculada agora mas COM auditoria gravada (a diferença foi corrigida, ou só existe o registro):
+// em vez de ficar sem texto, mostra o que está registrado (tipo, situação e data) e avisa que o cálculo atual não vê mais a diferença. // leandromendonssa
+function textoSemEvidenciaAud(o) {
+    const auds = (o.item && o.item.auditorias) || [];
+    if (!auds.length) return '';
+    const rotSt = { pendente: 'pendente', resolvida: 'resolvida', encerrada: 'encerrada' };
+    return auds.map(x => {
+        const d = x.d || {}, t = (typeof TIPOS_DIVERGENCIA_AUDITORIA !== 'undefined' && TIPOS_DIVERGENCIA_AUDITORIA[d.tipo]) ? TIPOS_DIVERGENCIA_AUDITORIA[d.tipo].label : (d.tipo || 'ocorrência');
+        const h = (d.historico || []).map(k => k.data).filter(Boolean).sort().pop();
+        return `Auditoria registrada: ${t}, ${rotSt[d.status || 'pendente'] || d.status}${h ? ' em ' + h : ''}. A diferença não aparece mais no cálculo atual.`;
+    }).join(' ');
+}
 function sugestaoUnidadeAud(o) {
     const d = o.divs.find(x => x.tipo === 'unidade_diferente' && !x.aplicado);
     return d ? { fator: d.fator, par: d.par } : null;
@@ -135,7 +147,7 @@ function renderCentralAuditoria() {
         </div>` : '';
         return `<div class="ctl-card aud-card">
             <div class="ctl-top"><div class="ctl-nm"><b>${escRel(o.nome)}</b><small>${escRel(o.fornecedor || 'Fornecedor')} · pedido ${p}${o.nfs.length ? ' · NF ' + escRel(o.nfs.join(', ')) : ''}</small></div>${seloAud(o.estado, o)}</div>
-            <div class="aud-txt">${o.divs.map(d => '• ' + escRel(textoDivergenciaNatural(d))).join('<br>')}</div>
+            <div class="aud-txt">${o.divs.length ? o.divs.map(d => '• ' + escRel(textoDivergenciaNatural(d))).join('<br>') : '• ' + escRel(textoSemEvidenciaAud(o) || 'Ocorrência sem divergência calculada no momento.')}</div>
             <div class="xml-item-acao">${acoes.join('')}<button type="button" class="central-status-toggle" onclick="audAlternarAberto('${escRel(chave)}')">${aberto ? 'Fechar' : 'Abrir'}</button></div>
             ${detalhe}
         </div>`;
@@ -203,4 +215,4 @@ async function exportarDivergenciasPedido(pedido) {
 });
 
 // leandromendonssa
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/39-central-auditoria.js'] = '2.96.73';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/39-central-auditoria.js'] = '2.96.74';

@@ -16,17 +16,14 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.73', nome: 'Auditoria: uma ocorrência por fato (menos repetição)', status: 'atual', data: '21/12/2026 às 19:30',
+        numero: '2.96.74', nome: 'Auditoria: cartão sem texto agora mostra o que está registrado', status: 'atual', data: '21/12/2026 às 19:20',
         novidades: [
-            'Caixa fechada fora do molde: quando o TOTAL da NF fecha com o cotado (ou o da NF com o ERP) e a razão entre as quantidades é de 2x ou mais, o app passa a mostrar UMA ocorrência "unidade diferente" (sugerida, para ciência, com o botão de aplicar o fator), em vez de quantidade + valor separados (até 4 linhas na NF × ERP). Diferença real (ex.: 99 faturados contra 100 cotados, preço diferente) continua como divergência.',
-            'Fator de unidade já confirmado em outro pedido para o MESMO produto e fornecedor passa a valer no pedido seguinte, mas só quando a conta fecha a quantidade (ex.: cotado 200, NF 4 × fator 50). Se não fecha, a divergência aparece normalmente. Fica um registro "fator herdado do pedido N".',
-            'A igualdade de quantidade cotada × faturada agora tolera arredondamento de decimal (diferença menor que 0,001).',
-            'Fator mostrado certo também quando não é inteiro (2,5 aparecia como 1/…).'
+            'Na Auditoria, cartão que tem auditoria gravada mas nenhuma divergência calculada no momento (a diferença foi corrigida, ou só existe o registro) deixava a linha de texto vazia. Agora mostra o tipo, a situação e a data da auditoria registrada, e avisa que o cálculo atual não vê mais a diferença.'
         ],
-        implementado: ['js/11: fatorConfirmadoOutroPedido (herança só se a conversão fecha), razão livre quando o total fecha, tolerância na quantidade, textoFatorUnidade', 'js/39: usa textoFatorUnidade', 'js/70: quatro testes novos'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/39-central-auditoria.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Menos divergências repetidas na Auditoria (caixa fechada = 1 ocorrência)', 'Fator confirmado vale no pedido seguinte quando fecha a quantidade'],
-        testar: ['Auditoria: abrir o pedido com Atadura/Insulina que gerava várias linhas: deve ficar uma só, "unidade diferente", ou nenhuma se o fator já foi confirmado em pedido anterior', 'Conferir que a diferença real (Atadura 3840 × 3200, Fenobarbital R$ 0,04) continua aparecendo']
+        implementado: ['js/39: textoSemEvidenciaAud e uso no cartão', 'js/70: teste novo'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/39-central-auditoria.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Cartões da Auditoria sem texto passam a ter texto'],
+        testar: ['Auditoria > Resolvidas / Relatadas: os cartões que apareciam sem texto devem mostrar "Auditoria registrada: …"']
     },
 ];
 
@@ -38,11 +35,11 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.68',
-    'index.html': '2.96.73',
-    'style.css': '2.96.73',
-    'js/14-historico-mudancas.js': '2.96.73',
+    'index.html': '2.96.74',
+    'style.css': '2.96.74',
+    'js/14-historico-mudancas.js': '2.96.74',
     'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.73',
+    'js/70-testes-automaticos.js': '2.96.74',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.70',
@@ -85,7 +82,7 @@ const HISTORICO_ARQUIVOS = {
     'js/67-saude-cadastros.js': '2.79.2',
     'js/65-notas-pendentes.js': '2.79.0',
     'js/08-fornecedores-logo.js': '2.77.0',
-    'js/39-central-auditoria.js': '2.96.73',
+    'js/39-central-auditoria.js': '2.96.74',
     'js/71-divergencias-cards.js': '2.96.43',
     'js/06-exportar-pdf.js': '2.96.72',
     'js/28-transicoes-ios.js': '2.96.26',
@@ -121,8 +118,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.61',
-    'sw.js': '2.96.73',
-    'js/74-historico-legado.js': '2.96.73',
+    'sw.js': '2.96.74',
+    'js/74-historico-legado.js': '2.96.74',
 };
 
 // ===================================================================
@@ -652,4 +649,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.73';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.74';

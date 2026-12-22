@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.73', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.74', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2046,6 +2046,15 @@ teste('Importar novos', 'pacote com vários pedidos entra pedido por pedido; um 
     } finally { innPedidos = salvo; }
 });
 
+// ---- 2.96.74: cartão da Auditoria sem texto
+teste('Auditoria sem repetição', 'cartão sem divergência calculada mostra a auditoria registrada', () => {
+    _ok(typeof textoSemEvidenciaAud === 'function', 'função ausente');
+    const o = { item: { auditorias: [{ d: { tipo: 'nao_faturado', status: 'resolvida', historico: [{ data: '2026-12-10' }] } }] } };
+    const t = textoSemEvidenciaAud(o);
+    _ok(/Não faturado/.test(t) && /resolvida/.test(t) && /2026-12-10/.test(t) && /não aparece mais/.test(t), t);
+    _ok(textoSemEvidenciaAud({ item: { auditorias: [] } }) === '', 'sem auditoria devolve vazio');
+});
+
 // ---- 2.96.73: auditoria sem repetição (uma ocorrência por fato)
 function _cenarioAudit(qCot, pCot, qNf, vNf) {
     const ctx = cenarioCancelarNf();
@@ -2174,4 +2183,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.73';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.74';
