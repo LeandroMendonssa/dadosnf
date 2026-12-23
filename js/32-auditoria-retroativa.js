@@ -354,7 +354,7 @@ function analiseXmlErp() {
         { const grupos = {}; itX.forEach(x => { if (x.codigoSpData) (grupos[x.codigoSpData] = grupos[x.codigoSpData] || []).push(x); });
           Object.keys(grupos).forEach(cod => {
             const g = grupos[cod]; if (g.length < 2) return;
-            const e = itE.find(y => y.codigoSpData === cod); if (!e) return;
+            const e = itE.find(y => String(y.codigoSpData) === cod); if (!e) return;   // 2.96.81: a chave do objeto é texto; o código no ERP pode ser número
             const soma = g.reduce((m, x) => m + _tX(x), 0);
             if (Math.abs(_tE(e) - soma) > 0.05) return;
             const base = { ...g[0], nome: g.map(x => x.nome || x.xProd).filter(Boolean).join(' + ').slice(0, 80), quantidade: g.reduce((m, x) => m + Number(x.quantidade), 0), valorTotal: soma, _linhas: g.reduce((m, x) => m + (x._linhas || 1), 0), _idxs: g.flatMap(x => x._idxs || []) };
@@ -587,4 +587,4 @@ function relatarXmlErp(erpId) {
 }
 window.retroXmlModo = retroXmlModo; window.xmlErpConferirGrupo = xmlErpConferirGrupo; window.mudarSubRetro = mudarSubRetro; window.irParaRetroXmlErp = irParaRetroXmlErp; window.retroXmlVer = retroXmlVer; window.retroXmlVerJust = retroXmlVerJust; window.xmlErpConferir = xmlErpConferir; window.relatarXmlErp = relatarXmlErp; window.xmlErpContagem = xmlErpContagem; window.analiseXmlErp = analiseXmlErp;
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/32-auditoria-retroativa.js'] = '2.96.80';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/32-auditoria-retroativa.js'] = '2.96.81';

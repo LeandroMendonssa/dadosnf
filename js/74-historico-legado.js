@@ -4,6 +4,14 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.80', nome: 'XML × ERP: soma por código SP Data mesmo com nomes diferentes', status: 'concluida', data: '23/12/2026 às 07:00',
+        novidades: ['Itens do XML com marcas/nomes diferentes ligados ao mesmo código SP Data somam quando o total fecha com o item do ERP (Emenalli 24174, Diskmed 813145). Se a soma não fecha, seguem separados e a suspeita de associação errada continua valendo.'],
+        implementado: ['js/32: soma por código SP Data condicionada ao total do ERP', 'js/70: teste'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/32-auditoria-retroativa.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Soma por código SP Data sem exigir o mesmo nome'],
+        testar: ['Retroativa > XML × ERP: Emenalli 24174 e Diskmed 813145 saem de divergência']
+    },
+    {
         numero: '2.96.79', nome: 'Pendências: "Retirar N" também acha as geradas antigas sem material', status: 'concluida', data: '23/12/2026 às 06:30',
         novidades: ['Cartões antigos "Gerada, não relatada" de tipo por material, mas sem nenhum material (ex.: as 22 da Supermed de 17/11), agora contam como geradas automáticas: saem da lista e entram no botão "Retirar N" (que só apaga depois da sua confirmação). Cartões com material nunca são tocados.'],
         implementado: ['js/09: divGeradaAutomatica reconhece também tipo por material sem material e não relatado', 'js/70: teste'],
@@ -4906,4 +4914,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.80';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.81';
