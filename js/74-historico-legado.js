@@ -4,6 +4,19 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.77', nome: 'Retroativa XML × ERP: data no cartão, lotes somados, centavos justificados e aviso de associação suspeita', status: 'concluida', data: '22/12/2026 às 15:30',
+        novidades: [
+            'O cartão da NF na aba XML × ERP mostra a data de emissão (do XML) e a data do ERP; nos grupos "Por causa" o botão de cada NF traz o dia/mês.',
+            'Lotes: várias linhas do mesmo item (mesmo código SP Data e mesmo produto) agora são somadas antes de comparar com o XML, dos dois lados. Antes só a primeira linha era usada (ex.: lanceta com 2 lotes de 500 contra 1000 no XML). Produtos diferentes ligados ao mesmo código NÃO são somados. Itens somados mostram "(soma de N lotes)".',
+            'Centavos: diferença de arredondamento do preço unitário (o ERP guarda 2 casas: erro de até meio centavo por unidade) não conta mais como divergência; a NF vai para "Justificadas" com o motivo, e continua visível lá.',
+            'Associação suspeita: quando o valor do item do XML bate com OUTRO item do ERP, quando as medidas do nome diferem (ex.: 75x75 × 50x50) ou quando vários produtos do XML estão ligados ao mesmo código SP Data, o item aparece como "Possível associação errada" (causa própria em Por causa) e não como erro de lançamento no ERP. Só sinaliza: nada é gravado e a associação não é alterada.'
+        ],
+        implementado: ['js/32: xeSomarLotes, xeTolArredondamento, xeMedidasDiferem, justificativa por arredondamento, assoc nos itens e no agrupamento, datas no cartão', 'js/70: três testes novos'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/32-auditoria-retroativa.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['XML × ERP mais fiel (lotes, centavos) e sem acusar o ERP quando a associação parece errada'],
+        testar: ['Retroativa > XML × ERP: Realpharma 78922 (lanceta) deve comparar 1000 contra 1000; Futura 38301/37832, Dipha 70799 e Ativa 202495 devem ir para Justificadas', 'Futura 37457, Equipex 52596 e Rioclarense 947054 devem mostrar "Possível associação errada" em vez de divergência comum', 'Cartões com data de emissão e do ERP']
+    },
+    {
         numero: '2.96.76', nome: 'Por causa só agrupa o que se repete + ajustes da Auditoria', status: 'concluida', data: '22/12/2026 às 06:40',
         novidades: [
             'XML × ERP "Por causa": só vira cartão de causa o que se repete em 2 ou mais NFs ("Mesma causa em 2 ou mais NFs"). As NFs com diferenças que não se repetem aparecem uma vez, no cartão da própria NF, em "Casos sem repetição". Antes uma NF com várias causas únicas virava vários cartões e a lista crescia. O seletor mostra "N grupos + M avulsas".',
@@ -4872,4 +4885,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.77';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.78';

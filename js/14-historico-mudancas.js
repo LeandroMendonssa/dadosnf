@@ -16,17 +16,17 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.77', nome: 'Retroativa XML × ERP: data no cartão, lotes somados, centavos justificados e aviso de associação suspeita', status: 'atual', data: '22/12/2026 às 15:30',
+        numero: '2.96.78', nome: 'Itens iguais do XML, divergência automática fora da Auditoria e fornecedor que não cota', status: 'atual', data: '22/12/2026 às 20:00',
         novidades: [
-            'O cartão da NF na aba XML × ERP mostra a data de emissão (do XML) e a data do ERP; nos grupos "Por causa" o botão de cada NF traz o dia/mês.',
-            'Lotes: várias linhas do mesmo item (mesmo código SP Data e mesmo produto) agora são somadas antes de comparar com o XML, dos dois lados. Antes só a primeira linha era usada (ex.: lanceta com 2 lotes de 500 contra 1000 no XML). Produtos diferentes ligados ao mesmo código NÃO são somados. Itens somados mostram "(soma de N lotes)".',
-            'Centavos: diferença de arredondamento do preço unitário (o ERP guarda 2 casas: erro de até meio centavo por unidade) não conta mais como divergência; a NF vai para "Justificadas" com o motivo, e continua visível lá.',
-            'Associação suspeita: quando o valor do item do XML bate com OUTRO item do ERP, quando as medidas do nome diferem (ex.: 75x75 × 50x50) ou quando vários produtos do XML estão ligados ao mesmo código SP Data, o item aparece como "Possível associação errada" (causa própria em Por causa) e não como erro de lançamento no ERP. Só sinaliza: nada é gravado e a associação não é alterada.'
+            'XML × ERP: o mesmo produto enviado em dois itens da NF (mesmo código SP Data e mesmo nome) agora soma antes de comparar (Emenalli 24174, Diskmed 813145).',
+            'Divergência gerada pela comparação (tipo "Outro" sem material) deixa de nascer e de aparecer nas Pendências da Auditoria: o lugar dela é o cartão XML × ERP da Retroativa. As já gravadas ficam escondidas, e a aba Pendências mostra o botão "Retirar N", que só apaga depois da sua confirmação. As ocorrências feitas à mão não são tocadas.',
+            'Fornecedores: novo campo "Cotação no SmartCompras" (Normal / Não cota no SmartCompras). Fornecedor marcado não pede vínculo a pedido na Auditoria, na Retroativa nem na visão da NF. Não escolhe recurso: Santa Casa ou CTI continuam sendo decididos na NF.',
+            'A correção de associação SP Data ainda NÃO foi implementada: aguarda a sua aprovação do desenho.'
         ],
-        implementado: ['js/32: xeSomarLotes, xeTolArredondamento, xeMedidasDiferem, justificativa por arredondamento, assoc nos itens e no agrupamento, datas no cartão', 'js/70: três testes novos'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/32-auditoria-retroativa.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['XML × ERP mais fiel (lotes, centavos) e sem acusar o ERP quando a associação parece errada'],
-        testar: ['Retroativa > XML × ERP: Realpharma 78922 (lanceta) deve comparar 1000 contra 1000; Futura 38301/37832, Dipha 70799 e Ativa 202495 devem ir para Justificadas', 'Futura 37457, Equipex 52596 e Rioclarense 947054 devem mostrar "Possível associação errada" em vez de divergência comum', 'Cartões com data de emissão e do ERP']
+        implementado: ['js/32: soma de itens iguais do XML; fornecedor sem cotação = compra direta', 'js/09 e js/11: divGeradaAutomatica; a comparação não cria mais card "Outro" sem material', 'js/71: aviso e botão Retirar geradas', 'js/01, js/05, js/12, js/18, js/23, js/36: marca semCotacaoCnpj (config), seletor no fornecedor e uso nas telas', 'js/70: dois testes'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/01-nucleo-config-estado.js', 'js/05-listeners-dados.js', 'js/09-anotacoes.js', 'js/11-central-pedido.js', 'js/12-recurso-lote-rastro.js', 'js/18-erp-fornecedores-spdata.js', 'js/23-conferencia-automatica.js', 'js/32-auditoria-retroativa.js', 'js/36-visao-nf.js', 'js/71-divergencias-cards.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Soma de itens iguais do XML antes de comparar', 'Pendências sem divergências automáticas', 'Marca "não cota no SmartCompras" por fornecedor'],
+        testar: ['Retroativa > XML × ERP: Emenalli 24174 e Diskmed 813145 não devem mais acusar diferença no item de 1000', 'Auditoria > Pendências: as divergências automáticas somem; tocar em "Retirar N" e confirmar apaga só elas', 'Fornecedores: marcar um fornecedor como "Não cota no SmartCompras" e ver as NFs dele saírem de "sem pedido"']
     },
 ];
 
@@ -38,21 +38,21 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.68',
-    'index.html': '2.96.77',
-    'style.css': '2.96.77',
-    'js/14-historico-mudancas.js': '2.96.77',
-    'js/23-conferencia-automatica.js': '2.96.24',
-    'js/70-testes-automaticos.js': '2.96.77',
+    'index.html': '2.96.78',
+    'style.css': '2.96.78',
+    'js/14-historico-mudancas.js': '2.96.78',
+    'js/23-conferencia-automatica.js': '2.96.78',
+    'js/70-testes-automaticos.js': '2.96.78',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.70',
-    'js/11-central-pedido.js': '2.96.73',
+    'js/11-central-pedido.js': '2.96.78',
     'js/33-verificacoes-entrada.js': '2.96.41',
     'js/47-resumo-pendencias.js': '2.96.43',
     'js/48-inicio-lote.js': '2.96.51',
     'js/04-relatorios-base.js': '2.96.9',
     'js/55-hub-relatorios.js': '2.96.42',
-    'js/12-recurso-lote-rastro.js': '2.96.42',
+    'js/12-recurso-lote-rastro.js': '2.96.78',
     'js/26-equipamentos.js': '2.96.7',
     'js/72-buscar-xml-chave.js': '2.96.7',
     'js/13-relatorios-divergencias.js': '2.96.33',
@@ -65,35 +65,35 @@ const HISTORICO_ARQUIVOS = {
     'icones/fav-historico.svg': '2.95.2',
     'js/60-novos-finalizados.js': '2.96.68',
     'js/24-novidades-versao.js': '2.95.1',
-    'js/01-nucleo-config-estado.js': '2.96.42',
+    'js/01-nucleo-config-estado.js': '2.96.78',
     'js/62-linguagem.js': '2.92.1',
     'js/40-agenda-trabalho.js': '2.92.0',
     'js/41-notificacoes-push.js': '2.92.0',
-    'js/05-listeners-dados.js': '2.96.71',
+    'js/05-listeners-dados.js': '2.96.78',
     'js/43-verificar-arquivos.js': '2.96.18',
     'importar.html': '2.96.67',
     'js/79-cotacao-leve.js': '2.96.67',
-    'js/09-anotacoes.js': '2.96.43',
+    'js/09-anotacoes.js': '2.96.78',
     'js/30-navegacao.js': '2.88.0',
     'js/77-assistente-associacoes.js': '2.96.67',
     'js/17-historico-controle-nfs.js': '2.96.71',
     'js/20-editor-nf.js': '2.96.58',
-    'js/32-auditoria-retroativa.js': '2.96.77',
+    'js/32-auditoria-retroativa.js': '2.96.78',
     'js/31-ajuda.js': '2.96.21',
-    'js/18-erp-fornecedores-spdata.js': '2.96.72',
+    'js/18-erp-fornecedores-spdata.js': '2.96.78',
     'js/19-erp-reconciliacao.js': '2.96.72',
     'js/67-saude-cadastros.js': '2.79.2',
     'js/65-notas-pendentes.js': '2.79.0',
     'js/08-fornecedores-logo.js': '2.77.0',
     'js/39-central-auditoria.js': '2.96.76',
-    'js/71-divergencias-cards.js': '2.96.43',
+    'js/71-divergencias-cards.js': '2.96.78',
     'js/06-exportar-pdf.js': '2.96.72',
     'js/28-transicoes-ios.js': '2.96.26',
     'js/69-unir-fornecedores.js': '2.73.30',
     'js/34-atencao.js': '2.96.33',
     'js/68-conflito-edicao.js': '2.73.22',
     'js/66-logos-fornecedores.js': '2.73.16',
-    'js/36-visao-nf.js': '2.73.15',
+    'js/36-visao-nf.js': '2.96.78',
     'js/07-login-conta-backup.js': '2.73.9',
     'novo-visual.css': '2.73.0',
     'js/64-novo-visual.js': '2.96.21',
@@ -121,8 +121,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.61',
-    'sw.js': '2.96.77',
-    'js/74-historico-legado.js': '2.96.77',
+    'sw.js': '2.96.78',
+    'js/74-historico-legado.js': '2.96.78',
 };
 
 // ===================================================================
@@ -652,4 +652,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.77';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.78';

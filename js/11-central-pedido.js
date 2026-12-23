@@ -1822,13 +1822,7 @@ function registrarDivergenciaDaComparacao(pedido, codProduto) {
             // fica em "Outro" com o texto natural, editável e reclassificável
             // manualmente. Isso não é usar "Outro" como padrão: é o caso
             // explícito em que não há categoria certa pra forçar.
-            const textoDivergencia = textoDivergenciaNatural(div) + (recurso ? ` (Recurso: ${recurso})` : '');
-            const jaExisteOutro = divergenciasAuditoria.some(d => d.tipo === 'outro' && d.campos && d.campos.produto === item.nome && d.observacao === textoDivergencia);
-            if (!jaExisteOutro) {
-                divergenciasAuditoria.forEach(d => d.aberto = false);
-                divergenciasAuditoria.push({ id: ++contadorDivergenciaId, tipo: 'outro', aberto: true, materiais: [], observacao: textoDivergencia, campos: { produto: item.nome, codProduto: item.codProduto || '' } });
-                algumaMudanca = true;
-            }
+            // 2.96.78: sem tipo estruturado = divergência de comparação: fica na Retroativa (XML×ERP), não vira card "Outro" sem material na Auditoria.
             return;
         }
 
@@ -2155,4 +2149,4 @@ function marcarFalsoPositivoUnidade(codigoSpData) {
     if (!produto.ignorarDivergenciaUnidade) alternarIgnorarDivergenciaProdutoSpData(codigoSpData);
 }
 function multiPedidoAtivo() { return pedidosAdicionaisXml.length > 0; }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.73';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.78';

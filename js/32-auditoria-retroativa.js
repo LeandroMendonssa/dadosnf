@@ -138,7 +138,7 @@ function analiseRetroativaErp() {
         const v = e.vinculo || {};
         // 2.56.1: fornecedor com recurso fixo (Fornecedores) é compra direta por definição
         const cnpjFixo = String(e.cnpjFornecedor || '').replace(/\D/g, '');
-        const fornecedorFixo = !!(cnpjFixo && recursosFixosCnpj[cnpjFixo]);
+        const fornecedorFixo = !!(cnpjFixo && recursosFixosCnpj[cnpjFixo]) || fornecedorSemCotacao(cnpjFixo);   // 2.96.78: fornecedor marcado "não cota no SmartCompras" também
         const direta = e.statusFluxo === 'historico_direto' || marcadaDireta.has(e.id) || fornecedorFixo;
         // 2.16.2: a NF/XML já associada a um pedido no app vale mais que a sugestão gravada no ERP (antes seguia sugerindo o pedido errado)
         const pedidoDaNf = direta ? null : (mapaPedidoErpPelaNf().get(e.id) || null);
@@ -291,9 +291,9 @@ function xeSomarLotes(itens, chaveProduto, totalDe) {
     itens.forEach(x => {
         if (!x.codigoSpData) { saida.push(x); return; }
         const k = x.codigoSpData + '|' + chaveProduto(x);
-        if (!mapa.has(k)) { const base = { ...x, _linhas: 1, valorTotal: totalDe(x) }; mapa.set(k, base); saida.push(base); return; }
+        if (!mapa.has(k)) { const base = { ...x, _linhas: 1, _idxs: [x._idx], valorTotal: totalDe(x) }; mapa.set(k, base); saida.push(base); return; }
         const b = mapa.get(k);
-        b._linhas++; b.quantidade = Number(b.quantidade) + Number(x.quantidade); b.valorTotal = Number(b.valorTotal) + totalDe(x);
+        b._idxs.push(x._idx); b._linhas++; b.quantidade = Number(b.quantidade) + Number(x.quantidade); b.valorTotal = Number(b.valorTotal) + totalDe(x);
         b.valorUnitario = b.quantidade ? b.valorTotal / b.quantidade : b.valorUnitario;
     });
     return saida;
@@ -348,7 +348,7 @@ function analiseXmlErp() {
         const _tE = y => { const v = Number(y.valorTotal); return (Number.isFinite(v) && v > 0) ? v : Number(y.quantidade) * Number(y.valorUnitario); };
         const _tX = x => { const v = Number(x.valorTotal); return (Number.isFinite(v) && v > 0) ? v : Number(x.quantidade) * Number(x.valorUnitario); };
         const itE = xeSomarLotes((erp.itens || []).map(x => ({ ...x })), y => xeNormTxt(y.nome), _tE).map(x => ({ ...x, _u: false }));
-        const itX = xeSomarLotes((nf.itens || []).map(x => ({ ...x })), x => String(x.cProd || xeNormTxt(x.xProd || x.nome)), _tX).map(x => ({ ...x, _u: false, _fator: Number(x.fatorAplicado) || 1 }));
+        const itX = xeSomarLotes(xeSomarLotes((nf.itens || []).map((x, k) => ({ ...x, _idx: k })), x => String(x.cProd || xeNormTxt(x.xProd || x.nome)), _tX), x => xeNormTxt(x.xProd || x.nome), _tX).map(x => ({ ...x, _u: false, _fator: Number(x.fatorAplicado) || 1 }));
         const codigosVariosProdutosX = new Set(); { const c = {}; itX.forEach(x => { if (x.codigoSpData) (c[x.codigoSpData] = c[x.codigoSpData] || []).push(x); }); Object.keys(c).forEach(k => { if (c[k].length > 1) codigosVariosProdutosX.add(k); }); }
         const nomeIt = x => String(x.nome || x.xProd || x.descricao || x.codigoSpData || 'Item').slice(0, 60);
         // 2.80.2: usa o TOTAL real de cada lado (coluna do relatório / vProd do XML). O preço unitário do relatório vem com 2 casas
@@ -575,4 +575,4 @@ function relatarXmlErp(erpId) {
 }
 window.retroXmlModo = retroXmlModo; window.xmlErpConferirGrupo = xmlErpConferirGrupo; window.mudarSubRetro = mudarSubRetro; window.irParaRetroXmlErp = irParaRetroXmlErp; window.retroXmlVer = retroXmlVer; window.retroXmlVerJust = retroXmlVerJust; window.xmlErpConferir = xmlErpConferir; window.relatarXmlErp = relatarXmlErp; window.xmlErpContagem = xmlErpContagem; window.analiseXmlErp = analiseXmlErp;
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/32-auditoria-retroativa.js'] = '2.96.77';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/32-auditoria-retroativa.js'] = '2.96.78';

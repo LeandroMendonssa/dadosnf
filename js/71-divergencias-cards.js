@@ -423,6 +423,26 @@ function dvcVerAnterior(bt) {
     const box = bt.nextElementSibling, abre = box.style.display === 'none';
     box.style.display = abre ? '' : 'none'; bt.textContent = abre ? 'Ocultar versão anterior' : 'Ver versão anterior';
 }
+// 2.96.78: divergências "geradas pela comparação" (sem material) já gravadas: ficam escondidas das Pendências; este botão retira de vez, depois do seu OK. // leandromendonssa
+function dvcGeradasAutoContar() {
+    let n = 0; (listaAnotacoes || []).forEach(nota => (nota.ocorrencias || []).forEach(oc => (oc.divergencias || []).forEach(d => { if (divGeradaAutomatica(d)) n++; }))); return n;
+}
+function dvcRetirarGeradasAuto() {
+    const n = dvcGeradasAutoContar(); if (!n) return;
+    showConfirmModal({ title: 'Retirar divergências automáticas', message: `Retirar ${n} divergência(s) geradas automaticamente pela comparação (sem material)? Elas continuam aparecendo na Retroativa (XML × ERP) quando existirem. As ocorrências que você criou à mão não são tocadas.`, confirmText: 'Retirar', confirmClass: 'danger', onConfirm: dvcExecutarRetirada });
+}
+async function dvcExecutarRetirada() {
+    const n = dvcGeradasAutoContar(); let feitas = 0;
+    try {
+        for (const nota of (listaAnotacoes || [])) {
+            if (!(nota.ocorrencias || []).some(oc => (oc.divergencias || []).some(divGeradaAutomatica))) continue;
+            const ocorrencias = nota.ocorrencias.map(oc => ({ ...oc, divergencias: (oc.divergencias || []).filter(d => !divGeradaAutomatica(d)) }));
+            await anotacoesTextoCollection.doc(nota.id).update({ ocorrencias, atualizadoEm: new Date().toISOString() });
+            feitas++;
+        }
+        toast(`✓ ${n} divergência(s) automática(s) retirada(s) de ${feitas} auditoria(s).`);
+    } catch (e) { console.error(e); toast('✕ Erro ao retirar. Tente de novo.'); }
+}
 function dvcRender() {
     const av = dvcModo === 'avulsa', P = av ? 'aud-pend' : 'central-div';
     const el = document.getElementById(av ? 'aud-pend-cards' : 'central-div-cards');
@@ -434,10 +454,12 @@ function dvcRender() {
     if (barra) barra.style.display = lista.length ? '' : 'none';
     if (vazio) vazio.style.display = lista.length ? 'none' : '';
     if (cont) { const n = av ? dvcContagemAvulsasAbertas() : lista.length; cont.textContent = n; cont.style.display = n ? '' : 'none'; }
-    if (!lista.length) { el.innerHTML = ''; return; }
+    const nGer = av ? dvcGeradasAutoContar() : 0;
+    const avisoGer = nGer ? `<div class="card"><div class="xml-item-meta">${nGer} divergência(s) geradas automaticamente pela comparação estão escondidas daqui: o lugar delas é a Retroativa (XML × ERP).</div><div class="actions-row mt-3"><button type="button" class="actions-button is-neutral" onclick="dvcRetirarGeradasAuto()"><span class="icon-wrapper"><i class="fa-solid fa-broom"></i></span> Retirar ${nGer}</button></div></div>` : '';
+    if (!lista.length) { el.innerHTML = avisoGer; return; }
     const porForn = new Map();
     lista.forEach(x => { const k = dvcNomeForn(x.oc); if (!porForn.has(k)) porForn.set(k, []); porForn.get(k).push(x); });
-    el.innerHTML = [...porForn.entries()].map(([forn, itens]) => `<div class="dvc-forn"><div class="dvc-forn-nome">${escRel(forn)} <span>${itens.length}</span></div>${itens.map(dvcHtmlCard).join('')}</div>`).join('');
+    el.innerHTML = avisoGer + [...porForn.entries()].map(([forn, itens]) => `<div class="dvc-forn"><div class="dvc-forn-nome">${escRel(forn)} <span>${itens.length}</span></div>${itens.map(dvcHtmlCard).join('')}</div>`).join('');
     const bt = document.getElementById(P + '-selecionar'); if (bt) bt.classList.toggle('active', dvcSelAtivo);
 }
 
@@ -490,4 +512,4 @@ function dvcRenderAlteracoes(pedido) {
 })();
 // a tela de edição é uma "sub-tela" da Central do Pedido (botão Voltar no topo e transição de entrada/saída)
 if (typeof closeBtnBackScreen !== 'undefined') { closeBtnBackScreen['screen-div-editar'] = 'screen-central-pedido'; screenParentMap['screen-div-editar'] = screenParentMap['screen-central-pedido'] || 'screen-cotacoes'; }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/71-divergencias-cards.js'] = '2.96.43';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/71-divergencias-cards.js'] = '2.96.78';

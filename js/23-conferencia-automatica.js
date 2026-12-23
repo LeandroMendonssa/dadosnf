@@ -75,7 +75,7 @@ function htmlItensForaDoPedido(pedido) {
 
 // ---------- 2) NF sem pedido ----------
 function nfSemPedidoPendente(nf) {
-    return !!nf && !nf.pedido && !(nf.pedidos || []).length && !nf.semCotacaoSmartCompras && !(nf.itens || []).some(i => i.semCotacao);
+    return !!nf && !nf.pedido && !(nf.pedidos || []).length && !nf.semCotacaoSmartCompras && !fornecedorSemCotacao(nf.cnpjFornecedor) && !(nf.itens || []).some(i => i.semCotacao);
 }
 // Pedido provável pelos NOMES dos itens do XML, só entre os itens que o fornecedor ganhou em cada cotação.
 // Medido no histórico (56 NFs com pedido): 0 erros; sem cobertura de pelo menos metade dos itens, não sugere.
@@ -139,4 +139,4 @@ function htmlNfExistenteAdicionar() {
         <div class="aviso-nf-dica">Se for a mesma nota, envie pelo Controle de NFs ("Enviar para a relação"): os dados já estão lá. Se salvar aqui, a nota será ligada a essa NF automaticamente.</div></div>`;
 }
 if (DOM.forn) DOM.forn.addEventListener('input', () => { if (typeof atualizarSugestoesNf === 'function') atualizarSugestoesNf(); });
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/23-conferencia-automatica.js'] = '2.96.24';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/23-conferencia-automatica.js'] = '2.96.78';

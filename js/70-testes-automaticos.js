@@ -1014,8 +1014,8 @@ teste('Histórico no Firebase', 'Lotes da migração respeitam o limite do Fires
 teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
-    _ok(esp['js/23-conferencia-automatica.js'] === '2.96.24', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.77', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/23-conferencia-automatica.js'] === '2.96.78', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.78', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2046,6 +2046,24 @@ teste('Importar novos', 'pacote com vários pedidos entra pedido por pedido; um 
     } finally { innPedidos = salvo; }
 });
 
+// ---- 2.96.78: itens iguais do XML, divergência automática fora das Pendências, fornecedor que não cota
+teste('Auditoria / Fornecedores', 'divergência gerada pela comparação não é pendência; fornecedor sem cotação é compra direta', () => {
+    const auto = { tipo: 'outro', materiais: [], campos: { produto: 'X', codProduto: '123' }, observacao: 'texto' };
+    const manual = { tipo: 'outro', materiais: [], campos: { produto: 'X' }, observacao: 'feita à mão' };
+    _ok(divGeradaAutomatica(auto) && !divNaListaPendencias(auto), 'automática deveria sair das Pendências');
+    _ok(!divGeradaAutomatica(manual) && divNaListaPendencias(manual), 'a feita à mão deve continuar');
+    const antes = semCotacaoCnpj; semCotacaoCnpj = { '11222333000144': true };
+    try {
+        _ok(fornecedorSemCotacao('11.222.333/0001-44') && !fornecedorSemCotacao('99999999000199'), 'marca por CNPJ');
+        _ok(!nfSemPedidoPendente({ cnpjFornecedor: '11222333000144', itens: [] }) && nfSemPedidoPendente({ cnpjFornecedor: '99999999000199', itens: [] }), 'NF de fornecedor sem cotação não pede pedido');
+    } finally { semCotacaoCnpj = antes; }
+});
+teste('Retroativa XML × ERP', 'dois itens do XML com o mesmo produto e código SP Data somam', () => {
+    const tot = y => Number(y.valorTotal);
+    const a = xeSomarLotes([{ codigoSpData: '7', cProd: 'A1', xProd: 'GAZE 7,5', quantidade: 1000, valorTotal: 100 }, { codigoSpData: '7', cProd: 'A2', xProd: 'GAZE 7,5', quantidade: 500, valorTotal: 50 }], x => xeNormTxt(x.xProd), tot);
+    _ok(a.length === 1 && a[0].quantidade === 1500 && a[0].valorTotal === 150, JSON.stringify(a));
+});
+
 // ---- 2.96.77: lotes somados, centavos justificados e associação suspeita
 teste('Retroativa XML × ERP', 'lotes do mesmo item somam; produtos diferentes no mesmo código não', () => {
     _ok(typeof xeSomarLotes === 'function', 'função ausente');
@@ -2266,4 +2284,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.77';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.78';

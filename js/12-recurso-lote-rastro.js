@@ -120,6 +120,25 @@ function recursoPrevistoItemXml(item, status) {
 
 
 // ===================================================================
+// 2.96.78: fornecedor que não cota no SmartCompras. Não escolhe recurso (pode ser Santa Casa ou CTI): só diz que não existe pedido a vincular.
+function fornecedorSemCotacao(cnpj) { const k = String(cnpj || '').replace(/\D/g, ''); return !!(k && semCotacaoCnpj[k]); }
+async function definirSemCotacaoDoFornecedor(docId, marcado) {
+    const doc = (typeof listaFornecedoresSpData !== 'undefined' ? listaFornecedoresSpData : []).find(d => d.id === docId);
+    const chaves = ((doc && doc.cnpjs) || []).map(c => String(c.cnpj || '').replace(/\D/g, '')).filter(Boolean);
+    if (!chaves.length) return toast('Este fornecedor não tem CNPJ cadastrado: a marca precisa de CNPJ.');
+    const anterior = { ...semCotacaoCnpj };
+    chaves.forEach(k => { if (marcado) semCotacaoCnpj[k] = true; else delete semCotacaoCnpj[k]; });
+    try {
+        await settingsDocRef.update({ semCotacaoCnpj: semCotacaoCnpj });
+        toast(marcado ? '✓ Fornecedor marcado: não cota no SmartCompras.' : '✓ Marca removida.');
+        if (typeof renderListaFornecedoresUnificada === 'function') renderListaFornecedoresUnificada();
+        if (typeof renderAuditoriaRetroativa === 'function') try { renderAuditoriaRetroativa(); } catch (e) { }
+    } catch (e) {
+        semCotacaoCnpj = anterior;
+        console.error('Erro ao salvar fornecedor sem cotação:', e);
+        toast('✕ Erro ao salvar a marca.');
+    }
+}
 // 2.56.0: grava (ou tira, com valor vazio) o recurso fixo de um fornecedor, pelo CNPJ dos documentos dele. Só afeta NFs novas (Entrada de NF); as já salvas mantêm o recurso que têm.
 async function definirRecursoFixoDoFornecedor(docId, valor) {
     const doc = (typeof listaFornecedoresSpData !== 'undefined' ? listaFornecedoresSpData : []).find(d => d.id === docId);
@@ -743,4 +762,4 @@ function garantirDatalistSpDataAuditoria() {
 function audListaFocar(el) { el.dataset.anterior = el.value; el.dataset.tocou = ''; el.value = ''; }
 function audListaSair(el) { if (!el.dataset.tocou && el.dataset.anterior !== undefined && !el.value) el.value = el.dataset.anterior; delete el.dataset.anterior; }
 // leandromendonssa
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/12-recurso-lote-rastro.js'] = '2.96.42';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/12-recurso-lote-rastro.js'] = '2.96.78';

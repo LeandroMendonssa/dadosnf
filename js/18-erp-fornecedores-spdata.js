@@ -878,6 +878,10 @@ function renderListaFornecedoresUnificada() {
             const recursoFixoHTML = cnpjsDoc.length
                 ? `<div class="frn-lin frn-recurso-fixo"><span>Recurso fixo <small class="txt-aux">(já vem nas NFs deste fornecedor; pode trocar na NF)</small></span><select class="form-field" onchange="definirRecursoFixoDoFornecedor('${doc.id}', this.value)">${opcoesFixo.map(v => `<option value="${v}" ${v === fixoAtual ? 'selected' : ''}>${v || 'Nenhum (decidir pela cotação)'}</option>`).join('')}</select></div>`
                 : '';
+            const semCotAtual = cnpjsDoc.some(c => fornecedorSemCotacao(c.cnpj));   // 2.96.78
+            const semCotacaoHTML = cnpjsDoc.length
+                ? `<div class="frn-lin frn-recurso-fixo"><span>Cotação no SmartCompras <small class="txt-aux">(se não cota, as NFs dele não pedem vínculo a pedido)</small></span><select class="form-field" onchange="definirSemCotacaoDoFornecedor('${doc.id}', this.value === '1')"><option value="0" ${semCotAtual ? '' : 'selected'}>Normal (tem cotação)</option><option value="1" ${semCotAtual ? 'selected' : ''}>Não cota no SmartCompras</option></select></div>`
+                : '';
             const editando = fornecedorEditando.has(chaveDoc);
             const apelidoEf = apelidoFornecedorDoc(doc);
             const edicaoHTML = editando
@@ -897,7 +901,7 @@ function renderListaFornecedoresUnificada() {
                 <div class="frn-txt"><strong>${doc.codigo ? doc.codigo + ' · ' : (doc.origemCadastro === 'xml' ? 'Identificado por XML · ' : '')}CNPJ: </strong>${cnpjsHTML}</div>
                 ${edicaoHTML}
                 ${desvinculoHTML}
-                ${recursoFixoHTML}
+                ${recursoFixoHTML}${semCotacaoHTML}
             </div>`;
         }).join('');
 
@@ -934,4 +938,4 @@ function vincularEntidadeSelecionada(chave, principalId) {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/18-erp-fornecedores-spdata.js'] = '2.96.72';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/18-erp-fornecedores-spdata.js'] = '2.96.78';
