@@ -171,6 +171,7 @@ function processarXmlTexto(texto) {
         if (!item.rastros.length) {
             const infAdProd = detEl.getElementsByTagName('infAdProd')[0]?.textContent || '';
             item.loteCandidato = extrairLoteValidadeTexto(xProd, 'xProd', nfeIdentificacao.emissao) || extrairLoteValidadeTexto(infAdProd, 'infAdProd', nfeIdentificacao.emissao);
+            if (!item.loteCandidato) item.loteSoTexto = extrairSoLoteTexto(infAdProd) || extrairSoLoteTexto(xProd);   // 2.96.84: lote sem validade: só mostra
             // 2.0.3: lote e validade válidos lidos do texto entram no XML sozinhos (sem confirmação).
             if (item.loteCandidato && item.loteCandidato.valida) item.rastroDecidido = { lote: item.loteCandidato.lote, validadeISO: item.loteCandidato.validadeISO, origem: 'texto' };
         }
@@ -1886,4 +1887,4 @@ window.definirModoEntrada = definirModoEntrada;
         return orig.call(this, id, t);
     };
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.70';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.84';

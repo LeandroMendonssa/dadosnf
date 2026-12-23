@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.78', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.83', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.84', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2046,6 +2046,14 @@ teste('Importar novos', 'pacote com vários pedidos entra pedido por pedido; um 
     } finally { innPedidos = salvo; }
 });
 
+// ---- 2.96.84: lote sem validade no texto
+teste('Lote e validade', 'lê só o lote de "L: ..." e não inventa validade', () => {
+    _ok(extrairSoLoteTexto('L: 020826') === '020826' && extrairSoLoteTexto('Ref 12 L: 85145 cx') === '85145', 'formato L:');
+    _ok(extrairSoLoteTexto('LOTE: AB123') === 'AB123', 'formato LOTE:');
+    _ok(extrairSoLoteTexto('SONDA 6 L 250 ML') === null && extrairSoLoteTexto('Lote: ') === null, 'sem falso positivo');
+    _ok(extrairLoteValidadeTexto('L: 85145', 'infAdProd', '2026-12-01') === null, 'lote sem validade não vira rastro');
+});
+
 // ---- 2.96.83: sugestão aproximada pelo nome
 teste('SP Data', 'sugestão aproximada: ignora embalagem e exige a mesma medida', () => {
     const salvo = listaProdutosSpData;
@@ -2303,4 +2311,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.83';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.84';

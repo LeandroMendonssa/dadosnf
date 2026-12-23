@@ -16,12 +16,12 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.83', nome: 'Sugestão de SP Data pelo nome, mesmo com embalagem no nome', status: 'atual', data: '23/12/2026 às 08:30',
-        novidades: ['Assistente de associações e demais seletores: quando a busca exata não acha nada, o app sugere pelo nome aproximado. "TUBO DE ENSAIO VIDRO 12 X 75 - 250 UND" passa a sugerir "TUBO ENSAIO VIDRO 12X75". Ignora palavras de ligação e a embalagem (250 UND), junta "12 X 75" em 12X75, exige que as medidas sejam as mesmas e que pelo menos 60 por cento das palavras casem. Medida diferente nunca é sugerida. Ao escolher, o aviso de divergência crítica continua valendo.'],
-        implementado: ['js/16: tokensNomeParaSugestao, sugestoesSpDataAproximadas e uso como segunda tentativa em buscarSugestoesSpData', 'js/70: teste'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/16-spdata-textos.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Sugestão aproximada de produto SP Data pelo nome'],
-        testar: ['Assistente de associações: o item "TUBO DE ENSAIO VIDRO 12 X 75 - 250 UND" (código 001800) deve mostrar a sugestão do SP Data', 'Um item sem nada parecido continua mostrando "Nenhuma sugestão automática"']
+        numero: '2.96.84', nome: 'Lote sem validade lido do texto (só mostra)', status: 'atual', data: '23/12/2026 às 09:40',
+        novidades: ['Entrada de NF: quando o fornecedor escreve só o lote no texto do produto (ex.: "L: 85145", "LOTE: 020826"), sem validade e sem <rastro>, o app lê o lote e mostra no item ("Lote no texto"). Ele NÃO entra no XML (o <rastro> exige validade) e não existe campo para digitar validade.'],
+        implementado: ['js/12: extrairSoLoteTexto e exibição no item', 'js/10: guarda item.loteSoTexto', 'js/70: teste'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/12-recurso-lote-rastro.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Leitura de lote sem validade, só informativa'],
+        testar: ['Entrada de NF com XML da MEDICAL (13528): eletrodo mostra "Lote no texto 020826" e sonda "Lote no texto 85145", sem mudar o XML baixado']
     },
 ];
 
@@ -33,21 +33,21 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.68',
-    'index.html': '2.96.83',
-    'style.css': '2.96.83',
-    'js/14-historico-mudancas.js': '2.96.83',
+    'index.html': '2.96.84',
+    'style.css': '2.96.84',
+    'js/14-historico-mudancas.js': '2.96.84',
     'js/23-conferencia-automatica.js': '2.96.78',
-    'js/70-testes-automaticos.js': '2.96.83',
+    'js/70-testes-automaticos.js': '2.96.84',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
-    'js/10-entrada-nf-xml.js': '2.96.70',
+    'js/10-entrada-nf-xml.js': '2.96.84',
     'js/11-central-pedido.js': '2.96.78',
     'js/33-verificacoes-entrada.js': '2.96.41',
     'js/47-resumo-pendencias.js': '2.96.43',
     'js/48-inicio-lote.js': '2.96.51',
     'js/04-relatorios-base.js': '2.96.9',
     'js/55-hub-relatorios.js': '2.96.42',
-    'js/12-recurso-lote-rastro.js': '2.96.78',
+    'js/12-recurso-lote-rastro.js': '2.96.84',
     'js/26-equipamentos.js': '2.96.7',
     'js/72-buscar-xml-chave.js': '2.96.7',
     'js/13-relatorios-divergencias.js': '2.96.33',
@@ -116,8 +116,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.61',
-    'sw.js': '2.96.83',
-    'js/74-historico-legado.js': '2.96.83',
+    'sw.js': '2.96.84',
+    'js/74-historico-legado.js': '2.96.84',
 };
 
 // ===================================================================
@@ -647,4 +647,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.83';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.84';

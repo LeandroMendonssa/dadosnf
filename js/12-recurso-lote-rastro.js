@@ -203,6 +203,14 @@ function extrairLoteValidadeTexto(texto, fonte, emissaoISO) {
     else if (emissaoISO && iso < String(emissaoISO).slice(0, 10)) motivo = 'anterior à emissão da NF';
     return { fonte, lote, validadeBR, validadeISO: motivo ? null : iso, valida: !motivo, motivo };
 }
+// 2.96.84: só o LOTE no texto, sem validade ("L: 85145", "LOTE: 020826"). Serve para MOSTRAR no item; NUNCA entra no XML (o <rastro> exige validade). // leandromendonssa
+function extrairSoLoteTexto(texto) {
+    const t = String(texto || '').replace(/\s+/g, ' ').trim();
+    const m = t.match(/(?:^|[\s*|;(\[])(?:LOTE|LT|L)\s*[:.]\s*(?:N[º°o]\.?\s*)?([A-Za-z0-9][A-Za-z0-9\/\-._]*)/i);
+    if (!m) return null;
+    const lote = m[1].replace(/[.\-_\/]+$/, '');
+    return (lote.length >= 3 && /\d/.test(lote) && !/^(DT|VAL|VALIDADE|VENC|VENCIMENTO|DATA)$/i.test(lote)) ? lote : null;
+}
 function dataISOParaBR(iso) { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; }
 
 // 2.96.8: AVISO DE VALIDADE CURTA OU VENCIDA NA ENTRADA — quando o XML carrega, a validade de cada item (do <rastro> ou a lida do texto)
@@ -305,6 +313,7 @@ function htmlLoteXml(item, idx) {
         return `<div class="xml-item-lote">${chip('neutro', 'Lote removido')} <span class="xml-item-meta">${escRel(c.lote)} · validade ${escRel(c.validadeBR)}</span>
             <div class="xml-item-acao"><button type="button" class="link-discreto" onclick="aplicarLoteXml(${idx})">Aplicar</button></div></div>`;
     }
+    if (!c && item.loteSoTexto) return `<div class="xml-item-lote">${chip('neutro', 'Lote no texto')} <span class="xml-item-meta">${escRel(item.loteSoTexto)} · sem validade no XML, por isso não entra no XML</span></div>`;
     if (c) return `<div class="xml-item-lote"><div class="xml-item-meta xml-lote-aviso">Lote ${escRel(c.lote)} / validade ${escRel(c.validadeBR)} no texto do produto não entraram no XML: ${escRel(c.motivo)}.</div></div>`;
     return '';
 }
@@ -762,4 +771,4 @@ function garantirDatalistSpDataAuditoria() {
 function audListaFocar(el) { el.dataset.anterior = el.value; el.dataset.tocou = ''; el.value = ''; }
 function audListaSair(el) { if (!el.dataset.tocou && el.dataset.anterior !== undefined && !el.value) el.value = el.dataset.anterior; delete el.dataset.anterior; }
 // leandromendonssa
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/12-recurso-lote-rastro.js'] = '2.96.78';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/12-recurso-lote-rastro.js'] = '2.96.84';

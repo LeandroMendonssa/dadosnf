@@ -4,6 +4,14 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.83', nome: 'Sugestão de SP Data pelo nome, mesmo com embalagem no nome', status: 'concluida', data: '23/12/2026 às 08:30',
+        novidades: ['Assistente de associações e demais seletores: quando a busca exata não acha nada, o app sugere pelo nome aproximado. "TUBO DE ENSAIO VIDRO 12 X 75 - 250 UND" passa a sugerir "TUBO ENSAIO VIDRO 12X75". Ignora palavras de ligação e a embalagem (250 UND), junta "12 X 75" em 12X75, exige que as medidas sejam as mesmas e que pelo menos 60 por cento das palavras casem. Medida diferente nunca é sugerida. Ao escolher, o aviso de divergência crítica continua valendo.'],
+        implementado: ['js/16: tokensNomeParaSugestao, sugestoesSpDataAproximadas e uso como segunda tentativa em buscarSugestoesSpData', 'js/70: teste'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/16-spdata-textos.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Sugestão aproximada de produto SP Data pelo nome'],
+        testar: ['Assistente de associações: o item "TUBO DE ENSAIO VIDRO 12 X 75 - 250 UND" (código 001800) deve mostrar a sugestão do SP Data', 'Um item sem nada parecido continua mostrando "Nenhuma sugestão automática"']
+    },
+    {
         numero: '2.96.82', nome: 'XML × ERP: soma por código com diferença de centavos', status: 'concluida', data: '23/12/2026 às 07:45',
         novidades: ['Emenalli 24174: o XML (Medix + Descarpack, R$ 1.138,60) e o ERP (R$ 1.138,80) diferem em R$ 0,20 por causa do preço de 2 casas do ERP, então a soma por código não juntava. Agora junta quando a diferença está dentro da tolerância de arredondamento; o item segue aparecendo como justificado por arredondamento, nunca escondido.'],
         implementado: ['js/32: tolerância de arredondamento na soma por código', 'js/70: teste com diferença de centavos'],
@@ -4930,4 +4938,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.83';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.84';
