@@ -16,12 +16,12 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.81', nome: 'XML × ERP: soma por código SP Data com código numérico', status: 'atual', data: '23/12/2026 às 07:30',
-        novidades: ['Corrige a soma por código SP Data da 2.96.80: o código do ERP podia vir como número e não casava com o do XML, então Emenalli 24174 e Diskmed 813145 não juntavam. Agora o código é comparado como texto.'],
-        implementado: ['js/32: comparação do código como texto', 'js/70: teste com código numérico'],
+        numero: '2.96.82', nome: 'XML × ERP: soma por código com diferença de centavos', status: 'atual', data: '23/12/2026 às 07:45',
+        novidades: ['Emenalli 24174: o XML (Medix + Descarpack, R$ 1.138,60) e o ERP (R$ 1.138,80) diferem em R$ 0,20 por causa do preço de 2 casas do ERP, então a soma por código não juntava. Agora junta quando a diferença está dentro da tolerância de arredondamento; o item segue aparecendo como justificado por arredondamento, nunca escondido.'],
+        implementado: ['js/32: tolerância de arredondamento na soma por código', 'js/70: teste com diferença de centavos'],
         arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/32-auditoria-retroativa.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Soma por código SP Data funciona com código numérico'],
-        testar: ['Retroativa > XML × ERP: Emenalli 24174 e Diskmed 813145 saem de divergência']
+        mudou: ['Soma por código aceita diferença de centavos'],
+        testar: ['Retroativa > XML × ERP: Emenalli 24174 sai de divergência e aparece como justificada por arredondamento']
     },
 ];
 
@@ -33,11 +33,11 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.68',
-    'index.html': '2.96.81',
-    'style.css': '2.96.81',
-    'js/14-historico-mudancas.js': '2.96.81',
+    'index.html': '2.96.82',
+    'style.css': '2.96.82',
+    'js/14-historico-mudancas.js': '2.96.82',
     'js/23-conferencia-automatica.js': '2.96.78',
-    'js/70-testes-automaticos.js': '2.96.81',
+    'js/70-testes-automaticos.js': '2.96.82',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.70',
@@ -73,7 +73,7 @@ const HISTORICO_ARQUIVOS = {
     'js/77-assistente-associacoes.js': '2.96.67',
     'js/17-historico-controle-nfs.js': '2.96.71',
     'js/20-editor-nf.js': '2.96.58',
-    'js/32-auditoria-retroativa.js': '2.96.81',
+    'js/32-auditoria-retroativa.js': '2.96.82',
     'js/31-ajuda.js': '2.96.21',
     'js/18-erp-fornecedores-spdata.js': '2.96.78',
     'js/19-erp-reconciliacao.js': '2.96.72',
@@ -116,8 +116,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.61',
-    'sw.js': '2.96.81',
-    'js/74-historico-legado.js': '2.96.81',
+    'sw.js': '2.96.82',
+    'js/74-historico-legado.js': '2.96.82',
 };
 
 // ===================================================================
@@ -647,4 +647,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.81';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.82';

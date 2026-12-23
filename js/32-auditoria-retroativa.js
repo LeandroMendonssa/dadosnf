@@ -356,7 +356,7 @@ function analiseXmlErp() {
             const g = grupos[cod]; if (g.length < 2) return;
             const e = itE.find(y => String(y.codigoSpData) === cod); if (!e) return;   // 2.96.81: a chave do objeto é texto; o código no ERP pode ser número
             const soma = g.reduce((m, x) => m + _tX(x), 0);
-            if (Math.abs(_tE(e) - soma) > 0.05) return;
+            if (Math.abs(_tE(e) - soma) > Math.max(0.05, xeTolArredondamento(e.quantidade))) return;   // 2.96.82: o preço do ERP tem 2 casas, então o total pode diferir uns centavos (Emenalli 24174: R$ 0,20) e depois vira "arredondamento"
             const base = { ...g[0], nome: g.map(x => x.nome || x.xProd).filter(Boolean).join(' + ').slice(0, 80), quantidade: g.reduce((m, x) => m + Number(x.quantidade), 0), valorTotal: soma, _linhas: g.reduce((m, x) => m + (x._linhas || 1), 0), _idxs: g.flatMap(x => x._idxs || []) };
             base.valorUnitario = base.quantidade ? soma / base.quantidade : base.valorUnitario;
             const pos = itX.indexOf(g[0]); g.forEach(x => itX.splice(itX.indexOf(x), 1)); itX.splice(Math.min(pos, itX.length), 0, base);
@@ -587,4 +587,4 @@ function relatarXmlErp(erpId) {
 }
 window.retroXmlModo = retroXmlModo; window.xmlErpConferirGrupo = xmlErpConferirGrupo; window.mudarSubRetro = mudarSubRetro; window.irParaRetroXmlErp = irParaRetroXmlErp; window.retroXmlVer = retroXmlVer; window.retroXmlVerJust = retroXmlVerJust; window.xmlErpConferir = xmlErpConferir; window.relatarXmlErp = relatarXmlErp; window.xmlErpContagem = xmlErpContagem; window.analiseXmlErp = analiseXmlErp;
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/32-auditoria-retroativa.js'] = '2.96.81';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/32-auditoria-retroativa.js'] = '2.96.82';

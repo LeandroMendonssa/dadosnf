@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.78', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.81', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.82', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2097,7 +2097,7 @@ teste('Retroativa XML × ERP', 'analiseXmlErp: lotes somados, associação suspe
             mk('A', [x('10', 'L1', 'LANCETA', 1000, 100)], [e('10', 'LANCETA', 500, 50), e('10', 'LANCETA', 500, 50)], 100, 100),
             mk('B', [x('2541', '568829', 'METARAMINOL 10MG', 50, 925)], [e('2541', 'AGUA PARA INJECAO 250ML', 48, 180), e('2540', 'METARAMINOL 10MG', 50, 925)], 925, 1105),
             mk('C', [x('5', 'P5', 'LUVA', 100, 100)], [e('5', 'LUVA', 100, 100.2)], 100, 100.2),
-            mk('D', [x(371, 'M1', 'LUVA MEDIX', 5000, 500), x(371, 'D1', 'LUVA DESCARPACK', 1000, 90)], [e(371, 'LUVA PROCEDIMENTO', 6000, 590)], 590, 590),
+            mk('D', [x(371, 'M1', 'LUVA MEDIX', 5000, 500), x(371, 'D1', 'LUVA DESCARPACK', 1000, 90)], [e(371, 'LUVA PROCEDIMENTO', 6000, 590.2)], 590, 590.2),
             mk('E', [x('629', 'A1', 'ELETRODO SF22', 550, 55), x('629', 'A2', 'ELETRODO PED', 450, 60)], [e('629', 'ELETRODO', 1000, 100)], 115, 100)
         ];
         _xeCache = { sig: '', dados: null };
@@ -2108,7 +2108,7 @@ teste('Retroativa XML × ERP', 'analiseXmlErp: lotes somados, associação suspe
         _ok(!A, 'lotes somados: NF A não devia ter divergência: ' + JSON.stringify(A && A.itensDif));
         _ok(B && B.itensDif.some(i => i.assoc && /bate com/.test(i.assoc)), 'NF B devia sinalizar associação suspeita: ' + JSON.stringify(B && B.itensDif));
         _ok(C && C.explicada === true && /arredondamento/.test(C.motivoExpl), 'NF C devia ser justificada por arredondamento: ' + JSON.stringify(C && [C.explicada, C.motivoExpl]));
-        _ok(!d.todos.find(a => a.nfNum === 'D'), 'D: marcas diferentes no mesmo código com total fechando não devia divergir');
+                { const D = d.todos.find(a => a.nfNum === 'D'); _ok(!D || D.explicada === true, 'D: diferença de centavos fica justificada, não divergente: ' + JSON.stringify(D && [D.explicada, D.itensDif])); }
         _ok(d.todos.find(a => a.nfNum === 'E'), 'E: total que não fecha continua divergente');
         _ok(B.emissao === '14/12/2026' && B.dataErp === '15/12/2026', 'datas: ' + B.emissao + ' / ' + B.dataErp);
     } finally { montarControleNfs = salvo; _xeCache = cache; }
@@ -2291,4 +2291,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.81';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.82';
