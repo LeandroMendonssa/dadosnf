@@ -16,12 +16,12 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.79', nome: 'Pendências: "Retirar N" também acha as geradas antigas sem material', status: 'atual', data: '23/12/2026 às 06:30',
-        novidades: ['Cartões antigos "Gerada, não relatada" de tipo por material, mas sem nenhum material (ex.: as 22 da Supermed de 17/11), agora contam como geradas automáticas: saem da lista e entram no botão "Retirar N" (que só apaga depois da sua confirmação). Cartões com material nunca são tocados.'],
-        implementado: ['js/09: divGeradaAutomatica reconhece também tipo por material sem material e não relatado', 'js/70: teste'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/09-anotacoes.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Detecção das geradas antigas sem material'],
-        testar: ['Auditoria > Pendências: o aviso "Retirar N" aparece com as 22 da Supermed; confirmar e conferir que somem', 'Pendências com material continuam na lista']
+        numero: '2.96.80', nome: 'XML × ERP: soma por código SP Data mesmo com nomes diferentes', status: 'atual', data: '23/12/2026 às 07:00',
+        novidades: ['Itens do XML com marcas/nomes diferentes ligados ao mesmo código SP Data somam quando o total fecha com o item do ERP (Emenalli 24174, Diskmed 813145). Se a soma não fecha, seguem separados e a suspeita de associação errada continua valendo.'],
+        implementado: ['js/32: soma por código SP Data condicionada ao total do ERP', 'js/70: teste'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/32-auditoria-retroativa.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Soma por código SP Data sem exigir o mesmo nome'],
+        testar: ['Retroativa > XML × ERP: Emenalli 24174 e Diskmed 813145 saem de divergência']
     },
 ];
 
@@ -33,11 +33,11 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.68',
-    'index.html': '2.96.79',
-    'style.css': '2.96.79',
-    'js/14-historico-mudancas.js': '2.96.79',
+    'index.html': '2.96.80',
+    'style.css': '2.96.80',
+    'js/14-historico-mudancas.js': '2.96.80',
     'js/23-conferencia-automatica.js': '2.96.78',
-    'js/70-testes-automaticos.js': '2.96.79',
+    'js/70-testes-automaticos.js': '2.96.80',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.70',
@@ -73,7 +73,7 @@ const HISTORICO_ARQUIVOS = {
     'js/77-assistente-associacoes.js': '2.96.67',
     'js/17-historico-controle-nfs.js': '2.96.71',
     'js/20-editor-nf.js': '2.96.58',
-    'js/32-auditoria-retroativa.js': '2.96.78',
+    'js/32-auditoria-retroativa.js': '2.96.80',
     'js/31-ajuda.js': '2.96.21',
     'js/18-erp-fornecedores-spdata.js': '2.96.78',
     'js/19-erp-reconciliacao.js': '2.96.72',
@@ -116,8 +116,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.61',
-    'sw.js': '2.96.79',
-    'js/74-historico-legado.js': '2.96.79',
+    'sw.js': '2.96.80',
+    'js/74-historico-legado.js': '2.96.80',
 };
 
 // ===================================================================
@@ -647,4 +647,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.79';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.80';

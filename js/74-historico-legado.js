@@ -4,6 +4,14 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.79', nome: 'Pendências: "Retirar N" também acha as geradas antigas sem material', status: 'concluida', data: '23/12/2026 às 06:30',
+        novidades: ['Cartões antigos "Gerada, não relatada" de tipo por material, mas sem nenhum material (ex.: as 22 da Supermed de 17/11), agora contam como geradas automáticas: saem da lista e entram no botão "Retirar N" (que só apaga depois da sua confirmação). Cartões com material nunca são tocados.'],
+        implementado: ['js/09: divGeradaAutomatica reconhece também tipo por material sem material e não relatado', 'js/70: teste'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/09-anotacoes.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Detecção das geradas antigas sem material'],
+        testar: ['Auditoria > Pendências: o aviso "Retirar N" aparece com as 22 da Supermed; confirmar e conferir que somem', 'Pendências com material continuam na lista']
+    },
+    {
         numero: '2.96.78', nome: 'Itens iguais do XML, divergência automática fora da Auditoria e fornecedor que não cota', status: 'concluida', data: '22/12/2026 às 20:00',
         novidades: [
             'XML × ERP: o mesmo produto enviado em dois itens da NF (mesmo código SP Data e mesmo nome) agora soma antes de comparar (Emenalli 24174, Diskmed 813145).',
@@ -4898,4 +4906,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.79';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.80';

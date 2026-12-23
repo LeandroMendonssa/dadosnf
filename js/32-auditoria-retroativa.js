@@ -349,6 +349,18 @@ function analiseXmlErp() {
         const _tX = x => { const v = Number(x.valorTotal); return (Number.isFinite(v) && v > 0) ? v : Number(x.quantidade) * Number(x.valorUnitario); };
         const itE = xeSomarLotes((erp.itens || []).map(x => ({ ...x })), y => xeNormTxt(y.nome), _tE).map(x => ({ ...x, _u: false }));
         const itX = xeSomarLotes(xeSomarLotes((nf.itens || []).map((x, k) => ({ ...x, _idx: k })), x => String(x.cProd || xeNormTxt(x.xProd || x.nome)), _tX), x => xeNormTxt(x.xProd || x.nome), _tX).map(x => ({ ...x, _u: false, _fator: Number(x.fatorAplicado) || 1 }));
+        // 2.96.80: marcas/nomes diferentes ligados ao MESMO código SP Data (Emenalli 24174: luva Medix 5000 + Descarpack 1000; Diskmed 813145: eletrodo 550 + 450):
+        // se a soma deles fecha com o item do ERP daquele código, é uma entrada só. Se NÃO fecha, continuam separados (aí vale a suspeita de associação errada).
+        { const grupos = {}; itX.forEach(x => { if (x.codigoSpData) (grupos[x.codigoSpData] = grupos[x.codigoSpData] || []).push(x); });
+          Object.keys(grupos).forEach(cod => {
+            const g = grupos[cod]; if (g.length < 2) return;
+            const e = itE.find(y => y.codigoSpData === cod); if (!e) return;
+            const soma = g.reduce((m, x) => m + _tX(x), 0);
+            if (Math.abs(_tE(e) - soma) > 0.05) return;
+            const base = { ...g[0], nome: g.map(x => x.nome || x.xProd).filter(Boolean).join(' + ').slice(0, 80), quantidade: g.reduce((m, x) => m + Number(x.quantidade), 0), valorTotal: soma, _linhas: g.reduce((m, x) => m + (x._linhas || 1), 0), _idxs: g.flatMap(x => x._idxs || []) };
+            base.valorUnitario = base.quantidade ? soma / base.quantidade : base.valorUnitario;
+            const pos = itX.indexOf(g[0]); g.forEach(x => itX.splice(itX.indexOf(x), 1)); itX.splice(Math.min(pos, itX.length), 0, base);
+          }); }
         const codigosVariosProdutosX = new Set(); { const c = {}; itX.forEach(x => { if (x.codigoSpData) (c[x.codigoSpData] = c[x.codigoSpData] || []).push(x); }); Object.keys(c).forEach(k => { if (c[k].length > 1) codigosVariosProdutosX.add(k); }); }
         const nomeIt = x => String(x.nome || x.xProd || x.descricao || x.codigoSpData || 'Item').slice(0, 60);
         // 2.80.2: usa o TOTAL real de cada lado (coluna do relatório / vProd do XML). O preço unitário do relatório vem com 2 casas
@@ -575,4 +587,4 @@ function relatarXmlErp(erpId) {
 }
 window.retroXmlModo = retroXmlModo; window.xmlErpConferirGrupo = xmlErpConferirGrupo; window.mudarSubRetro = mudarSubRetro; window.irParaRetroXmlErp = irParaRetroXmlErp; window.retroXmlVer = retroXmlVer; window.retroXmlVerJust = retroXmlVerJust; window.xmlErpConferir = xmlErpConferir; window.relatarXmlErp = relatarXmlErp; window.xmlErpContagem = xmlErpContagem; window.analiseXmlErp = analiseXmlErp;
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/32-auditoria-retroativa.js'] = '2.96.78';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/32-auditoria-retroativa.js'] = '2.96.80';
