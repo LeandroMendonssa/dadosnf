@@ -236,8 +236,14 @@ function textoOcorrenciaUnica(tipo, c) {
 // 2.76.0: pendência avulsa (NF pendente / cotação pendente): não depende de pedido nem de NF
 // 2.96.43: a aba Auditoria > Pendências também lista a ocorrência "Outro" (ela não se liga a um tipo avulso nem sempre a um item da cotação e sumia das listas)
 // 2.96.78: "Outro" sem material e com o código do item = divergência gerada pela comparação (NF×ERP×cotação). Ela pertence à Retroativa (cartão XML×ERP), não é pendência.
-function divGeradaAutomatica(d) { return !!(d && d.tipo === 'outro' && !(d.materiais || []).length && d.campos && Object.prototype.hasOwnProperty.call(d.campos, 'codProduto')); }
-function divNaListaPendencias(d) { return divAvulsa(d) || !!(d && d.tipo === 'outro' && !divGeradaAutomatica(d)); }
+function divGeradaAutomatica(d) {
+    if (!d) return false;
+    if (d.tipo === 'outro' && !(d.materiais || []).length && d.campos && Object.prototype.hasOwnProperty.call(d.campos, 'codProduto')) return true;
+    // 2.96.79: cartões antigos "Gerada, não relatada" de tipo por material, mas SEM nenhum material (nada a acompanhar nem editar)
+    const def = TIPOS_DIVERGENCIA_AUDITORIA[d.tipo];
+    return !!(def && def.multiMaterial && d.relatado === false && (d.status || 'pendente') === 'pendente' && !materiaisDaDivergencia(d).length);
+}
+function divNaListaPendencias(d) { return !divGeradaAutomatica(d) && (divAvulsa(d) || !!(d && d.tipo === 'outro')); }
 function divAvulsa(d) { return !!(d && (TIPOS_DIVERGENCIA_AUDITORIA[d.tipo] || {}).avulsa); }
 function materiaisDaDivergencia(d) {
     if (!d) return [];
@@ -1264,4 +1270,4 @@ function inserirTabelaAnotacao(linhas, colunas) {
     fecharPopoversRte();
     agendarAutoSaveAnotacao();
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/09-anotacoes.js'] = '2.96.78';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/09-anotacoes.js'] = '2.96.79';

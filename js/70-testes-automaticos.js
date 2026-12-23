@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.78', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.78', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.79', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2050,6 +2050,9 @@ teste('Importar novos', 'pacote com vários pedidos entra pedido por pedido; um 
 teste('Auditoria / Fornecedores', 'divergência gerada pela comparação não é pendência; fornecedor sem cotação é compra direta', () => {
     const auto = { tipo: 'outro', materiais: [], campos: { produto: 'X', codProduto: '123' }, observacao: 'texto' };
     const manual = { tipo: 'outro', materiais: [], campos: { produto: 'X' }, observacao: 'feita à mão' };
+    const velha = { tipo: 'nf_pendente', materiais: [], relatado: false, status: 'pendente', campos: {} };
+    _ok(divGeradaAutomatica(velha) && !divNaListaPendencias(velha), 'cartão antigo gerado sem material');
+    _ok(!divGeradaAutomatica({ tipo: 'nf_pendente', materiais: [{ campos: { produto: 'A' } }], relatado: false, status: 'pendente' }), 'com material não é automática');
     _ok(divGeradaAutomatica(auto) && !divNaListaPendencias(auto), 'automática deveria sair das Pendências');
     _ok(!divGeradaAutomatica(manual) && divNaListaPendencias(manual), 'a feita à mão deve continuar');
     const antes = semCotacaoCnpj; semCotacaoCnpj = { '11222333000144': true };
@@ -2284,4 +2287,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.78';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.79';

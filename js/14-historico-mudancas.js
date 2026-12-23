@@ -16,17 +16,12 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.78', nome: 'Itens iguais do XML, divergência automática fora da Auditoria e fornecedor que não cota', status: 'atual', data: '22/12/2026 às 20:00',
-        novidades: [
-            'XML × ERP: o mesmo produto enviado em dois itens da NF (mesmo código SP Data e mesmo nome) agora soma antes de comparar (Emenalli 24174, Diskmed 813145).',
-            'Divergência gerada pela comparação (tipo "Outro" sem material) deixa de nascer e de aparecer nas Pendências da Auditoria: o lugar dela é o cartão XML × ERP da Retroativa. As já gravadas ficam escondidas, e a aba Pendências mostra o botão "Retirar N", que só apaga depois da sua confirmação. As ocorrências feitas à mão não são tocadas.',
-            'Fornecedores: novo campo "Cotação no SmartCompras" (Normal / Não cota no SmartCompras). Fornecedor marcado não pede vínculo a pedido na Auditoria, na Retroativa nem na visão da NF. Não escolhe recurso: Santa Casa ou CTI continuam sendo decididos na NF.',
-            'A correção de associação SP Data ainda NÃO foi implementada: aguarda a sua aprovação do desenho.'
-        ],
-        implementado: ['js/32: soma de itens iguais do XML; fornecedor sem cotação = compra direta', 'js/09 e js/11: divGeradaAutomatica; a comparação não cria mais card "Outro" sem material', 'js/71: aviso e botão Retirar geradas', 'js/01, js/05, js/12, js/18, js/23, js/36: marca semCotacaoCnpj (config), seletor no fornecedor e uso nas telas', 'js/70: dois testes'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/01-nucleo-config-estado.js', 'js/05-listeners-dados.js', 'js/09-anotacoes.js', 'js/11-central-pedido.js', 'js/12-recurso-lote-rastro.js', 'js/18-erp-fornecedores-spdata.js', 'js/23-conferencia-automatica.js', 'js/32-auditoria-retroativa.js', 'js/36-visao-nf.js', 'js/71-divergencias-cards.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Soma de itens iguais do XML antes de comparar', 'Pendências sem divergências automáticas', 'Marca "não cota no SmartCompras" por fornecedor'],
-        testar: ['Retroativa > XML × ERP: Emenalli 24174 e Diskmed 813145 não devem mais acusar diferença no item de 1000', 'Auditoria > Pendências: as divergências automáticas somem; tocar em "Retirar N" e confirmar apaga só elas', 'Fornecedores: marcar um fornecedor como "Não cota no SmartCompras" e ver as NFs dele saírem de "sem pedido"']
+        numero: '2.96.79', nome: 'Pendências: "Retirar N" também acha as geradas antigas sem material', status: 'atual', data: '23/12/2026 às 06:30',
+        novidades: ['Cartões antigos "Gerada, não relatada" de tipo por material, mas sem nenhum material (ex.: as 22 da Supermed de 17/11), agora contam como geradas automáticas: saem da lista e entram no botão "Retirar N" (que só apaga depois da sua confirmação). Cartões com material nunca são tocados.'],
+        implementado: ['js/09: divGeradaAutomatica reconhece também tipo por material sem material e não relatado', 'js/70: teste'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/09-anotacoes.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Detecção das geradas antigas sem material'],
+        testar: ['Auditoria > Pendências: o aviso "Retirar N" aparece com as 22 da Supermed; confirmar e conferir que somem', 'Pendências com material continuam na lista']
     },
 ];
 
@@ -38,11 +33,11 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.68',
-    'index.html': '2.96.78',
-    'style.css': '2.96.78',
-    'js/14-historico-mudancas.js': '2.96.78',
+    'index.html': '2.96.79',
+    'style.css': '2.96.79',
+    'js/14-historico-mudancas.js': '2.96.79',
     'js/23-conferencia-automatica.js': '2.96.78',
-    'js/70-testes-automaticos.js': '2.96.78',
+    'js/70-testes-automaticos.js': '2.96.79',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.70',
@@ -73,7 +68,7 @@ const HISTORICO_ARQUIVOS = {
     'js/43-verificar-arquivos.js': '2.96.18',
     'importar.html': '2.96.67',
     'js/79-cotacao-leve.js': '2.96.67',
-    'js/09-anotacoes.js': '2.96.78',
+    'js/09-anotacoes.js': '2.96.79',
     'js/30-navegacao.js': '2.88.0',
     'js/77-assistente-associacoes.js': '2.96.67',
     'js/17-historico-controle-nfs.js': '2.96.71',
@@ -121,8 +116,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.61',
-    'sw.js': '2.96.78',
-    'js/74-historico-legado.js': '2.96.78',
+    'sw.js': '2.96.79',
+    'js/74-historico-legado.js': '2.96.79',
 };
 
 // ===================================================================
@@ -652,4 +647,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.78';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.79';

@@ -4,6 +4,19 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.78', nome: 'Itens iguais do XML, divergência automática fora da Auditoria e fornecedor que não cota', status: 'concluida', data: '22/12/2026 às 20:00',
+        novidades: [
+            'XML × ERP: o mesmo produto enviado em dois itens da NF (mesmo código SP Data e mesmo nome) agora soma antes de comparar (Emenalli 24174, Diskmed 813145).',
+            'Divergência gerada pela comparação (tipo "Outro" sem material) deixa de nascer e de aparecer nas Pendências da Auditoria: o lugar dela é o cartão XML × ERP da Retroativa. As já gravadas ficam escondidas, e a aba Pendências mostra o botão "Retirar N", que só apaga depois da sua confirmação. As ocorrências feitas à mão não são tocadas.',
+            'Fornecedores: novo campo "Cotação no SmartCompras" (Normal / Não cota no SmartCompras). Fornecedor marcado não pede vínculo a pedido na Auditoria, na Retroativa nem na visão da NF. Não escolhe recurso: Santa Casa ou CTI continuam sendo decididos na NF.',
+            'A correção de associação SP Data ainda NÃO foi implementada: aguarda a sua aprovação do desenho.'
+        ],
+        implementado: ['js/32: soma de itens iguais do XML; fornecedor sem cotação = compra direta', 'js/09 e js/11: divGeradaAutomatica; a comparação não cria mais card "Outro" sem material', 'js/71: aviso e botão Retirar geradas', 'js/01, js/05, js/12, js/18, js/23, js/36: marca semCotacaoCnpj (config), seletor no fornecedor e uso nas telas', 'js/70: dois testes'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/01-nucleo-config-estado.js', 'js/05-listeners-dados.js', 'js/09-anotacoes.js', 'js/11-central-pedido.js', 'js/12-recurso-lote-rastro.js', 'js/18-erp-fornecedores-spdata.js', 'js/23-conferencia-automatica.js', 'js/32-auditoria-retroativa.js', 'js/36-visao-nf.js', 'js/71-divergencias-cards.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Soma de itens iguais do XML antes de comparar', 'Pendências sem divergências automáticas', 'Marca "não cota no SmartCompras" por fornecedor'],
+        testar: ['Retroativa > XML × ERP: Emenalli 24174 e Diskmed 813145 não devem mais acusar diferença no item de 1000', 'Auditoria > Pendências: as divergências automáticas somem; tocar em "Retirar N" e confirmar apaga só elas', 'Fornecedores: marcar um fornecedor como "Não cota no SmartCompras" e ver as NFs dele saírem de "sem pedido"']
+    },
+    {
         numero: '2.96.77', nome: 'Retroativa XML × ERP: data no cartão, lotes somados, centavos justificados e aviso de associação suspeita', status: 'concluida', data: '22/12/2026 às 15:30',
         novidades: [
             'O cartão da NF na aba XML × ERP mostra a data de emissão (do XML) e a data do ERP; nos grupos "Por causa" o botão de cada NF traz o dia/mês.',
@@ -4885,4 +4898,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.78';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.79';
