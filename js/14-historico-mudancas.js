@@ -16,12 +16,12 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.82', nome: 'XML × ERP: soma por código com diferença de centavos', status: 'atual', data: '23/12/2026 às 07:45',
-        novidades: ['Emenalli 24174: o XML (Medix + Descarpack, R$ 1.138,60) e o ERP (R$ 1.138,80) diferem em R$ 0,20 por causa do preço de 2 casas do ERP, então a soma por código não juntava. Agora junta quando a diferença está dentro da tolerância de arredondamento; o item segue aparecendo como justificado por arredondamento, nunca escondido.'],
-        implementado: ['js/32: tolerância de arredondamento na soma por código', 'js/70: teste com diferença de centavos'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/32-auditoria-retroativa.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Soma por código aceita diferença de centavos'],
-        testar: ['Retroativa > XML × ERP: Emenalli 24174 sai de divergência e aparece como justificada por arredondamento']
+        numero: '2.96.83', nome: 'Sugestão de SP Data pelo nome, mesmo com embalagem no nome', status: 'atual', data: '23/12/2026 às 08:30',
+        novidades: ['Assistente de associações e demais seletores: quando a busca exata não acha nada, o app sugere pelo nome aproximado. "TUBO DE ENSAIO VIDRO 12 X 75 - 250 UND" passa a sugerir "TUBO ENSAIO VIDRO 12X75". Ignora palavras de ligação e a embalagem (250 UND), junta "12 X 75" em 12X75, exige que as medidas sejam as mesmas e que pelo menos 60 por cento das palavras casem. Medida diferente nunca é sugerida. Ao escolher, o aviso de divergência crítica continua valendo.'],
+        implementado: ['js/16: tokensNomeParaSugestao, sugestoesSpDataAproximadas e uso como segunda tentativa em buscarSugestoesSpData', 'js/70: teste'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/16-spdata-textos.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Sugestão aproximada de produto SP Data pelo nome'],
+        testar: ['Assistente de associações: o item "TUBO DE ENSAIO VIDRO 12 X 75 - 250 UND" (código 001800) deve mostrar a sugestão do SP Data', 'Um item sem nada parecido continua mostrando "Nenhuma sugestão automática"']
     },
 ];
 
@@ -33,11 +33,11 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.68',
-    'index.html': '2.96.82',
-    'style.css': '2.96.82',
-    'js/14-historico-mudancas.js': '2.96.82',
+    'index.html': '2.96.83',
+    'style.css': '2.96.83',
+    'js/14-historico-mudancas.js': '2.96.83',
     'js/23-conferencia-automatica.js': '2.96.78',
-    'js/70-testes-automaticos.js': '2.96.82',
+    'js/70-testes-automaticos.js': '2.96.83',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.70',
@@ -51,7 +51,7 @@ const HISTORICO_ARQUIVOS = {
     'js/26-equipamentos.js': '2.96.7',
     'js/72-buscar-xml-chave.js': '2.96.7',
     'js/13-relatorios-divergencias.js': '2.96.33',
-    'js/16-spdata-textos.js': '2.96.53',
+    'js/16-spdata-textos.js': '2.96.83',
     'js/49-danfe.js': '2.96.35',
     'js/59-historico-smartcompras.js': '2.96.28',
     'favorito-cotacao.html': '2.95.2',
@@ -116,8 +116,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.61',
-    'sw.js': '2.96.82',
-    'js/74-historico-legado.js': '2.96.82',
+    'sw.js': '2.96.83',
+    'js/74-historico-legado.js': '2.96.83',
 };
 
 // ===================================================================
@@ -647,4 +647,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.82';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.83';

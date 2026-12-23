@@ -4,6 +4,14 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.82', nome: 'XML × ERP: soma por código com diferença de centavos', status: 'concluida', data: '23/12/2026 às 07:45',
+        novidades: ['Emenalli 24174: o XML (Medix + Descarpack, R$ 1.138,60) e o ERP (R$ 1.138,80) diferem em R$ 0,20 por causa do preço de 2 casas do ERP, então a soma por código não juntava. Agora junta quando a diferença está dentro da tolerância de arredondamento; o item segue aparecendo como justificado por arredondamento, nunca escondido.'],
+        implementado: ['js/32: tolerância de arredondamento na soma por código', 'js/70: teste com diferença de centavos'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/32-auditoria-retroativa.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Soma por código aceita diferença de centavos'],
+        testar: ['Retroativa > XML × ERP: Emenalli 24174 sai de divergência e aparece como justificada por arredondamento']
+    },
+    {
         numero: '2.96.81', nome: 'XML × ERP: soma por código SP Data com código numérico', status: 'concluida', data: '23/12/2026 às 07:30',
         novidades: ['Corrige a soma por código SP Data da 2.96.80: o código do ERP podia vir como número e não casava com o do XML, então Emenalli 24174 e Diskmed 813145 não juntavam. Agora o código é comparado como texto.'],
         implementado: ['js/32: comparação do código como texto', 'js/70: teste com código numérico'],
@@ -4922,4 +4930,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.82';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.83';

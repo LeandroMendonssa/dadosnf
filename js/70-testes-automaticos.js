@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.78', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.82', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.83', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2046,6 +2046,18 @@ teste('Importar novos', 'pacote com vários pedidos entra pedido por pedido; um 
     } finally { innPedidos = salvo; }
 });
 
+// ---- 2.96.83: sugestão aproximada pelo nome
+teste('SP Data', 'sugestão aproximada: ignora embalagem e exige a mesma medida', () => {
+    const salvo = listaProdutosSpData;
+    try {
+        listaProdutosSpData = [{ codigo: '900', nome: 'TUBO ENSAIO VIDRO 12X75', ativo: true }, { codigo: '901', nome: 'TUBO ENSAIO VIDRO 16X100', ativo: true }, { codigo: '902', nome: 'LUVA PROCEDIMENTO M', ativo: true }];
+        const r = buscarSugestoesSpData('TUBO DE ENSAIO VIDRO 12 X 75 - 250 UND');
+        _ok(r.length === 1 && r[0].codigo === '900', 'devia sugerir só o 12X75: ' + JSON.stringify(r.map(p => p.codigo)));
+        _ok(buscarSugestoesSpData('TUBO DE ENSAIO VIDRO 20 X 150 - 100 UND').length === 0, 'medida diferente não sugere');
+        _ok(buscarSugestoesSpData('PRODUTO QUE NAO EXISTE NADA').length === 0, 'sem relação não sugere');
+    } finally { listaProdutosSpData = salvo; }
+});
+
 // ---- 2.96.78: itens iguais do XML, divergência automática fora das Pendências, fornecedor que não cota
 teste('Auditoria / Fornecedores', 'divergência gerada pela comparação não é pendência; fornecedor sem cotação é compra direta', () => {
     const auto = { tipo: 'outro', materiais: [], campos: { produto: 'X', codProduto: '123' }, observacao: 'texto' };
@@ -2291,4 +2303,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.82';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.83';

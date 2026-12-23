@@ -305,6 +305,33 @@ function buscarSugestoesCotacao(nomeItem, itens) {
         return !dosagensAlvo.length || dosagensAlvo.some(d => tokensItem.some(ti => tokenBate(d, ti)));
     });
 }
+// 2.96.83: sugestão por nome "aproximada" (só quando a busca estrita não acha nada). O nome do fornecedor traz embalagem e ruído
+// ("TUBO DE ENSAIO VIDRO 12 X 75 - 250 UND") que o nome do SP Data não tem. Aqui: 12 X 75 vira 12X75, some "DE/COM/PARA", a quantidade da
+// embalagem (250 UND) e a unidade; as medidas (12X75, 250ML…) TÊM que bater; o resto precisa casar em pelo menos 60% das palavras. // leandromendonssa
+function tokensNomeParaSugestao(nome) {
+    let t = normalizarTextoBusca(nome).replace(/,/g, '.');
+    t = t.replace(/(\d)\s*X\s*(\d)/g, '$1X$2').replace(/(\d+(?:\.\d+)?)\s*(ML|MG|MCG|G|KG|L|CM|MM|UI|%)\b/g, '$1$2');
+    t = t.replace(/\b\d+\s*(UND|UNID|UN|CX|PCT|PC|PCS|UNIDADES?)\b/g, ' ');
+    const ruido = new Set(['DE', 'DA', 'DO', 'DAS', 'DOS', 'COM', 'PARA', 'E', 'EM', 'UND', 'UNID', 'UN', 'CX', 'PCT', 'PC', 'PCS', 'C', 'S']);
+    return t.split(/[^A-Z0-9.%]+/).map(x => x.replace(/^\.+|\.+$/g, '')).filter(x => x && !ruido.has(x));
+}
+function sugestoesSpDataAproximadas(nomeItem, limite) {
+    const alvo = tokensNomeParaSugestao(nomeItem);
+    if (alvo.length < 2) return [];
+    const medidas = alvo.filter(x => /\d/.test(x));
+    const palavras = alvo.filter(x => !/\d/.test(x));
+    const pontuados = [];
+    listaProdutosSpData.filter(p => p.ativo !== false).forEach(p => {
+        const tp = tokensNomeParaSugestao(p.nome), conj = new Set(tp);
+        if (!medidas.every(m => conj.has(m))) return;                    // medida diferente = outro produto
+        const casadas = palavras.filter(w => conj.has(w) || (w.length >= 5 && tp.some(q => q.length >= 5 && (q.startsWith(w.slice(0, 5)) || w.startsWith(q.slice(0, 5)))))).length;
+        const total = Math.max(palavras.length, 1);
+        if (palavras.length && casadas / total < 0.6) return;
+        if (!palavras.length && !medidas.length) return;
+        pontuados.push({ p, nota: casadas / total - Math.abs(tp.length - alvo.length) * 0.01 });
+    });
+    return pontuados.sort((a, b) => b.nota - a.nota).slice(0, limite || 8).map(x => x.p);
+}
 function buscarSugestoesSpData(nomeItem) {
     const alvo = normalizarTextoBusca(nomeItem);
     // CAUSA RAIZ (item 451 desaparecendo da lista de associação): esta busca
@@ -325,12 +352,14 @@ function buscarSugestoesSpData(nomeItem) {
     const exatas = disponiveis.filter(p => (alvo && normalizarTextoBusca(p.nome) === alvo) || (alvoCodigo && String(p.codigo || '').trim() === alvoCodigo));
     if (exatas.length > 0) return exatas;
     const tokensAlvo = alvo ? alvo.split(/\s+/).filter(Boolean) : [];
-    return disponiveis.filter(p => {
+    const estritas = disponiveis.filter(p => {
         const nomeProd = normalizarTextoBusca(p.nome);
         const bateNome = tokensAlvo.length > 0 && tokensAlvo.every(t => nomeProd.includes(t));
         const bateCodigo = alvoCodigo && String(p.codigo || '').trim().includes(alvoCodigo);
         return bateNome || bateCodigo;
     });
+    if (estritas.length || /^\d+$/.test(alvoCodigo)) return estritas;
+    try { return sugestoesSpDataAproximadas(nomeItem, 8); } catch (e) { return estritas; }   // 2.96.83
 }
 
 // Confirma (ou corrige) uma associação. Histórico append-only: uma correção
@@ -829,5 +858,5 @@ async function salvarAuditoriaComoAnotacao() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/16-spdata-textos.js'] = '2.96.53';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/16-spdata-textos.js'] = '2.96.83';
 // leandromendonssa
