@@ -350,11 +350,12 @@ function renderEditorNf() {
         const itemErp = erp ? (erp.itens || []).find(x => it.codigoSpData && x.codigoSpData === it.codigoSpData) : null;
         const xi = xmlItemDe(nf, it, idx);
         const rast = xi && xi.rastros && xi.rastros[0] ? xi.rastros[0] : null;
-        const lote = it.lote || (rast && rast.nLote) || '';
+        const loteTxt = (!it.lote && !(rast && rast.nLote) && xi && typeof extrairSoLoteTexto === 'function') ? (extrairSoLoteTexto(xi.infAdProd) || extrairSoLoteTexto(xi.xProd)) : '';   // 2.96.86: lote só no texto (NF antiga também)
+        const lote = it.lote || (rast && rast.nLote) || loteTxt || '';
         const validade = it.validade || (rast && rast.dVal) || '';
         const fab = rast && rast.dFab ? rast.dFab : '';
         const descLinhas = [
-            lote || validade ? `Lote ${escRel(lote || '—')} · Val ${escRel(fmtDataXml(validade))}${fab ? ' · Fab ' + escRel(fmtDataXml(fab)) : ''}` : 'Lote/validade não informados',
+            lote || validade ? `Lote ${escRel(lote || '—')} · ${validade ? 'Val ' + escRel(fmtDataXml(validade)) : 'sem validade informada'}${fab ? ' · Fab ' + escRel(fmtDataXml(fab)) : ''}` : 'Lote/validade não informados',
         ];
         let erpTxt = '';
         if (erp) {
@@ -428,6 +429,7 @@ function renderEditorNf() {
             <div class="nfe-sec">
                 <div class="nfe-sec-tit">Produto SP Data ${it.codigoSpData ? '' : badge('pendente', 'sem SP Data')}</div>
                 <div class="nfe-atual ${it.codigoSpData ? '' : 'falta'}">${it.codigoSpData ? `${escRel(it.codigoSpData)} — ${escRel(produto ? produto.nome : '(produto não encontrado)')}` : 'Nenhum produto SP Data associado'}</div>
+                ${it.correcaoSpData ? `<div class="nfe-dica" style="margin:6px 0">Corrigido pela Retroativa: ${escRel(it.correcaoSpData.de || 'nenhum')} → ${escRel(it.correcaoSpData.para)}. <button type="button" class="action-chip" onclick="desfazerCorrecaoAssociacaoNfItem('${escRel(nf.id)}', ${idx})">Desfazer correção</button></div>` : ''}
                 ${seletorSp}
             </div>
             <div class="nfe-sec">
@@ -752,6 +754,57 @@ function definirSpDataNfItem(nfId, idx, codigo) {
     });
 }
 
+// 2.96.85: CORRIGIR ASSOCIAÇÃO SP DATA (vem da Retroativa XML×ERP). Mesmo caminho do Editor: mostra o que muda, só grava depois do OK,
+// troca o SP Data do item da NF E a associação SmartCompras↔SP Data (a anterior fica no histórico). O item guarda `correcaoSpData`
+// para o Desfazer. // leandromendonssa
+function gravarItensNfProcessada(nfId, itens) { return nfsProcessadasCollection.doc(nfId).update({ itens }); }
+function corrigirAssociacaoNfItem(nfId, idx, codigo, aoConcluir) {
+    const nf = listaNfsProcessadas.find(n => n.id === nfId); const it = nf && nf.itens && nf.itens[idx];
+    const novo = listaProdutosSpData.find(p => p.codigo === codigo), atual = it && listaProdutosSpData.find(p => p.codigo === it.codigoSpData);
+    if (!it || !novo) return toast('Não achei o item ou o produto SP Data.');
+    if (codigo === it.codigoSpData) return toast('Esse já é o produto SP Data.');
+    const sc = it.codigoSmartCompras || '';
+    const assocAtual = sc ? listaAssociacoesSpData.find(a => a.codigoSmartCompras === sc) : null;
+    const divCrit = divergenciasCriticasSpData([it.xProd].concat(sc ? textosReferenciaAssociacaoSpData(sc) : []), novo.nome);
+    showConfirmModal({
+        title: divCrit.length ? 'Atenção: contradiz a NF/cotação' : 'Corrigir associação SP Data',
+        message: (divCrit.length ? '⚠ ' + divCrit.join('\n⚠ ') + '\n\n' : '')
+            + `NF ${nf.nf} — ${it.xProd}${it.cProd ? ' (cód. fornecedor ' + it.cProd + ')' : ''}\n\n`
+            + `Deixa de ser: ${it.codigoSpData || 'nenhum'}${atual ? ' — ' + atual.nome : ''}\nPassa a ser: ${codigo} — ${novo.nome}\n\n`
+            + (sc ? `Também muda a associação do item SmartCompras ${sc}${assocAtual ? ' (hoje ' + assocAtual.spDataCodigo + ')' : ''}: as próximas NFs desse produto passam a usar ${codigo}. A associação anterior fica guardada no histórico e dá para desfazer.`
+                  : 'Este item não tem código SmartCompras: muda só o item desta NF.'),
+        confirmText: 'Corrigir', confirmClass: 'warning',
+        onConfirm: async () => {
+            try {
+                const correcao = { de: it.codigoSpData || null, para: codigo, assocAnterior: assocAtual ? assocAtual.spDataCodigo : null, em: new Date().toISOString() };
+                const novos = nf.itens.map((x, k) => k !== idx ? x : { ...x, codigoSpData: codigo, correcaoSpData: correcao });
+                await gravarItensNfProcessada(nfId, novos);
+                if (sc) await confirmarAssociacaoSpData(sc, codigo, { silencioso: true, confirmado: true });
+                toast('✓ Associação corrigida. A NF será comparada de novo.');
+                if (typeof aoConcluir === 'function') aoConcluir();
+            } catch (e) { console.error('Erro ao corrigir associação:', e); toast('✕ Erro ao corrigir a associação. Nada foi alterado de forma parcial: confira e tente de novo.'); }
+        }
+    });
+}
+function desfazerCorrecaoAssociacaoNfItem(nfId, idx) {
+    const nf = listaNfsProcessadas.find(n => n.id === nfId); const it = nf && nf.itens && nf.itens[idx], c = it && it.correcaoSpData;
+    if (!c) return;
+    const nomeDe = cod => { const p = listaProdutosSpData.find(x => x.codigo === cod); return cod ? cod + (p ? ' — ' + p.nome : '') : 'nenhum'; };
+    showConfirmModal({
+        title: 'Desfazer correção de associação',
+        message: `NF ${nf.nf} — ${it.xProd}\n\nVolta de ${nomeDe(c.para)}\npara ${nomeDe(c.de)}` + (it.codigoSmartCompras && c.assocAnterior ? `\n\nA associação do item SmartCompras ${it.codigoSmartCompras} também volta para ${c.assocAnterior}.` : ''),
+        confirmText: 'Desfazer', confirmClass: 'warning',
+        onConfirm: async () => {
+            try {
+                const novos = nf.itens.map((x, k) => { if (k !== idx) return x; const { correcaoSpData, ...resto } = x; return { ...resto, codigoSpData: c.de || '' }; });
+                await gravarItensNfProcessada(nfId, novos);
+                const atualAssoc = it.codigoSmartCompras && listaAssociacoesSpData.find(a => a.codigoSmartCompras === it.codigoSmartCompras);
+                if (it.codigoSmartCompras && c.assocAnterior && atualAssoc && atualAssoc.spDataCodigo === c.para) await confirmarAssociacaoSpData(it.codigoSmartCompras, c.assocAnterior, { silencioso: true, confirmado: true });
+                toast('✓ Correção desfeita.');
+            } catch (e) { console.error('Erro ao desfazer correção:', e); toast('✕ Erro ao desfazer. Tente de novo.'); }
+        }
+    });
+}
 
 // ===================================================================
 // --- 2.3.1: EDITOR DA NF PARA NF QUE VEIO SÓ DO ERP (sem XML) ---
@@ -972,4 +1025,4 @@ function alertaCodigosRepetidosNf(nf) {
     return `<div class="card nfe-alerta"><div class="nfe-alerta-tit">⚠ Itens diferentes com o mesmo produto da cotação</div>
         <div class="nfe-alerta-txt">Estes itens desta NF estão associados ao mesmo produto e suas quantidades são somadas na comparação (pode gerar divergência falsa): ${txt}. Confira a associação na aba Itens.</div></div>`;
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/20-editor-nf.js'] = '2.96.58';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/20-editor-nf.js'] = '2.96.86';

@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.78', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.84', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.86', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2046,6 +2046,52 @@ teste('Importar novos', 'pacote com vários pedidos entra pedido por pedido; um 
     } finally { innPedidos = salvo; }
 });
 
+// ---- 2.96.86: lote sem validade no XML e no DANFE
+teste('Lote e validade', 'rastro só com lote (sem dVal) no XML da NF salva e lote no DANFE', () => {
+    const doc = new DOMParser().parseFromString('<nfe xmlns="http://www.portalfiscal.inf.br/nfe"><prod><cProd>1</cProd><xProd>ELETRODO</xProd><NCM>90</NCM><CFOP>5102</CFOP><uCom>UN</uCom><qCom>10</qCom><vUnCom>1</vUnCom><vProd>10</vProd></prod></nfe>', 'application/xml');
+    const prod = doc.getElementsByTagName('prod')[0];
+    _ok(criarRastroSoLoteNoProd(prod, '020826', 10), 'criou');
+    const r = prod.getElementsByTagName('rastro')[0];
+    _ok(r && r.getElementsByTagName('nLote')[0].textContent === '020826' && r.getElementsByTagName('qLote')[0].textContent === '10.000' && !r.getElementsByTagName('dVal').length, 'só nLote e qLote');
+    _ok(!criarRastroSoLoteNoProd(prod, 'X1', 10), 'não duplica quando já existe');
+    const l = lotesDoItemDanfe({ rastros: [], adic: 'L: 85145', nome: 'SONDA' });
+    _ok(l.length === 1 && l[0].lote === '85145', 'DANFE usa o lote do texto');
+    _ok(lotesDoItemDanfe({ rastros: [{ lote: 'R1', val: '2027-01-01' }], adic: 'L: 85145' })[0].lote === 'R1', 'rastro real vence o texto');
+    const it = { xProd: 'X', loteSoTexto: '85145', rastros: [], qComOriginal: 5, fator: 1, prod };
+    const p2 = new DOMParser().parseFromString('<p xmlns="http://www.portalfiscal.inf.br/nfe"><cProd>1</cProd><xProd>X</xProd><qCom>5</qCom></p>', 'application/xml').documentElement;
+    it.prod = p2; aplicarRastroDecididoNoXml(it);
+    _ok(p2.getElementsByTagName('nLote')[0].textContent === '85145' && !p2.getElementsByTagName('dVal').length, 'XML da Entrada: lote sem dVal');
+});
+
+// ---- 2.96.85: corrigir associação SP Data (NF + associação) e desfazer
+teste('Retroativa XML × ERP', 'corrigir associação grava item da NF e associação; desfazer volta os dois', () => {
+    const salv = { nfs: listaNfsProcessadas, sp: listaProdutosSpData, as: listaAssociacoesSpData, gravar: gravarItensNfProcessada, conf: confirmarAssociacaoSpData, modal: showConfirmModal, toast: toast };
+    const gravou = [], assoc = []; let modal = null;
+    try {
+        listaProdutosSpData = [{ codigo: '2541', nome: 'AGUA PARA INJECAO 250ML' }, { codigo: '2540', nome: 'METARAMINOL 10MG' }];
+        listaAssociacoesSpData = [{ codigoSmartCompras: '568829', spDataCodigo: '2541' }];
+        listaNfsProcessadas = [{ id: 'nX', nf: '37457', itens: [{ xProd: 'METARAMINOL 10MG', cProd: 'M1', codigoSmartCompras: '568829', codigoSpData: '2541' }] }];
+        gravarItensNfProcessada = async (id, itens) => { gravou.push(id); listaNfsProcessadas = listaNfsProcessadas.map(n => n.id === id ? { ...n, itens } : n); };
+        confirmarAssociacaoSpData = async (sc, cod) => { assoc.push([sc, cod]); };
+        showConfirmModal = m => { modal = m; }; toast = () => { };
+        corrigirAssociacaoNfItem('nX', 0, '2540');
+        _ok(modal && /Passa a ser: 2540/.test(modal.message) && /Deixa de ser: 2541/.test(modal.message) && /568829/.test(modal.message), 'a tela mostra o que muda');
+        _ok(!gravou.length && !assoc.length, 'nada gravado antes do OK');
+        return modal.onConfirm().then(() => {
+            const it = listaNfsProcessadas[0].itens[0];
+            _ok(it.codigoSpData === '2540' && it.correcaoSpData && it.correcaoSpData.de === '2541' && it.correcaoSpData.assocAnterior === '2541', 'item da NF corrigido: ' + JSON.stringify(it) + ' gravou=' + gravou.length + ' assoc=' + assoc.length);
+            _ok(assoc.length === 1 && assoc[0][0] === '568829' && assoc[0][1] === '2540', 'associação SmartCompras corrigida');
+            listaAssociacoesSpData = [{ codigoSmartCompras: '568829', spDataCodigo: '2540' }];
+            desfazerCorrecaoAssociacaoNfItem('nX', 0);
+            return modal.onConfirm();
+        }).then(() => {
+            const it = listaNfsProcessadas[0].itens[0];
+            _ok(it.codigoSpData === '2541' && !it.correcaoSpData, 'desfazer volta o item');
+            _ok(assoc.length === 2 && assoc[1][1] === '2541', 'desfazer volta a associação');
+        }).finally(() => { listaNfsProcessadas = salv.nfs; listaProdutosSpData = salv.sp; listaAssociacoesSpData = salv.as; gravarItensNfProcessada = salv.gravar; confirmarAssociacaoSpData = salv.conf; showConfirmModal = salv.modal; toast = salv.toast; });
+    } catch (e) { listaNfsProcessadas = salv.nfs; listaProdutosSpData = salv.sp; listaAssociacoesSpData = salv.as; gravarItensNfProcessada = salv.gravar; confirmarAssociacaoSpData = salv.conf; showConfirmModal = salv.modal; toast = salv.toast; throw e; }
+});
+
 // ---- 2.96.84: lote sem validade no texto
 teste('Lote e validade', 'lê só o lote de "L: ..." e não inventa validade', () => {
     _ok(extrairSoLoteTexto('L: 020826') === '020826' && extrairSoLoteTexto('Ref 12 L: 85145 cx') === '85145', 'formato L:');
@@ -2130,6 +2176,10 @@ teste('Retroativa XML × ERP', 'analiseXmlErp: lotes somados, associação suspe
         _ok(C && C.explicada === true && /arredondamento/.test(C.motivoExpl), 'NF C devia ser justificada por arredondamento: ' + JSON.stringify(C && [C.explicada, C.motivoExpl]));
                 { const D = d.todos.find(a => a.nfNum === 'D'); _ok(!D || D.explicada === true, 'D: diferença de centavos fica justificada, não divergente: ' + JSON.stringify(D && [D.explicada, D.itensDif])); }
         _ok(d.todos.find(a => a.nfNum === 'E'), 'E: total que não fecha continua divergente');
+        const iAs = B.itensDif.find(i => i.assoc);
+        _ok(iAs && iAs.corrigir && iAs.corrigir.para === '2540' && iAs.corrigir.nfId === 'nB' && iAs.corrigir.idx === 0 && iAs.corrigir.de === '2541', 'dados da correção: ' + JSON.stringify(iAs && iAs.corrigir));
+        _ok(htmlRetroCorrigir(B, iAs, B.itensDif.indexOf(iAs)).includes('usar 2540'), 'botão com o código sugerido');
+        _ok(iAs.corrigir && !/correcaoSpData/.test(JSON.stringify(B.itensDif)), 'nada gravado pela análise');
         _ok(B.emissao === '14/12/2026' && B.dataErp === '15/12/2026', 'datas: ' + B.emissao + ' / ' + B.dataErp);
     } finally { montarControleNfs = salvo; _xeCache = cache; }
 });
@@ -2311,4 +2361,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.84';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.86';

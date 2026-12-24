@@ -566,7 +566,7 @@ function montarNfProcessadaAtual(opcoes) {
                 fatorAplicado: item.fator,
                 // Fase 43: lote/validade confirmados (ou do <rastro> do XML) — campos novos, só quando existem.
                 ...(item.rastroDecidido ? { lote: item.rastroDecidido.lote, validade: item.rastroDecidido.validadeISO }
-                    : (item.rastros.length && item.rastros[0].nLote ? { lote: item.rastros[0].nLote, ...(item.rastros[0].dVal ? { validade: item.rastros[0].dVal } : {}) } : {})),
+                    : (item.rastros.length && item.rastros[0].nLote ? { lote: item.rastros[0].nLote, ...(item.rastros[0].dVal ? { validade: item.rastros[0].dVal } : {}) } : (item.loteSoTexto ? { lote: item.loteSoTexto, loteSemValidade: true } : {}))),   // 2.96.86
                 // Fase 30: só quando o código de saída difere do original (NFs antigas não têm o campo).
                 ...((item.cProdNovo && item.cProdNovo !== item.cProd) ? { cProdSaida: item.cProdNovo } : {}),
                 ...(direto ? { semCotacao: true, recurso: (rec && rec.valor) || null, ...(item.cotacaoExterna ? { cotacaoExterna: true } : {}), ...(item.foraCotacao ? { foraCotacao: true, ...(String(item.justificativaForaCotacao || '').trim() ? { justificativaForaCotacao: String(item.justificativaForaCotacao).trim() } : {}) } : {}) } : {}),
@@ -2149,4 +2149,4 @@ function marcarFalsoPositivoUnidade(codigoSpData) {
     if (!produto.ignorarDivergenciaUnidade) alternarIgnorarDivergenciaProdutoSpData(codigoSpData);
 }
 function multiPedidoAtivo() { return pedidosAdicionaisXml.length > 0; }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.78';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.86';

@@ -185,6 +185,13 @@ function wrap(str, maxW, st, size) {
   });
   return out;
 }
+// 2.96.86: lotes do item para o DANFE: os do <rastro>; sem eles, o lote escrito no texto ("L: 85145") aparece como "Lote: 85145" (sem data).
+function lotesDoItemDanfe(it) {
+  const reais = (it.rastros || []).filter(r => r.lote);
+  if (reais.length || typeof extrairSoLoteTexto !== 'function') return reais;
+  const l = extrairSoLoteTexto(it.adic) || extrairSoLoteTexto(it.nome);
+  return l ? [{ lote: l, qtd: '', fab: '', val: '' }] : [];
+}
 function desenharDanfe(d, S, opt) {
   const NOVO = layoutNovo(d, opt && opt.modeloForcado);           // NT 2026.010, pela data de emissão (ou pelo modelo forçado, 2.96.21)
   const DY = NOVO ? 7 : 0;              // linha extra do CRT no cabeçalho
@@ -273,7 +280,7 @@ function desenharDanfe(d, S, opt) {
   const itens = d.itens.map(it => {
     const adic = opt.nLiteral ? it.adic.replace(/\\n/g, '\n') : it.adic;
     // lote/validade estruturados (<rastro>), como o DANFE oficial: "Lote: X Qtde: N Fab: dd/mm/aaaa Val: dd/mm/aaaa" (valores como vieram no XML)
-    const rast = (it.rastros || []).filter(r => r.lote).map(r => 'Lote:\u00A0' + r.lote + (r.qtd ? ' Qtde:\u00A0' + num(r.qtd, 3) : '') + (r.fab ? ' Fab:\u00A0' + mdate(r.fab) : '') + (r.val ? ' Val:\u00A0' + mdate(r.val) : ''));   // espaço fixo: o rótulo não se separa do valor na quebra de linha
+    const rast = lotesDoItemDanfe(it).map(r => 'Lote:\u00A0' + r.lote + (r.qtd ? ' Qtde:\u00A0' + num(r.qtd, 3) : '') + (r.fab ? ' Fab:\u00A0' + mdate(r.fab) : '') + (r.val ? ' Val:\u00A0' + mdate(r.val) : ''));   // espaço fixo: o rótulo não se separa do valor na quebra de linha
     if (!NOVO) {
       const linhas = wrap(it.nome, 51, 'R', 7).concat(adic ? wrap(adic, 51, 'R', 7) : [], ...rast.map(s => wrap(s, 51, 'R', 7)));
       return { it, linhas, h: rowH(Math.max(1, linhas.length)) };
@@ -561,6 +568,7 @@ function baixarXmlCorrigidoDaNf(nfId) {
     const corr = correcaoXmlItem(item, { qCom: txtEl(prod, 'qCom'), vUnCom: txtEl(prod, 'vUnCom'), qTrib: txtEl(prod, 'qTrib'), vUnTrib: txtEl(prod, 'vUnTrib'), cProd: txtEl(prod, 'cProd'), nLote: txtEl(rast, 'nLote'), dVal: txtEl(rast, 'dVal') });
     ['cProd', 'qCom', 'vUnCom', 'qTrib', 'vUnTrib'].forEach(t => { if (porEl(prod, t, corr[t])) alteracoes++; });
     if (rast) ['nLote', 'dVal'].forEach(t => { if (porEl(rast, t, corr[t])) alteracoes++; });
+    else if (corr.nLote && typeof criarRastroSoLoteNoProd === 'function' && criarRastroSoLoteNoProd(prod, corr.nLote, Number(item.quantidade) || Number(txtEl(prod, 'qCom')))) alteracoes++;   // 2.96.86: lote só (sem validade)
   });
   const serializer = new XMLSerializer();
   let xmlString = serializer.serializeToString(doc);
@@ -638,6 +646,7 @@ function pedirModeloDanfeDaNf(nfId) {
 window.pedirModeloDanfe = pedirModeloDanfe;
 window.pedirModeloDanfeDaNf = pedirModeloDanfeDaNf;
 window.danfeModeloConfirmar = danfeModeloConfirmar;
+window.lotesDoItemDanfe = lotesDoItemDanfe;
 window.danfeModeloAbrir = danfeModeloAbrir;   // 2.96.28: os testes automáticos (js/70) abrem o modal por aqui; leandromendonssa
 
 /* ============ Chave do Modo Desenvolvedor: DANFE modelo novo (2.96.4) ============ */
@@ -653,4 +662,4 @@ if (typeof document !== 'undefined') {
   document.addEventListener('DOMContentLoaded', danfeModeloNovoSincronizar); danfeModeloNovoSincronizar();
 }
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/49-danfe.js'] = '2.96.35';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/49-danfe.js'] = '2.96.86';

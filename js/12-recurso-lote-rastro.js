@@ -265,10 +265,24 @@ function htmlAvisoValidadeXml() { // banner do topo da Entrada de NF; vazio quan
 const ELEMENTOS_ANTES_DO_RASTRO = ['cProd','cEAN','cBarra','xProd','NCM','NVE','CEST','indEscala','CNPJFab','cBenef','EXTIPI','CFOP','uCom','qCom','vUnCom','vProd','cEANTrib','cBarraTrib','uTrib','qTrib','vUnTrib','vFrete','vSeg','vDesc','vOutro','indTot','DI','detExport','xPed','nItemPed','nFCI'];
 // Cria (ou atualiza) o <rastro> do item no XML de saída, na posição do leiaute da NF-e (depois de nFCI e antes de med/infProdEmb...).
 // Idempotente: "Salvar" e "Baixar" chamam várias vezes. qLote = quantidade de SAÍDA (já convertida), como o SPData confere.
+// 2.96.86: cria <rastro> só com lote e quantidade dentro de um <prod> (XML corrigido de NF já salva). Não faz nada se já houver <rastro>. // leandromendonssa
+function criarRastroSoLoteNoProd(prod, lote, qLote) {
+    if (!prod || !lote || prod.getElementsByTagName('rastro').length) return false;
+    const doc = prod.ownerDocument, ns = prod.namespaceURI;
+    const mk = (nome, texto) => { const e = ns ? doc.createElementNS(ns, nome) : doc.createElement(nome); e.textContent = texto; return e; };
+    const r = ns ? doc.createElementNS(ns, 'rastro') : doc.createElement('rastro');
+    r.appendChild(mk('nLote', String(lote))); r.appendChild(mk('qLote', Number(qLote).toFixed(3)));
+    let ref = null;
+    Array.from(prod.children).forEach(c => { if (ELEMENTOS_ANTES_DO_RASTRO.includes(c.localName)) ref = c; });
+    if (ref && ref.nextSibling) prod.insertBefore(r, ref.nextSibling); else prod.appendChild(r);
+    return true;
+}
 function aplicarRastroDecididoNoXml(item) {
     if (item.rastros.length) return; // já tem <rastro> no XML: não mexe (a conversão de qLote é tratada à parte)
     const prod = item.prod;
-    if (!item.rastroDecidido) {
+    // 2.96.86: lote lido do texto SEM validade entra no <rastro> só com nLote e qLote (sem dVal, sem data inventada). O SP Data pode ou não aceitar.
+    const soLote = !item.rastroDecidido && item.loteSoTexto ? item.loteSoTexto : '';
+    if (!item.rastroDecidido && !soLote) {
         if (item.rastroEl && item.rastroEl.parentNode) item.rastroEl.parentNode.removeChild(item.rastroEl);
         item.rastroEl = null; return;
     }
@@ -276,9 +290,9 @@ function aplicarRastroDecididoNoXml(item) {
     const mk = (nome, texto) => { const e = ns ? doc.createElementNS(ns, nome) : doc.createElement(nome); e.textContent = texto; return e; };
     if (item.rastroEl && item.rastroEl.parentNode) item.rastroEl.parentNode.removeChild(item.rastroEl);
     const r = ns ? doc.createElementNS(ns, 'rastro') : doc.createElement('rastro');
-    r.appendChild(mk('nLote', item.rastroDecidido.lote));
+    r.appendChild(mk('nLote', soLote || item.rastroDecidido.lote));
     r.appendChild(mk('qLote', (item.qComOriginal * item.fator).toFixed(3)));
-    r.appendChild(mk('dVal', item.rastroDecidido.validadeISO));
+    if (!soLote) r.appendChild(mk('dVal', item.rastroDecidido.validadeISO));
     let ref = null;
     Array.from(prod.children).forEach(c => { if (ELEMENTOS_ANTES_DO_RASTRO.includes(c.localName)) ref = c; });
     if (ref && ref.nextSibling) prod.insertBefore(r, ref.nextSibling); else prod.appendChild(r);
@@ -313,7 +327,7 @@ function htmlLoteXml(item, idx) {
         return `<div class="xml-item-lote">${chip('neutro', 'Lote removido')} <span class="xml-item-meta">${escRel(c.lote)} · validade ${escRel(c.validadeBR)}</span>
             <div class="xml-item-acao"><button type="button" class="link-discreto" onclick="aplicarLoteXml(${idx})">Aplicar</button></div></div>`;
     }
-    if (!c && item.loteSoTexto) return `<div class="xml-item-lote">${chip('neutro', 'Lote no texto')} <span class="xml-item-meta">${escRel(item.loteSoTexto)} · sem validade no XML, por isso não entra no XML</span></div>`;
+    if (!c && item.loteSoTexto) return `<div class="xml-item-lote">${chip('neutro', 'Lote no texto')} <span class="xml-item-meta">${escRel(item.loteSoTexto)} · sem validade: entra no XML só com o lote (sem data)</span></div>`;
     if (c) return `<div class="xml-item-lote"><div class="xml-item-meta xml-lote-aviso">Lote ${escRel(c.lote)} / validade ${escRel(c.validadeBR)} no texto do produto não entraram no XML: ${escRel(c.motivo)}.</div></div>`;
     return '';
 }
@@ -771,4 +785,4 @@ function garantirDatalistSpDataAuditoria() {
 function audListaFocar(el) { el.dataset.anterior = el.value; el.dataset.tocou = ''; el.value = ''; }
 function audListaSair(el) { if (!el.dataset.tocou && el.dataset.anterior !== undefined && !el.value) el.value = el.dataset.anterior; delete el.dataset.anterior; }
 // leandromendonssa
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/12-recurso-lote-rastro.js'] = '2.96.84';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/12-recurso-lote-rastro.js'] = '2.96.86';

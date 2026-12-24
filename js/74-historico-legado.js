@@ -4,6 +4,27 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.85', nome: 'Retroativa: Corrigir associação SP Data (NF + associação)', status: 'concluida', data: '23/12/2026 às 14:30',
+        novidades: [
+            'Cartão XML × ERP com "Possível associação errada": botão "Corrigir associação". Se o valor bate com outro item do ERP, o botão já traz o código sugerido; se não, abre a busca de produto SP Data no próprio item. Itens que vieram em várias linhas (lotes) não têm o botão: corrija pelo Editor da NF.',
+            'A tela de confirmação mostra o que muda (deixa de ser X, passa a ser Y), com aviso se contradiz a NF/cotação. Só grava depois do seu OK: troca o SP Data do item da NF e a associação do item SmartCompras (a anterior fica no histórico). Sem código SmartCompras, muda só o item da NF.',
+            'Desfazer: no Editor da NF o item corrigido mostra "Corrigido pela Retroativa: A → B" e o botão "Desfazer correção", que volta o item e a associação.',
+            'Depois de corrigir, a Retroativa refaz a comparação sozinha.'
+        ],
+        implementado: ['js/20: corrigirAssociacaoNfItem e desfazerCorrecaoAssociacaoNfItem (campo correcaoSpData no item)', 'js/32: dados de correção no item, botão e seletor, assinatura do cálculo inclui os SP Data', 'js/70: testes'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/20-editor-nf.js', 'js/32-auditoria-retroativa.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Corrigir associação SP Data direto da Retroativa, com confirmação e desfazer'],
+        testar: ['Retroativa > XML × ERP: Futura 37457 (Metaraminol): tocar em "Corrigir associação: usar …", conferir a tela, cancelar (nada muda), repetir e confirmar: a NF deve sair de divergência', 'Editor da NF dessa NF: o item mostra "Corrigido pela Retroativa" e "Desfazer correção"; desfazer volta ao estado anterior', 'Item sem sugestão (ex.: papel SMS 75x75 × 50x50): o botão abre a busca de SP Data']
+    },
+    {
+        numero: '2.96.84', nome: 'Lote sem validade lido do texto (só mostra)', status: 'concluida', data: '23/12/2026 às 09:40',
+        novidades: ['Entrada de NF: quando o fornecedor escreve só o lote no texto do produto (ex.: "L: 85145", "LOTE: 020826"), sem validade e sem <rastro>, o app lê o lote e mostra no item ("Lote no texto"). Ele NÃO entra no XML (o <rastro> exige validade) e não existe campo para digitar validade.'],
+        implementado: ['js/12: extrairSoLoteTexto e exibição no item', 'js/10: guarda item.loteSoTexto', 'js/70: teste'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/12-recurso-lote-rastro.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Leitura de lote sem validade, só informativa'],
+        testar: ['Entrada de NF com XML da MEDICAL (13528): eletrodo mostra "Lote no texto 020826" e sonda "Lote no texto 85145", sem mudar o XML baixado']
+    },
+    {
         numero: '2.96.83', nome: 'Sugestão de SP Data pelo nome, mesmo com embalagem no nome', status: 'concluida', data: '23/12/2026 às 08:30',
         novidades: ['Assistente de associações e demais seletores: quando a busca exata não acha nada, o app sugere pelo nome aproximado. "TUBO DE ENSAIO VIDRO 12 X 75 - 250 UND" passa a sugerir "TUBO ENSAIO VIDRO 12X75". Ignora palavras de ligação e a embalagem (250 UND), junta "12 X 75" em 12X75, exige que as medidas sejam as mesmas e que pelo menos 60 por cento das palavras casem. Medida diferente nunca é sugerida. Ao escolher, o aviso de divergência crítica continua valendo.'],
         implementado: ['js/16: tokensNomeParaSugestao, sugestoesSpDataAproximadas e uso como segunda tentativa em buscarSugestoesSpData', 'js/70: teste'],
@@ -4938,4 +4959,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.84';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.86';

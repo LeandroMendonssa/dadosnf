@@ -16,12 +16,17 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.84', nome: 'Lote sem validade lido do texto (só mostra)', status: 'atual', data: '23/12/2026 às 09:40',
-        novidades: ['Entrada de NF: quando o fornecedor escreve só o lote no texto do produto (ex.: "L: 85145", "LOTE: 020826"), sem validade e sem <rastro>, o app lê o lote e mostra no item ("Lote no texto"). Ele NÃO entra no XML (o <rastro> exige validade) e não existe campo para digitar validade.'],
-        implementado: ['js/12: extrairSoLoteTexto e exibição no item', 'js/10: guarda item.loteSoTexto', 'js/70: teste'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/12-recurso-lote-rastro.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Leitura de lote sem validade, só informativa'],
-        testar: ['Entrada de NF com XML da MEDICAL (13528): eletrodo mostra "Lote no texto 020826" e sonda "Lote no texto 85145", sem mudar o XML baixado']
+        numero: '2.96.86', nome: 'Lote sem validade no XML corrigido, na NF salva e no DANFE', status: 'atual', data: '24/12/2026 às 08:00',
+        novidades: [
+            'Lote lido do texto do produto, sem validade (ex.: MEDICAL "L: 85145"), agora entra no XML corrigido como <rastro> só com nLote e qLote, SEM dVal e SEM data inventada. Vale na Entrada de NF e no XML corrigido baixado da NF já salva. Se o SP Data recusar, o lote é preenchido à mão no produto.',
+            'A NF salva passa a guardar o lote (sem validade) e a tela dela mostra "Lote X · sem validade informada". NFs antigas mostram o lote lido do texto do XML original.',
+            'DANFE (PDF): item sem <rastro> mostra "Lote: X" lido do texto.',
+            'Continua sem campo para digitar validade.'
+        ],
+        implementado: ['js/12: rastro só com lote (aplicarRastroDecididoNoXml) e criarRastroSoLoteNoProd', 'js/11: item salvo guarda lote (loteSemValidade)', 'js/20: tela da NF salva mostra o lote do texto', 'js/49: XML corrigido da NF salva cria o rastro só com lote; DANFE mostra o lote do texto', 'js/70: teste'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/11-central-pedido.js', 'js/12-recurso-lote-rastro.js', 'js/14-historico-mudancas.js', 'js/20-editor-nf.js', 'js/49-danfe.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Lote sem validade vai para o XML corrigido, a NF salva e o DANFE'],
+        testar: ['Entrada de NF com XML da MEDICAL 13528: baixar o XML corrigido e ver <rastro> com nLote e qLote, sem dVal; importar no SP Data e ver se preenche o lote', 'Salvar a NF; no editor da NF o item mostra "Lote … · sem validade informada"; baixar o XML corrigido da NF salva e conferir o <rastro>', 'Baixar o PDF (DANFE): o item mostra "Lote: …"']
     },
 ];
 
@@ -33,26 +38,26 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.68',
-    'index.html': '2.96.84',
-    'style.css': '2.96.84',
-    'js/14-historico-mudancas.js': '2.96.84',
+    'index.html': '2.96.86',
+    'style.css': '2.96.86',
+    'js/14-historico-mudancas.js': '2.96.86',
     'js/23-conferencia-automatica.js': '2.96.78',
-    'js/70-testes-automaticos.js': '2.96.84',
+    'js/70-testes-automaticos.js': '2.96.86',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.84',
-    'js/11-central-pedido.js': '2.96.78',
+    'js/11-central-pedido.js': '2.96.86',
     'js/33-verificacoes-entrada.js': '2.96.41',
     'js/47-resumo-pendencias.js': '2.96.43',
     'js/48-inicio-lote.js': '2.96.51',
     'js/04-relatorios-base.js': '2.96.9',
     'js/55-hub-relatorios.js': '2.96.42',
-    'js/12-recurso-lote-rastro.js': '2.96.84',
+    'js/12-recurso-lote-rastro.js': '2.96.86',
     'js/26-equipamentos.js': '2.96.7',
     'js/72-buscar-xml-chave.js': '2.96.7',
     'js/13-relatorios-divergencias.js': '2.96.33',
     'js/16-spdata-textos.js': '2.96.83',
-    'js/49-danfe.js': '2.96.35',
+    'js/49-danfe.js': '2.96.86',
     'js/59-historico-smartcompras.js': '2.96.28',
     'favorito-cotacao.html': '2.95.2',
     'favorito-historico.html': '2.95.2',
@@ -72,8 +77,8 @@ const HISTORICO_ARQUIVOS = {
     'js/30-navegacao.js': '2.88.0',
     'js/77-assistente-associacoes.js': '2.96.67',
     'js/17-historico-controle-nfs.js': '2.96.71',
-    'js/20-editor-nf.js': '2.96.58',
-    'js/32-auditoria-retroativa.js': '2.96.82',
+    'js/20-editor-nf.js': '2.96.86',
+    'js/32-auditoria-retroativa.js': '2.96.85',
     'js/31-ajuda.js': '2.96.21',
     'js/18-erp-fornecedores-spdata.js': '2.96.78',
     'js/19-erp-reconciliacao.js': '2.96.72',
@@ -116,8 +121,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.61',
-    'sw.js': '2.96.84',
-    'js/74-historico-legado.js': '2.96.84',
+    'sw.js': '2.96.86',
+    'js/74-historico-legado.js': '2.96.86',
 };
 
 // ===================================================================
@@ -647,4 +652,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.84';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.86';
