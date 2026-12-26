@@ -570,6 +570,7 @@ function baixarXmlCorrigidoDaNf(nfId) {
     if (rast) ['nLote', 'dVal'].forEach(t => { if (porEl(rast, t, corr[t])) alteracoes++; });
     else if (corr.nLote && typeof criarRastroSoLoteNoProd === 'function' && criarRastroSoLoteNoProd(prod, corr.nLote, Number(item.quantidade) || Number(txtEl(prod, 'qCom')))) alteracoes++;   // 2.96.86: lote só (sem validade)
   });
+  let divisao = null; if (typeof xmlDividirPorLoteAtivo === 'function' && xmlDividirPorLoteAtivo() && typeof dividirItensPorLoteNoDom === 'function') divisao = dividirItensPorLoteNoDom(doc);   // 2.96.87
   const serializer = new XMLSerializer();
   let xmlString = serializer.serializeToString(doc);
   if (!xmlString.startsWith('<?xml')) xmlString = '<?xml version="1.0" encoding="UTF-8"?>' + xmlString;
@@ -662,4 +663,4 @@ if (typeof document !== 'undefined') {
   document.addEventListener('DOMContentLoaded', danfeModeloNovoSincronizar); danfeModeloNovoSincronizar();
 }
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/49-danfe.js'] = '2.96.86';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/49-danfe.js'] = '2.96.87';

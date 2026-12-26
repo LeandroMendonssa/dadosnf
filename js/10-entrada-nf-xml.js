@@ -1409,6 +1409,42 @@ function ordenarItensPorFornecedorDaNf(itens, doFornecedor) {
     const set = new Set(doFornecedor);
     return itens.filter(i => set.has(i)).concat(itens.filter(i => !set.has(i)));
 }
+// 2.96.87: SUGESTÃO (nunca associa sozinha) para completar a quantidade que falta: o fornecedor mandou o mesmo produto em duas linhas/marcas
+// (Quality 36221: BE CARE 195 já associada ao item 402 + TKL 90 sem associação = 285 do pedido). A linha sem associação é parecida (mesmas medidas,
+// maioria das palavras) com uma linha JÁ associada da mesma NF, e a soma das linhas não passa da quantidade do item da cotação. // leandromendonssa
+function sugestoesLinhaAdicionalXml(item, idx, itensCotacao) {
+    try {
+        if (!item || item.semCotacao || item.tratamentoXml || associacaoEfetivaXml(item)) return [];
+        const alvo = tokensNomeParaSugestao(item.xProd); if (alvo.length < 2) return [];
+        const qtdDe = it => (Number(it.qComOriginal) || 0) * (Number(it.fator) || 1);
+        const porCodigo = new Map();
+        itensXmlDetectados.forEach((o, k) => {
+            if (k === idx || o.semCotacao || (o.tratamentoXml && o.tratamentoXml.tipo !== 'aceito')) return;
+            const a = associacaoEfetivaXml(o); if (!a) return;
+            const chave = (a.pedido || '') + '::' + a.codigoSmartCompras;
+            if (!porCodigo.has(chave)) porCodigo.set(chave, { a, linhas: [] });
+            porCodigo.get(chave).linhas.push(o);
+        });
+        const saida = [];
+        porCodigo.forEach(({ a, linhas }) => {
+            const cot = (itensCotacao || []).find(c => c.codProduto === a.codigoSmartCompras && (!a.pedido || !c._pedido || c._pedido === a.pedido));
+            const qCot = cot ? Number(cot.quantidade) : NaN; if (!Number.isFinite(qCot) || qCot <= 0) return;
+            const parecida = linhas.some(o => {
+                const t = tokensNomeParaSugestao(o.xProd), conj = new Set(t);
+                const medAlvo = alvo.filter(x => /\d/.test(x)), medO = t.filter(x => /\d/.test(x));
+                const medidasOk = medAlvo.every(m => conj.has(m)) || medO.every(m => new Set(alvo).has(m));
+                const comuns = alvo.filter(x => conj.has(x)).length;
+                return medidasOk && comuns / Math.min(alvo.length, t.length) >= 0.6;
+            });
+            if (!parecida) return;
+            const jaTem = linhas.reduce((s, o) => s + qtdDe(o), 0), soma = jaTem + qtdDe(item);
+            if (!(soma <= qCot * 1.0005)) return;
+            const fmt = n => String(Math.round(n * 1000) / 1000).replace('.', ',');
+            saida.push({ it: cot, texto: `${fmt(jaTem)} + ${fmt(qtdDe(item))} = ${fmt(soma)} de ${fmt(qCot)}` });
+        });
+        return saida;
+    } catch (e) { return []; }
+}
 function renderAssociacaoCotacaoXml() {
     const container = document.getElementById('xml-associacao-container');
     const seletorPedido = document.getElementById('xml-associacao-pedido');
@@ -1654,6 +1690,11 @@ function renderAssociacaoCotacaoXml() {
                 } else {
                     cotacaoSpDataHTML = 'Não associado à cotação.';
                 }
+                // 2.96.87: mesma mercadoria em outra marca/linha da MESMA NF: sugere o item da cotação já associado, se a soma completar a quantidade
+                const sugAdic = sugestoesLinhaAdicionalXml(item, idx, itensParaOpcoes);
+                if (sugAdic.length) {
+                    cotacaoSpDataHTML += `<div class="xml-item-meta" style="margin-top:6px">Mesmo produto em outra linha da NF — completa a quantidade de um item já associado:</div><div class="xml-item-acao" style="margin-top:4px;">${sugAdic.map(sg => `<button type="button" class="central-status-toggle" onclick="event.stopPropagation(); confirmarSelecaoDireta('${status.chave}', '${escRel(multiPedido ? sg.it._pedido + '::' + sg.it.codProduto : sg.it.codProduto)}')">Usar: ${escRel(sg.it.codProduto)} — ${escRel(sg.it.nomeOficial || sg.it.descricao)} · ${escRel(sg.texto)}</button>`).join('')}</div>`;
+                }
             }
 
             const abertoTrat = tratamentoBuscaAbertaXml[status.chave] || null;
@@ -1887,4 +1928,4 @@ window.definirModoEntrada = definirModoEntrada;
         return orig.call(this, id, t);
     };
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.84';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.87';

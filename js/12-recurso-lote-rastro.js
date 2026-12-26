@@ -447,6 +447,71 @@ async function aplicarRecursoPorCotacaoNf() {
     return aplicados;
 }
 
+// ===== 2.96.87: DIVIDIR ITENS POR LOTE no XML corrigido (chave "Dividir itens por lote", desligada por padrão, só neste aparelho) =====
+// O SP Data não lê mais de um lote por item e conta cada lote como outro item. Item com 2+ <rastro> vira um <det> por lote:
+// quantidade = qLote; valor unitário igual ao do item; valores (vProd, frete, desconto, impostos) rateados pela quantidade, com o ÚLTIMO
+// item absorvendo a diferença de centavos, então a soma dos itens novos é IDÊNTICA ao item original e os totais da nota não mudam. // leandromendonssa
+const XML_DIVIDIR_LOTE_CHAVE = 'xmlDividirPorLote';
+function xmlDividirPorLoteAtivo() { try { return localStorage.getItem(XML_DIVIDIR_LOTE_CHAVE) === '1'; } catch (e) { return false; } }
+function xmlDividirPorLoteSincronizar() { const sw = typeof document !== 'undefined' && document.getElementById('xml-dividir-lote-sw'); if (!sw) return; const on = xmlDividirPorLoteAtivo(); sw.classList.toggle('on', on); sw.setAttribute('aria-checked', String(on)); }
+function xmlDividirPorLoteDefinir(v) { try { localStorage.setItem(XML_DIVIDIR_LOTE_CHAVE, v ? '1' : '0'); } catch (e) { } xmlDividirPorLoteSincronizar(); }
+if (typeof document !== 'undefined') {
+    document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('#xml-dividir-lote-sw'); if (!b) return; e.preventDefault(); xmlDividirPorLoteDefinir(!xmlDividirPorLoteAtivo()); try { toast(xmlDividirPorLoteAtivo() ? 'Dividir itens por lote: LIGADO' : 'Dividir itens por lote: desligado'); } catch (e2) { } });
+    document.addEventListener('DOMContentLoaded', xmlDividirPorLoteSincronizar); xmlDividirPorLoteSincronizar();
+}
+function _xmlRateio(texto, razoes) {   // divide um valor em partes proporcionais; a última leva o resto (aritmética em inteiros)
+    const dec = (String(texto).split('.')[1] || '').length, esc = Math.pow(10, dec), total = Math.round(parseFloat(texto) * esc);
+    const partes = []; let usado = 0;
+    razoes.forEach((r, i) => { const v = i === razoes.length - 1 ? total - usado : Math.round(total * r); usado += v; partes.push((v / esc).toFixed(dec)); });
+    return partes;
+}
+function dividirItensPorLoteNoDom(doc) {
+    const res = { divididos: 0, novos: 0, ignorados: [] };
+    const filhos = (el, nome) => Array.from(el.children).filter(c => c.localName === nome);
+    const txt = (el, nome) => { const c = filhos(el, nome)[0]; return c ? c.textContent.trim() : null; };
+    Array.from(doc.getElementsByTagName('det')).forEach(det => {
+        const prod = filhos(det, 'prod')[0]; if (!prod) return;
+        const rastros = filhos(prod, 'rastro'); if (rastros.length < 2) return;
+        const qs = rastros.map(r => parseFloat(txt(r, 'qLote'))), qCom = parseFloat(txt(prod, 'qCom'));
+        const soma = qs.reduce((a, b) => a + b, 0);
+        if (qs.some(q => !(q > 0)) || !(qCom > 0) || Math.abs(soma - qCom) > 0.001) { res.ignorados.push(det.getAttribute('nItem') + ': a soma dos lotes (' + soma + ') não bate com a quantidade (' + qCom + ')'); return; }
+        const razoes = qs.map(q => q / soma);
+        const copias = rastros.map((r, i) => i === 0 ? det : det.cloneNode(true));   // clona ANTES de tirar rastros do original
+        const novos = rastros.map((r, i) => {
+            const d = copias[i], p = filhos(d, 'prod')[0];
+            filhos(p, 'rastro').forEach((x, k) => { if (k !== i) p.removeChild(x); });
+            return d;
+        });
+        // valores em <prod>
+        const escalar = (elPai, nome, valores) => { novos.forEach((d, i) => { const pai = elPai(d); const e = pai && filhos(pai, nome)[0]; if (e) e.textContent = valores[i]; }); };
+        const prodDe = d => filhos(d, 'prod')[0];
+        escalar(prodDe, 'qCom', _xmlRateio(txt(prod, 'qCom'), razoes).map((v, i) => { const dec = (txt(prod, 'qCom').split('.')[1] || '').length; return qs[i].toFixed(dec); }));
+        const vProds = _xmlRateio(txt(prod, 'vProd'), razoes); escalar(prodDe, 'vProd', vProds);
+        ['vFrete', 'vSeg', 'vDesc', 'vOutro'].forEach(n => { const t = txt(prod, n); if (t != null && isFinite(parseFloat(t))) escalar(prodDe, n, _xmlRateio(t, razoes)); });
+        const qTrib = txt(prod, 'qTrib'); if (qTrib != null && isFinite(parseFloat(qTrib))) escalar(prodDe, 'qTrib', _xmlRateio(qTrib, razoes));
+        // valor unitário de cada item novo: o original; se q × unitário não fechar com o vProd do item (±0,01), recalcula (vProd ÷ q)
+        const vUn = txt(prod, 'vUnCom'), vUnTrib = txt(prod, 'vUnTrib'), mesmoTrib = vUnTrib === vUn;
+        novos.forEach((d, i) => { const p = prodDe(d), q = qs[i], vp = parseFloat(vProds[i]);
+            if (vUn != null && Math.abs(q * parseFloat(vUn) - vp) > 0.01) { const novo = (vp / q).toFixed(Math.max(7, (vUn.split('.')[1] || '').length)); filhos(p, 'vUnCom')[0].textContent = novo; if (mesmoTrib && filhos(p, 'vUnTrib')[0]) filhos(p, 'vUnTrib')[0].textContent = novo; } });
+        // impostos: valores (v*) e quantidades-base (q*) rateados; alíquotas e CST ficam
+        const nomesEscalaveis = n => (/^v/.test(n) && !/^(vAliqProd|vUnid|vUnCom|vUnTrib)$/.test(n)) || /^(qBCProd|qUnid|qBCMono|qBCMonoRet|qBCMonoReten)$/.test(n);
+        const imp = filhos(det, 'imposto')[0];
+        if (imp) {
+            const folhas = Array.from(imp.getElementsByTagName('*')).filter(e => !e.children.length && nomesEscalaveis(e.localName) && isFinite(parseFloat(e.textContent)));
+            folhas.forEach(f => {
+                const caminho = []; for (let n = f; n && n !== imp; n = n.parentNode) caminho.unshift(Array.from(n.parentNode.children).indexOf(n));
+                const partes = _xmlRateio(f.textContent.trim(), razoes);
+                novos.forEach((d, i) => { let n = filhos(d, 'imposto')[0]; caminho.forEach(ix => { n = n && n.children[ix]; }); if (n) n.textContent = partes[i]; });
+            });
+        }
+        for (let i = novos.length - 1; i >= 1; i--) det.parentNode.insertBefore(novos[i], det.nextSibling);   // 2º..último logo depois do original, na ordem
+        // (inserir em ordem reversa logo após o original mantém a sequência 1,2,3…)
+        res.divididos++; res.novos += novos.length - 1;
+    });
+    Array.from(doc.getElementsByTagName('det')).forEach((d, i) => d.setAttribute('nItem', String(i + 1)));
+    return res;
+}
+window.dividirItensPorLoteNoDom = dividirItensPorLoteNoDom;
 async function baixarXmlConvertido() {
     if (!xmlDocAtual) return;
     if (!verificarBloqueioEAvisar()) return;
@@ -457,7 +522,9 @@ async function executarBaixarXmlConvertido() {
     await salvarExcecoesConversao(aplicarConversaoNoXmlDom());
 
     const serializer = new XMLSerializer();
-    let xmlString = serializer.serializeToString(xmlDocAtual);
+    let docSaida = xmlDocAtual, divisao = null;
+    if (xmlDividirPorLoteAtivo()) { docSaida = xmlDocAtual.cloneNode(true); divisao = dividirItensPorLoteNoDom(docSaida); }   // 2.96.87: o XML da tela não muda, só o arquivo baixado
+    let xmlString = serializer.serializeToString(docSaida);
     if (!xmlString.startsWith('<?xml')) xmlString = '<?xml version="1.0" encoding="UTF-8"?>' + xmlString;
 
     const blob = new Blob([xmlString], { type: 'application/xml' });
@@ -469,7 +536,8 @@ async function executarBaixarXmlConvertido() {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    toast('✓ XML corrigido baixado!');
+    toast(divisao && divisao.divididos ? `✓ XML corrigido baixado! ${divisao.divididos} item(ns) dividido(s) por lote (${divisao.novos} novo(s)).` : '✓ XML corrigido baixado!');
+    if (divisao && divisao.ignorados.length) setTimeout(() => toast('Não dividi: ' + divisao.ignorados.join(' | ')), 2600);
 }
 
 // ============================================================
@@ -785,4 +853,4 @@ function garantirDatalistSpDataAuditoria() {
 function audListaFocar(el) { el.dataset.anterior = el.value; el.dataset.tocou = ''; el.value = ''; }
 function audListaSair(el) { if (!el.dataset.tocou && el.dataset.anterior !== undefined && !el.value) el.value = el.dataset.anterior; delete el.dataset.anterior; }
 // leandromendonssa
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/12-recurso-lote-rastro.js'] = '2.96.86';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/12-recurso-lote-rastro.js'] = '2.96.87';

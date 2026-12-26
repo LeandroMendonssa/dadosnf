@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.78', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.86', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.87', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2046,6 +2046,47 @@ teste('Importar novos', 'pacote com vários pedidos entra pedido por pedido; um 
     } finally { innPedidos = salvo; }
 });
 
+// ---- 2.96.87: sugerir a linha adicional para completar a quantidade
+teste('Entrada de NF', 'sugere associar a 2ª marca ao mesmo item da cotação só se completar a quantidade', () => {
+    const sv = { it: itensXmlDetectados, nfe: nfeInfoAtual }, cnpj = '11222333000144', chave = chaveAssociacaoFornecedor(cnpj, 'BC195');
+    try {
+        nfeInfoAtual = { cnpjEmit: cnpj };
+        bancoAssociacoesFornecedor[chave] = { codigoSmartCompras: '402', pedido: '1779' };
+        const a = { xProd: 'EQUIPO MACROGOTAS BE CARE', cProd: 'BC195', qComOriginal: 195, fator: 1 };
+        const b = { xProd: 'EQUIPO MACROGOTAS TKL', cProd: 'TK90', qComOriginal: 90, fator: 1 };
+        const cot = q => [{ codProduto: '402', _pedido: '1779', quantidade: q, nomeOficial: 'EQUIPO MACROGOTAS' }];
+        itensXmlDetectados = [a, b];
+        const s1 = sugestoesLinhaAdicionalXml(b, 1, cot(285));
+        _ok(s1.length === 1 && s1[0].it.codProduto === '402' && s1[0].texto === '195 + 90 = 285 de 285', 'sugestão: ' + JSON.stringify(s1.map(x => x.texto)));
+        _ok(sugestoesLinhaAdicionalXml(b, 1, cot(200)).length === 0, 'passa da quantidade: não sugere');
+        _ok(sugestoesLinhaAdicionalXml(a, 0, cot(285)).length === 0, 'linha já associada: não sugere');
+        const c = { xProd: 'AGULHA 25X7 DESCARTAVEL', cProd: 'AG1', qComOriginal: 10, fator: 1 };
+        itensXmlDetectados = [a, c];
+        _ok(sugestoesLinhaAdicionalXml(c, 1, cot(285)).length === 0, 'produto diferente: não sugere');
+    } finally { delete bancoAssociacoesFornecedor[chave]; itensXmlDetectados = sv.it; nfeInfoAtual = sv.nfe; }
+});
+
+// ---- 2.96.87: dividir itens por lote
+teste('Lote e validade', 'divide item com 2 lotes: soma dos itens e impostos idênticas ao original', () => {
+    const xml = '<NFe xmlns="http://www.portalfiscal.inf.br/nfe"><infNFe><det nItem="1"><prod><cProd>1</cProd><xProd>EQUIPO</xProd><qCom>100.0000</qCom><vUnCom>1.3333330000</vUnCom><vProd>133.33</vProd><qTrib>100.0000</qTrib><vUnTrib>1.3333330000</vUnTrib><vDesc>1.00</vDesc><rastro><nLote>A</nLote><qLote>30.000</qLote><dVal>2027-01-01</dVal></rastro><rastro><nLote>B</nLote><qLote>70.000</qLote><dVal>2027-06-01</dVal></rastro></prod><imposto><ICMS><ICMS00><orig>0</orig><CST>00</CST><vBC>133.33</vBC><pICMS>12.00</pICMS><vICMS>16.00</vICMS></ICMS00></ICMS></imposto></det><det nItem="2"><prod><cProd>2</cProd><xProd>OUTRO</xProd><qCom>5.0000</qCom><vUnCom>2.0000000000</vUnCom><vProd>10.00</vProd><rastro><nLote>C</nLote><qLote>5.000</qLote></rastro></prod></det><total><ICMSTot><vProd>143.33</vProd><vNF>142.33</vNF></ICMSTot></total></infNFe></NFe>';
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    const r = dividirItensPorLoteNoDom(doc);
+    const dets = Array.from(doc.getElementsByTagName('det'));
+    _ok(r.divididos === 1 && r.novos === 1 && dets.length === 3, 'divisão: ' + JSON.stringify(r) + ' dets=' + dets.length);
+    _ok(dets.map(d => d.getAttribute('nItem')).join() === '1,2,3', 'nItem em sequência');
+    const g = (d, n) => { const e = d.getElementsByTagName(n)[0]; if (!e) throw new Error('falta ' + n + ' em det ' + d.getAttribute('nItem')); return e.textContent; };
+    _ok(g(dets[0], 'qCom') === '30.0000' && g(dets[1], 'qCom') === '70.0000', 'quantidades dos lotes: ' + g(dets[0], 'qCom') + ' ' + g(dets[1], 'qCom'));
+    const soma = n => (Math.round((parseFloat(g(dets[0], n)) + parseFloat(g(dets[1], n))) * 100) / 100).toFixed(2);
+    _ok(soma('vProd') === '133.33' && soma('vICMS') === '16.00' && soma('vBC') === '133.33' && soma('vDesc') === '1.00', 'somas: ' + ['vProd', 'vICMS', 'vBC', 'vDesc'].map(soma).join());
+    _ok(g(dets[0], 'pICMS') === '12.00' && g(dets[1], 'CST') === '00', 'alíquota e CST ficam');
+    _ok(dets[0].getElementsByTagName('rastro').length === 1 && g(dets[0], 'nLote') === 'A' && g(dets[1], 'nLote') === 'B', 'um rastro por item');
+    _ok(Math.abs(30 * parseFloat(g(dets[0], 'vUnCom')) - parseFloat(g(dets[0], 'vProd'))) <= 0.011 && Math.abs(70 * parseFloat(g(dets[1], 'vUnCom')) - parseFloat(g(dets[1], 'vProd'))) <= 0.011, 'q × unitário fecha com o total de cada item');
+    _ok(doc.getElementsByTagName('vNF')[0].textContent === '142.33', 'totais da nota não mudam');
+    const bad = new DOMParser().parseFromString('<NFe><det nItem="1"><prod><qCom>10</qCom><vProd>10.00</vProd><rastro><qLote>3</qLote></rastro><rastro><qLote>3</qLote></rastro></prod></det></NFe>', 'application/xml');
+    const rb = dividirItensPorLoteNoDom(bad);
+    _ok(rb.ignorados.length === 1 && bad.getElementsByTagName('det').length === 1, 'soma dos lotes diferente da quantidade: não divide');
+});
+
 // ---- 2.96.86: lote sem validade no XML e no DANFE
 teste('Lote e validade', 'rastro só com lote (sem dVal) no XML da NF salva e lote no DANFE', () => {
     const doc = new DOMParser().parseFromString('<nfe xmlns="http://www.portalfiscal.inf.br/nfe"><prod><cProd>1</cProd><xProd>ELETRODO</xProd><NCM>90</NCM><CFOP>5102</CFOP><uCom>UN</uCom><qCom>10</qCom><vUnCom>1</vUnCom><vProd>10</vProd></prod></nfe>', 'application/xml');
@@ -2361,4 +2402,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.86';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.87';

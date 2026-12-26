@@ -4,6 +4,19 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.86', nome: 'Lote sem validade no XML corrigido, na NF salva e no DANFE', status: 'concluida', data: '24/12/2026 às 08:00',
+        novidades: [
+            'Lote lido do texto do produto, sem validade (ex.: MEDICAL "L: 85145"), agora entra no XML corrigido como <rastro> só com nLote e qLote, SEM dVal e SEM data inventada. Vale na Entrada de NF e no XML corrigido baixado da NF já salva. Se o SP Data recusar, o lote é preenchido à mão no produto.',
+            'A NF salva passa a guardar o lote (sem validade) e a tela dela mostra "Lote X · sem validade informada". NFs antigas mostram o lote lido do texto do XML original.',
+            'DANFE (PDF): item sem <rastro> mostra "Lote: X" lido do texto.',
+            'Continua sem campo para digitar validade.'
+        ],
+        implementado: ['js/12: rastro só com lote (aplicarRastroDecididoNoXml) e criarRastroSoLoteNoProd', 'js/11: item salvo guarda lote (loteSemValidade)', 'js/20: tela da NF salva mostra o lote do texto', 'js/49: XML corrigido da NF salva cria o rastro só com lote; DANFE mostra o lote do texto', 'js/70: teste'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/11-central-pedido.js', 'js/12-recurso-lote-rastro.js', 'js/14-historico-mudancas.js', 'js/20-editor-nf.js', 'js/49-danfe.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Lote sem validade vai para o XML corrigido, a NF salva e o DANFE'],
+        testar: ['Entrada de NF com XML da MEDICAL 13528: baixar o XML corrigido e ver <rastro> com nLote e qLote, sem dVal; importar no SP Data e ver se preenche o lote', 'Salvar a NF; no editor da NF o item mostra "Lote … · sem validade informada"; baixar o XML corrigido da NF salva e conferir o <rastro>', 'Baixar o PDF (DANFE): o item mostra "Lote: …"']
+    },
+    {
         numero: '2.96.85', nome: 'Retroativa: Corrigir associação SP Data (NF + associação)', status: 'concluida', data: '23/12/2026 às 14:30',
         novidades: [
             'Cartão XML × ERP com "Possível associação errada": botão "Corrigir associação". Se o valor bate com outro item do ERP, o botão já traz o código sugerido; se não, abre a busca de produto SP Data no próprio item. Itens que vieram em várias linhas (lotes) não têm o botão: corrija pelo Editor da NF.',
@@ -4959,4 +4972,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.86';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.87';
