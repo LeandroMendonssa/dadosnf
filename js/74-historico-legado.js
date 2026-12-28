@@ -4,6 +4,17 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.88', nome: 'Frete na justificativa XML × ERP e observação sem texto automático', status: 'concluida', data: '28/12/2026 às 10:00',
+        novidades: [
+            'Retroativa XML × ERP: o frete (vFrete) entra na justificativa automática, junto com IPI, ICMS ST, seguro, outras despesas e desconto. Itens iguais no XML e no ERP, com só o Valor total diferente: se a diferença for exatamente a soma desses valores destacados na NF, a NF fica "Justificada" e sai da lista de divergências. Ex.: MEDICAL HOSP 13651 (8,10 + frete 0,86 = 8,96; ERP 8,10).',
+            'Observação da ocorrência (Nova Auditoria): deixa de ser preenchida sozinha. A linha automática "Recurso <item>: <recurso>" foi retirada, que era a única origem de texto automático nesse campo. Só entra o que você digitar. Ocorrências já salvas não são alteradas.'
+        ],
+        implementado: ['js/32: xeJustificarTotal, frete em xeJustificarItens, ramo de total-only', 'js/11: removida a linha de recurso na observação', 'js/70: testes'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/32-auditoria-retroativa.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Frete justifica a diferença de total', 'Observação da ocorrência sem texto automático'],
+        testar: ['Retroativa > XML × ERP: MEDICAL HOSP 13651 aparece como justificada (frete) e sai de "Com divergência"', 'Nova Auditoria: gerar a divergência a partir da comparação; o campo "Observação da Ocorrência" deve vir vazio']
+    },
+    {
         numero: '2.96.87', nome: 'Dividir itens por lote no XML e sugestão de linha adicional', status: 'concluida', data: '26/12/2026 às 21:00',
         novidades: [
             'Novo ajuste "Dividir itens por lote" (desligado por padrão, só neste aparelho): com ele ligado, o XML corrigido (Entrada de NF e NF salva) gera um item para cada lote. Cada item novo leva a quantidade do lote (qLote), o mesmo valor unitário e a parte proporcional de valor, frete, desconto e impostos, com o último item absorvendo a diferença de centavos: a soma dos itens é idêntica ao item original e os totais da nota não mudam. Item com a soma dos lotes diferente da quantidade não é dividido (o app avisa). O XML da tela não muda, só o arquivo baixado. Teste no SP Data na segunda; se ele recusar, é só desligar.',
@@ -4983,4 +4994,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.88';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.89';

@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.78', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.88', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.89', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2046,6 +2046,12 @@ teste('Importar novos', 'pacote com vários pedidos entra pedido por pedido; um 
     } finally { innPedidos = salvo; }
 });
 
+// ---- 2.96.89: aviso de lista vazia não fica em cima dos cartões
+teste('Gerenciar NF', 'o aviso "Nada para saída agora" é removido quando a lista passa a ter notas', async () => {
+    const fonte = await (await fetch('js/05-listeners-dados.js')).text();   // a função é embrulhada por outro módulo; confere o código-fonte
+    _ok(/:scope > \.empty-state, :scope > \.vazio-acao/.test(fonte), 'a limpeza cobre .vazio-acao além de .empty-state');
+});
+
 // ---- 2.96.88: frete na justificativa XML × ERP
 teste('Retroativa XML × ERP', 'frete e seguro entram na justificativa (NF 13651: 8,10 + frete 0,86 = 8,96)', () => {
     const j = xeJustificarTotal(8.96 - 8.10, { vFrete: '0.86', vProd: '8.10' });
@@ -2417,4 +2423,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.88';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.89';

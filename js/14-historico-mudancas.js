@@ -16,15 +16,12 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.88', nome: 'Frete na justificativa XML × ERP e observação sem texto automático', status: 'atual', data: '28/12/2026 às 10:00',
-        novidades: [
-            'Retroativa XML × ERP: o frete (vFrete) entra na justificativa automática, junto com IPI, ICMS ST, seguro, outras despesas e desconto. Itens iguais no XML e no ERP, com só o Valor total diferente: se a diferença for exatamente a soma desses valores destacados na NF, a NF fica "Justificada" e sai da lista de divergências. Ex.: MEDICAL HOSP 13651 (8,10 + frete 0,86 = 8,96; ERP 8,10).',
-            'Observação da ocorrência (Nova Auditoria): deixa de ser preenchida sozinha. A linha automática "Recurso <item>: <recurso>" foi retirada, que era a única origem de texto automático nesse campo. Só entra o que você digitar. Ocorrências já salvas não são alteradas.'
-        ],
-        implementado: ['js/32: xeJustificarTotal, frete em xeJustificarItens, ramo de total-only', 'js/11: removida a linha de recurso na observação', 'js/70: testes'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/32-auditoria-retroativa.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Frete justifica a diferença de total', 'Observação da ocorrência sem texto automático'],
-        testar: ['Retroativa > XML × ERP: MEDICAL HOSP 13651 aparece como justificada (frete) e sai de "Com divergência"', 'Nova Auditoria: gerar a divergência a partir da comparação; o campo "Observação da Ocorrência" deve vir vazio']
+        numero: '2.96.89', nome: 'Gerenciar NF: aviso "Nada para saída agora" não fica sobre as notas', status: 'atual', data: '28/12/2026 às 10:00',
+        novidades: ['Gerenciar NF: quando a lista de saída estava vazia e chegavam notas novas, o aviso "Nada para saída agora" ficava em cima dos cartões, mesmo com o contador mostrando as notas (ex.: "Para saída 16"). A limpeza só reconhecia o aviso de "Em espera"; agora tira também este.'],
+        implementado: ['js/05: limpeza cobre .vazio-acao', 'js/70: teste'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/05-listeners-dados.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Aviso de lista vazia some quando entram notas'],
+        testar: ['Gerenciar NF: com a lista de saída vazia, importar notas do ERP; o aviso "Nada para saída agora" não deve aparecer sobre os cartões', 'Trocar entre "Para saída" e "Em espera" várias vezes: nenhum aviso velho fica na tela']
     },
 ];
 
@@ -36,11 +33,11 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.68',
-    'index.html': '2.96.88',
-    'style.css': '2.96.88',
-    'js/14-historico-mudancas.js': '2.96.88',
+    'index.html': '2.96.89',
+    'style.css': '2.96.89',
+    'js/14-historico-mudancas.js': '2.96.89',
     'js/23-conferencia-automatica.js': '2.96.78',
-    'js/70-testes-automaticos.js': '2.96.88',
+    'js/70-testes-automaticos.js': '2.96.89',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.87',
@@ -67,7 +64,7 @@ const HISTORICO_ARQUIVOS = {
     'js/62-linguagem.js': '2.92.1',
     'js/40-agenda-trabalho.js': '2.92.0',
     'js/41-notificacoes-push.js': '2.92.0',
-    'js/05-listeners-dados.js': '2.96.78',
+    'js/05-listeners-dados.js': '2.96.89',
     'js/43-verificar-arquivos.js': '2.96.18',
     'importar.html': '2.96.67',
     'js/79-cotacao-leve.js': '2.96.67',
@@ -119,8 +116,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.61',
-    'sw.js': '2.96.88',
-    'js/74-historico-legado.js': '2.96.88',
+    'sw.js': '2.96.89',
+    'js/74-historico-legado.js': '2.96.89',
 };
 
 // ===================================================================
@@ -650,4 +647,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.88';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.89';
