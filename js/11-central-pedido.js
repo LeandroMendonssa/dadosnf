@@ -1845,10 +1845,7 @@ function registrarDivergenciaDaComparacao(pedido, codProduto) {
             algumaMudanca = true;
         }
         if (materialExistente && !materialExistente.ref && item.codProduto) materialExistente.ref = item.codProduto;
-        const linhaRecurso = (recurso && tipoEstruturado !== 'valor_diferente') ? `Recurso ${item.nome}: ${recurso}` : null; // 2.22.6: divergência de valor não leva a linha de recurso
-        if (linhaRecurso && !card.observacao.includes(linhaRecurso)) {
-            card.observacao = (card.observacao ? card.observacao + '\n' : '') + linhaRecurso;
-        }
+        // 2.96.88: a observação da ocorrência NUNCA é preenchida sozinha (antes entrava "Recurso <item>: <recurso>"). Só vale o que você digitar. // leandromendonssa
     });
 
     renderDivergenciasAuditoria();
@@ -2149,4 +2146,4 @@ function marcarFalsoPositivoUnidade(codigoSpData) {
     if (!produto.ignorarDivergenciaUnidade) alternarIgnorarDivergenciaProdutoSpData(codigoSpData);
 }
 function multiPedidoAtivo() { return pedidosAdicionaisXml.length > 0; }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.86';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.88';

@@ -4,6 +4,17 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.87', nome: 'Dividir itens por lote no XML e sugestão de linha adicional', status: 'concluida', data: '26/12/2026 às 21:00',
+        novidades: [
+            'Novo ajuste "Dividir itens por lote" (desligado por padrão, só neste aparelho): com ele ligado, o XML corrigido (Entrada de NF e NF salva) gera um item para cada lote. Cada item novo leva a quantidade do lote (qLote), o mesmo valor unitário e a parte proporcional de valor, frete, desconto e impostos, com o último item absorvendo a diferença de centavos: a soma dos itens é idêntica ao item original e os totais da nota não mudam. Item com a soma dos lotes diferente da quantidade não é dividido (o app avisa). O XML da tela não muda, só o arquivo baixado. Teste no SP Data na segunda; se ele recusar, é só desligar.',
+            'Entrada de NF: quando uma linha sem associação é o mesmo produto de outra marca/linha da MESMA NF que já está associada a um item da cotação (ex.: Quality 36221, BE CARE 195 + TKL 90 = 285), aparece a sugestão "Usar: 402 … · 195 + 90 = 285 de 285". Só sugere se a soma não passar da quantidade do item. Nada é associado sem o seu toque.'
+        ],
+        implementado: ['js/12: dividirItensPorLoteNoDom, chave xmlDividirPorLote, download da Entrada', 'js/49: download do XML corrigido da NF salva usa a divisão', 'index.html: chave nos Ajustes', 'js/10: sugestoesLinhaAdicionalXml e botão no item', 'js/70: testes'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/12-recurso-lote-rastro.js', 'js/14-historico-mudancas.js', 'js/49-danfe.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Divisão de item por lote no XML corrigido (chave desligada)', 'Sugestão para completar a quantidade com a linha adicional'],
+        testar: ['Ajustes: ligar "Dividir itens por lote"; baixar o XML corrigido de uma NF com mais de um lote e conferir os itens, quantidades, valores e totais; importar no SP Data (segunda, nota real). Se recusar, desligar', 'Entrada de NF com duas linhas do mesmo produto (uma já associada): a linha sem associação mostra "Usar: … completa a quantidade"; tocar associa ao mesmo item']
+    },
+    {
         numero: '2.96.86', nome: 'Lote sem validade no XML corrigido, na NF salva e no DANFE', status: 'concluida', data: '24/12/2026 às 08:00',
         novidades: [
             'Lote lido do texto do produto, sem validade (ex.: MEDICAL "L: 85145"), agora entra no XML corrigido como <rastro> só com nLote e qLote, SEM dVal e SEM data inventada. Vale na Entrada de NF e no XML corrigido baixado da NF já salva. Se o SP Data recusar, o lote é preenchido à mão no produto.',
@@ -4972,4 +4983,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.87';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.88';

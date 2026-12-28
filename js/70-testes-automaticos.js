@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.78', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.87', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.88', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2046,6 +2046,21 @@ teste('Importar novos', 'pacote com vários pedidos entra pedido por pedido; um 
     } finally { innPedidos = salvo; }
 });
 
+// ---- 2.96.88: frete na justificativa XML × ERP
+teste('Retroativa XML × ERP', 'frete e seguro entram na justificativa (NF 13651: 8,10 + frete 0,86 = 8,96)', () => {
+    const j = xeJustificarTotal(8.96 - 8.10, { vFrete: '0.86', vProd: '8.10' });
+    _ok(j.explicada && j.totalJustificado && /frete R\$ 0,86/.test(j.texto), 'frete: ' + JSON.stringify(j));
+    _ok(xeJustificarTotal(0.90, { vFrete: '0.86' }).explicada === false, 'diferença que não é o frete continua divergente');
+    _ok(xeJustificarTotal(0.86, {}).explicada === false, 'sem frete na NF não justifica');
+    const j2 = xeJustificarTotal(1.50 + 0.86 + 0.10 - 0.40, { vIPI: '1.50', vFrete: '0.86', vSeg: '0.10', vDesc: '0.40' });
+    _ok(j2.explicada, 'IPI + frete + seguro − desconto: ' + JSON.stringify(j2));
+    const ji = xeJustificarItens([{ par: true, dif: 0.86 }], { vFrete: '0.86' });
+    _ok(ji.explicada, 'item com diferença igual ao frete');
+});
+teste('Auditoria', 'observação da ocorrência não é preenchida sozinha', () => {
+    _ok(!/linhaRecurso|Recurso \$\{item\.nome\}/.test(registrarDivergenciaDaComparacao.toString()), 'não monta mais a linha de recurso');
+});
+
 // ---- 2.96.87: sugerir a linha adicional para completar a quantidade
 teste('Entrada de NF', 'sugere associar a 2ª marca ao mesmo item da cotação só se completar a quantidade', () => {
     const sv = { it: itensXmlDetectados, nfe: nfeInfoAtual }, cnpj = '11222333000144', chave = chaveAssociacaoFornecedor(cnpj, 'BC195');
@@ -2402,4 +2417,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.87';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.88';

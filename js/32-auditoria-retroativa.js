@@ -251,6 +251,7 @@ function confirmarSugestoesRetro() {
 // A aba XML × ERP compara, NF por NF, o que o XML diz com o que foi lançado no ERP: valor total, parcelas (número, vencimento e valor de cada uma),
 // CNPJ e itens (quantidade e valor unitário, já com o fator de conversão aplicado ao item do XML). Só lê dados que o app já carregou.
 // =====================================================================================================
+let retroCorrigirAberto = '';   // 2.96.85: seletor de SP Data aberto no cartão ("id|k")
 let retroSub = 'pedido', retroXmlConferidas = false, retroXmlJust = false, retroXmlLimite = 40;
 let _xeCache = { sig: '', dados: null };
 function retroAbasHtml() {
@@ -270,19 +271,29 @@ function xeData(s) { s = String(s || '').trim(); const m = s.match(/^(\d{4})-(\d
 function xeHash(str) { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return 'h' + (h >>> 0).toString(36); }
 function xeAssinatura() {
     const mx = (l, ...ks) => (l || []).reduce((m, x) => { for (const k of ks) { const v = x && x[k]; if (v && String(v) > m) m = String(v); } return m; }, '');
-    return [(listaNfsProcessadas || []).length, (listaEntradasErp || []).length, mx(listaNfsProcessadas, 'processadoEm', 'atualizadoEm'), mx(listaEntradasErp, 'atualizadoEm'), (listaEntradasErp || []).filter(e => e.xmlErpConferido).length].join('|');
+    return [(listaNfsProcessadas || []).length, (listaEntradasErp || []).length, mx(listaNfsProcessadas, 'processadoEm', 'atualizadoEm'), mx(listaEntradasErp, 'atualizadoEm'), (listaEntradasErp || []).filter(e => e.xmlErpConferido).length, xeHash((listaNfsProcessadas || []).map(n => (n.itens || []).map(i => i.codigoSpData || '').join(',')).join(';'))].join('|');   // 2.96.85: corrigir o SP Data de um item invalida o cálculo
 }
 // 2.96.34: função pura (testável). itensDif = [{ par, dif: ERP − XML }]; totais = totais da NF no XML (vIPI, vST, vOutro, vSeg, vDesc).
 function xeJustificarItens(itensDif, tt) {
     if (!itensDif || !itensDif.length || !itensDif.every(i => i.par)) return { explicada: false, texto: '' };
     const num = k => { const v = parseFloat(String(tt && tt[k] != null ? tt[k] : '0').replace(',', '.')); return Number.isFinite(v) ? v : 0; };
-    const comp = [['IPI', num('vIPI')], ['ICMS ST', num('vST')], ['outras despesas', num('vOutro')], ['seguro', num('vSeg')]].filter(c => c[1] > 0.004);
+    const comp = [['IPI', num('vIPI')], ['ICMS ST', num('vST')], ['frete', num('vFrete')], ['outras despesas', num('vOutro')], ['seguro', num('vSeg')]].filter(c => c[1] > 0.004);   // 2.96.88: frete também
     const desc = num('vDesc'), ajuste = comp.reduce((m, c) => m + c[1], 0) - desc;
     const soma = itensDif.reduce((m, i) => m + i.dif, 0);
     if (Math.abs(ajuste) <= 0.004 || Math.abs(soma - ajuste) > 0.015) return { explicada: false, texto: '' };
-    const nomes = comp.map(c => `${c[0]} R$ ${xeFmt(c[1])}`).concat(desc > 0.004 ? [`desconto R$ ${xeFmt(desc)}`] : []);
+    const nomes = comp.map(c => `${c[0]} ${xeFmt(c[1])}`).concat(desc > 0.004 ? [`desconto ${xeFmt(desc)}`] : []);
     const alvo = comp.some(c => c[0] === 'IPI') ? 'IPI' : 'esses valores';
     return { explicada: true, texto: ajuste > 0 ? `Justificada: ${nomes.join(' + ')} (destacado na NF) somado no ERP — o SP Data não tem campo de ${alvo}.` : `Justificada: ${nomes.join(' − ')} (destacado na NF) abatido no ERP — o SP Data não tem campo de desconto.` };
+}
+// 2.96.88: itens IGUAIS no XML e no ERP, e só o total diferente: se (vNF do XML − total do ERP) for EXATAMENTE IPI + ST + frete + outras despesas + seguro − desconto
+// destacados na NF, a diferença é justificada (ex.: MEDICAL HOSP 13651: produtos 8,10 + frete 0,86 = 8,96; ERP 8,10). Função pura, testável. // leandromendonssa
+function xeJustificarTotal(difXmlMenosErp, tt) {
+    const num = k => { const v = parseFloat(String(tt && tt[k] != null ? tt[k] : '0').replace(',', '.')); return Number.isFinite(v) ? v : 0; };
+    const comp = [['IPI', num('vIPI')], ['ICMS ST', num('vST')], ['frete', num('vFrete')], ['outras despesas', num('vOutro')], ['seguro', num('vSeg')]].filter(c => c[1] > 0.004);
+    const desc = num('vDesc'), ajuste = comp.reduce((m, c) => m + c[1], 0) - desc;
+    if (Math.abs(ajuste) <= 0.004 || Math.abs(difXmlMenosErp - ajuste) > 0.015) return { explicada: false, texto: '' };
+    const nomes = comp.map(c => `${c[0]} ${xeFmt(c[1])}`).concat(desc > 0.004 ? [`desconto ${xeFmt(desc)}`] : []);
+    return { explicada: true, totalJustificado: true, texto: ajuste > 0 ? `Justificada: ${nomes.join(' + ')} (destacado na NF) não entra no total lançado no ERP.` : `Justificada: ${nomes.join(' − ')} (destacado na NF) já abatido no total do ERP.` };
 }
 // 2.96.77: vários LOTES do mesmo item (o SP Data conta cada lote como uma linha) somam antes de comparar: mesmo código SP Data + mesmo produto
 // (ERP: mesmo nome; XML: mesmo cProd). Produtos diferentes ligados ao mesmo código NÃO se somam (é associação suspeita). // leandromendonssa
@@ -389,6 +400,7 @@ function analiseXmlErp() {
                 else if (codigosVariosProdutosX.has(x.codigoSpData)) item.assoc = `Há mais de um produto do XML ligado ao mesmo código SP Data (${x.codigoSpData}): provável associação errada, não erro de lançamento.`;
                 else if (xeMedidasDiferem(nomeIt(x), nomeIt(e))) item.assoc = `As medidas do produto do XML e do item do ERP são diferentes (${nomeIt(x)} × ${nomeIt(e)}): provável associação SP Data errada, não erro de lançamento.`;
                 else if (Math.abs(dif) <= xeTolArredondamento(x.quantidade)) { item.arredondamento = true; item.justificativa = 'Arredondamento do preço unitário (o ERP guarda 2 casas): diferença de centavos.'; }
+                if (item.assoc && x._idxs && x._idxs.length === 1 && x._idxs[0] != null) item.corrigir = { nfId: nf.id, idx: x._idxs[0], de: x.codigoSpData, para: outro ? outro.codigoSpData : null, xProd: nomeIt(x) };   // 2.96.85
                 itensDif.push(item);
             }
         });
@@ -409,7 +421,7 @@ function analiseXmlErp() {
 
         // 2.96.34: o SP Data não tem campo de IPI/desconto, então quem lança no ERP soma o IPI (ou abate o desconto) em UM produto à escolha.
         // Se a soma das diferenças dos itens for EXATAMENTE o IPI + ST + outras despesas + seguro − desconto destacados na NF, a diferença é justificada
-        // (continua aparecendo, mas não conta como divergência a resolver). Qualquer outra diferença segue como divergência. Frete não entra: o ERP trata à parte. — leandromendonssa
+        // (continua aparecendo, mas não conta como divergência a resolver). Qualquer outra diferença segue como divergência. 2.96.88: o frete entra na conta. — leandromendonssa
         let just = xeJustificarItens(itensDif, (nf.xmlDados && nf.xmlDados.totais) || {});
         // 2.96.77: só centavos de arredondamento: itens dentro da tolerância e (se houver) o valor total dentro da soma delas. Continua aparecendo em "Justificadas".
         if (!just.explicada) {
@@ -423,11 +435,15 @@ function analiseXmlErp() {
             if (soTotal && itensOk && (itensDif.length || totalLinha) && (!totalLinha || difTot <= Math.max(tolTot, xeTolArredondamento(qtdTot))))
                 just = { explicada: true, texto: 'Justificada: só centavos de arredondamento do preço unitário (o ERP guarda o unitário com 2 casas).' };
         }
+        if (!just.explicada && !itensDif.length && totErp != null && totXml != null) {   // 2.96.88: itens iguais, só o total difere
+            const difL = linhas.filter(l => l.dif);
+            if (difL.length && difL.every(l => l.campo === 'Valor total')) just = xeJustificarTotal(totXml - totErp, (nf.xmlDados && nf.xmlDados.totais) || {});
+        }
         const explicada = just.explicada, motivoExpl = just.texto;
         if (explicada) itensDif.forEach(i => { i.justificativa = motivoExpl; });
         if (!(linhas.some(l => l.dif) || itensDif.length)) return;
         const assin = xeHash(JSON.stringify([linhas.filter(l => l.dif), itensDif]));
-        todos.push({ explicada: explicada && (!linhas.some(l => l.dif) || /arredondamento/.test(motivoExpl)), motivoExpl, id: erp.id, nfId: nf.id, nfNum: it.numeroNf, forn: it.nomeFornecedor || erp.fornecedorNomeRelatorio || '', usuario: nomeUsuarioExibido(erp.usuarioConsolidacao) || '', pedido: String(nf.pedido || ''), emissao: xeData(nf.emissao || ''), dataErp: String(erp.data || ''), linhas, itensDif, semLigacao, pares, assin, conferida: erp.xmlErpConferido === assin });
+        todos.push({ explicada: explicada && (!linhas.some(l => l.dif) || just.totalJustificado || /arredondamento/.test(motivoExpl)), motivoExpl, id: erp.id, nfId: nf.id, nfNum: it.numeroNf, forn: it.nomeFornecedor || erp.fornecedorNomeRelatorio || '', usuario: nomeUsuarioExibido(erp.usuarioConsolidacao) || '', pedido: String(nf.pedido || ''), emissao: xeData(nf.emissao || ''), dataErp: String(erp.data || ''), linhas, itensDif, semLigacao, pares, assin, conferida: erp.xmlErpConferido === assin });
     });
     const dados = { todos, comparadas };
     _xeCache = { sig, dados };
@@ -528,7 +544,7 @@ function htmlRetroXmlErpNfs(lista) {
     return lista.map(a => {
         const resumoL = a.linhas.filter(l => l.grupo === 'resumo'), parc = a.linhas.filter(l => l.grupo === 'parcela');
         const grade = rows => `<div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:4px 8px;margin-top:8px;font-size:var(--fs-aux)"><span></span><span class="xml-item-meta"><b>ERP</b></span><span class="xml-item-meta"><b>XML</b></span>${rows.map(xeCelulas).join('')}</div>`;
-        const itens = a.itensDif.length ? `<details class="retro-det" open><summary>Itens com diferença (${a.itensDif.length})</summary>${a.itensDif.map(i => `<div class="retro-linha" style="display:block"><b style="font-size:var(--fs-aux)">${escRel(i.nome)}</b>${i.justificativa ? `<div class="xml-item-meta" style="margin-top:4px">${escRel(i.justificativa)}</div>` : ''}${i.assoc ? `<div class="xml-item-meta" style="margin-top:4px"><b>Possível associação errada.</b> ${escRel(i.assoc)}</div>` : ''}${grade([{ campo: 'Qtd × unit.', a: i.a, b: i.b, dif: true }])}</div>`).join('')}</details>` : '';
+        const itens = a.itensDif.length ? `<details class="retro-det" open><summary>Itens com diferença (${a.itensDif.length})</summary>${a.itensDif.map(i => `<div class="retro-linha" style="display:block"><b style="font-size:var(--fs-aux)">${escRel(i.nome)}</b>${i.justificativa ? `<div class="xml-item-meta" style="margin-top:4px">${escRel(i.justificativa)}</div>` : ''}${i.assoc ? `<div class="xml-item-meta" style="margin-top:4px"><b>Possível associação errada.</b> ${escRel(i.assoc)}</div>${htmlRetroCorrigir(a, i, a.itensDif.indexOf(i))}` : ''}${grade([{ campo: 'Qtd × unit.', a: i.a, b: i.b, dif: true }])}</div>`).join('')}</details>` : '';
         const nDif = a.linhas.filter(l => l.dif).length + a.itensDif.length;
         const id = escRel(a.id).replace(/'/g, '');
         return `<div class="ctl-card">
@@ -560,6 +576,28 @@ function htmlRetroXmlErp() {
     return resumo + chips + modo + (cards || `<div class="empty-state">${retroXmlJust ? 'Nenhuma diferença justificada.' : (retroXmlConferidas ? 'Nenhuma NF conferida ainda.' : '✓ Nenhuma divergência entre XML e ERP.')}</div>`)
         + (lista.length > retroXmlLimite ? `<div class="nfe-acoes"><button type="button" class="central-status-toggle" onclick="retroXmlLimite += 40; renderAuditoriaRetroativa()">Mostrar mais (${lista.length - retroXmlLimite})</button></div>` : '');
 }
+// 2.96.85: botão "Corrigir associação" do cartão. Com sugestão segura (valor bate com outro item do ERP) vai direto à confirmação;
+// sem sugestão, abre a busca de produto SP Data no próprio item. Quem grava é corrigirAssociacaoNfItem (js/20). // leandromendonssa
+function retroCorrigirItem(erpId, k) {
+    const a = analiseXmlErp().todos.find(x => x.id === erpId), i = a && a.itensDif[k], c = i && i.corrigir;
+    if (!c) return toast('Para este item, corrija pelo Editor da NF (Abrir NF).');
+    if (c.para) return corrigirAssociacaoNfItem(c.nfId, c.idx, c.para, () => renderAuditoriaRetroativa());
+    retroCorrigirAberto = retroCorrigirAberto === erpId + '|' + k ? '' : erpId + '|' + k;
+    renderAuditoriaRetroativa();
+}
+function htmlRetroCorrigir(a, i, k) {
+    const c = i.corrigir; if (!c) return '';
+    const idBruto = String(a.id).replace(/'/g, '');
+    const rot = c.para ? `Corrigir associação: usar ${escRel(c.para)}` : (retroCorrigirAberto === a.id + '|' + k ? 'Cancelar' : 'Corrigir associação');
+    const seletor = (!c.para && retroCorrigirAberto === a.id + '|' + k)
+        ? htmlSeletorBusca('retro-sp-' + a.id + '-' + k, {
+            placeholder: 'Buscar produto SP Data por nome ou código…', minimo: 2,
+            fonte: texto => buscarSugestoesSpData(texto).map(p => ({ valor: p.codigo, titulo: `${p.codigo} — ${p.nome}`, sub: p.unidade ? 'un. ' + p.unidade : '' })),
+            sugestoes: () => buscarSugestoesSpData(c.xProd).slice(0, 8).map(p => ({ valor: p.codigo, titulo: `${p.codigo} — ${p.nome}`, sub: 'sugestão pelo nome do item' })),
+            aoEscolher: valor => { retroCorrigirAberto = ''; corrigirAssociacaoNfItem(c.nfId, c.idx, valor, () => renderAuditoriaRetroativa()); }
+        }) : '';
+    return `<div class="xml-item-acao" style="margin-top:8px"><button type="button" class="central-status-toggle" onclick="event.stopPropagation(); retroCorrigirItem('${idBruto}', ${k})">${rot}</button></div>${seletor}`;
+}
 function retroXmlVerJust() { retroXmlJust = true; retroXmlConferidas = false; retroXmlLimite = 40; renderAuditoriaRetroativa(); }
 function retroXmlVer(conf) { retroXmlJust = false; retroXmlConferidas = !!conf; retroXmlLimite = 40; renderAuditoriaRetroativa(); }
 // Marcar como conferida grava só uma assinatura da divergência no documento do ERP (1 escrita): se o dado mudar, a NF volta sozinha.
@@ -585,6 +623,6 @@ function relatarXmlErp(erpId) {
     switchToScreen('screen-auditoria-nova', 'Nova Auditoria');
     toast('Divergência XML × ERP preparada: confira e salve.');
 }
-window.retroXmlModo = retroXmlModo; window.xmlErpConferirGrupo = xmlErpConferirGrupo; window.mudarSubRetro = mudarSubRetro; window.irParaRetroXmlErp = irParaRetroXmlErp; window.retroXmlVer = retroXmlVer; window.retroXmlVerJust = retroXmlVerJust; window.xmlErpConferir = xmlErpConferir; window.relatarXmlErp = relatarXmlErp; window.xmlErpContagem = xmlErpContagem; window.analiseXmlErp = analiseXmlErp;
+window.retroCorrigirItem = retroCorrigirItem; window.retroXmlModo = retroXmlModo; window.xmlErpConferirGrupo = xmlErpConferirGrupo; window.mudarSubRetro = mudarSubRetro; window.irParaRetroXmlErp = irParaRetroXmlErp; window.retroXmlVer = retroXmlVer; window.retroXmlVerJust = retroXmlVerJust; window.xmlErpConferir = xmlErpConferir; window.relatarXmlErp = relatarXmlErp; window.xmlErpContagem = xmlErpContagem; window.analiseXmlErp = analiseXmlErp;
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/32-auditoria-retroativa.js'] = '2.96.82';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/32-auditoria-retroativa.js'] = '2.96.88';

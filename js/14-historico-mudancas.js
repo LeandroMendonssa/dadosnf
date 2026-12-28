@@ -16,15 +16,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.87', nome: 'Dividir itens por lote no XML e sugestão de linha adicional', status: 'atual', data: '26/12/2026 às 21:00',
+        numero: '2.96.88', nome: 'Frete na justificativa XML × ERP e observação sem texto automático', status: 'atual', data: '28/12/2026 às 10:00',
         novidades: [
-            'Novo ajuste "Dividir itens por lote" (desligado por padrão, só neste aparelho): com ele ligado, o XML corrigido (Entrada de NF e NF salva) gera um item para cada lote. Cada item novo leva a quantidade do lote (qLote), o mesmo valor unitário e a parte proporcional de valor, frete, desconto e impostos, com o último item absorvendo a diferença de centavos: a soma dos itens é idêntica ao item original e os totais da nota não mudam. Item com a soma dos lotes diferente da quantidade não é dividido (o app avisa). O XML da tela não muda, só o arquivo baixado. Teste no SP Data na segunda; se ele recusar, é só desligar.',
-            'Entrada de NF: quando uma linha sem associação é o mesmo produto de outra marca/linha da MESMA NF que já está associada a um item da cotação (ex.: Quality 36221, BE CARE 195 + TKL 90 = 285), aparece a sugestão "Usar: 402 … · 195 + 90 = 285 de 285". Só sugere se a soma não passar da quantidade do item. Nada é associado sem o seu toque.'
+            'Retroativa XML × ERP: o frete (vFrete) entra na justificativa automática, junto com IPI, ICMS ST, seguro, outras despesas e desconto. Itens iguais no XML e no ERP, com só o Valor total diferente: se a diferença for exatamente a soma desses valores destacados na NF, a NF fica "Justificada" e sai da lista de divergências. Ex.: MEDICAL HOSP 13651 (8,10 + frete 0,86 = 8,96; ERP 8,10).',
+            'Observação da ocorrência (Nova Auditoria): deixa de ser preenchida sozinha. A linha automática "Recurso <item>: <recurso>" foi retirada, que era a única origem de texto automático nesse campo. Só entra o que você digitar. Ocorrências já salvas não são alteradas.'
         ],
-        implementado: ['js/12: dividirItensPorLoteNoDom, chave xmlDividirPorLote, download da Entrada', 'js/49: download do XML corrigido da NF salva usa a divisão', 'index.html: chave nos Ajustes', 'js/10: sugestoesLinhaAdicionalXml e botão no item', 'js/70: testes'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/12-recurso-lote-rastro.js', 'js/14-historico-mudancas.js', 'js/49-danfe.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Divisão de item por lote no XML corrigido (chave desligada)', 'Sugestão para completar a quantidade com a linha adicional'],
-        testar: ['Ajustes: ligar "Dividir itens por lote"; baixar o XML corrigido de uma NF com mais de um lote e conferir os itens, quantidades, valores e totais; importar no SP Data (segunda, nota real). Se recusar, desligar', 'Entrada de NF com duas linhas do mesmo produto (uma já associada): a linha sem associação mostra "Usar: … completa a quantidade"; tocar associa ao mesmo item']
+        implementado: ['js/32: xeJustificarTotal, frete em xeJustificarItens, ramo de total-only', 'js/11: removida a linha de recurso na observação', 'js/70: testes'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/32-auditoria-retroativa.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Frete justifica a diferença de total', 'Observação da ocorrência sem texto automático'],
+        testar: ['Retroativa > XML × ERP: MEDICAL HOSP 13651 aparece como justificada (frete) e sai de "Com divergência"', 'Nova Auditoria: gerar a divergência a partir da comparação; o campo "Observação da Ocorrência" deve vir vazio']
     },
 ];
 
@@ -36,15 +36,15 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.68',
-    'index.html': '2.96.87',
-    'style.css': '2.96.87',
-    'js/14-historico-mudancas.js': '2.96.87',
+    'index.html': '2.96.88',
+    'style.css': '2.96.88',
+    'js/14-historico-mudancas.js': '2.96.88',
     'js/23-conferencia-automatica.js': '2.96.78',
-    'js/70-testes-automaticos.js': '2.96.87',
+    'js/70-testes-automaticos.js': '2.96.88',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.87',
-    'js/11-central-pedido.js': '2.96.86',
+    'js/11-central-pedido.js': '2.96.88',
     'js/33-verificacoes-entrada.js': '2.96.41',
     'js/47-resumo-pendencias.js': '2.96.43',
     'js/48-inicio-lote.js': '2.96.51',
@@ -76,7 +76,7 @@ const HISTORICO_ARQUIVOS = {
     'js/77-assistente-associacoes.js': '2.96.67',
     'js/17-historico-controle-nfs.js': '2.96.71',
     'js/20-editor-nf.js': '2.96.86',
-    'js/32-auditoria-retroativa.js': '2.96.85',
+    'js/32-auditoria-retroativa.js': '2.96.88',
     'js/31-ajuda.js': '2.96.21',
     'js/18-erp-fornecedores-spdata.js': '2.96.78',
     'js/19-erp-reconciliacao.js': '2.96.72',
@@ -119,8 +119,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.61',
-    'sw.js': '2.96.87',
-    'js/74-historico-legado.js': '2.96.87',
+    'sw.js': '2.96.88',
+    'js/74-historico-legado.js': '2.96.88',
 };
 
 // ===================================================================
@@ -650,4 +650,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.87';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.88';
