@@ -223,6 +223,14 @@ async function copiarTextoParaArea(texto, aviso) {
     toast(ok ? (aviso || '✓ Texto copiado.') : 'Não consegui copiar. Selecione o texto e copie à mão.');
     return ok;
 }
+// 2.96.92: ponto único de "Exportar texto": no computador copia direto (aviso "Texto copiado"); no iPhone/celular abre o compartilhar do sistema. Devolve true se exportou.
+async function exportarTexto(texto, titulo) {
+    if (usarCompartilharDoSistema()) {
+        try { await navigator.share({ title: titulo || 'Texto', text: texto }); return true; }
+        catch (e) { if (e && e.name === 'AbortError') return false; }
+    }
+    return await copiarTextoParaArea(texto, '✓ Texto copiado.');
+}
 function abrirCentralPedido(pedido) {
     if (!pedido) return;
     if (typeof agendarBaixaNaoFaturados === 'function') agendarBaixaNaoFaturados();   // 2.96.91
@@ -963,8 +971,7 @@ async function copiarTextoAnotacao() {
     const corpoEl = document.getElementById('anotacao-corpo');
     const texto = corpoEl ? corpoEl.innerText.trim() : '';
     if (!texto) return toast('Nada para copiar.');
-    await navigator.clipboard.writeText(texto);
-    toast('✓ Texto copiado!');
+    await exportarTexto(texto, 'Anotação');
 }
 
 async function colarTextoAnotacao() {
@@ -1286,4 +1293,4 @@ function inserirTabelaAnotacao(linhas, colunas) {
     fecharPopoversRte();
     agendarAutoSaveAnotacao();
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/09-anotacoes.js'] = '2.96.91';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/09-anotacoes.js'] = '2.96.92';

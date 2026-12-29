@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.78', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.91', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.92', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2046,6 +2046,33 @@ teste('Importar novos', 'pacote com vários pedidos entra pedido por pedido; um 
     } finally { innPedidos = salvo; }
 });
 
+// ---- 2.96.92: sem "Outro" repetido; baixa pelo ERP (código SP Data + CNPJ do vínculo); Exportar texto em todos os pontos
+teste('Auditoria', 'valor/quantidade NF × ERP não cria "Outro" repetido quando o item já tem o card estruturado', async () => {
+    const f = await (await fetch('js/11-central-pedido.js')).text();
+    _ok(/COBERTO_POR = \{ valor_nf_erp: \['valor_cotado_nf'\]/.test(f) && /jaCoberto/.test(f), 'regra de cobertura');
+});
+teste('Não faturado', 'ERP lançado só pelo código SP Data (CNPJ no vínculo) também baixa a ocorrência', async () => {
+    const a0 = listaAnotacoes, c0 = listaCotacoes, e0 = listaEntradasErp, s0 = listaAssociacoesSpData;
+    try {
+        const nota = { id: 'h1', pedido: '1776', ocorrencias: [{ fornecedorCnpj: '11.222.333/0001-81', divergencias: [{ tipo: 'nao_faturado', status: 'pendente', relatado: true, materiais: [{ ref: 'HIDRA', produto: 'HIDRALAZINA 20MG', campos: {} }] }] }] };
+        listaAnotacoes = [nota];
+        listaCotacoes = [{ pedido: '1776', itens: [{ codProduto: 'HIDRA', nomeOficial: 'HIDRALAZINA 20MG' }] }];
+        listaAssociacoesSpData = [{ codigoSmartCompras: 'HIDRA', spDataCodigo: 555 }];
+        listaEntradasErp = [{ id: 'erp1', nf: '777', vinculo: { status: 'confirmado', pedido: '1776', cnpjFornecedor: '11222333000181' }, itens: [{ codigoSpData: 555, quantidade: 50 }] }];
+        let gravou = 0;
+        const r = await baixarNaoFaturadosDeTodasAsFontes(async () => { gravou++; });
+        _ok(r === 1 && gravou === 1 && nota.ocorrencias[0].divergencias[0].status === 'resolvida', 'devia baixar pelo ERP: r=' + r);
+    } finally { listaAnotacoes = a0; listaCotacoes = c0; listaEntradasErp = e0; listaAssociacoesSpData = s0; }
+});
+teste('Exportar', 'todos os pontos de exportar texto usam exportarTexto (computador copia com "Texto copiado")', async () => {
+    _ok(typeof exportarTexto === 'function', 'exportarTexto');
+    for (const arq of ['js/47-resumo-pendencias.js', 'js/55-hub-relatorios.js', 'js/65-notas-pendentes.js', 'js/67-saude-cadastros.js', 'js/08-fornecedores-logo.js', 'js/16-spdata-textos.js', 'js/17-historico-controle-nfs.js', 'js/09-anotacoes.js']) {
+        const t = await (await fetch(arq)).text();
+        _ok(/exportarTexto\(/.test(t), arq + ' devia usar exportarTexto');
+        _ok(!/toast\('✓ (Resumo|Relatório|Conferência|Lista) copiad[oa]/.test(t), arq + ' ainda tem aviso antigo');
+    }
+});
+
 // ---- 2.96.91: pré-preenchimento NF×ERP, NF vencida da própria NF, baixa de não faturado, alerta, Central sincronizada, Exportar no computador
 teste('Auditoria', 'texto natural de valor NF × ERP existe e o pré-preenchimento não descarta divergência sem tipo estruturado', async () => {
     const t = textoDivergenciaNatural({ tipo: 'valor_nf_erp', nome: 'SORO RINGER', difUnitario: true, valorUnitarioNf: 5.491, valorUnitarioErp: 6.3245, nfs: ['928914'] });
@@ -2511,4 +2538,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.91';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.92';

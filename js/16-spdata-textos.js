@@ -702,9 +702,7 @@ async function marcarAuditoriaEnviada() {
     if (chaves.length && typeof dvcMarcarRelatadas === 'function') await dvcMarcarRelatadas(chaves);
 }
 async function copiarSaidaAuditoriaAtual() {
-    await navigator.clipboard.writeText(textoAtualSaidaAuditoria());
-    toast('✓ Copiado!');
-    marcarAuditoriaEnviada();
+    if (await exportarTexto(textoAtualSaidaAuditoria(), 'Auditoria')) marcarAuditoriaEnviada();
 }
 // Compartilhar usa o mecanismo nativo do dispositivo (WhatsApp, Mensagens,
 // e-mail etc — o usuário escolhe), no lugar da antiga saída "WhatsApp"
@@ -856,5 +854,5 @@ async function salvarAuditoriaComoAnotacao() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/16-spdata-textos.js'] = '2.96.91';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/16-spdata-textos.js'] = '2.96.92';
 // leandromendonssa

@@ -216,7 +216,7 @@
     window.relTog = function (m, t, v) { (estado.tog[m] = estado.tog[m] || {})[t] = v; guardar(); renderDetalhe(); };
     window.relCopiar = async function () {
         if (!estado.aba) return; const t = texto(FAB[estado.aba]());
-        try { await navigator.clipboard.writeText(t); toast('✓ Relatório copiado.'); } catch (_) { toast('Não consegui copiar automaticamente.'); }
+        await exportarTexto(t, 'Relatório');
     };
     window.relBaixar = function () {
         if (!estado.aba) return; const k = estado.aba;
@@ -242,4 +242,4 @@
     const voltarAntes = window.voltarInternoTela;
     window.voltarInternoTela = function () { const s = $('screen-reports'); if (s && s.classList.contains('active') && estado.aba) { window.relVoltar(); return true; } return typeof voltarAntes === 'function' ? voltarAntes() : false; };
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/55-hub-relatorios.js'] = '2.96.42';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/55-hub-relatorios.js'] = '2.96.92';

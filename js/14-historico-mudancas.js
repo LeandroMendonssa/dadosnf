@@ -16,19 +16,16 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.91', nome: 'Auditoria NF×ERP volta a pré-preencher; NF vencida da própria NF; não faturado baixa e alerta; Central sincronizada; Exportar no computador', status: 'atual', data: '29/12/2026 às 01:10',
+        numero: '2.96.92', nome: 'Sem "Outro" repetido, baixa do não faturado pelo ERP e Exportar texto em todos os pontos', status: 'atual', data: '29/12/2026 às 06:40',
         novidades: [
-            'Gerar texto da auditoria voltou a pré-preencher valor NF × ERP, quantidade NF × ERP e unidade (a 2.96.78 tinha cortado isso sem querer; caso soro Ringer, pedido 1764, NF 928914). O aviso só diz "pré-preenchida" quando algo foi de fato preenchido.',
-            'Notas vencidas na Central: vencimento e valor vêm da própria NF (XML/ERP ligados àquela nota); o vínculo só vale se for o mesmo número de NF, então valor/vencimento de outra NF não aparecem mais (casos Rioclarense 965249 e MEDICAL HOSP 13651). Se a NF diz que vence no futuro, a nota não aparece como vencida. As ocorrências sem relato mostram há quantos dias a NF chegou.',
-            'Ocorrência "Não faturado" baixa sozinha (fica Resolvida, com a NF no histórico) também quando o item foi faturado numa NF já salva ou lançado no ERP, e não só no instante de salvar a NF por XML (caso hidralazina, pedido 1776). Usa só dados já carregados, sem leitura nova.',
-            'Alerta "Itens cotados e não faturados" (nível Importante): avisa todo item cotado sem NF nem ERP em pedidos que já têm alguma NF, sem esperar entrega parcial do fornecedor (caso luva SOMA, pedido 1764). Respeita "Já chegou", relatado, resolvido e descartado.',
-            'Central sem atraso: ela só mostra números depois que as coleções chegam do servidor (a cópia local pode estar velha e era trocada depois, fazendo grupos e contadores mudarem sozinhos). Enquanto sincroniza, mostra "Sincronizando…".',
-            'Exportar/Compartilhar texto no computador copia direto com o aviso "Texto copiado" (sem a folha de compartilhamento do Windows). No iPhone/celular segue o compartilhar do sistema.'
+            'Gerar texto da auditoria: quando o item já tem o card "Valor diferente" (ou "Quantidade diferente"/"Não faturado"), a diferença NF × ERP do mesmo item não cria mais um card "Outro" repetido (caso soro Ringer, pedido 1764, NF 928914). Se só existir a diferença NF × ERP, ela continua pré-preenchida.',
+            'Baixa do "não faturado" pelo ERP corrigida: o lançamento do ERP é ligado ao item pelo código SP Data e o CNPJ do fornecedor fica no vínculo; a 2.96.91 olhava só o código do SmartCompras e um CNPJ que o registro não tem, então nada baixava (caso hidralazina, pedido 1776). Sem CNPJ na fonte, a baixa não exclui mais por fornecedor.',
+            'Exportar texto: um ponto único (exportarTexto). No computador copia direto com o aviso "Texto copiado"; no iPhone/celular abre o compartilhar do sistema. Aplicado em Resumo de pendências, Relatório rápido, Relatórios, Notas pendentes, Saúde dos cadastros, Conferência XML/ERP, Códigos resgatados, Anotação, Saída da auditoria e Relação de NFs.'
         ],
-        implementado: ['js/11: ramo sem tipo estruturado volta a criar o card com texto natural; baixarNaoFaturadosComFonte + baixa geral (agendarBaixaNaoFaturados)', 'js/17: fonteDaNota exige o mesmo número de NF', 'js/34: vencidas pela fonte, idade, alerta de não faturado, dadosDaCentralSincronizados', 'js/00: registra coleções vindas do servidor', 'js/09, 16, 17, 39, 71, 77: usarCompartilharDoSistema + copiarTextoParaArea', 'js/70: testes'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/00-uso-firebase.js', 'js/09-anotacoes.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/16-spdata-textos.js', 'js/17-historico-controle-nfs.js', 'js/34-atencao.js', 'js/39-central-auditoria.js', 'js/70-testes-automaticos.js', 'js/71-divergencias-cards.js', 'js/74-historico-legado.js', 'js/77-assistente-associacoes.js'],
-        mudou: ['Pré-preenchimento NF×ERP restaurado', 'Nota vencida usa valor e vencimento da própria NF', 'Não faturado baixa e alerta mais cedo', 'Central espera o servidor antes de mostrar números', 'Exportar no computador copia o texto'],
-        testar: ['Pedido 1764, soro Ringer (NF 928914): Gerar texto da auditoria e ver a divergência de valor NF × ERP preenchida', 'Central: conferir Rioclarense 965249 (não deve aparecer vencida; vence 12/01/2027) e MEDICAL HOSP 13651 com o próprio valor', 'Pedido 1776 (hidralazina) e 1764 (luva SOMA): ocorrência baixada / alerta "Itens cotados e não faturados"', 'No computador, Exportar copia o texto e mostra "Texto copiado"; no iPhone abre o compartilhar normal', 'Abrir a Central logo após abrir o app: deve mostrar "Sincronizando…" e depois os números, sem mudar sozinhos']
+        implementado: ['js/11: cobertura NF×ERP no pré-preenchimento; baixa pelo ERP com código SP Data e CNPJ do vínculo', 'js/09: exportarTexto', 'js/08, 16, 17, 47, 55, 65, 67: usam exportarTexto', 'js/70: testes'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/08-fornecedores-logo.js', 'js/09-anotacoes.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/16-spdata-textos.js', 'js/17-historico-controle-nfs.js', 'js/47-resumo-pendencias.js', 'js/55-hub-relatorios.js', 'js/65-notas-pendentes.js', 'js/67-saude-cadastros.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Sem "Outro" duplicado na auditoria', 'Baixa do não faturado funciona para lançamentos do ERP', 'Avisos de cópia padronizados: "Texto copiado"'],
+        testar: ['Pedido 1764, soro Ringer: Gerar texto da auditoria deve trazer só "Valor diferente"', 'Pedido 1776, hidralazina: abrir a Central do pedido e esperar alguns segundos; a ocorrência deve ficar Resolvida', 'No computador, os botões Copiar de Relatórios mostram "Texto copiado"; no iPhone abrem o compartilhar']
     },
 ];
 
@@ -40,25 +37,25 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.90',
-    'index.html': '2.96.91',
-    'style.css': '2.96.91',
-    'js/14-historico-mudancas.js': '2.96.91',
+    'index.html': '2.96.92',
+    'style.css': '2.96.92',
+    'js/14-historico-mudancas.js': '2.96.92',
     'js/23-conferencia-automatica.js': '2.96.78',
-    'js/70-testes-automaticos.js': '2.96.91',
+    'js/70-testes-automaticos.js': '2.96.92',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.87',
-    'js/11-central-pedido.js': '2.96.91',
+    'js/11-central-pedido.js': '2.96.92',
     'js/33-verificacoes-entrada.js': '2.96.41',
-    'js/47-resumo-pendencias.js': '2.96.43',
+    'js/47-resumo-pendencias.js': '2.96.92',
     'js/48-inicio-lote.js': '2.96.51',
     'js/04-relatorios-base.js': '2.96.9',
-    'js/55-hub-relatorios.js': '2.96.42',
+    'js/55-hub-relatorios.js': '2.96.92',
     'js/12-recurso-lote-rastro.js': '2.96.87',
     'js/26-equipamentos.js': '2.96.7',
     'js/72-buscar-xml-chave.js': '2.96.7',
     'js/13-relatorios-divergencias.js': '2.96.33',
-    'js/16-spdata-textos.js': '2.96.91',
+    'js/16-spdata-textos.js': '2.96.92',
     'js/49-danfe.js': '2.96.87',
     'js/59-historico-smartcompras.js': '2.96.90',
     'favorito-cotacao.html': '2.95.2',
@@ -75,18 +72,18 @@ const HISTORICO_ARQUIVOS = {
     'js/43-verificar-arquivos.js': '2.96.18',
     'importar.html': '2.96.67',
     'js/79-cotacao-leve.js': '2.96.67',
-    'js/09-anotacoes.js': '2.96.91',
+    'js/09-anotacoes.js': '2.96.92',
     'js/30-navegacao.js': '2.88.0',
     'js/77-assistente-associacoes.js': '2.96.91',
-    'js/17-historico-controle-nfs.js': '2.96.91',
+    'js/17-historico-controle-nfs.js': '2.96.92',
     'js/20-editor-nf.js': '2.96.86',
     'js/32-auditoria-retroativa.js': '2.96.88',
     'js/31-ajuda.js': '2.96.21',
     'js/18-erp-fornecedores-spdata.js': '2.96.78',
     'js/19-erp-reconciliacao.js': '2.96.72',
-    'js/67-saude-cadastros.js': '2.79.2',
-    'js/65-notas-pendentes.js': '2.79.0',
-    'js/08-fornecedores-logo.js': '2.77.0',
+    'js/67-saude-cadastros.js': '2.96.92',
+    'js/65-notas-pendentes.js': '2.96.92',
+    'js/08-fornecedores-logo.js': '2.96.92',
     'js/39-central-auditoria.js': '2.96.91',
     'js/71-divergencias-cards.js': '2.96.91',
     'js/06-exportar-pdf.js': '2.96.72',
@@ -123,8 +120,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.91',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.90',
-    'sw.js': '2.96.91',
-    'js/74-historico-legado.js': '2.96.91',
+    'sw.js': '2.96.92',
+    'js/74-historico-legado.js': '2.96.92',
 };
 
 // ===================================================================
@@ -654,4 +651,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.91';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.92';

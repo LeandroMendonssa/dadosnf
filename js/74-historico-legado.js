@@ -4,6 +4,21 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.91', nome: 'Auditoria NF×ERP volta a pré-preencher; NF vencida da própria NF; não faturado baixa e alerta; Central sincronizada; Exportar no computador', status: 'concluida', data: '29/12/2026 às 01:10',
+        novidades: [
+            'Gerar texto da auditoria voltou a pré-preencher valor NF × ERP, quantidade NF × ERP e unidade (a 2.96.78 tinha cortado isso sem querer; caso soro Ringer, pedido 1764, NF 928914). O aviso só diz "pré-preenchida" quando algo foi de fato preenchido.',
+            'Notas vencidas na Central: vencimento e valor vêm da própria NF (XML/ERP ligados àquela nota); o vínculo só vale se for o mesmo número de NF, então valor/vencimento de outra NF não aparecem mais (casos Rioclarense 965249 e MEDICAL HOSP 13651). Se a NF diz que vence no futuro, a nota não aparece como vencida. As ocorrências sem relato mostram há quantos dias a NF chegou.',
+            'Ocorrência "Não faturado" baixa sozinha (fica Resolvida, com a NF no histórico) também quando o item foi faturado numa NF já salva ou lançado no ERP, e não só no instante de salvar a NF por XML (caso hidralazina, pedido 1776). Usa só dados já carregados, sem leitura nova.',
+            'Alerta "Itens cotados e não faturados" (nível Importante): avisa todo item cotado sem NF nem ERP em pedidos que já têm alguma NF, sem esperar entrega parcial do fornecedor (caso luva SOMA, pedido 1764). Respeita "Já chegou", relatado, resolvido e descartado.',
+            'Central sem atraso: ela só mostra números depois que as coleções chegam do servidor (a cópia local pode estar velha e era trocada depois, fazendo grupos e contadores mudarem sozinhos). Enquanto sincroniza, mostra "Sincronizando…".',
+            'Exportar/Compartilhar texto no computador copia direto com o aviso "Texto copiado" (sem a folha de compartilhamento do Windows). No iPhone/celular segue o compartilhar do sistema.'
+        ],
+        implementado: ['js/11: ramo sem tipo estruturado volta a criar o card com texto natural; baixarNaoFaturadosComFonte + baixa geral (agendarBaixaNaoFaturados)', 'js/17: fonteDaNota exige o mesmo número de NF', 'js/34: vencidas pela fonte, idade, alerta de não faturado, dadosDaCentralSincronizados', 'js/00: registra coleções vindas do servidor', 'js/09, 16, 17, 39, 71, 77: usarCompartilharDoSistema + copiarTextoParaArea', 'js/70: testes'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/00-uso-firebase.js', 'js/09-anotacoes.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/16-spdata-textos.js', 'js/17-historico-controle-nfs.js', 'js/34-atencao.js', 'js/39-central-auditoria.js', 'js/70-testes-automaticos.js', 'js/71-divergencias-cards.js', 'js/74-historico-legado.js', 'js/77-assistente-associacoes.js'],
+        mudou: ['Pré-preenchimento NF×ERP restaurado', 'Nota vencida usa valor e vencimento da própria NF', 'Não faturado baixa e alerta mais cedo', 'Central espera o servidor antes de mostrar números', 'Exportar no computador copia o texto'],
+        testar: ['Pedido 1764, soro Ringer (NF 928914): Gerar texto da auditoria e ver a divergência de valor NF × ERP preenchida', 'Central: conferir Rioclarense 965249 (não deve aparecer vencida; vence 12/01/2027) e MEDICAL HOSP 13651 com o próprio valor', 'Pedido 1776 (hidralazina) e 1764 (luva SOMA): ocorrência baixada / alerta "Itens cotados e não faturados"', 'No computador, Exportar copia o texto e mostra "Texto copiado"; no iPhone abre o compartilhar normal', 'Abrir a Central logo após abrir o app: deve mostrar "Sincronizando…" e depois os números, sem mudar sozinhos']
+    },
+    {
         numero: '2.96.90', nome: 'Atualizar quantidade recalcula totais e ocorrência; Varrer novos avisa onde travou', status: 'concluida', data: '28/12/2026 às 21:40',
         novidades: [
             'Atualizar a quantidade de um item pelo favorito do Histórico (ou reimportando o XML da cotação) agora recalcula o total do item e os totais dos fornecedores. Antes o total só era refeito quando o preço vinha com ponto; preço com vírgula (ex.: 1,85) deixava o total sobre a quantidade antiga (caso EQUIPO MACROGOTAS, pedido 1776).',
@@ -5015,4 +5030,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.91';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.92';

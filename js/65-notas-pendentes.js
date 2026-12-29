@@ -162,7 +162,7 @@ function abrirRelatorioNotasPendentes() {
 }
 async function copiarRelatorioNotasPendentes() {
     const a = document.getElementById('rel-notas-pend-texto'); if (!a || !a.value.trim()) return toast('Nada para copiar.');
-    try { await navigator.clipboard.writeText(a.value); toast('✓ Relatório copiado.'); } catch (e) { a.focus(); a.select(); toast('Selecione e copie o texto.'); }
+    if (!(await exportarTexto(a.value, 'Notas pendentes')) && !usarCompartilharDoSistema()) { a.focus(); a.select(); }
 }
 async function baixarRelatorioNotasPendentes(formato) {
     const a = document.getElementById('rel-notas-pend-texto'), texto = a ? a.value : ''; if (!texto.trim()) return toast('Nada para exportar.');
@@ -238,4 +238,4 @@ window.abrirPendenciaEntrega = abrirPendenciaEntrega; window.salvarPendenciaEntr
         };
     }
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/65-notas-pendentes.js'] = '2.79.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/65-notas-pendentes.js'] = '2.96.92';

@@ -75,7 +75,7 @@ function saudeCadastrosRender() {
 async function saudeCadastrosCopiar() {
     const r = window._saudeUltimo || saudeCadastrosCalcular();
     const t = ['SAÚDE DOS CADASTROS — ' + new Date().toLocaleString('pt-BR'), `${r.total} fornecedores (${r.sp} cadastrados, ${r.lg} só na lista simples) · ${r.apel} apelidos · ${r.logos} chaves de logo · ${r.nfs} NFs`, ''].concat(...r.secoes.map(s => [`## ${s.titulo} (${s.itens.length})`, s.desc].concat(s.itens.map(i => '- ' + (i && i.txt !== undefined ? i.txt : i)), ['']))).join('\n');
-    try { await navigator.clipboard.writeText(t); toast('✓ Relatório copiado.'); } catch (e) { toast('✕ Não consegui copiar agora.'); }
+    await exportarTexto(t, 'Saúde dos cadastros');
 }
 
 // ---------- Foto de segurança (2.73.18): cópia, em arquivo, de tudo que a unificação de fornecedores pode tocar ----------
@@ -198,8 +198,8 @@ function conferenciaNfsRender() {
 async function conferenciaNfsCopiar() {
     const r = window._confNfUltimo; if (!r) return;
     const t = ['CONFERÊNCIA XML/ERP × SAÍDA DE TEXTO — ' + new Date().toLocaleString('pt-BR'), `${r.naRelacao} NFs na relação, ${r.comFonte} com fonte`, ''].concat(...r.secoes.map(s => [`## ${s.titulo} (${s.itens.length})`, s.desc].concat(s.itens.map(i => '- ' + i.txt), ['']))).join('\n');
-    try { await navigator.clipboard.writeText(t); toast('✓ Conferência copiada.'); } catch (e) { toast('✕ Não consegui copiar agora.'); }
+    await exportarTexto(t, 'Conferência XML/ERP');
 }
 window.conferenciaNfsRender = conferenciaNfsRender; window.conferenciaNfsCopiar = conferenciaNfsCopiar; window.conferenciaNfsCalcular = conferenciaNfsCalcular;
 window.saudeCadastrosRender = saudeCadastrosRender; window.saudeCadastrosCopiar = saudeCadastrosCopiar; window.saudeCadastrosCalcular = saudeCadastrosCalcular;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/67-saude-cadastros.js'] = '2.79.2';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/67-saude-cadastros.js'] = '2.96.92';

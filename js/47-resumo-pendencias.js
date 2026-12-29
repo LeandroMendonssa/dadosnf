@@ -383,8 +383,7 @@ function resumoPendTextoEditado() { const a = document.getElementById('resumo-pe
 function textoAtualResumo() { const a = document.getElementById('resumo-pend-texto'); return a ? a.value : ''; }
 async function copiarResumoPendencias() {
     const t = textoAtualResumo(); if (!t.trim()) return toast('Não há pendências para exportar.');
-    try { await navigator.clipboard.writeText(t); toast('✓ Resumo copiado.'); }
-    catch (e) { const a = document.getElementById('resumo-pend-texto'); if (a) { a.focus(); a.select(); } toast('Selecione e copie o texto.'); }
+    if (!(await exportarTexto(t, 'Resumo de pendências')) && !usarCompartilharDoSistema()) { const a = document.getElementById('resumo-pend-texto'); if (a) { a.focus(); a.select(); } }
 }
 async function baixarResumoPendencias(formato) {
     const texto = textoAtualResumo(); if (!texto.trim()) return toast('Não há pendências para exportar.');
@@ -425,7 +424,7 @@ function relRapidoAtualizar() {
 }
 async function copiarRelRapido() {
     const a = document.getElementById('rel-rapido-texto'); if (!a || !a.value.trim()) return toast('Nada para copiar.');
-    try { await navigator.clipboard.writeText(a.value); toast('✓ Relatório copiado.'); } catch (e) { a.focus(); a.select(); toast('Selecione e copie o texto.'); }
+    if (!(await exportarTexto(a.value, 'Relatório')) && !usarCompartilharDoSistema()) { a.focus(); a.select(); }
 }
 async function baixarRelRapido(formato) {
     const a = document.getElementById('rel-rapido-texto'), texto = a ? a.value : ''; if (!texto.trim() || !_relRapido) return toast('Nada para exportar.');
@@ -441,4 +440,4 @@ async function baixarRelRapido(formato) {
     } catch (err) { console.error('Relatório rápido:', err); toast('✕ Erro ao gerar o arquivo.'); }
 }
 window.abrirRelRapido = abrirRelRapido; window.relRapidoAtualizar = relRapidoAtualizar; window.copiarRelRapido = copiarRelRapido; window.baixarRelRapido = baixarRelRapido;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/47-resumo-pendencias.js'] = '2.96.43';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/47-resumo-pendencias.js'] = '2.96.92';

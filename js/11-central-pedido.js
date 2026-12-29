@@ -1824,7 +1824,10 @@ function registrarDivergenciaDaComparacao(pedido, codProduto) {
             // explícito em que não há categoria certa pra forçar.
             // 2.96.91: restaurado (a 2.96.78 cortou este pré-preenchimento sem querer e o "Gerar texto da auditoria" deixou de trazer valor/quantidade NF × ERP). O botão é sempre uma ação sua, então preparar o texto aqui é seguro; o filtro da 2.96.78 continua valendo só para as ocorrências geradas automaticamente (divGeradaAutomatica). leandromendonssa
             const textoDivergencia = textoDivergenciaNatural(div);
-            const jaExisteOutro = divergenciasAuditoria.some(d => d.tipo === 'outro' && d.campos && d.campos.produto === item.nome && d.observacao === textoDivergencia);
+            // 2.96.92: a diferença NF × ERP de valor/quantidade é a MESMA evidência de "Valor diferente"/"Quantidade diferente"/"Não faturado" quando o item já tem esse card estruturado: não cria um "Outro" repetido para você apagar (caso soro Ringer, pedido 1764, NF 928914).
+            const COBERTO_POR = { valor_nf_erp: ['valor_cotado_nf'], quantidade_nf_erp: ['quantidade_cotada_nf', 'nao_faturado'] };
+            const jaCoberto = (COBERTO_POR[div.tipo] || []).some(t => item.divergencias.some(x => x.tipo === t));
+            const jaExisteOutro = jaCoberto || divergenciasAuditoria.some(d => d.tipo === 'outro' && d.campos && d.campos.produto === item.nome && d.observacao === textoDivergencia);
             if (!jaExisteOutro) {
                 divergenciasAuditoria.forEach(d => d.aberto = false);
                 divergenciasAuditoria.push({ id: ++contadorDivergenciaId, tipo: 'outro', aberto: true, materiais: [], observacao: textoDivergencia, campos: { produto: item.nome, codProduto: item.codProduto || '' } });
@@ -2011,7 +2014,7 @@ async function baixarNaoFaturadosComFonte({ nfNum, cods, spCods, pedidos, cnpj }
         const ocorrencias = JSON.parse(JSON.stringify(nota.ocorrencias || []));
         let mudou = false;
         ocorrencias.forEach(oc => {
-            if (oc.fornecedorCnpj && !cnpjEmLista(cnpjs, oc.fornecedorCnpj)) return;
+            if (cnpj && oc.fornecedorCnpj && !cnpjEmLista(cnpjs, oc.fornecedorCnpj)) return;   // 2.96.92: sem CNPJ na fonte, não dá para excluir por fornecedor
             (oc.divergencias || []).forEach(d => {
                 if (d.tipo !== 'nao_faturado' || (d.status || 'pendente') !== 'pendente') return;
                 const mats = materiaisDaDivergencia(d); if (!mats.length) return;
@@ -2048,7 +2051,7 @@ function agendarBaixaNaoFaturados() {
     clearTimeout(_baixaNfTimer);
     _baixaNfTimer = setTimeout(() => { baixarNaoFaturadosDeTodasAsFontes().catch(e => console.error('Baixa de não faturados:', e)); }, 1500);
 }
-async function baixarNaoFaturadosDeTodasAsFontes() {
+async function baixarNaoFaturadosDeTodasAsFontes(gravar) {
     if (_baixaNfEmCurso) return 0;
     const temPendente = (listaAnotacoes || []).some(n => (n.ocorrencias || []).some(oc => (oc.divergencias || []).some(d => d.tipo === 'nao_faturado' && (d.status || 'pendente') === 'pendente')));
     if (!temPendente) return 0;
@@ -2060,13 +2063,15 @@ async function baixarNaoFaturadosDeTodasAsFontes() {
             const cods = new Set(itens.map(i => i.codigoSmartCompras).filter(Boolean)), spCods = new Set(itens.map(i => i.codigoSpData).filter(Boolean).map(String));
             if (!cods.size && !spCods.size) continue;
             const pedidos = new Set([nf.pedido, ...(nf.pedidos || []), ...itens.map(i => i.pedidoItem)].filter(Boolean).map(String));
-            total += await baixarNaoFaturadosComFonte({ nfNum: String(nf.nf || ''), cods, spCods, pedidos, cnpj: nf.cnpjFornecedor });
+            total += await baixarNaoFaturadosComFonte({ nfNum: String(nf.nf || ''), cods, spCods, pedidos, cnpj: nf.cnpjFornecedor }, gravar);
         }
         for (const e of (listaEntradasErp || [])) {
             const ped = pedidoDoErpConfirmado(e); if (!ped) continue;
-            const cods = new Set((e.itens || []).map(i => i.codigoSmartComprasRelacionado || codigoProdutoAtualDoItemErp(i)).filter(Boolean));
-            if (!cods.size) continue;
-            total += await baixarNaoFaturadosComFonte({ nfNum: String(e.nf || ''), cods, spCods: new Set(), pedidos: new Set([String(ped)]), cnpj: e.cnpjFornecedor });
+            // 2.96.92: o ERP identifica o item pelo código SP Data (é assim que a comparação o liga à cotação) e o CNPJ do fornecedor fica no vínculo; antes só olhava o código do SmartCompras e um CNPJ que não existe no registro, então nada baixava (caso hidralazina, pedido 1776).
+            const cods = new Set((e.itens || []).map(i => i.codigoSmartComprasRelacionado || codigoProdutoAtualDoItemErp(i)).filter(Boolean).map(String));
+            const spCods = new Set((e.itens || []).map(i => i.codigoSpData).filter(v => v != null && v !== '').map(String));
+            if (!cods.size && !spCods.size) continue;
+            total += await baixarNaoFaturadosComFonte({ nfNum: String(e.nf || ''), cods, spCods, pedidos: new Set([String(ped)]), cnpj: (e.vinculo && e.vinculo.cnpjFornecedor) || e.cnpjFornecedor || '' }, gravar);
         }
         if (total) toast(`✓ ${total} ${total === 1 ? 'pendência de não faturado baixada' : 'pendências de não faturado baixadas'}: o item já foi faturado/lançado.`);
     } finally { _baixaNfEmCurso = false; }
@@ -2193,4 +2198,4 @@ function marcarFalsoPositivoUnidade(codigoSpData) {
     if (!produto.ignorarDivergenciaUnidade) alternarIgnorarDivergenciaProdutoSpData(codigoSpData);
 }
 function multiPedidoAtivo() { return pedidosAdicionaisXml.length > 0; }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.91';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.92';

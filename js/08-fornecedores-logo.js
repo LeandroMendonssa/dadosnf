@@ -508,7 +508,7 @@ function abrirResgateCodigos(i) {
 }
 async function copiarResgateCodigos() {
     const a = document.getElementById('resgate-codigos-texto'); if (!a || !a.value) return toast('Nada para copiar.');
-    try { await navigator.clipboard.writeText(a.value); toast('✓ Lista copiada!'); } catch (e) { a.removeAttribute('readonly'); a.focus(); a.select(); toast('Selecione e copie o texto.'); }
+    if (!(await exportarTexto(a.value, 'Códigos')) && !usarCompartilharDoSistema()) { a.removeAttribute('readonly'); a.focus(); a.select(); }
 }
 async function limparHistorico(){showConfirmModal({title:"Limpar Histórico?",confirmText:"Limpar histórico",message:"Esta ação é irreversível.",onConfirm:async()=>{if(historicoNotas.length===0)return;const batch=firestore.batch();historicoNotas.forEach(nota=>batch.delete(historicoCollection.doc(nota.id)));await batch.commit();toast("Histórico limpo!")}})}
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/08-fornecedores-logo.js'] = '2.77.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/08-fornecedores-logo.js'] = '2.96.92';
