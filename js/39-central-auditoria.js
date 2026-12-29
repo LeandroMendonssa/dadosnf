@@ -59,8 +59,8 @@ function listarOcorrenciasAuditoria() {
             });
         });
     });
-    const peso = { detectada: 0, naochegou: 1, relatada: 2, resolvida: 3, excluida: 4 };
-    out.forEach(o => { o.grupo = o.estado === 'detectada' && o.naoChegou ? 'naochegou' : o.estado; });
+    const peso = { detectada: 0, naochegou: 1, gerada: 1.5, relatada: 2, resolvida: 3, excluida: 4 };
+    out.forEach(o => { o.grupo = o.estado === 'detectada' && o.naoChegou ? 'naochegou' : (o.estado === 'detectada' && (o.item.auditorias || []).length ? 'gerada' : o.estado); });   // 2.96.100: auditoria gerada e ainda não relatada tem grupo próprio
     out.sort((a, b) => (peso[a.grupo] - peso[b.grupo]) || (Number(b.pedido) - Number(a.pedido)) || String(a.fornecedor).localeCompare(String(b.fornecedor)) || String(a.nome).localeCompare(String(b.nome)));
     return out;
 }
@@ -87,8 +87,40 @@ function sugestaoUnidadeAud(o) {
 }
 function seloAud(estado, o) {
     if (estado === 'excluida') return '<span class="xml-item-badge neutro">Excluída</span>';
+    if (o && o.grupo === 'gerada') return '<span class="xml-item-badge pendente">Gerada, sem relatar</span>';
     const qtd = o ? o.divs.filter(d => !d.aplicado).length : 0;
     return seloEstadoOcorrencia(estado, qtd, o ? o.naoChegou : false);
+}
+// 2.96.100: resolver direto no cartão da Auditoria. Muda o status da auditoria ligada ao item; em cartão de lote (vários produtos) mexe só no
+// produto deste item (resolvidoManual) e o cartão só fecha quando todos os produtos foram tratados. "aberta" = volta a "gerada, não relatada". Histórico só acrescenta. leandromendonssa
+async function audMudarStatusItem(pedido, cod, novo) {
+    const item = (compararFontesPedido(String(pedido)) || []).find(i => i.codProduto === cod);
+    const nota = (listaAnotacoes || []).find(a => String(a.pedido) === String(pedido));
+    if (!item || !nota || !(item.auditorias || []).length) return toast('Não achei a auditoria deste item.');
+    const ocs = JSON.parse(JSON.stringify(nota.ocorrencias || []));
+    const hoje = dataLocalISO(), tipoHist = { resolvida: 'resolucao', encerrada: 'encerramento', relatada: 'relato', aberta: 'reabertura' }[novo];
+    item.auditorias.forEach(x => {
+        const d = ((ocs[x.ocIdx] || {}).divergencias || [])[x.divIdx]; if (!d) return;
+        const mats = materiaisDaDivergencia(d);
+        const mat = mats.find(m => (item.codProduto && m.codProduto === item.codProduto) || nomesProdutoCombinam(m.produto || m.produtoPedido || '', item.nome));
+        const tratado = m => m.resolvidoPorNf || m.resolvidoAuto || m.resolvidoManual;
+        if (!d.historico) d.historico = [];
+        if (novo === 'resolvida' || novo === 'encerrada') {
+            if (mats.length > 1 && mat) { mat.resolvidoManual = { data: hoje, status: novo }; delete mat.reabertoManual; if (mats.every(tratado)) { d.status = novo; d.historico.push({ tipo: tipoHist, data: hoje, observacao: 'Todos os produtos do cartão tratados.' }); } else d.historico.push({ tipo: 'edicao', data: hoje, observacao: (mat.produto || '') + ': ' + (novo === 'resolvida' ? 'resolvido' : 'encerrado') + ' no cartão.' }); }
+            else { d.status = novo; d.historico.push({ tipo: tipoHist, data: hoje, observacao: '' }); }
+        } else if (novo === 'relatada') { d.status = 'pendente'; d.relatado = true; d.historico.push({ tipo: tipoHist, data: hoje, observacao: '' }); }
+        else if (novo === 'aberta') {
+            d.status = 'pendente'; d.relatado = false;
+            if (mat) { delete mat.resolvidoManual; delete mat.resolvidoAuto; delete mat.resolvidoPorNf; mat.reabertoManual = true; }
+            d.historico.push({ tipo: tipoHist, data: hoje, observacao: 'Voltou para em aberto.' });
+        }
+    });
+    try {
+        await anotacoesTextoCollection.doc(nota.id).update({ ocorrencias: ocs, atualizadoEm: new Date().toISOString() });
+        nota.ocorrencias = ocs;
+        toast(novo === 'resolvida' ? '✓ Resolvida.' : novo === 'encerrada' ? '✓ Encerrada.' : novo === 'relatada' ? '✓ Marcada como relatada.' : '✓ Voltou para em aberto.');
+        refrescarTelasOcorrencias();
+    } catch (e) { console.error('Erro ao mudar status:', e); toast('✕ Erro ao salvar. Tente novamente.'); }
 }
 function audAlternarAberto(chave) {
     const abriu = !audAbertos.has(chave); if (abriu) audAbertos.add(chave); else audAbertos.delete(chave); renderCentralAuditoria();
@@ -117,8 +149,9 @@ function renderCentralAuditoria() {
     const el = document.getElementById('auditoria-central-conteudo'); if (!el) return;
     const todas = listarOcorrenciasAuditoria();
     const conta = e => todas.filter(o => o.grupo === e).length;
-    const rot = { detectada: 'Em aberto', naochegou: 'Não chegou', relatada: 'Relatadas', resolvida: 'Resolvidas', excluida: 'Excluídas' };
+    const rot = { detectada: 'Em aberto', naochegou: 'Não chegou', gerada: 'Geradas, sem relatar', relatada: 'Relatadas', resolvida: 'Resolvidas', excluida: 'Excluídas' };
     const dica = {
+        gerada: 'Auditoria já gerada (texto pronto), mas você ainda não relatou ao responsável.',
         detectada: 'O app achou a diferença e você ainda não relatou. Conta como pendente.',
         naochegou: 'Itens da cotação que ainda não vieram em NF. Não é divergência (pode vir em outra NF), mas dá para relatar igual.',
         relatada: 'Já avisado ao responsável. Não pede mais atenção sua.',
@@ -128,16 +161,24 @@ function renderCentralAuditoria() {
     const termo = normalizarBuscaRel(audBusca);
     let lista = todas.filter(o => o.grupo === audFiltro);
     if (termo) lista = lista.filter(o => normalizarBuscaRel([o.pedido, o.fornecedor, o.nome, o.nfs.join(' '), o.divs.length ? textoOcorrenciaAud(o) : textoSemEvidenciaAud(o)].join(' ')).includes(termo));   // 2.96.76: a busca também acha o texto do cartão
-    const chips = ['detectada', 'naochegou', 'relatada', 'resolvida', 'excluida'].map(k => `<button type="button" class="retro-chip${audFiltro === k ? ' on' : ''}" onclick="audFiltrar('${k}')">${rot[k]} (${conta(k)})</button>`).join('');
+    const chips = ['detectada', 'naochegou', 'gerada', 'relatada', 'resolvida', 'excluida'].map(k => `<button type="button" class="retro-chip${audFiltro === k ? ' on' : ''}" onclick="audFiltrar('${k}')">${rot[k]} (${conta(k)})</button>`).join('');
     const corpo = lista.slice(0, audLimite).map(o => {
         const chave = o.pedido + '::' + o.codProduto;
-        const aberto = audAbertos.has(chave);
+        const aberto = true;   // 2.96.100: sem botão Abrir/Fechar: o detalhe (Abrir o pedido, fator) fica sempre à vista
         const p = escRel(o.pedido), c = escRel(o.codProduto);
         const sug = sugestaoUnidadeAud(o);
         const aplicada = o.divs.find(d => d.tipo === 'unidade_diferente' && d.aplicado);
         const acoes = [];
-        if (o.estado === 'detectada') acoes.push(`<button type="button" class="central-status-toggle" onclick="relatarOcorrenciaItem('${p}','${c}')">Marcar como relatada</button>`);
-        if (o.estado === 'relatada' && o.item.relatadoManual) acoes.push(`<button type="button" class="central-status-toggle" onclick="desfazerRelatoOcorrenciaItem('${p}','${c}')">Voltar para em aberto</button>`);
+        const temAud = (o.item.auditorias || []).length > 0;
+        const bt = (rotulo, novo) => `<button type="button" class="central-status-toggle" onclick="audMudarStatusItem('${p}','${c}','${novo}')">${rotulo}</button>`;
+        if (o.estado === 'detectada' && !temAud) acoes.push(`<button type="button" class="central-status-toggle" onclick="relatarOcorrenciaItem('${p}','${c}')">Marcar como relatada</button>`);
+        // 2.96.100: com auditoria gravada, resolve ali mesmo no cartão (como nos Produtos): relatada, resolvida, encerrada ou volta para aberto
+        if (temAud && o.estado !== 'excluida') {
+            if (o.estado === 'detectada') acoes.push(bt('Relatada', 'relatada'));
+            if (o.estado !== 'resolvida') { acoes.push(bt('Resolvida', 'resolvida')); acoes.push(bt('Encerrar', 'encerrada')); }
+            if (o.estado === 'relatada' || o.estado === 'resolvida') acoes.push(bt('Voltar para em aberto', 'aberta'));
+        }
+        if (o.estado === 'relatada' && o.item.relatadoManual && !temAud) acoes.push(`<button type="button" class="central-status-toggle" onclick="desfazerRelatoOcorrenciaItem('${p}','${c}')">Voltar para em aberto</button>`);
         if (o.estado === 'excluida') acoes.push(`<button type="button" class="central-status-toggle" onclick="restaurarOcorrenciaItem('${p}','${c}')">Restaurar</button>`);
         else acoes.push(`<button type="button" class="central-status-toggle is-danger" onclick="descartarOcorrenciaItem('${p}','${c}')">Excluir</button>`);
         const sugHTML = sug ? `<div class="aud-sug"><b>Parece só diferença de unidade.</b> Quantidade e valor mudaram em proporção inversa e o total fecha. Se ${sug.par === 'nf_erp' ? '1 un. do ERP' : '1 un. da NF'} = ${textoFatorUnidade(sug.fator)} ${sug.par === 'nf_erp' ? 'da NF' : 'da cotação'}, não há divergência real.
@@ -156,13 +197,13 @@ function renderCentralAuditoria() {
         return `<div class="ctl-card aud-card" data-chave="${escRel(chave)}">
             <div class="ctl-top"><div class="ctl-nm"><b>${escRel(o.nome)}</b><small>${escRel(o.fornecedor || 'Fornecedor')} · pedido ${p}${o.nfs.length ? ' · NF ' + escRel(o.nfs.join(', ')) : ''}</small></div>${seloAud(o.estado, o)}</div>
             <div class="aud-txt">${o.divs.length ? o.divs.map(d => '• ' + escRel(textoDivergenciaNatural(d))).join('<br>') : '• ' + escRel(textoSemEvidenciaAud(o) || 'Ocorrência sem divergência calculada no momento.')}</div>
-            <div class="xml-item-acao">${acoes.join('')}<button type="button" class="central-status-toggle" onclick="audAlternarAberto('${escRel(chave)}')">${aberto ? 'Fechar' : 'Abrir'}</button></div>
+            <div class="xml-item-acao">${acoes.join('')}</div>
             ${detalhe}
         </div>`;
     }).join('');
     // atalho: relatar todas de um fornecedor+pedido quando há várias em aberto
     let lote = '';
-    if (audFiltro === 'detectada' || audFiltro === 'naochegou') {
+    if (audFiltro === 'detectada' || audFiltro === 'naochegou' || audFiltro === 'gerada') {
         const grupos = new Map();
         lista.forEach(o => { const k = o.pedido + '||' + o.fornecedor; grupos.set(k, (grupos.get(k) || 0) + 1); });
         lote = [...grupos.entries()].filter(([, n]) => n > 1).map(([k, n]) => { const [ped, forn] = k.split('||'); return `<button type="button" class="central-status-toggle" onclick="audRelatarVarias('${escRel(ped)}','${escRel(forn).replace(/'/g, '&#39;')}')">Relatar as ${n} de ${escRel(forn || 'fornecedor')} (pedido ${escRel(ped)})</button>`; }).join('');
@@ -223,4 +264,4 @@ async function exportarDivergenciasPedido(pedido) {
 });
 
 // leandromendonssa
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/39-central-auditoria.js'] = '2.96.98';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/39-central-auditoria.js'] = '2.96.100';

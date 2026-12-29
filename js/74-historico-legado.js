@@ -4,6 +4,17 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.99', nome: 'Central: só o item que ficou para trás e listas sem corte', status: 'concluida', data: '29/12/2026 às 16:18',
+        novidades: [
+            'Itens cotados e não faturados: deixa de listar pedidos inteiros que ainda não chegaram. O item só avisa quando o resto do mesmo fornecedor já veio (NF ou ERP) e ele ficou para trás.',
+            'Pendências relatadas (e as demais listas da Central) mostram todos os itens, sem o corte em 12 e o "…e mais N".'
+        ],
+        implementado: ['js/34: restoVeio no aviso de não faturado; lista sem slice(0,12)', 'js/70: teste'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/34-atencao.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['O aviso "Itens cotados e não faturados" fica mais enxuto; as listas da Central mostram tudo'],
+        testar: ['Central: "Itens cotados e não faturados" não deve trazer pedido inteiro ainda não entregue, só item deixado para trás', 'Central > Pendências relatadas > Ver itens: aparecem todas, sem "…e mais N"']
+    },
+    {
         numero: '2.96.98', nome: 'Conversão de embalagem não é ocorrência, calibre não se mistura e o destaque aparece', status: 'concluida', data: '29/12/2026 às 16:15',
         novidades: [
             'Quantidade equivalente com valor total igual (6 caixas c/16 × 96 un., gotas/ml/UI entre NF e ERP) deixa de aparecer como ocorrência sem relato: quando a razão é inteira e o total fecha, o app a trata como só diferença de embalagem, já resolvida (automática), e a entrega conta como completa.',
@@ -5103,4 +5114,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.99';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.100';

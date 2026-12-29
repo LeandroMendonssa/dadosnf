@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.78', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.99', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.100', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2046,6 +2046,16 @@ teste('Importar novos', 'pacote com vários pedidos entra pedido por pedido; um 
     } finally { innPedidos = salvo; }
 });
 
+// ---- 2.96.100: Auditoria: grupos separados e resolver no cartão
+teste('Auditoria', 'grupo "geradas sem relatar", sem botão Abrir e resolver no próprio cartão', async () => {
+    const a = await (await fetch('js/39-central-auditoria.js')).text();
+    _ok(/gerada: 'Geradas, sem relatar'/.test(a) && /'gerada', 'relatada'/.test(a), 'chip das geradas');
+    _ok(typeof audMudarStatusItem === 'function' && /audMudarStatusItem\('\$\{p\}','\$\{c\}','\$\{novo\}'\)/.test(a), 'ações de status no cartão');
+    _ok(!/\$\{aberto \? 'Fechar' : 'Abrir'\}/.test(a), 'sem o botão Abrir');
+    const r = resolucaoItemComparacao({}, 'x', [{ d: { status: 'pendente', tipo: 'quantidade_diferente' }, mat: { resolvidoManual: { status: 'encerrada' } } }], false);
+    _ok(r.resolvido, 'produto tratado no cartão conta como resolvido');
+});
+
 // ---- 2.96.99: Central: "cotados e não faturados" só do item que ficou para trás; pendências relatadas sem corte
 teste('Central de notificações', 'lista completa e item só quando o resto do fornecedor já veio', async () => {
     const a = await (await fetch('js/34-atencao.js')).text();
@@ -2608,4 +2618,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.99';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.100';

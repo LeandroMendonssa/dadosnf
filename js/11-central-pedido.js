@@ -684,7 +684,7 @@ function divergenciasAuditoriaDoItem(pedido, item) {
 function resolucaoItemComparacao(cotacao, codProduto, auditorias, chegou) {
     if (auditorias.length) {
         // 2.10.7: "não faturado" pendente deixa de contar quando o item já chegou (marcado, NF do app ou ERP).
-        const todasTratadas = auditorias.every(x => (x.d.status || 'pendente') !== 'pendente' || (chegou && x.d.tipo === 'nao_faturado') || !!(x.mat && (x.mat.resolvidoPorNf || x.mat.resolvidoAuto)));   // 2.96.97: baixa por item dentro do cartão em lote
+        const todasTratadas = auditorias.every(x => (x.d.status || 'pendente') !== 'pendente' || (chegou && x.d.tipo === 'nao_faturado') || !!(x.mat && (x.mat.resolvidoPorNf || x.mat.resolvidoAuto || x.mat.resolvidoManual)));   // 2.96.97: baixa por item dentro do cartão em lote
         const datas = auditorias.flatMap(x => (x.d.historico || []).map(h => h.data)).filter(Boolean).sort();
         return { resolvido: todasTratadas ? { data: datas[datas.length - 1] || null, origem: 'auditoria' } : null, auditorias };
     }
@@ -2078,7 +2078,7 @@ async function baixarPendenciasPorItem(gravar) {
                 if (!TIPOS_BAIXA_POR_ITEM.includes(d.tipo) || (d.status || 'pendente') !== 'pendente') return;
                 const mats = materiaisDaDivergencia(d); if (!mats.length) return;
                 mats.forEach(mt => {
-                    if (mt.resolvidoPorNf || mt.resolvidoAuto) return;
+                    if (mt.resolvidoPorNf || mt.resolvidoAuto || mt.resolvidoManual || mt.reabertoManual) return;   // reaberto por você não baixa sozinho de novo
                     const nome = mt.produto || mt.produtoPedido || '';
                     const cands = comp.filter(i => (!cnpjOc || normalizarCnpj(i.cnpjFornecedor) === cnpjOc) && ((mt.codProduto && i.codProduto === mt.codProduto) || (nome && nomesProdutoCombinam(nome, i.nome))));
                     if (!cands.length) return;
@@ -2087,7 +2087,7 @@ async function baixarPendenciasPorItem(gravar) {
                     mt.resolvidoAuto = { data: dataLocalISO(), motivo: 'a diferença não aparece mais no cálculo atual' };
                     mudou = true;
                 });
-                if (mats.every(mt => mt.resolvidoPorNf || mt.resolvidoAuto)) {
+                if (mats.every(mt => mt.resolvidoPorNf || mt.resolvidoAuto || mt.resolvidoManual)) {
                     d.status = 'resolvida';
                     if (!d.historico) d.historico = [];
                     d.historico.push({ tipo: 'resolucao', data: dataLocalISO(), observacao: 'Baixada automaticamente: a diferença não aparece mais no cálculo atual (cotação × NF × ERP).' });
@@ -2256,4 +2256,4 @@ function marcarFalsoPositivoUnidade(codigoSpData) {
     if (!produto.ignorarDivergenciaUnidade) alternarIgnorarDivergenciaProdutoSpData(codigoSpData);
 }
 function multiPedidoAtivo() { return pedidosAdicionaisXml.length > 0; }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.98';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.100';
