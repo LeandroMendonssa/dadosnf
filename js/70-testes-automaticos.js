@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.78', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.92', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.93', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2046,6 +2046,21 @@ teste('Importar novos', 'pacote com vários pedidos entra pedido por pedido; um 
     } finally { innPedidos = salvo; }
 });
 
+// ---- 2.96.93: o botão de recarregar não some ao sair da tela de atualização
+teste('Atualizar pelo zip', 'versão nova guardada reaparece o cartão com o botão de recarregar ao voltar à tela', () => {
+    const c = document.getElementById('atz-disponivel'); _ok(!!c, 'cartão existe');
+    const guardado = localStorage.getItem('atzVersaoNova');
+    try {
+        atzGuardarNova('99.0.0', '2.96.93');
+        c.style.display = 'none';
+        atzRestaurarDisponivel();
+        _ok(c.style.display === 'block' && /99\.0\.0/.test(document.getElementById('atz-disponivel-titulo').textContent), 'devia aparecer');
+        _ok(!!c.querySelector('[data-atz-recarregar]'), 'com o botão de recarregar');
+        atzGuardarNova('2.96.93', '2.96.93'); atzRestaurarDisponivel();
+        _ok(c.style.display === 'none', 'versão igual esconde');
+    } finally { try { if (guardado) localStorage.setItem('atzVersaoNova', guardado); else localStorage.removeItem('atzVersaoNova'); } catch (e) { } c.style.display = 'none'; }
+});
+
 // ---- 2.96.92: sem "Outro" repetido; baixa pelo ERP (código SP Data + CNPJ do vínculo); Exportar texto em todos os pontos
 teste('Auditoria', 'valor/quantidade NF × ERP não cria "Outro" repetido quando o item já tem o card estruturado', async () => {
     const f = await (await fetch('js/11-central-pedido.js')).text();
@@ -2538,4 +2553,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.92';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.93';

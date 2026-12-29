@@ -12,6 +12,7 @@ function atzRender() {
     const r = document.getElementById('atz-regra'); if (r) r.value = ATZ_REGRA;
     const est = document.getElementById('atz-estado'); if (!est) return;
     atzMsg(''); atzCancelar();
+    atzRestaurarDisponivel();   // 2.96.93: o botão de recarregar volta na hora, sem esperar o GitHub responder
     atzCarregarCommits();
     atzRetomarUltimo();
     if (!atzMestre()) { est.textContent = 'Só a conta mestre usa esta função.'; return; }
@@ -286,11 +287,32 @@ function atzCarregarCommits() {
         atzPubAberto = null; atzCarregarRuns(); // 2.96.19: status da publicação por commit
         const aviso = document.getElementById('atz-commits-aviso');
         if (aviso) aviso.style.display = (maisNovo && atzComparar(maisNovo, atual) > 0) ? 'block' : 'none';
+        atzGuardarNova(maisNovo, atual); atzPintarDisponivel(maisNovo, atual);   // 2.96.93
         if (aviso && aviso.style.display === 'block') aviso.textContent = 'Tem versão nova no GitHub (' + maisNovo + ') e este aparelho ainda está na ' + (atual || '?') + '. Use o botão abaixo para buscar a nova versão.';
     }).catch(e => {
         if (estado) estado.textContent = 'Não consegui listar os commits: ' + atzTraduz(e);
         lista.innerHTML = '';
     }).then(() => { atzCommitsCarregando = false; });
+}
+
+/* ---------- Atualização disponível: o botão de recarregar não some ao sair da tela (2.96.93) ---------- */
+// Antes, o botão "Recarregar o app agora" só existia por 30 min depois de ENVIAR um zip neste aparelho, e o outro ficava no fim da lista de commits:
+// quem saía e voltava, ou atualizou por outro aparelho, não via botão perto do aviso. Agora, sempre que há versão no GitHub mais nova que a deste aparelho,
+// um cartão no topo mostra o botão. A versão nova fica guardada neste aparelho, então ele aparece já na volta à tela, antes de consultar o GitHub. leandromendonssa
+const ATZ_NOVA_CHAVE = 'atzVersaoNova';
+function atzGuardarNova(nova, atual) {
+    try { if (nova && atual && atzComparar(nova, atual) > 0) localStorage.setItem(ATZ_NOVA_CHAVE, JSON.stringify({ v: nova, t: Date.now() })); else localStorage.removeItem(ATZ_NOVA_CHAVE); } catch (e) { }
+}
+function atzPintarDisponivel(nova, atual) {
+    const c = document.getElementById('atz-disponivel'); if (!c) return;
+    const tem = !!(nova && atual && atzComparar(nova, atual) > 0);
+    c.style.display = tem ? 'block' : 'none';
+    if (!tem) return;
+    document.getElementById('atz-disponivel-titulo').textContent = '↻ Atualização disponível: ' + nova;
+    document.getElementById('atz-disponivel-texto').textContent = 'Este aparelho está na ' + atual + '. Quando a publicação estiver "No ar ✓" (veja nos commits abaixo), toque em Recarregar para abrir a versão nova.';
+}
+function atzRestaurarDisponivel() {
+    try { const o = JSON.parse(localStorage.getItem(ATZ_NOVA_CHAVE) || 'null'); atzPintarDisponivel(o && o.v, atzVersaoAtual()); } catch (e) { }
 }
 
 /* ---------- Publicação no GitHub Pages (2.96.19) ---------- */
@@ -477,7 +499,7 @@ function atzRecarregarForcado() {
     const fazer = () => {
         const btns = document.querySelectorAll('[data-atz-recarregar]');
         btns.forEach(b => { b.disabled = true; });
-        const estado = document.getElementById('atz-recarregar-estado'); if (estado) estado.textContent = 'Buscando a versão nova…';
+        ['atz-recarregar-estado', 'atz-disponivel-estado'].forEach(id => { const e0 = document.getElementById(id); if (e0) e0.textContent = 'Buscando a versão nova…'; });
         const limite = new Promise(res => setTimeout(res, 4000));
         const passoSW = (navigator.serviceWorker && navigator.serviceWorker.getRegistration) ? navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => null) : Promise.resolve();
         Promise.race([passoSW.then(() => fetch('index.html', { cache: 'reload' })).catch(() => null), limite])
@@ -524,4 +546,4 @@ function atzAcompanharUltimo(sha) {
     };
     atzPintarUltimo(null, false); volta();
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/73-atualizar-zip.js'] = '2.96.28';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/73-atualizar-zip.js'] = '2.96.93';

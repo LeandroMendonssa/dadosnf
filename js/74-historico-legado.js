@@ -4,6 +4,18 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.92', nome: 'Sem "Outro" repetido, baixa do não faturado pelo ERP e Exportar texto em todos os pontos', status: 'concluida', data: '29/12/2026 às 06:40',
+        novidades: [
+            'Gerar texto da auditoria: quando o item já tem o card "Valor diferente" (ou "Quantidade diferente"/"Não faturado"), a diferença NF × ERP do mesmo item não cria mais um card "Outro" repetido (caso soro Ringer, pedido 1764, NF 928914). Se só existir a diferença NF × ERP, ela continua pré-preenchida.',
+            'Baixa do "não faturado" pelo ERP corrigida: o lançamento do ERP é ligado ao item pelo código SP Data e o CNPJ do fornecedor fica no vínculo; a 2.96.91 olhava só o código do SmartCompras e um CNPJ que o registro não tem, então nada baixava (caso hidralazina, pedido 1776). Sem CNPJ na fonte, a baixa não exclui mais por fornecedor.',
+            'Exportar texto: um ponto único (exportarTexto). No computador copia direto com o aviso "Texto copiado"; no iPhone/celular abre o compartilhar do sistema. Aplicado em Resumo de pendências, Relatório rápido, Relatórios, Notas pendentes, Saúde dos cadastros, Conferência XML/ERP, Códigos resgatados, Anotação, Saída da auditoria e Relação de NFs.'
+        ],
+        implementado: ['js/11: cobertura NF×ERP no pré-preenchimento; baixa pelo ERP com código SP Data e CNPJ do vínculo', 'js/09: exportarTexto', 'js/08, 16, 17, 47, 55, 65, 67: usam exportarTexto', 'js/70: testes'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/08-fornecedores-logo.js', 'js/09-anotacoes.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/16-spdata-textos.js', 'js/17-historico-controle-nfs.js', 'js/47-resumo-pendencias.js', 'js/55-hub-relatorios.js', 'js/65-notas-pendentes.js', 'js/67-saude-cadastros.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Sem "Outro" duplicado na auditoria', 'Baixa do não faturado funciona para lançamentos do ERP', 'Avisos de cópia padronizados: "Texto copiado"'],
+        testar: ['Pedido 1764, soro Ringer: Gerar texto da auditoria deve trazer só "Valor diferente"', 'Pedido 1776, hidralazina: abrir a Central do pedido e esperar alguns segundos; a ocorrência deve ficar Resolvida', 'No computador, os botões Copiar de Relatórios mostram "Texto copiado"; no iPhone abrem o compartilhar']
+    },
+    {
         numero: '2.96.91', nome: 'Auditoria NF×ERP volta a pré-preencher; NF vencida da própria NF; não faturado baixa e alerta; Central sincronizada; Exportar no computador', status: 'concluida', data: '29/12/2026 às 01:10',
         novidades: [
             'Gerar texto da auditoria voltou a pré-preencher valor NF × ERP, quantidade NF × ERP e unidade (a 2.96.78 tinha cortado isso sem querer; caso soro Ringer, pedido 1764, NF 928914). O aviso só diz "pré-preenchida" quando algo foi de fato preenchido.',
@@ -5030,4 +5042,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.92';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.93';

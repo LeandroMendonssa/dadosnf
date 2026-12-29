@@ -16,16 +16,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.92', nome: 'Sem "Outro" repetido, baixa do não faturado pelo ERP e Exportar texto em todos os pontos', status: 'atual', data: '29/12/2026 às 06:40',
+        numero: '2.96.93', nome: 'Botão de recarregar não some ao sair da tela de atualização', status: 'atual', data: '29/12/2026 às 07:10',
         novidades: [
-            'Gerar texto da auditoria: quando o item já tem o card "Valor diferente" (ou "Quantidade diferente"/"Não faturado"), a diferença NF × ERP do mesmo item não cria mais um card "Outro" repetido (caso soro Ringer, pedido 1764, NF 928914). Se só existir a diferença NF × ERP, ela continua pré-preenchida.',
-            'Baixa do "não faturado" pelo ERP corrigida: o lançamento do ERP é ligado ao item pelo código SP Data e o CNPJ do fornecedor fica no vínculo; a 2.96.91 olhava só o código do SmartCompras e um CNPJ que o registro não tem, então nada baixava (caso hidralazina, pedido 1776). Sem CNPJ na fonte, a baixa não exclui mais por fornecedor.',
-            'Exportar texto: um ponto único (exportarTexto). No computador copia direto com o aviso "Texto copiado"; no iPhone/celular abre o compartilhar do sistema. Aplicado em Resumo de pendências, Relatório rápido, Relatórios, Notas pendentes, Saúde dos cadastros, Conferência XML/ERP, Códigos resgatados, Anotação, Saída da auditoria e Relação de NFs.'
+            'Atualizar pelo zip: quando o GitHub tem versão mais nova que a deste aparelho, um cartão no topo da tela mostra "Atualização disponível" com o botão "Recarregar o app agora". Antes o botão existia só por 30 minutos depois de enviar um zip neste aparelho (e o outro ficava no fim da lista de commits), então sumia ao sair e voltar à tela ou quando a atualização foi feita por outro aparelho.',
+            'A versão nova encontrada fica guardada neste aparelho: ao voltar à tela o botão aparece na hora, antes de o GitHub responder, e some sozinho quando o aparelho já está na versão nova.'
         ],
-        implementado: ['js/11: cobertura NF×ERP no pré-preenchimento; baixa pelo ERP com código SP Data e CNPJ do vínculo', 'js/09: exportarTexto', 'js/08, 16, 17, 47, 55, 65, 67: usam exportarTexto', 'js/70: testes'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/08-fornecedores-logo.js', 'js/09-anotacoes.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/16-spdata-textos.js', 'js/17-historico-controle-nfs.js', 'js/47-resumo-pendencias.js', 'js/55-hub-relatorios.js', 'js/65-notas-pendentes.js', 'js/67-saude-cadastros.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Sem "Outro" duplicado na auditoria', 'Baixa do não faturado funciona para lançamentos do ERP', 'Avisos de cópia padronizados: "Texto copiado"'],
-        testar: ['Pedido 1764, soro Ringer: Gerar texto da auditoria deve trazer só "Valor diferente"', 'Pedido 1776, hidralazina: abrir a Central do pedido e esperar alguns segundos; a ocorrência deve ficar Resolvida', 'No computador, os botões Copiar de Relatórios mostram "Texto copiado"; no iPhone abrem o compartilhar']
+        implementado: ['js/73: atzGuardarNova, atzPintarDisponivel, atzRestaurarDisponivel (chamadas ao abrir a tela e ao listar os commits)', 'index.html: cartão #atz-disponivel no topo da tela', 'js/70: teste'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/73-atualizar-zip.js', 'js/74-historico-legado.js'],
+        mudou: ['Cartão "Atualização disponível" com botão de recarregar no topo de Atualizar pelo zip'],
+        testar: ['Com uma versão nova no GitHub e este aparelho numa anterior: abrir Atualizar pelo zip, sair da tela e voltar; o cartão com "Recarregar o app agora" deve aparecer nas duas vezes', 'Depois de recarregar e ficar na versão nova, o cartão não deve aparecer']
     },
 ];
 
@@ -37,13 +36,13 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.90',
-    'index.html': '2.96.92',
-    'style.css': '2.96.92',
-    'js/14-historico-mudancas.js': '2.96.92',
+    'index.html': '2.96.93',
+    'style.css': '2.96.93',
+    'js/14-historico-mudancas.js': '2.96.93',
     'js/23-conferencia-automatica.js': '2.96.78',
-    'js/70-testes-automaticos.js': '2.96.92',
+    'js/70-testes-automaticos.js': '2.96.93',
     'atualizar.html': '2.96.16',
-    'js/73-atualizar-zip.js': '2.96.28',
+    'js/73-atualizar-zip.js': '2.96.93',
     'js/10-entrada-nf-xml.js': '2.96.87',
     'js/11-central-pedido.js': '2.96.92',
     'js/33-verificacoes-entrada.js': '2.96.41',
@@ -120,8 +119,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.91',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.90',
-    'sw.js': '2.96.92',
-    'js/74-historico-legado.js': '2.96.92',
+    'sw.js': '2.96.93',
+    'js/74-historico-legado.js': '2.96.93',
 };
 
 // ===================================================================
@@ -651,4 +650,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.92';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.93';
