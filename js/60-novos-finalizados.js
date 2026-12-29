@@ -101,15 +101,17 @@ function finSeparar() {
 // Mesma conferência da varredura simples: um get por pedido ainda desconhecido; o que já tem cotação fica lembrado e não é lido de novo.
 async function finVerificarRemoto(d) {
     // 2.96.90: qualquer erro volta ao favorito como { ok:false, erro } (antes a janelinha ficava muda e o favorito esperava os 30 s); leandromendonssa
-    const responder = resp => { try { if (window.opener) window.opener.postMessage(resp, d.o || '*'); } catch (e) { } };
+    const responder = resp => { try { if (window.opener && !window.opener.closed) { window.opener.postMessage(resp, '*'); return true; } } catch (e) { } return false; };
     try {
         const lista = (d.lista || []).map(String);
         finDados = { lista: lista.map(p => ({ pedido: p })) };
         finMensagem('Conferindo os pedidos…');
         const ok = await finVerificarServidor();
         const conh = finConhecidos(), ign = finIgnorados();
-        responder({ tipo: 'dadosnf-faltam', ok: !!ok, faltam: ok ? lista.filter(p => !conh.has(p) && !ign.has(p)) : [], tem: ok ? lista.filter(p => conh.has(p)) : [], ignorados: ok ? lista.filter(p => ign.has(p)) : [] });
-        if (ok) setTimeout(() => { try { window.close(); } catch (e) { } }, 300);
+        const enviou = responder({ tipo: 'dadosnf-faltam', ok: !!ok, faltam: ok ? lista.filter(p => !conh.has(p) && !ign.has(p)) : [], tem: ok ? lista.filter(p => conh.has(p)) : [], ignorados: ok ? lista.filter(p => ign.has(p)) : [] });
+        // 2.96.96: só fecha se a resposta foi enviada de fato; sem ligação com o SmartCompras a janela fica aberta dizendo isso; leandromendonssa
+        if (ok && enviou) { finMensagem('Resposta enviada ao SmartCompras.'); setTimeout(() => { try { window.close(); } catch (e) { } }, 1200); }
+        else if (ok) finMensagem('Conferi, mas esta janela perdeu a ligação com o SmartCompras (o navegador isolou a janela), então não consegui entregar a resposta. Pedidos sem cotação: ' + lista.filter(p => !conh.has(p) && !ign.has(p)).join(', ') + '. Pode fechar.');
         else finMensagem('Não consegui conferir. Abra o app e entre antes, depois tente de novo.');
     } catch (e) {
         console.error('Varrer novos (conferência):', e);
@@ -216,4 +218,4 @@ if (!window.SMART_HIST_NEUTRO && window.firebase) {
 }
 // Na página leve: ao voltar para esta janela depois de adicionar a cotação no app, confere de novo só o que faltava.
 window.addEventListener('focus', () => { if (window.SMART_HIST_NEUTRO && finEsperando && finDados) { finEsperando = null; finVerificarServidor().then(() => finDesenhar(false)); } });
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/60-novos-finalizados.js'] = '2.96.90';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/60-novos-finalizados.js'] = '2.96.96';

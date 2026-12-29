@@ -16,15 +16,17 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.95', nome: 'Varrer novos: resultado numa faixa que fica na tela', status: 'atual', data: '29/12/2026 às 07:50',
+        numero: '2.96.96', nome: 'Varrer novos: sem prompt/alert e janelinha que avisa quando perde a ligação', status: 'atual', data: '29/12/2026 às 11:17',
         novidades: [
-            'Varrer novos: depois da etapa 2/3 a janelinha do app fecha sozinha (é o normal: ela só confere e responde) e a barra de etapas some. O aviso do resultado ("tudo em dia") era um alert() do navegador, que não aparecia depois que a janelinha fechava. Agora o resultado e qualquer erro aparecem numa faixa fixa no topo, verde (informação) ou vermelha (erro), com o botão Fechar, e ela só some quando você fecha.',
-            'Sem nada novo, a faixa diz "Etapa 2/3 concluída: nada novo" e quantos pedidos foram conferidos, quantos já têm cotação e quantos foram ignorados por você.'
+            'Varrer novos: quando a janelinha do app fechava sem a resposta chegar, a pergunta "Varrer quais pedidos?" era um prompt() do navegador, que não aparecia (por isso tudo sumia em silêncio). Agora a pergunta é um painel fixo no topo, com campo, Varrer e Cancelar.',
+            'Se a resposta da janelinha não chegar, o painel diz o motivo na tela: "a janelinha fechou aos X s sem a resposta chegar aqui" ou "o app não respondeu em 30 s", e informa de quais origens chegaram mensagens (diagnóstico).',
+            'A janelinha do app só fecha sozinha depois de entregar a resposta; se o navegador isolou a janela do SmartCompras, ela fica aberta e mostra a lista de pedidos sem cotação.',
+            'Os últimos alert() do favorito (copiado, nada copiado, pausada, sem conexão) viraram a mesma faixa fixa.'
         ],
-        implementado: ['js/76: avisoFinal (faixa fixa) no lugar do alert nas etapas 1 a 3, no "nada novo", em "nenhum pedido informado" e no erro', 'js/70: teste'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js', 'js/76-importar-novos.js'],
-        mudou: ['O código do favorito Varrer novos mudou: é preciso refazer o favorito'],
-        testar: ['Refaça o favorito Varrer novos com o código novo do cartão em Ajustes > Favoritos do SmartCompras', 'Em Pedidos > Finalizados, sem pedido novo: deve ficar uma faixa verde "nada novo" até você tocar em Fechar', 'Com pedido novo: a pergunta com os pedidos aparece como antes']
+        implementado: ['js/76: perguntar() no lugar de prompt(), avisoFinal no lugar dos alert(), diagnóstico de origem/tempo', 'js/60: responde com "*", só fecha se entregou, 1,2 s de espera', 'js/70: teste'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/60-novos-finalizados.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js', 'js/76-importar-novos.js'],
+        mudou: ['O código do favorito Varrer novos mudou: refaça o favorito', 'Janelinha de conferência (importar.html) mudou'],
+        testar: ['Refaça o favorito Varrer novos com o código novo', 'Toque em Pedidos > Finalizados: se a resposta chegar, aparece a faixa verde ou a pergunta com campo', 'Se não chegar, o painel vermelho/verde fica na tela dizendo o motivo (me mande o texto dele)']
     },
 ];
 
@@ -35,12 +37,12 @@ const HISTORICO_FASES = [
 const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
-    'js/76-importar-novos.js': '2.96.95',
-    'index.html': '2.96.95',
-    'style.css': '2.96.95',
-    'js/14-historico-mudancas.js': '2.96.95',
+    'js/76-importar-novos.js': '2.96.96',
+    'index.html': '2.96.96',
+    'style.css': '2.96.96',
+    'js/14-historico-mudancas.js': '2.96.96',
     'js/23-conferencia-automatica.js': '2.96.78',
-    'js/70-testes-automaticos.js': '2.96.95',
+    'js/70-testes-automaticos.js': '2.96.96',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.93',
     'js/10-entrada-nf-xml.js': '2.96.87',
@@ -61,7 +63,7 @@ const HISTORICO_ARQUIVOS = {
     'favorito-historico.html': '2.95.2',
     'icones/fav-cotacao.svg': '2.95.2',
     'icones/fav-historico.svg': '2.95.2',
-    'js/60-novos-finalizados.js': '2.96.90',
+    'js/60-novos-finalizados.js': '2.96.96',
     'js/24-novidades-versao.js': '2.95.1',
     'js/01-nucleo-config-estado.js': '2.96.78',
     'js/62-linguagem.js': '2.92.1',
@@ -119,8 +121,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.91',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.90',
-    'sw.js': '2.96.95',
-    'js/74-historico-legado.js': '2.96.95',
+    'sw.js': '2.96.96',
+    'js/74-historico-legado.js': '2.96.96',
 };
 
 // ===================================================================
@@ -650,4 +652,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.95';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.96';
