@@ -4,6 +4,16 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.101', nome: 'Relatório de pendências: observação desabilitada vale também para as avulsas', status: 'concluida', data: '29/12/2026 às 16:22',
+        novidades: [
+            'Relatório de pendências: a observação das pendências avulsas (Aquarela, Maptec, Mercado Livre) saía mesmo com "Observação da ocorrência" desabilitada. Agora desabilitou, não sai. As Notas pendentes seguem como antes.'
+        ],
+        implementado: ['js/47: pendenciasAvulsasResumo(op) respeita a opção de observação', 'js/70: teste'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/47-resumo-pendencias.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Relatório de pendências sem observação nas avulsas quando a opção está desligada'],
+        testar: ['Resumo de pendências: desligue "Observação da ocorrência": as linhas "Obs.: NF ainda não chegou…" de Aquarela, Maptec e Mercado Livre não aparecem; ligue: voltam']
+    },
+    {
         numero: '2.96.100', nome: 'Auditoria: geradas separadas e resolver no cartão', status: 'concluida', data: '29/12/2026 às 16:20',
         novidades: [
             'Auditoria: novo grupo "Geradas, sem relatar", separado de "Relatadas" e "Resolvidas" (e de "Em aberto"), cada um com seu contador.',
@@ -5126,4 +5136,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.101';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.102';

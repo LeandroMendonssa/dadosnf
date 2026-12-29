@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.78', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.101', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.102', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2046,6 +2046,13 @@ teste('Importar novos', 'pacote com vários pedidos entra pedido por pedido; um 
     } finally { innPedidos = salvo; }
 });
 
+// ---- 2.96.102: Entrada de NF > Pedido: lista dos itens que faltam faturar
+teste('Entrada de NF', 'NF cancelada não esconde item que falta e item faturado em parte aparece com quanto falta', async () => {
+    const f = await (await fetch('js/10-entrada-nf-xml.js')).text();
+    _ok(/!nf\.cancelada && !\(typeof dupExcluida === 'function' && dupExcluida\(nf\)\)/.test(f), 'cancelada/duplicada não conta como já veio');
+    _ok(/faturado\(s\) só em parte/.test(f) && /faltam \$\{Math\.round/.test(f), 'parciais com quanto falta');
+});
+
 // ---- 2.96.101: relatório de pendências: observação desabilitada também vale para as avulsas
 teste('Resumo de pendências', 'observação desabilitada não sai nas pendências avulsas', async () => {
     const f = await (await fetch('js/47-resumo-pendencias.js')).text();
@@ -2624,4 +2631,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.101';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.102';

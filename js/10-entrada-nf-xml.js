@@ -668,7 +668,7 @@ function calcularResumoPendenciasXml() {
             : [nfeInfoAtual.cnpjEmit];
         const codigosDestaNf = codigosSmartComprasDestaNf();
         const codigosJaEmOutraNfDoPedido = new Set(
-            listaNfsProcessadas.filter(nf => nf.pedido === pedidoAlerta || (nf.pedidos && nf.pedidos.includes(pedidoAlerta)))
+            listaNfsProcessadas.filter(nf => (nf.pedido === pedidoAlerta || (nf.pedidos && nf.pedidos.includes(pedidoAlerta))) && !nf.cancelada && !(typeof dupExcluida === 'function' && dupExcluida(nf)))   // 2.96.102: NF cancelada ou em duplicidade não esconde o que ainda falta
                 .flatMap(nf => (nf.itens || []).filter(it => !it.pedidoItem || it.pedidoItem === pedidoAlerta).map(it => it.codigoSmartCompras))
         );
         let itensCotacaoDesteFornecedor = (cotacaoSelecionada.itens || []).filter(it => cnpjEmLista(cnpjsFornecedorNf, it.cnpjFornecedor));
@@ -683,8 +683,18 @@ function calcularResumoPendenciasXml() {
             const it = itensCotacaoDesteFornecedor.find(x => x.codProduto === cod);
             return it ? (it.nomeOficial || it.descricao || cod) : cod;
         });
-        if (codigosAusentes.length > 0) {
-            naoFaturados.push({ pedido: pedidoAlerta, nomes: nomesAusentes, codigos: codigosAusentes, cnpj: (itensCotacaoDesteFornecedor[0] || {}).cnpjFornecedor || '' });
+        // 2.96.102: item que veio na NF só em parte (somando todas as NFs do pedido) também aparece, com quanto falta — antes só entrava o que não veio de jeito nenhum
+        let parciais = [];
+        try {
+            const nfX = (typeof nfExtraDaTela === 'function') ? nfExtraDaTela(pedidoAlerta) : null;
+            const escopoP = (pedidoAlerta !== pedidoSelecionadoXml) ? escopoEfetivoAdicionalXml(pedidoAlerta) : null;
+            parciais = compararFontesPedido(pedidoAlerta, { nfExtra: nfX })
+                .filter(i => i.cobertura === 'nf_parcial' && !i.descartado && cnpjEmLista(cnpjsFornecedorNf, i.cnpjFornecedor) && (!escopoP || escopoP.includes(i.codProduto)))
+                .map(i => ({ nome: i.nome, cotado: Number(i.quantidadeCotada), faturado: Number(i.quantidadeEntregue != null ? i.quantidadeEntregue : i.quantidadeFaturada) }))
+                .filter(i => Number.isFinite(i.cotado) && Number.isFinite(i.faturado) && i.cotado > i.faturado);
+        } catch (e) { parciais = []; }
+        if (codigosAusentes.length > 0 || parciais.length > 0) {
+            naoFaturados.push({ pedido: pedidoAlerta, nomes: nomesAusentes, codigos: codigosAusentes, parciais, cnpj: (itensCotacaoDesteFornecedor[0] || {}).cnpjFornecedor || '' });
         }
 
         // Valor total cotado × faturado pra este fornecedor dentro do pedido —
@@ -822,7 +832,7 @@ function renderResumoPendenciasXml() {
     const todasPend = [...resumo.bloqueios.map(t => [t, false]), ...resumo.alertas.map(t => [t, true])];
     const doAba = todasPend.filter(([t]) => abaXmlAtiva === 'itens' || abaDaPendenciaXml(t) === abaXmlAtiva);
     const ocultas = todasPend.length - doAba.length;
-    const naoFatTotal = (resumo.naoFaturados || []).reduce((n, g) => n + g.nomes.length, 0);
+    const naoFatTotal = (resumo.naoFaturados || []).reduce((n, g) => n + g.nomes.length + (g.parciais || []).length, 0);
     // Fase 43: lote/validade achados no texto (informativo — nunca bloqueia nem impede o "pronto")
     const nLoteAuto = itensXmlDetectados.filter(it => !it.rastros.length && it.rastroDecidido && it.rastroDecidido.origem === 'texto').length;
     const nLoteRuim = itensXmlDetectados.filter(it => !it.rastros.length && !it.rastroDecidido && it.loteCandidato && !it.loteCandidato.valida).length;
@@ -874,10 +884,12 @@ function renderResumoPendenciasXml() {
         naoFaturadosXmlAtual = resumo.naoFaturados || [];
         const naoFatHTML = (resumo.naoFaturados || []).map((g, gi) => `
             <div class="xml-nao-faturado">
-                <div class="xml-nao-faturado-titulo">${g.nomes.length} item(ns) da cotação${(resumo.naoFaturados.length > 1) ? ' ' + escRel(g.pedido) : ''} ainda não faturado(s)</div>
-                ${g.nomes.map(n => `<div class="xml-nao-faturado-item">${escRel(n)}</div>`).join('')}
+                ${g.nomes.length ? `<div class="xml-nao-faturado-titulo">${g.nomes.length} item(ns) da cotação${(resumo.naoFaturados.length > 1) ? ' ' + escRel(g.pedido) : ''} ainda não faturado(s)</div>
+                ${g.nomes.map(n => `<div class="xml-nao-faturado-item">${escRel(n)}</div>`).join('')}` : ''}
+                ${(g.parciais || []).length ? `<div class="xml-nao-faturado-titulo"${g.nomes.length ? ' style="margin-top:10px"' : ''}>${g.parciais.length} item(ns) faturado(s) só em parte${(resumo.naoFaturados.length > 1) ? ' · pedido ' + escRel(g.pedido) : ''}</div>
+                ${g.parciais.map(i => `<div class="xml-nao-faturado-item">${escRel(i.nome)}: cotado ${i.cotado}, faturado ${i.faturado}, faltam ${Math.round((i.cotado - i.faturado) * 100) / 100}</div>`).join('')}` : ''}
                 <div class="xml-nao-faturado-nota">Podem vir numa NF seguinte — não é um problema desta NF.</div>
-                <button type="button" class="actions-button" style="width:100%;margin-top:10px" onclick="gerarAuditoriaNaoFaturadosXml(${gi})">Gerar auditoria dos não faturados</button>
+                ${g.nomes.length ? `<button type="button" class="actions-button" style="width:100%;margin-top:10px" onclick="gerarAuditoriaNaoFaturadosXml(${gi})">Gerar auditoria dos não faturados</button>` : ''}
             </div>`).join('');
         const infoHTML = resumo.informativos.length ? `<div class="xml-estado-lista txt-aux">${resumo.informativos.map(p => '• ' + p).join('<br>')}</div>` : '';
         if (naoFatHTML || infoHTML) {
@@ -1928,4 +1940,4 @@ window.definirModoEntrada = definirModoEntrada;
         return orig.call(this, id, t);
     };
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.87';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.102';

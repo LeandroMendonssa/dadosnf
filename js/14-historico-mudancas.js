@@ -16,14 +16,16 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.101', nome: 'Relatório de pendências: observação desabilitada vale também para as avulsas', status: 'atual', data: '29/12/2026 às 16:22',
+        numero: '2.96.102', nome: 'Entrada de NF: itens que faltam faturar voltam a aparecer, inclusive os faturados em parte', status: 'atual', data: '29/12/2026 às 16:32',
         novidades: [
-            'Relatório de pendências: a observação das pendências avulsas (Aquarela, Maptec, Mercado Livre) saía mesmo com "Observação da ocorrência" desabilitada. Agora desabilitou, não sai. As Notas pendentes seguem como antes.'
+            'Entrada de NF > Pedido: a lista de itens da cotação que ainda faltam faturar não considera mais "já veio" o que está só numa NF cancelada ou em duplicidade (antes essas NFs escondiam o item que ainda faltava).',
+            'Itens faturados só em parte (somando as NFs do pedido) agora aparecem na mesma lista, com "cotado X, faturado Y, faltam Z".',
+            'O código dessa lista não mudou desde a 2.96.87; sem seu pedido exato não consegui apontar outra causa. Se continuar faltando, me mande o pedido e a NF.'
         ],
-        implementado: ['js/47: pendenciasAvulsasResumo(op) respeita a opção de observação', 'js/70: teste'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/47-resumo-pendencias.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Relatório de pendências sem observação nas avulsas quando a opção está desligada'],
-        testar: ['Resumo de pendências: desligue "Observação da ocorrência": as linhas "Obs.: NF ainda não chegou…" de Aquarela, Maptec e Mercado Livre não aparecem; ligue: voltam']
+        implementado: ['js/10: NF cancelada/duplicada fora do "já veio"; itens faturados em parte na lista; contador', 'js/70: teste'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['A lista da aba Pedido na Entrada de NF mostra mais casos (parciais; NF cancelada não esconde)'],
+        testar: ['Entrada de NF, aba Pedido: confira a lista de itens que faltam faturar, e a nova linha "faturado(s) só em parte" quando houver', 'Pedido com NF cancelada: o item dela que não veio em outra NF volta a aparecer']
     },
 ];
 
@@ -35,14 +37,14 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.96',
-    'index.html': '2.96.101',
-    'style.css': '2.96.101',
-    'js/14-historico-mudancas.js': '2.96.101',
+    'index.html': '2.96.102',
+    'style.css': '2.96.102',
+    'js/14-historico-mudancas.js': '2.96.102',
     'js/23-conferencia-automatica.js': '2.96.78',
-    'js/70-testes-automaticos.js': '2.96.101',
+    'js/70-testes-automaticos.js': '2.96.102',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.93',
-    'js/10-entrada-nf-xml.js': '2.96.87',
+    'js/10-entrada-nf-xml.js': '2.96.102',
     'js/11-central-pedido.js': '2.96.100',
     'js/33-verificacoes-entrada.js': '2.96.41',
     'js/47-resumo-pendencias.js': '2.96.101',
@@ -118,8 +120,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.91',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.90',
-    'sw.js': '2.96.101',
-    'js/74-historico-legado.js': '2.96.101',
+    'sw.js': '2.96.102',
+    'js/74-historico-legado.js': '2.96.102',
 };
 
 // ===================================================================
@@ -649,4 +651,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.101';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.102';
