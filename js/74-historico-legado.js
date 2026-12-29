@@ -4,6 +4,18 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.100', nome: 'Auditoria: geradas separadas e resolver no cartão', status: 'concluida', data: '29/12/2026 às 16:20',
+        novidades: [
+            'Auditoria: novo grupo "Geradas, sem relatar", separado de "Relatadas" e "Resolvidas" (e de "Em aberto"), cada um com seu contador.',
+            'O botão "Abrir" ao lado de Excluir saiu (o detalhe, com "Abrir o pedido" e o fator de unidade, fica sempre à vista).',
+            'Resolver direto no cartão, como nos Produtos: Relatada, Resolvida, Encerrar e Voltar para em aberto. Em cartão de lote (vários produtos) mexe só no produto daquele item; o cartão fecha quando todos foram tratados. O histórico só acrescenta (nunca apaga) e item que você reabriu não baixa sozinho de novo.'
+        ],
+        implementado: ['js/39: grupo gerada, ações de status no cartão, audMudarStatusItem, sem botão Abrir', 'js/11: produto tratado no cartão conta como resolvido; reaberto não baixa sozinho', 'js/70: teste'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/39-central-auditoria.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Cartões da Auditoria mudaram de ações; nova aba/chip "Geradas, sem relatar"'],
+        testar: ['Auditoria: chips Em aberto / Não chegou / Geradas, sem relatar / Relatadas / Resolvidas / Excluídas', 'Num cartão relatado: toque em Resolvida, Encerrar e Voltar para em aberto; o cartão muda de grupo', 'Num cartão de lote com vários produtos: resolver um produto não fecha os outros']
+    },
+    {
         numero: '2.96.99', nome: 'Central: só o item que ficou para trás e listas sem corte', status: 'concluida', data: '29/12/2026 às 16:18',
         novidades: [
             'Itens cotados e não faturados: deixa de listar pedidos inteiros que ainda não chegaram. O item só avisa quando o resto do mesmo fornecedor já veio (NF ou ERP) e ele ficou para trás.',
@@ -5114,4 +5126,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.100';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.101';

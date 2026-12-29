@@ -16,16 +16,14 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.100', nome: 'Auditoria: geradas separadas e resolver no cartão', status: 'atual', data: '29/12/2026 às 16:20',
+        numero: '2.96.101', nome: 'Relatório de pendências: observação desabilitada vale também para as avulsas', status: 'atual', data: '29/12/2026 às 16:22',
         novidades: [
-            'Auditoria: novo grupo "Geradas, sem relatar", separado de "Relatadas" e "Resolvidas" (e de "Em aberto"), cada um com seu contador.',
-            'O botão "Abrir" ao lado de Excluir saiu (o detalhe, com "Abrir o pedido" e o fator de unidade, fica sempre à vista).',
-            'Resolver direto no cartão, como nos Produtos: Relatada, Resolvida, Encerrar e Voltar para em aberto. Em cartão de lote (vários produtos) mexe só no produto daquele item; o cartão fecha quando todos foram tratados. O histórico só acrescenta (nunca apaga) e item que você reabriu não baixa sozinho de novo.'
+            'Relatório de pendências: a observação das pendências avulsas (Aquarela, Maptec, Mercado Livre) saía mesmo com "Observação da ocorrência" desabilitada. Agora desabilitou, não sai. As Notas pendentes seguem como antes.'
         ],
-        implementado: ['js/39: grupo gerada, ações de status no cartão, audMudarStatusItem, sem botão Abrir', 'js/11: produto tratado no cartão conta como resolvido; reaberto não baixa sozinho', 'js/70: teste'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/39-central-auditoria.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Cartões da Auditoria mudaram de ações; nova aba/chip "Geradas, sem relatar"'],
-        testar: ['Auditoria: chips Em aberto / Não chegou / Geradas, sem relatar / Relatadas / Resolvidas / Excluídas', 'Num cartão relatado: toque em Resolvida, Encerrar e Voltar para em aberto; o cartão muda de grupo', 'Num cartão de lote com vários produtos: resolver um produto não fecha os outros']
+        implementado: ['js/47: pendenciasAvulsasResumo(op) respeita a opção de observação', 'js/70: teste'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/47-resumo-pendencias.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Relatório de pendências sem observação nas avulsas quando a opção está desligada'],
+        testar: ['Resumo de pendências: desligue "Observação da ocorrência": as linhas "Obs.: NF ainda não chegou…" de Aquarela, Maptec e Mercado Livre não aparecem; ligue: voltam']
     },
 ];
 
@@ -37,17 +35,17 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.96',
-    'index.html': '2.96.100',
-    'style.css': '2.96.100',
-    'js/14-historico-mudancas.js': '2.96.100',
+    'index.html': '2.96.101',
+    'style.css': '2.96.101',
+    'js/14-historico-mudancas.js': '2.96.101',
     'js/23-conferencia-automatica.js': '2.96.78',
-    'js/70-testes-automaticos.js': '2.96.100',
+    'js/70-testes-automaticos.js': '2.96.101',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.93',
     'js/10-entrada-nf-xml.js': '2.96.87',
     'js/11-central-pedido.js': '2.96.100',
     'js/33-verificacoes-entrada.js': '2.96.41',
-    'js/47-resumo-pendencias.js': '2.96.92',
+    'js/47-resumo-pendencias.js': '2.96.101',
     'js/48-inicio-lote.js': '2.96.51',
     'js/04-relatorios-base.js': '2.96.9',
     'js/55-hub-relatorios.js': '2.96.92',
@@ -120,8 +118,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.91',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.90',
-    'sw.js': '2.96.100',
-    'js/74-historico-legado.js': '2.96.100',
+    'sw.js': '2.96.101',
+    'js/74-historico-legado.js': '2.96.101',
 };
 
 // ===================================================================
@@ -651,4 +649,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.100';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.101';

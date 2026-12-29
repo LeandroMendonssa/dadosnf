@@ -108,12 +108,13 @@ function diasEmAbertoPend(d, oc) {
     const n = Math.max(0, Math.floor((Date.now() - t) / 86400000));
     return n === 0 ? 'aberta hoje' : `aberta há ${n} ${n === 1 ? 'dia' : 'dias'}`;
 }
-function pendenciasAvulsasResumo() {
+// 2.96.101: 'op' (opções do relatório): com a observação desabilitada, a observação da avulsa (Aquarela, Maptec, Mercado Livre) não sai. Sem 'op' (Notas pendentes) segue como antes.
+function pendenciasAvulsasResumo(op) {
     const g = { nf: new Map(), cot: new Map(), dev: new Map() }; let total = 0;
     (typeof listaAnotacoes !== 'undefined' ? listaAnotacoes : []).forEach(a => (a.ocorrencias || []).forEach(oc => (oc.divergencias || []).forEach(d => {
         if (!divAvulsa(d) || (d.status || 'pendente') !== 'pendente') return;
         const forn = maiusculoResumo((() => { try { return nomeExibicaoFornecedor(oc.fornecedor, oc.fornecedorCnpj) || oc.fornecedor; } catch (e) { return oc.fornecedor; } })() || 'FORNECEDOR NÃO IDENTIFICADO');
-        const dias = '', mats = materiaisDaDivergencia(d), alvo = d.tipo === 'nf_pendente' ? g.nf : d.tipo === 'devolucao_pendente' ? g.dev : g.cot, obsD = obsDaDivergencia(d);
+        const dias = '', mats = materiaisDaDivergencia(d), alvo = d.tipo === 'nf_pendente' ? g.nf : d.tipo === 'devolucao_pendente' ? g.dev : g.cot, obsD = (op && !op.obs) ? [] : obsDaDivergencia(d);
         const itens = mats.length ? mats : [{}];
         itens.forEach(m => {
             const partes = (d.tipo === 'nf_pendente' || d.tipo === 'devolucao_pendente')
@@ -154,7 +155,7 @@ function textoResumoPendencias(todos, op) {
         L.push('');
     });
     if (op.av) {
-        const av = pendenciasAvulsasResumo();
+        const av = pendenciasAvulsasResumo(op);
         [['COTAÇÃO PENDENTE:', av.cot], ['N.F PENDENTE:', av.nf], ['DEVOLUÇÃO PENDENTE:', av.dev]].forEach(([rot, grupos]) => {
             if (!grupos.length) return; algum = true;
             L.push(rot, ''); grupos.forEach(g => { L.push(g.forn + ':'); g.linhas.forEach(t => L.push('• ' + t)); L.push(''); }); L.push('');
@@ -440,4 +441,4 @@ async function baixarRelRapido(formato) {
     } catch (err) { console.error('Relatório rápido:', err); toast('✕ Erro ao gerar o arquivo.'); }
 }
 window.abrirRelRapido = abrirRelRapido; window.relRapidoAtualizar = relRapidoAtualizar; window.copiarRelRapido = copiarRelRapido; window.baixarRelRapido = baixarRelRapido;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/47-resumo-pendencias.js'] = '2.96.92';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/47-resumo-pendencias.js'] = '2.96.101';
