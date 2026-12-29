@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.78', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.93', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.95', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2046,6 +2046,18 @@ teste('Importar novos', 'pacote com vários pedidos entra pedido por pedido; um 
     } finally { innPedidos = salvo; }
 });
 
+// ---- 2.96.95: Varrer novos mostra o resultado numa faixa que fica na tela (alert some/é bloqueado depois que a janelinha fecha)
+teste('Varrer novos', 'resultado e erros do favorito ficam numa faixa com Fechar, não em alert()', async () => {
+    const f = await (await fetch('js/76-importar-novos.js')).text();
+    const corpo = f.slice(f.indexOf('async function innFavoritoVarredura'), f.indexOf('function innCopiarFavorito'));
+    _ok(/function avisoFinal\(m, erro\)/.test(corpo) && /dadosnf-varredura-final/.test(corpo), 'faixa final');
+    _ok(/avisoFinal\('\[Varrer novos\] Etapa 2\/3 concluída: nada novo/.test(corpo), 'nada novo avisa na tela');
+    _ok(!/alert\('\[Varrer novos\] (Etapa|Parou|Tudo)/.test(corpo), 'etapas 1 a 3 sem alert');
+    _ok(!/\)\s*\{\s*fecharCaixa\(\);\s*\}?\s*if \(comparou\)/.test(corpo), 'a barra não some antes do resultado');
+    const um = corpo.trim().replace(/\s*\n\s*/g, ' ');
+    try { new Function('return (' + um + ')'); } catch (e) { _ok(false, 'código em uma linha: ' + e.message); }
+});
+
 // ---- 2.96.93: o botão de recarregar não some ao sair da tela de atualização
 teste('Atualizar pelo zip', 'versão nova guardada reaparece o cartão com o botão de recarregar ao voltar à tela', () => {
     const c = document.getElementById('atz-disponivel'); _ok(!!c, 'cartão existe');
@@ -2553,4 +2565,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.93';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.95';

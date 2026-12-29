@@ -230,6 +230,16 @@ async function innFavoritoVarredura() {
         linha.textContent = m;
     }
     function fecharCaixa() { if (caixa) { caixa.remove(); caixa = null; } }
+    function avisoFinal(m, erro) {
+        fecharCaixa();
+        var f0 = document.getElementById('dadosnf-varredura-final'); if (f0) f0.remove();
+        var f = document.createElement('div'); f.id = 'dadosnf-varredura-final';
+        f.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:2147483647;color:#fff;font:14px/1.4 -apple-system,sans-serif;padding:12px 14px;border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.4);display:flex;gap:12px;align-items:flex-start;white-space:pre-line;background:' + (erro ? '#7a1f1f' : '#0f3d2e');
+        var t = document.createElement('div'); t.style.cssText = 'flex:1;min-width:0'; t.textContent = m;
+        var b = document.createElement('button'); b.textContent = 'Fechar'; b.style.cssText = 'background:#fff;color:#222;border:0;border-radius:8px;padding:6px 12px;font-weight:600';
+        b.onclick = function () { f.remove(); };
+        f.appendChild(t); f.appendChild(b); document.body.appendChild(f);
+    }
     function dentroMenu(e) { return !!e.closest('nav,aside,[class*=menu],[class*=Menu],[class*=sidebar],[class*=Sidebar],[id*=menu],[id*=Menu]'); }
     function achar(re, menu, ultimo) {
         var l = [].slice.call(document.querySelectorAll('a,button,input[type=button],input[type=submit]')).filter(function (e) {
@@ -467,20 +477,20 @@ async function innFavoritoVarredura() {
         try { sessionStorage.removeItem(K); } catch (e) { }
     }
     mostrar('[Varrer novos] Etapa 1/3: lendo a lista de pedidos...');
-    if (tela() !== 'lista') { fecharCaixa(); alert('[Varrer novos] Etapa 1/3: não reconheci a lista. Abra Pedidos > Finalizados no SmartCompras (a lista) antes de tocar aqui.'); return; }
+    if (tela() !== 'lista') { avisoFinal('[Varrer novos] Etapa 1/3: não reconheci a lista. Abra Pedidos > Finalizados no SmartCompras (a lista) antes de tocar aqui.', true); return; }
     var todos = [].slice.call(document.querySelectorAll('tr.pedidoListagemComprador')).map(function (r) { var n = r.querySelector('.numeroPedido'); return n ? n.textContent.replace(/\D/g, '') : ''; }).filter(Boolean);
-    if (!todos.length) { fecharCaixa(); alert('[Varrer novos] Etapa 1/3: não achei nenhum pedido na lista desta tela. Confira se a lista de Pedidos > Finalizados terminou de carregar e toque de novo.'); return; }
+    if (!todos.length) { avisoFinal('[Varrer novos] Etapa 1/3: não achei nenhum pedido na lista desta tela. Confira se a lista de Pedidos > Finalizados terminou de carregar e toque de novo.', true); return; }
     et = '2/3 (conferindo as cotações com o app)';
     var resp = await consultarApp(todos, mostrar), novos, falha = resp && resp.falha, comparou = !!(resp && resp.ok), nota;
-    fecharCaixa();
     if (comparou) {
         novos = todos.filter(function (p) { return resp.faltam.indexOf(p) >= 0; });
-        if (!novos.length) { alert('[Varrer novos] Tudo em dia: os ' + todos.length + ' pedidos da lista já têm cotação no app' + (resp.ignorados && resp.ignorados.length ? ' (ou foram ignorados)' : '') + '.'); return; }
+        if (!novos.length) { avisoFinal('[Varrer novos] Etapa 2/3 concluída: nada novo.\n\nConferi os ' + todos.length + ' pedidos desta lista com o app: ' + resp.tem.length + ' já têm cotação' + (resp.ignorados && resp.ignorados.length ? ' e ' + resp.ignorados.length + ' foram ignorados por você' : '') + '. Não há pedido novo para importar.'); return; }
+        fecharCaixa();
         nota = 'Comparei com o app: ' + resp.tem.length + ' já têm cotação, ' + novos.length + ' ainda não têm.';
     } else {
+        fecharCaixa();
         var ja = varridos(); novos = todos.filter(function (p) { return ja.indexOf(p) < 0; });
         var motivo = falha === 'bloqueada' ? 'o navegador bloqueou a janelinha do app (permita pop-ups para o SmartCompras: ícone na barra de endereço) e toque de novo para comparar' : falha === 'fechada' ? 'a janelinha do app foi fechada antes de responder' : falha === 'semresposta' ? 'o app não respondeu em 30 s (confira se está logado no app e com internet)' : resp && resp.erro ? 'o app deu erro ao conferir: ' + resp.erro : 'o app abriu mas não conseguiu conferir (entre no app e tente de novo)';
-        if (falha === 'bloqueada') alert('[Varrer novos] Etapa 2/3: ' + motivo + '.\n\nPor agora vou sugerir só os pedidos que este favorito ainda não varreu.');
         nota = 'Etapa 2/3 não concluída: ' + motivo + '. Sugeri só pelos que este favorito ainda não varreu.';
     }
     et = '3/3 (montando a pergunta)';
@@ -488,11 +498,11 @@ async function innFavoritoVarredura() {
     var r = prompt('Varrer quais pedidos? (confirme ou edite a lista)\n\n' + nota + '\nSugeridos (máx. ' + TETO + ' por vez)' + (novos.length > TETO ? '; ficam ' + (novos.length - TETO) + ' para a próxima' : '') + ':', sugeridos.join(', '));
     if (r === null) return;
     var fila = (r.match(/\d+/g) || []).filter(function (p, i, a) { return a.indexOf(p) === i; }).slice(0, 12);
-    if (!fila.length) { alert('Nenhum pedido informado.'); return; }
+    if (!fila.length) { avisoFinal('[Varrer novos] Nenhum pedido informado.'); return; }
     S = { fila: fila.slice(), feitos: {}, atual: null, total: fila.length, ts: Date.now() };
     salvar();
     await rodar();
-    } catch (e) { fecharCaixa(); alert('[Varrer novos] Parou na etapa ' + et + ': ' + (e && e.message ? e.message : e) + '.\n\nToque no favorito de novo. Se repetir, me mande esta mensagem.'); }
+    } catch (e) { avisoFinal('[Varrer novos] Parou na etapa ' + et + ': ' + (e && e.message ? e.message : e) + '.\n\nToque no favorito de novo. Se repetir, me mande esta mensagem.', true); }
 }
 function innCopiarFavorito(id) {
     const campo = document.getElementById(id || 'inn-varredura-celular'); if (!campo) return;
@@ -505,4 +515,4 @@ function innCopiarFavorito(id) {
     const a3 = document.getElementById('inn-varredura-link'); if (a3 && typeof smartHistCodigo === 'function') a3.setAttribute('href', smartHistCodigo(innFavoritoVarredura));
     const c3 = document.getElementById('inn-varredura-celular'); if (c3 && typeof smartHistCodigo === 'function') c3.value = smartHistCodigo(innFavoritoVarredura);
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/76-importar-novos.js'] = '2.96.90';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/76-importar-novos.js'] = '2.96.95';

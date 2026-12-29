@@ -16,15 +16,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.93', nome: 'Botão de recarregar não some ao sair da tela de atualização', status: 'atual', data: '29/12/2026 às 07:10',
+        numero: '2.96.95', nome: 'Varrer novos: resultado numa faixa que fica na tela', status: 'atual', data: '29/12/2026 às 07:50',
         novidades: [
-            'Atualizar pelo zip: quando o GitHub tem versão mais nova que a deste aparelho, um cartão no topo da tela mostra "Atualização disponível" com o botão "Recarregar o app agora". Antes o botão existia só por 30 minutos depois de enviar um zip neste aparelho (e o outro ficava no fim da lista de commits), então sumia ao sair e voltar à tela ou quando a atualização foi feita por outro aparelho.',
-            'A versão nova encontrada fica guardada neste aparelho: ao voltar à tela o botão aparece na hora, antes de o GitHub responder, e some sozinho quando o aparelho já está na versão nova.'
+            'Varrer novos: depois da etapa 2/3 a janelinha do app fecha sozinha (é o normal: ela só confere e responde) e a barra de etapas some. O aviso do resultado ("tudo em dia") era um alert() do navegador, que não aparecia depois que a janelinha fechava. Agora o resultado e qualquer erro aparecem numa faixa fixa no topo, verde (informação) ou vermelha (erro), com o botão Fechar, e ela só some quando você fecha.',
+            'Sem nada novo, a faixa diz "Etapa 2/3 concluída: nada novo" e quantos pedidos foram conferidos, quantos já têm cotação e quantos foram ignorados por você.'
         ],
-        implementado: ['js/73: atzGuardarNova, atzPintarDisponivel, atzRestaurarDisponivel (chamadas ao abrir a tela e ao listar os commits)', 'index.html: cartão #atz-disponivel no topo da tela', 'js/70: teste'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/73-atualizar-zip.js', 'js/74-historico-legado.js'],
-        mudou: ['Cartão "Atualização disponível" com botão de recarregar no topo de Atualizar pelo zip'],
-        testar: ['Com uma versão nova no GitHub e este aparelho numa anterior: abrir Atualizar pelo zip, sair da tela e voltar; o cartão com "Recarregar o app agora" deve aparecer nas duas vezes', 'Depois de recarregar e ficar na versão nova, o cartão não deve aparecer']
+        implementado: ['js/76: avisoFinal (faixa fixa) no lugar do alert nas etapas 1 a 3, no "nada novo", em "nenhum pedido informado" e no erro', 'js/70: teste'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js', 'js/76-importar-novos.js'],
+        mudou: ['O código do favorito Varrer novos mudou: é preciso refazer o favorito'],
+        testar: ['Refaça o favorito Varrer novos com o código novo do cartão em Ajustes > Favoritos do SmartCompras', 'Em Pedidos > Finalizados, sem pedido novo: deve ficar uma faixa verde "nada novo" até você tocar em Fechar', 'Com pedido novo: a pergunta com os pedidos aparece como antes']
     },
 ];
 
@@ -35,12 +35,12 @@ const HISTORICO_FASES = [
 const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
-    'js/76-importar-novos.js': '2.96.90',
-    'index.html': '2.96.93',
-    'style.css': '2.96.93',
-    'js/14-historico-mudancas.js': '2.96.93',
+    'js/76-importar-novos.js': '2.96.95',
+    'index.html': '2.96.95',
+    'style.css': '2.96.95',
+    'js/14-historico-mudancas.js': '2.96.95',
     'js/23-conferencia-automatica.js': '2.96.78',
-    'js/70-testes-automaticos.js': '2.96.93',
+    'js/70-testes-automaticos.js': '2.96.95',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.93',
     'js/10-entrada-nf-xml.js': '2.96.87',
@@ -119,8 +119,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.91',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.90',
-    'sw.js': '2.96.93',
-    'js/74-historico-legado.js': '2.96.93',
+    'sw.js': '2.96.95',
+    'js/74-historico-legado.js': '2.96.95',
 };
 
 // ===================================================================
@@ -650,4 +650,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.93';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.95';
