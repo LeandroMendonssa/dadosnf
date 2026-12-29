@@ -4,6 +4,19 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.97', nome: 'Pendência relatada baixa sozinha por item e Excluir passa a excluir', status: 'concluida', data: '29/12/2026 às 11:19',
+        novidades: [
+            'Pendência relatada que já foi resolvida agora baixa sozinha: para cada produto de um cartão pendente (não faturado, quantidade diferente, valor diferente), se o cálculo atual (cotação × NF × ERP) já não mostra diferença e há NF ou ERP lançado, o produto é baixado com rastro no histórico ("Baixada automaticamente: a diferença não aparece mais no cálculo atual"). Quando todos os produtos do cartão baixam, o cartão vira Resolvida. Antes só o "não faturado" baixava e olhando o cartão inteiro.',
+            'Cartão em lote com produtos ainda abertos continua pendente, mas o produto que já foi resolvido deixa de mostrar o selo "Pendência relatada" nos Produtos e na Central.',
+            'Auditoria > Excluir: ocorrência que só tinha auditoria gravada (sem diferença calculada, como a bobina da SOMA) só mostrava o aviso e continuava na lista. Agora é excluída de verdade (e dá para restaurar em Excluídas).',
+            'Roda sozinho ao abrir a Central/pedido e quando chegam dados novos; só usa dados já carregados e só depois de sincronizar com o servidor (nenhuma leitura nova).'
+        ],
+        implementado: ['js/11: baixarPendenciasPorItem, material do cartão em lote guardado na ligação item↔auditoria, estado "nenhuma" para item excluído', 'js/39: Excluir vale sem divergência calculada', 'js/70: teste'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/39-central-auditoria.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Cartões de pendência relatada podem passar a Resolvida sozinhos quando a diferença some do cálculo'],
+        testar: ['Abra o pedido 1776: escopolamina (20/20/20) e metoclopramida devem sair de "Pendência relatada" e o cartão virar Resolvido com a nota "Baixada automaticamente" no histórico', 'Insulina NPH e avental do 1776 (já chegaram): devem baixar', 'Agulha 22 do 1764: o selo nos Produtos acompanha o estado real', 'Auditoria > Excluir na bobina da SOMA: o cartão sai da lista e aparece em Excluídas']
+    },
+    {
         numero: '2.96.96', nome: 'Varrer novos: sem prompt/alert e janelinha que avisa quando perde a ligação', status: 'concluida', data: '29/12/2026 às 11:17',
         novidades: [
             'Varrer novos: quando a janelinha do app fechava sem a resposta chegar, a pergunta "Varrer quais pedidos?" era um prompt() do navegador, que não aparecia (por isso tudo sumia em silêncio). Agora a pergunta é um painel fixo no topo, com campo, Varrer e Cancelar.',
@@ -5077,4 +5090,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.97';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.98';

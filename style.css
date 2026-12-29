@@ -1497,12 +1497,12 @@ body[data-transition="ios"][data-aba-efeito="empurrar"] .saindo.t-troca.dir-neg 
 .ctl-vl .xml-item-badge{font-size:var(--fs-min);text-transform:none;letter-spacing:0;padding:7px 12px;border-radius:var(--r-md);max-width:60%}
 
 /* ===== 2.9.7: alvo com destaque (estilo "achar na página") e elementos tocáveis que levam ao lugar certo ===== */
-.alvo-destaque{animation:alvoDestaque 2.6s ease-out;scroll-margin-top:calc(var(--header-h,60px) + 24px)}
+.alvo-destaque{animation:alvoDestaque 4.2s ease-out;scroll-margin-top:calc(var(--header-h,60px) + 24px)}
 /* 2.10.5: destaque suave, só DENTRO do cartão: um tom de amarelo que dissolve de volta ao normal (sem brilho em volta) */
 @keyframes alvoDestaque{
-  0%{box-shadow:inset 0 0 0 100vmax rgba(255,204,0,.26),inset 0 0 0 1px rgba(255,204,0,.6)}
-  45%{box-shadow:inset 0 0 0 100vmax rgba(255,204,0,.16),inset 0 0 0 1px rgba(255,204,0,.35)}
-  100%{box-shadow:inset 0 0 0 100vmax rgba(255,204,0,0),inset 0 0 0 1px rgba(255,204,0,0)}
+  0%{outline:3px solid rgba(255,170,0,.95);outline-offset:2px;box-shadow:inset 0 0 0 100vmax rgba(255,204,0,.26),0 0 0 6px rgba(255,204,0,.35)}
+  60%{outline:3px solid rgba(255,170,0,.8);outline-offset:2px;box-shadow:inset 0 0 0 100vmax rgba(255,204,0,.16),0 0 0 4px rgba(255,204,0,.2)}
+  100%{outline:3px solid rgba(255,170,0,0);outline-offset:2px;box-shadow:inset 0 0 0 100vmax rgba(255,204,0,0),0 0 0 0 rgba(255,204,0,0)}
 }
 @media (prefers-reduced-motion:reduce){.alvo-destaque{animation-duration:1.2s}}
 .ctl-link{cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -1937,7 +1937,7 @@ body.keyboard-open .dock-selecao{opacity:0;pointer-events:none}
 .uso-lin i{position:absolute;left:0;bottom:0;height:2px;background:var(--accent-color);opacity:.5}
 
 /* 2.20.8 — versão do CSS (lida por js/43 para avisar se o arquivo ficou antigo) e aviso de arquivos desatualizados */
-:root { --css-versao: '2.96.97'; }
+:root { --css-versao: '2.96.98'; }
 #aviso-arquivos{position:fixed;left:var(--space-4);right:var(--space-4);top:calc(env(safe-area-inset-top,0px) + var(--space-3));z-index:10003;display:flex;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-4);border-radius:var(--r-lg);background:var(--bg-secondary);border:1.5px solid var(--danger);box-shadow:var(--shadow-lg);color:var(--text-dark)}
 #aviso-arquivos div{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--space-1);font-size:var(--fs-aux);text-align:left;overflow-wrap:anywhere}
 #aviso-arquivos b{color:var(--danger);font-size:var(--fs-md)}

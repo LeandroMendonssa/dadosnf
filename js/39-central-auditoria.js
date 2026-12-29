@@ -90,7 +90,11 @@ function seloAud(estado, o) {
     const qtd = o ? o.divs.filter(d => !d.aplicado).length : 0;
     return seloEstadoOcorrencia(estado, qtd, o ? o.naoChegou : false);
 }
-function audAlternarAberto(chave) { if (audAbertos.has(chave)) audAbertos.delete(chave); else audAbertos.add(chave); renderCentralAuditoria(); }
+function audAlternarAberto(chave) {
+    const abriu = !audAbertos.has(chave); if (abriu) audAbertos.add(chave); else audAbertos.delete(chave); renderCentralAuditoria();
+    // 2.96.98: ao abrir, rola até o cartão e destaca (antes ficava sem sinal nenhum)
+    if (abriu && typeof destacarAlvo === 'function') destacarAlvo(() => [...document.querySelectorAll('#auditoria-central-conteudo .aud-card')].find(c => c.dataset.chave === chave) || null);
+}
 function audFiltrar(f) { audFiltro = f; audLimite = 40; renderCentralAuditoria(); }
 function audMais() { audLimite += 40; renderCentralAuditoria(); }
 function audBuscar(v) { audBusca = v || ''; audLimite = 40; renderCentralAuditoria(); const el = document.getElementById('aud-busca'); if (el) { el.focus(); const n = el.value.length; try { el.setSelectionRange(n, n); } catch (e) { } } }
@@ -138,7 +142,7 @@ function renderCentralAuditoria() {
         else acoes.push(`<button type="button" class="central-status-toggle is-danger" onclick="descartarOcorrenciaItem('${p}','${c}')">Excluir</button>`);
         const sugHTML = sug ? `<div class="aud-sug"><b>Parece só diferença de unidade.</b> Quantidade e valor mudaram em proporção inversa e o total fecha. Se ${sug.par === 'nf_erp' ? '1 un. do ERP' : '1 un. da NF'} = ${textoFatorUnidade(sug.fator)} ${sug.par === 'nf_erp' ? 'da NF' : 'da cotação'}, não há divergência real.
             <div class="xml-item-acao"><button type="button" class="central-status-toggle" onclick="audAplicarFator('${p}','${c}','${sug.par}',${sug.fator})">Aplicar fator ${textoFatorUnidade(sug.fator)}</button></div></div>` : '';
-        const aplicadaHTML = aplicada ? `<div class="aud-sug ok"><b>Fator ${textoFatorUnidade(aplicada.fator)} aplicado.</b> Vale para este produto nas próximas NFs.
+        const aplicadaHTML = aplicada && aplicada.auto ? `<div class="aud-sug ok"><b>Só diferença de embalagem/unidade (${textoFatorUnidade(aplicada.fator)}).</b> Quantidade equivalente e valor total igual: resolvida automaticamente.</div>` : aplicada ? `<div class="aud-sug ok"><b>Fator ${textoFatorUnidade(aplicada.fator)} aplicado.</b> Vale para este produto nas próximas NFs.
             <div class="xml-item-acao"><button type="button" class="central-status-toggle" onclick="audAplicarFator('${p}','${c}','${aplicada.par}',null)">Desfazer fator</button></div></div>` : '';
         const detalhe = aberto ? `<div class="aud-detalhe">
             ${sugHTML}${aplicadaHTML}
@@ -149,7 +153,7 @@ function renderCentralAuditoria() {
             <div class="xml-item-acao"><button type="button" class="central-status-toggle" onclick="abrirCentralPedido('${p}'); switchToScreen('screen-central-pedido','Central do pedido')">Abrir o pedido</button>
             ${o.estado === 'detectada' && o.divs.some(d => !d.aplicado && d.tipo !== 'unidade_diferente') ? `<button type="button" class="central-status-toggle" onclick="registrarDivergenciaDaComparacao('${p}','${c}')">Gerar texto da auditoria</button>` : ''}</div>
         </div>` : '';
-        return `<div class="ctl-card aud-card">
+        return `<div class="ctl-card aud-card" data-chave="${escRel(chave)}">
             <div class="ctl-top"><div class="ctl-nm"><b>${escRel(o.nome)}</b><small>${escRel(o.fornecedor || 'Fornecedor')} · pedido ${p}${o.nfs.length ? ' · NF ' + escRel(o.nfs.join(', ')) : ''}</small></div>${seloAud(o.estado, o)}</div>
             <div class="aud-txt">${o.divs.length ? o.divs.map(d => '• ' + escRel(textoDivergenciaNatural(d))).join('<br>') : '• ' + escRel(textoSemEvidenciaAud(o) || 'Ocorrência sem divergência calculada no momento.')}</div>
             <div class="xml-item-acao">${acoes.join('')}<button type="button" class="central-status-toggle" onclick="audAlternarAberto('${escRel(chave)}')">${aberto ? 'Fechar' : 'Abrir'}</button></div>
@@ -219,4 +223,4 @@ async function exportarDivergenciasPedido(pedido) {
 });
 
 // leandromendonssa
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/39-central-auditoria.js'] = '2.96.97';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/39-central-auditoria.js'] = '2.96.98';

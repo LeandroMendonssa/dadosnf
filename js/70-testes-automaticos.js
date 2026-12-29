@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.78', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.97', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.98', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2046,6 +2046,17 @@ teste('Importar novos', 'pacote com vários pedidos entra pedido por pedido; um 
     } finally { innPedidos = salvo; }
 });
 
+// ---- 2.96.98: calibre diferente não é o mesmo produto; conversão de embalagem equivalente não é ocorrência; destaque visível
+teste('Central do pedido', 'SONDA Nº14 ≠ Nº12; unidade equivalente entra resolvida; destaque com contorno', async () => {
+    _ok(!nomesProdutoCombinam('SONDA DE ASPIRAÇÃO Nº 14', 'SONDA DE ASPIRAÇÃO Nº 12'), 'calibres diferentes não combinam');
+    _ok(nomesProdutoCombinam('SONDA DE ASPIRAÇÃO Nº 12', 'SONDA DE ASPIRAÇÃO Nº 12 LONGA'), 'mesmo calibre com nome mais longo combina');
+    _ok(nomesProdutoCombinam('NIMESULIDA 100MG', 'NIMESULIDA 100MG COMP'), 'nome truncado continua combinando');
+    const c = await (await fetch('js/11-central-pedido.js')).text();
+    _ok(/aplicado: true, auto: true/.test(c) && /const auto = !!razaoLimpa\(razaoQ\)/.test(c), 'conversão limpa entra aplicada');
+    const css = await (await fetch('style.css')).text();
+    _ok(/@keyframes alvoDestaque\{\s*0%\{outline:/.test(css), 'destaque com contorno');
+});
+
 // ---- 2.96.97: pendência relatada baixa por item quando a diferença some do cálculo
 teste('Central do pedido', 'material baixado dentro de cartão em lote não segura o selo de relatada; Excluir vale para ocorrência só com auditoria', async () => {
     const aberta = { d: { status: 'pendente', tipo: 'quantidade_diferente' } };
@@ -2590,4 +2601,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.97';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.98';

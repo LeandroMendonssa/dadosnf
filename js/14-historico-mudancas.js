@@ -16,17 +16,17 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.97', nome: 'Pendência relatada baixa sozinha por item e Excluir passa a excluir', status: 'atual', data: '29/12/2026 às 11:19',
+        numero: '2.96.98', nome: 'Conversão de embalagem não é ocorrência, calibre não se mistura e o destaque aparece', status: 'atual', data: '29/12/2026 às 16:15',
         novidades: [
-            'Pendência relatada que já foi resolvida agora baixa sozinha: para cada produto de um cartão pendente (não faturado, quantidade diferente, valor diferente), se o cálculo atual (cotação × NF × ERP) já não mostra diferença e há NF ou ERP lançado, o produto é baixado com rastro no histórico ("Baixada automaticamente: a diferença não aparece mais no cálculo atual"). Quando todos os produtos do cartão baixam, o cartão vira Resolvida. Antes só o "não faturado" baixava e olhando o cartão inteiro.',
-            'Cartão em lote com produtos ainda abertos continua pendente, mas o produto que já foi resolvido deixa de mostrar o selo "Pendência relatada" nos Produtos e na Central.',
-            'Auditoria > Excluir: ocorrência que só tinha auditoria gravada (sem diferença calculada, como a bobina da SOMA) só mostrava o aviso e continuava na lista. Agora é excluída de verdade (e dá para restaurar em Excluídas).',
-            'Roda sozinho ao abrir a Central/pedido e quando chegam dados novos; só usa dados já carregados e só depois de sincronizar com o servidor (nenhuma leitura nova).'
+            'Quantidade equivalente com valor total igual (6 caixas c/16 × 96 un., gotas/ml/UI entre NF e ERP) deixa de aparecer como ocorrência sem relato: quando a razão é inteira e o total fecha, o app a trata como só diferença de embalagem, já resolvida (automática), e a entrega conta como completa.',
+            'Sonda de aspiração Nº14 × Nº12: nomes com as mesmas primeiras palavras eram tratados como o mesmo produto. Agora, se os números (calibre, nº, concentração) são de coisas diferentes, não combinam. Isso vale para ligar auditoria ao item, baixar pendência e comparar produtos.',
+            'Ao tocar num item da Central, o pedido agora destaca o produto com contorno amarelo bem visível por mais tempo (o brilho antigo ficava escondido atrás do fundo do cartão).',
+            'Auditoria: ao tocar em Abrir num cartão, a tela rola até ele e o destaca.'
         ],
-        implementado: ['js/11: baixarPendenciasPorItem, material do cartão em lote guardado na ligação item↔auditoria, estado "nenhuma" para item excluído', 'js/39: Excluir vale sem divergência calculada', 'js/70: teste'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/39-central-auditoria.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Cartões de pendência relatada podem passar a Resolvida sozinhos quando a diferença some do cálculo'],
-        testar: ['Abra o pedido 1776: escopolamina (20/20/20) e metoclopramida devem sair de "Pendência relatada" e o cartão virar Resolvido com a nota "Baixada automaticamente" no histórico', 'Insulina NPH e avental do 1776 (já chegaram): devem baixar', 'Agulha 22 do 1764: o selo nos Produtos acompanha o estado real', 'Auditoria > Excluir na bobina da SOMA: o cartão sai da lista e aparece em Excluídas']
+        implementado: ['js/11: nomesProdutoCombinam confere números; unidade_diferente automática; cobertura completa', 'js/39: destaque ao abrir cartão e texto da conversão automática', 'js/30: duração do destaque', 'style.css: alvoDestaque com contorno', 'js/70: teste'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/30-navegacao.js', 'js/39-central-auditoria.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Ocorrências de conversão equivalente deixam de aparecer; nomes com calibre diferente deixam de combinar'],
+        testar: ['Pedido 1763 (pacotes teste 3M Rioclarense) e 1770 (haloperidol, levomepromazina) e insulina FUTURA 1776: não devem mais aparecer em Ocorrências sem relato', 'Toque num item da Central: o produto no pedido fica com contorno amarelo', 'Auditoria > Abrir num cartão: rola e destaca', 'Sonda de aspiração Nº14 e Nº12 do 1764: cada auditoria fica no seu calibre (auditoria já gravada com o calibre errado precisa ser refeita)']
     },
 ];
 
@@ -38,15 +38,15 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.96',
-    'index.html': '2.96.97',
-    'style.css': '2.96.97',
-    'js/14-historico-mudancas.js': '2.96.97',
+    'index.html': '2.96.98',
+    'style.css': '2.96.98',
+    'js/14-historico-mudancas.js': '2.96.98',
     'js/23-conferencia-automatica.js': '2.96.78',
-    'js/70-testes-automaticos.js': '2.96.97',
+    'js/70-testes-automaticos.js': '2.96.98',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.93',
     'js/10-entrada-nf-xml.js': '2.96.87',
-    'js/11-central-pedido.js': '2.96.97',
+    'js/11-central-pedido.js': '2.96.98',
     'js/33-verificacoes-entrada.js': '2.96.41',
     'js/47-resumo-pendencias.js': '2.96.92',
     'js/48-inicio-lote.js': '2.96.51',
@@ -74,7 +74,7 @@ const HISTORICO_ARQUIVOS = {
     'importar.html': '2.96.67',
     'js/79-cotacao-leve.js': '2.96.67',
     'js/09-anotacoes.js': '2.96.92',
-    'js/30-navegacao.js': '2.88.0',
+    'js/30-navegacao.js': '2.96.98',
     'js/77-assistente-associacoes.js': '2.96.91',
     'js/17-historico-controle-nfs.js': '2.96.92',
     'js/20-editor-nf.js': '2.96.86',
@@ -85,7 +85,7 @@ const HISTORICO_ARQUIVOS = {
     'js/67-saude-cadastros.js': '2.96.92',
     'js/65-notas-pendentes.js': '2.96.92',
     'js/08-fornecedores-logo.js': '2.96.92',
-    'js/39-central-auditoria.js': '2.96.97',
+    'js/39-central-auditoria.js': '2.96.98',
     'js/71-divergencias-cards.js': '2.96.91',
     'js/06-exportar-pdf.js': '2.96.72',
     'js/28-transicoes-ios.js': '2.96.26',
@@ -121,8 +121,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.91',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.90',
-    'sw.js': '2.96.97',
-    'js/74-historico-legado.js': '2.96.97',
+    'sw.js': '2.96.98',
+    'js/74-historico-legado.js': '2.96.98',
 };
 
 // ===================================================================
@@ -652,4 +652,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.97';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.98';

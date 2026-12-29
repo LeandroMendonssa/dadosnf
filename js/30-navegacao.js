@@ -99,7 +99,7 @@ function destacarAlvo(buscar, opts) {
             const rolar = () => { try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { el.scrollIntoView(); } };
             rolar(); setTimeout(rolar, 400); // de novo depois que as seções terminam de abrir
             el.classList.remove('alvo-destaque'); void el.offsetWidth; el.classList.add('alvo-destaque');
-            setTimeout(() => el.classList.remove('alvo-destaque'), 3000);
+            setTimeout(() => el.classList.remove('alvo-destaque'), 4600);   // 2.96.98: destaque mais longo e com contorno (o brilho interno ficava escondido atrás dos fundos do cartão)
         } else if (++n >= o.tentativas) clearInterval(t);
     }, o.intervalo);
 }
@@ -239,5 +239,5 @@ function irParaPendenciaControle(chave, tipo) {
     if (document.body) aplicar(); else document.addEventListener('DOMContentLoaded', aplicar);
     if (mq.addEventListener) mq.addEventListener('change', aplicar); else if (mq.addListener) mq.addListener(aplicar);
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/30-navegacao.js'] = '2.88.0';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/30-navegacao.js'] = '2.96.98';
 // leandromendonssa

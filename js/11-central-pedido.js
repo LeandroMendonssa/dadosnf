@@ -639,7 +639,12 @@ function nomesProdutoCombinam(a, b) {
     if (!ta.length || !tb.length) return false;
     if (ta.join(' ') === tb.join(' ')) return true;
     const k = Math.min(3, ta.length, tb.length);
-    return k >= 2 && ta.slice(0, k).join(' ') === tb.slice(0, k).join(' ');
+    if (!(k >= 2 && ta.slice(0, k).join(' ') === tb.slice(0, k).join(' '))) return false;
+    // 2.96.98: as primeiras palavras iguais não bastam quando os números (calibre, nº, concentração) são de coisas diferentes:
+    // SONDA DE ASPIRAÇÃO Nº 14 × Nº 12 eram tratadas como o mesmo produto. Só combina se os números de um nome cabem no do outro.
+    const na = new Set(ta.filter(t => /\d/.test(t))), nb = new Set(tb.filter(t => /\d/.test(t)));
+    const cabe = (x, y) => [...x].every(t => y.has(t));
+    return cabe(na, nb) || cabe(nb, na);
 }
 // Divergências de auditoria do pedido que são deste item (mesmo fornecedor + nome de produto que combina).
 function divergenciasAuditoriaDoItem(pedido, item) {
@@ -974,7 +979,10 @@ function _compararFontesPedidoCalc(pedido, opcoes) {
                 const fSug = razaoLimpa(razaoQ) || ((razaoQ > 0 && Number.isFinite(razaoQ) && Math.max(razaoQ, 1 / razaoQ) >= 2) ? Math.round(razaoQ * 10000) / 10000 : null);
                 if (fSug && Number.isFinite(totalCot) && Math.abs(totalCot - totalNfItens) <= Math.max(0.5, totalCot * 0.005)) {
                     divergencias.splice(Math.max(idxQ, idxV), 1); divergencias.splice(Math.min(idxQ, idxV), 1);
-                    divergencias.push({ tipo: 'unidade_diferente', par: 'cotacao_nf', nome, fator: fSug, quantidadeCotada: qCot, quantidadeFaturada, valorCotado: pCot, valorFaturado: valorUnitarioFaturado, totalCotado: totalCot, totalNf: totalNfItens, nfs: nfsQueFaturaram });
+                    // 2.96.98: razão inteira e total igual = só a embalagem (6 caixas c/16 × 96 un.): não é ocorrência, entra já como "aplicada" (automática) e a entrega conta como completa
+                    const auto = !!razaoLimpa(razaoQ);
+                    divergencias.push({ tipo: 'unidade_diferente', par: 'cotacao_nf', ...(auto ? { aplicado: true, auto: true } : {}), nome, fator: fSug, quantidadeCotada: qCot, quantidadeFaturada, valorCotado: pCot, valorFaturado: valorUnitarioFaturado, totalCotado: totalCot, totalNf: totalNfItens, nfs: nfsQueFaturaram });
+                    if (auto) { cobertura = 'nf_completa'; quantidadeEntregue = qCot; }
                 }
             }
             const idxQe = divergencias.findIndex(d => d.tipo === 'quantidade_nf_erp'), idxVe = divergencias.findIndex(d => d.tipo === 'valor_nf_erp');
@@ -983,7 +991,7 @@ function _compararFontesPedidoCalc(pedido, opcoes) {
                 const fSugE = razaoLimpa(razaoE) || ((razaoE > 0 && Number.isFinite(razaoE) && Math.max(razaoE, 1 / razaoE) >= 2) ? Math.round(razaoE * 10000) / 10000 : null);   // 2.96.73: idem, NF × ERP
                 if (fSugE && Math.abs(dv.valorTotalNf - dv.valorTotalErp) <= Math.max(0.5, dv.valorTotalNf * 0.005)) {
                     divergencias.splice(Math.max(idxQe, idxVe), 1); divergencias.splice(Math.min(idxQe, idxVe), 1);
-                    divergencias.push({ tipo: 'unidade_diferente', par: 'nf_erp', nome, fator: fSugE, quantidadeFaturada, quantidadeLancada, valorUnitarioNf: dv.valorUnitarioNf, valorUnitarioErp: dv.valorUnitarioErp, totalNf: dv.valorTotalNf, totalErp: dv.valorTotalErp, nfs: nfsQueFaturaram });
+                    divergencias.push({ tipo: 'unidade_diferente', par: 'nf_erp', ...(razaoLimpa(razaoE) ? { aplicado: true, auto: true } : {}), nome, fator: fSugE, quantidadeFaturada, quantidadeLancada, valorUnitarioNf: dv.valorUnitarioNf, valorUnitarioErp: dv.valorUnitarioErp, totalNf: dv.valorTotalNf, totalErp: dv.valorTotalErp, nfs: nfsQueFaturaram });
                 }
             }
             // fator já aplicado: fica o registro (resolvido), com o que foi usado
@@ -2248,4 +2256,4 @@ function marcarFalsoPositivoUnidade(codigoSpData) {
     if (!produto.ignorarDivergenciaUnidade) alternarIgnorarDivergenciaProdutoSpData(codigoSpData);
 }
 function multiPedidoAtivo() { return pedidosAdicionaisXml.length > 0; }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.97';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.98';
