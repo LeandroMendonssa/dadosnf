@@ -4,6 +4,19 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.98', nome: 'Conversão de embalagem não é ocorrência, calibre não se mistura e o destaque aparece', status: 'concluida', data: '29/12/2026 às 16:15',
+        novidades: [
+            'Quantidade equivalente com valor total igual (6 caixas c/16 × 96 un., gotas/ml/UI entre NF e ERP) deixa de aparecer como ocorrência sem relato: quando a razão é inteira e o total fecha, o app a trata como só diferença de embalagem, já resolvida (automática), e a entrega conta como completa.',
+            'Sonda de aspiração Nº14 × Nº12: nomes com as mesmas primeiras palavras eram tratados como o mesmo produto. Agora, se os números (calibre, nº, concentração) são de coisas diferentes, não combinam. Isso vale para ligar auditoria ao item, baixar pendência e comparar produtos.',
+            'Ao tocar num item da Central, o pedido agora destaca o produto com contorno amarelo bem visível por mais tempo (o brilho antigo ficava escondido atrás do fundo do cartão).',
+            'Auditoria: ao tocar em Abrir num cartão, a tela rola até ele e o destaca.'
+        ],
+        implementado: ['js/11: nomesProdutoCombinam confere números; unidade_diferente automática; cobertura completa', 'js/39: destaque ao abrir cartão e texto da conversão automática', 'js/30: duração do destaque', 'style.css: alvoDestaque com contorno', 'js/70: teste'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/30-navegacao.js', 'js/39-central-auditoria.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Ocorrências de conversão equivalente deixam de aparecer; nomes com calibre diferente deixam de combinar'],
+        testar: ['Pedido 1763 (pacotes teste 3M Rioclarense) e 1770 (haloperidol, levomepromazina) e insulina FUTURA 1776: não devem mais aparecer em Ocorrências sem relato', 'Toque num item da Central: o produto no pedido fica com contorno amarelo', 'Auditoria > Abrir num cartão: rola e destaca', 'Sonda de aspiração Nº14 e Nº12 do 1764: cada auditoria fica no seu calibre (auditoria já gravada com o calibre errado precisa ser refeita)']
+    },
+    {
         numero: '2.96.97', nome: 'Pendência relatada baixa sozinha por item e Excluir passa a excluir', status: 'concluida', data: '29/12/2026 às 11:19',
         novidades: [
             'Pendência relatada que já foi resolvida agora baixa sozinha: para cada produto de um cartão pendente (não faturado, quantidade diferente, valor diferente), se o cálculo atual (cotação × NF × ERP) já não mostra diferença e há NF ou ERP lançado, o produto é baixado com rastro no histórico ("Baixada automaticamente: a diferença não aparece mais no cálculo atual"). Quando todos os produtos do cartão baixam, o cartão vira Resolvida. Antes só o "não faturado" baixava e olhando o cartão inteiro.',
@@ -5090,4 +5103,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.98';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.99';

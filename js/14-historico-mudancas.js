@@ -16,17 +16,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.98', nome: 'Conversão de embalagem não é ocorrência, calibre não se mistura e o destaque aparece', status: 'atual', data: '29/12/2026 às 16:15',
+        numero: '2.96.99', nome: 'Central: só o item que ficou para trás e listas sem corte', status: 'atual', data: '29/12/2026 às 16:18',
         novidades: [
-            'Quantidade equivalente com valor total igual (6 caixas c/16 × 96 un., gotas/ml/UI entre NF e ERP) deixa de aparecer como ocorrência sem relato: quando a razão é inteira e o total fecha, o app a trata como só diferença de embalagem, já resolvida (automática), e a entrega conta como completa.',
-            'Sonda de aspiração Nº14 × Nº12: nomes com as mesmas primeiras palavras eram tratados como o mesmo produto. Agora, se os números (calibre, nº, concentração) são de coisas diferentes, não combinam. Isso vale para ligar auditoria ao item, baixar pendência e comparar produtos.',
-            'Ao tocar num item da Central, o pedido agora destaca o produto com contorno amarelo bem visível por mais tempo (o brilho antigo ficava escondido atrás do fundo do cartão).',
-            'Auditoria: ao tocar em Abrir num cartão, a tela rola até ele e o destaca.'
+            'Itens cotados e não faturados: deixa de listar pedidos inteiros que ainda não chegaram. O item só avisa quando o resto do mesmo fornecedor já veio (NF ou ERP) e ele ficou para trás.',
+            'Pendências relatadas (e as demais listas da Central) mostram todos os itens, sem o corte em 12 e o "…e mais N".'
         ],
-        implementado: ['js/11: nomesProdutoCombinam confere números; unidade_diferente automática; cobertura completa', 'js/39: destaque ao abrir cartão e texto da conversão automática', 'js/30: duração do destaque', 'style.css: alvoDestaque com contorno', 'js/70: teste'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/30-navegacao.js', 'js/39-central-auditoria.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Ocorrências de conversão equivalente deixam de aparecer; nomes com calibre diferente deixam de combinar'],
-        testar: ['Pedido 1763 (pacotes teste 3M Rioclarense) e 1770 (haloperidol, levomepromazina) e insulina FUTURA 1776: não devem mais aparecer em Ocorrências sem relato', 'Toque num item da Central: o produto no pedido fica com contorno amarelo', 'Auditoria > Abrir num cartão: rola e destaca', 'Sonda de aspiração Nº14 e Nº12 do 1764: cada auditoria fica no seu calibre (auditoria já gravada com o calibre errado precisa ser refeita)']
+        implementado: ['js/34: restoVeio no aviso de não faturado; lista sem slice(0,12)', 'js/70: teste'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/34-atencao.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['O aviso "Itens cotados e não faturados" fica mais enxuto; as listas da Central mostram tudo'],
+        testar: ['Central: "Itens cotados e não faturados" não deve trazer pedido inteiro ainda não entregue, só item deixado para trás', 'Central > Pendências relatadas > Ver itens: aparecem todas, sem "…e mais N"']
     },
 ];
 
@@ -38,11 +36,11 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.96',
-    'index.html': '2.96.98',
-    'style.css': '2.96.98',
-    'js/14-historico-mudancas.js': '2.96.98',
+    'index.html': '2.96.99',
+    'style.css': '2.96.99',
+    'js/14-historico-mudancas.js': '2.96.99',
     'js/23-conferencia-automatica.js': '2.96.78',
-    'js/70-testes-automaticos.js': '2.96.98',
+    'js/70-testes-automaticos.js': '2.96.99',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.93',
     'js/10-entrada-nf-xml.js': '2.96.87',
@@ -90,7 +88,7 @@ const HISTORICO_ARQUIVOS = {
     'js/06-exportar-pdf.js': '2.96.72',
     'js/28-transicoes-ios.js': '2.96.26',
     'js/69-unir-fornecedores.js': '2.73.30',
-    'js/34-atencao.js': '2.96.91',
+    'js/34-atencao.js': '2.96.99',
     'js/68-conflito-edicao.js': '2.73.22',
     'js/66-logos-fornecedores.js': '2.73.16',
     'js/36-visao-nf.js': '2.96.78',
@@ -121,8 +119,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.91',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.90',
-    'sw.js': '2.96.98',
-    'js/74-historico-legado.js': '2.96.98',
+    'sw.js': '2.96.99',
+    'js/74-historico-legado.js': '2.96.99',
 };
 
 // ===================================================================
@@ -652,4 +650,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.98';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.99';

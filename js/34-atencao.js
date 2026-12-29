@@ -65,7 +65,9 @@ function _itensDeAtencaoCalc() {
         if (abertas.length) semRelato.push({ c, abertas });
         // 2.96.91: item cotado e não faturado avisa SEMPRE (antes só quando o fornecedor já tinha dado entrada de outra NF e o escopo da NF o previa: a luva da SOMA, pedido 1764, passou batido). Respeita o que você marcou: "Já chegou" do fornecedor, item relatado/resolvido/descartado.
         const semEvidencia = x => !x.temNf && !x.temErp && !x.descartado && !x.relatadoManual && !x.resolvido && !(x.divergencias || []).length && !(c.chegadasPorFornecedor || {})[normalizarCnpj(x.cnpjFornecedor)];
-        const nc = comp.filter(x => (x.estado === 'detectada' && x.soNaoChegou) || semEvidencia(x));
+        // 2.96.99: pedido que ainda nem chegou não entra: o item só avisa quando o RESTO do mesmo fornecedor já veio (NF ou ERP) e ele ficou para trás
+        const restoVeio = x => comp.some(y => y !== x && normalizarCnpj(y.cnpjFornecedor) === normalizarCnpj(x.cnpjFornecedor) && (y.temNf || y.temErp));
+        const nc = comp.filter(x => (x.estado === 'detectada' && x.soNaoChegou) || (semEvidencia(x) && restoVeio(x)));
         if (nc.length) naoChegou.push({ c, nc });
     });
     // 2.96.91: idade da ocorrência sem relato = há quantos dias chegou a NF mais antiga do pedido (daquele fornecedor)
@@ -256,7 +258,7 @@ function _renderAtencaoBase() {
                 <div class="ctl-top" onclick="toggleGrupoAtencao('${g.id}')" style="cursor:pointer"><div class="ctl-nm"><b>${escRel(g.titulo)}</b><small>${escRel((typeof LING !== 'undefined') ? LING.t(g.dica) : g.dica)}</small></div>
                     <span class="ctl-st ${cls}">${g.linhas.length}</span></div>
                 <div class="ctl-inf"><span class="ctl-st ${cls}" style="font-size:11px;padding:3px 9px">${rot}</span> <a class="ctl-pend-link" onclick="toggleGrupoAtencao('${g.id}')">${aberto ? 'Fechar' : 'Ver itens'}</a></div>
-                ${aberto ? g.linhas.slice(0, 12).map(l => `<div class="retro-linha atn-linha" onclick="${l.fn}" style="cursor:pointer"><span>${escRel(l.t)}<br><small>${escRel(l.s)}</small></span>${l.conf ? `<button type="button" class="atn-conf" title="Confirmar o pedido ${escRel(l.conf.pedido)}" onclick="event.stopPropagation();confirmarSugeridoCentral('${escRel(l.conf.erp)}','${escRel(l.conf.pedido)}')">Confirmar</button>` : ''}${l.ign ? `<button type="button" class="atn-ign" title="Parar de avisar" onclick="event.stopPropagation();pedirIgnorarAtencao('${escRel(l.ign)}','${escRel(String(l.t).replace(/'/g, ''))}')">✕</button>` : ''}<span class="atn-seta">›</span></div>`).join('') + (g.linhas.length > 12 ? `<div class="xml-item-meta" style="margin-top:6px">…e mais ${g.linhas.length - 12}.</div>` : '') : ''}
+                ${aberto ? g.linhas.map(l => `<div class="retro-linha atn-linha" onclick="${l.fn}" style="cursor:pointer"><span>${escRel(l.t)}<br><small>${escRel(l.s)}</small></span>${l.conf ? `<button type="button" class="atn-conf" title="Confirmar o pedido ${escRel(l.conf.pedido)}" onclick="event.stopPropagation();confirmarSugeridoCentral('${escRel(l.conf.erp)}','${escRel(l.conf.pedido)}')">Confirmar</button>` : ''}${l.ign ? `<button type="button" class="atn-ign" title="Parar de avisar" onclick="event.stopPropagation();pedirIgnorarAtencao('${escRel(l.ign)}','${escRel(String(l.t).replace(/'/g, ''))}')">✕</button>` : ''}<span class="atn-seta">›</span></div>`).join('') : ''}
             </div>`;
         }).join('');
 }
@@ -269,4 +271,4 @@ function renderBannerAtencao() {
 // 2.73.28: na Central, o pedido sugerido que "bate em tudo" pode ser confirmado direto na linha (mesma função do editor da NF; para mover para outro pedido, toque na linha).
 async function confirmarSugeridoCentral(erpId, pedido) { try { await confirmarVinculoErpComPedido(erpId, pedido); } catch (e) { console.error('Confirmar sugerido', e); toast('✕ Não consegui confirmar. Tente de novo.'); } }
 window.confirmarSugeridoCentral = confirmarSugeridoCentral;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/34-atencao.js'] = '2.96.91';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/34-atencao.js'] = '2.96.99';

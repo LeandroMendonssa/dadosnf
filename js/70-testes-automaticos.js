@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.78', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.98', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.99', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2046,6 +2046,13 @@ teste('Importar novos', 'pacote com vários pedidos entra pedido por pedido; um 
     } finally { innPedidos = salvo; }
 });
 
+// ---- 2.96.99: Central: "cotados e não faturados" só do item que ficou para trás; pendências relatadas sem corte
+teste('Central de notificações', 'lista completa e item só quando o resto do fornecedor já veio', async () => {
+    const a = await (await fetch('js/34-atencao.js')).text();
+    _ok(!/g\.linhas\.slice\(0, 12\)/.test(a) && !/…e mais \$\{g\.linhas\.length - 12\}/.test(a), 'sem corte em 12');
+    _ok(/restoVeio\(x\)/.test(a), 'item só avisa se o resto do fornecedor já veio');
+});
+
 // ---- 2.96.98: calibre diferente não é o mesmo produto; conversão de embalagem equivalente não é ocorrência; destaque visível
 teste('Central do pedido', 'SONDA Nº14 ≠ Nº12; unidade equivalente entra resolvida; destaque com contorno', async () => {
     _ok(!nomesProdutoCombinam('SONDA DE ASPIRAÇÃO Nº 14', 'SONDA DE ASPIRAÇÃO Nº 12'), 'calibres diferentes não combinam');
@@ -2601,4 +2608,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.98';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.99';
