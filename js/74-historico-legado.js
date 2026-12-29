@@ -4,6 +4,19 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.96', nome: 'Varrer novos: sem prompt/alert e janelinha que avisa quando perde a ligação', status: 'concluida', data: '29/12/2026 às 11:17',
+        novidades: [
+            'Varrer novos: quando a janelinha do app fechava sem a resposta chegar, a pergunta "Varrer quais pedidos?" era um prompt() do navegador, que não aparecia (por isso tudo sumia em silêncio). Agora a pergunta é um painel fixo no topo, com campo, Varrer e Cancelar.',
+            'Se a resposta da janelinha não chegar, o painel diz o motivo na tela: "a janelinha fechou aos X s sem a resposta chegar aqui" ou "o app não respondeu em 30 s", e informa de quais origens chegaram mensagens (diagnóstico).',
+            'A janelinha do app só fecha sozinha depois de entregar a resposta; se o navegador isolou a janela do SmartCompras, ela fica aberta e mostra a lista de pedidos sem cotação.',
+            'Os últimos alert() do favorito (copiado, nada copiado, pausada, sem conexão) viraram a mesma faixa fixa.'
+        ],
+        implementado: ['js/76: perguntar() no lugar de prompt(), avisoFinal no lugar dos alert(), diagnóstico de origem/tempo', 'js/60: responde com "*", só fecha se entregou, 1,2 s de espera', 'js/70: teste'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/60-novos-finalizados.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js', 'js/76-importar-novos.js'],
+        mudou: ['O código do favorito Varrer novos mudou: refaça o favorito', 'Janelinha de conferência (importar.html) mudou'],
+        testar: ['Refaça o favorito Varrer novos com o código novo', 'Toque em Pedidos > Finalizados: se a resposta chegar, aparece a faixa verde ou a pergunta com campo', 'Se não chegar, o painel vermelho/verde fica na tela dizendo o motivo (me mande o texto dele)']
+    },
+    {
         numero: '2.96.95', nome: 'Varrer novos: resultado numa faixa que fica na tela', status: 'concluida', data: '29/12/2026 às 07:50',
         novidades: [
             'Varrer novos: depois da etapa 2/3 a janelinha do app fecha sozinha (é o normal: ela só confere e responde) e a barra de etapas some. O aviso do resultado ("tudo em dia") era um alert() do navegador, que não aparecia depois que a janelinha fechava. Agora o resultado e qualquer erro aparecem numa faixa fixa no topo, verde (informação) ou vermelha (erro), com o botão Fechar, e ela só some quando você fecha.',
@@ -5064,4 +5077,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.96';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.97';

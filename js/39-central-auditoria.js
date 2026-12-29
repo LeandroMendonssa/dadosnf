@@ -48,7 +48,7 @@ function listarOcorrenciasAuditoria() {
         let comp = [];
         try { comp = compararFontesPedido(cot.pedido); } catch (e) { return; }
         comp.forEach(i => {
-            const excluida = !!i.descartado && (i.divergenciasDescartadas || []).length > 0;
+            const excluida = !!i.descartado;   // 2.96.97: excluir vale também para ocorrência só com auditoria gravada (antes só avisava o toast e o cartão ficava)
             if (!i.divergencias.length && !(i.auditorias || []).length && !excluida) return;
             const forn = (cot.fornecedores || []).find(f => mesmoCnpj(f.cnpj, i.cnpjFornecedor));
             const divs = excluida ? i.divergenciasDescartadas : i.divergencias;
@@ -219,4 +219,4 @@ async function exportarDivergenciasPedido(pedido) {
 });
 
 // leandromendonssa
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/39-central-auditoria.js'] = '2.96.91';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/39-central-auditoria.js'] = '2.96.97';

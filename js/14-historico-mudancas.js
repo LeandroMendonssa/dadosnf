@@ -16,17 +16,17 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.96', nome: 'Varrer novos: sem prompt/alert e janelinha que avisa quando perde a ligação', status: 'atual', data: '29/12/2026 às 11:17',
+        numero: '2.96.97', nome: 'Pendência relatada baixa sozinha por item e Excluir passa a excluir', status: 'atual', data: '29/12/2026 às 11:19',
         novidades: [
-            'Varrer novos: quando a janelinha do app fechava sem a resposta chegar, a pergunta "Varrer quais pedidos?" era um prompt() do navegador, que não aparecia (por isso tudo sumia em silêncio). Agora a pergunta é um painel fixo no topo, com campo, Varrer e Cancelar.',
-            'Se a resposta da janelinha não chegar, o painel diz o motivo na tela: "a janelinha fechou aos X s sem a resposta chegar aqui" ou "o app não respondeu em 30 s", e informa de quais origens chegaram mensagens (diagnóstico).',
-            'A janelinha do app só fecha sozinha depois de entregar a resposta; se o navegador isolou a janela do SmartCompras, ela fica aberta e mostra a lista de pedidos sem cotação.',
-            'Os últimos alert() do favorito (copiado, nada copiado, pausada, sem conexão) viraram a mesma faixa fixa.'
+            'Pendência relatada que já foi resolvida agora baixa sozinha: para cada produto de um cartão pendente (não faturado, quantidade diferente, valor diferente), se o cálculo atual (cotação × NF × ERP) já não mostra diferença e há NF ou ERP lançado, o produto é baixado com rastro no histórico ("Baixada automaticamente: a diferença não aparece mais no cálculo atual"). Quando todos os produtos do cartão baixam, o cartão vira Resolvida. Antes só o "não faturado" baixava e olhando o cartão inteiro.',
+            'Cartão em lote com produtos ainda abertos continua pendente, mas o produto que já foi resolvido deixa de mostrar o selo "Pendência relatada" nos Produtos e na Central.',
+            'Auditoria > Excluir: ocorrência que só tinha auditoria gravada (sem diferença calculada, como a bobina da SOMA) só mostrava o aviso e continuava na lista. Agora é excluída de verdade (e dá para restaurar em Excluídas).',
+            'Roda sozinho ao abrir a Central/pedido e quando chegam dados novos; só usa dados já carregados e só depois de sincronizar com o servidor (nenhuma leitura nova).'
         ],
-        implementado: ['js/76: perguntar() no lugar de prompt(), avisoFinal no lugar dos alert(), diagnóstico de origem/tempo', 'js/60: responde com "*", só fecha se entregou, 1,2 s de espera', 'js/70: teste'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/60-novos-finalizados.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js', 'js/76-importar-novos.js'],
-        mudou: ['O código do favorito Varrer novos mudou: refaça o favorito', 'Janelinha de conferência (importar.html) mudou'],
-        testar: ['Refaça o favorito Varrer novos com o código novo', 'Toque em Pedidos > Finalizados: se a resposta chegar, aparece a faixa verde ou a pergunta com campo', 'Se não chegar, o painel vermelho/verde fica na tela dizendo o motivo (me mande o texto dele)']
+        implementado: ['js/11: baixarPendenciasPorItem, material do cartão em lote guardado na ligação item↔auditoria, estado "nenhuma" para item excluído', 'js/39: Excluir vale sem divergência calculada', 'js/70: teste'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/39-central-auditoria.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Cartões de pendência relatada podem passar a Resolvida sozinhos quando a diferença some do cálculo'],
+        testar: ['Abra o pedido 1776: escopolamina (20/20/20) e metoclopramida devem sair de "Pendência relatada" e o cartão virar Resolvido com a nota "Baixada automaticamente" no histórico', 'Insulina NPH e avental do 1776 (já chegaram): devem baixar', 'Agulha 22 do 1764: o selo nos Produtos acompanha o estado real', 'Auditoria > Excluir na bobina da SOMA: o cartão sai da lista e aparece em Excluídas']
     },
 ];
 
@@ -38,15 +38,15 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.96',
-    'index.html': '2.96.96',
-    'style.css': '2.96.96',
-    'js/14-historico-mudancas.js': '2.96.96',
+    'index.html': '2.96.97',
+    'style.css': '2.96.97',
+    'js/14-historico-mudancas.js': '2.96.97',
     'js/23-conferencia-automatica.js': '2.96.78',
-    'js/70-testes-automaticos.js': '2.96.96',
+    'js/70-testes-automaticos.js': '2.96.97',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.93',
     'js/10-entrada-nf-xml.js': '2.96.87',
-    'js/11-central-pedido.js': '2.96.92',
+    'js/11-central-pedido.js': '2.96.97',
     'js/33-verificacoes-entrada.js': '2.96.41',
     'js/47-resumo-pendencias.js': '2.96.92',
     'js/48-inicio-lote.js': '2.96.51',
@@ -85,7 +85,7 @@ const HISTORICO_ARQUIVOS = {
     'js/67-saude-cadastros.js': '2.96.92',
     'js/65-notas-pendentes.js': '2.96.92',
     'js/08-fornecedores-logo.js': '2.96.92',
-    'js/39-central-auditoria.js': '2.96.91',
+    'js/39-central-auditoria.js': '2.96.97',
     'js/71-divergencias-cards.js': '2.96.91',
     'js/06-exportar-pdf.js': '2.96.72',
     'js/28-transicoes-ios.js': '2.96.26',
@@ -121,8 +121,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.91',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.90',
-    'sw.js': '2.96.96',
-    'js/74-historico-legado.js': '2.96.96',
+    'sw.js': '2.96.97',
+    'js/74-historico-legado.js': '2.96.97',
 };
 
 // ===================================================================
@@ -652,4 +652,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.96';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.97';

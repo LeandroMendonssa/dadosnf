@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.78', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.96', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.97', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2046,6 +2046,18 @@ teste('Importar novos', 'pacote com vários pedidos entra pedido por pedido; um 
     } finally { innPedidos = salvo; }
 });
 
+// ---- 2.96.97: pendência relatada baixa por item quando a diferença some do cálculo
+teste('Central do pedido', 'material baixado dentro de cartão em lote não segura o selo de relatada; Excluir vale para ocorrência só com auditoria', async () => {
+    const aberta = { d: { status: 'pendente', tipo: 'quantidade_diferente' } };
+    _ok(!resolucaoItemComparacao({}, 'x', [aberta], true).resolvido, 'sem baixa continua relatada');
+    const baixada = { d: { status: 'pendente', tipo: 'quantidade_diferente' }, mat: { resolvidoAuto: { data: '2026-12-29' } } };
+    const r = resolucaoItemComparacao({}, 'x', [baixada], true);
+    _ok(r.resolvido && r.resolvido.origem === 'auditoria', 'item baixado vira resolvido');
+    _ok(typeof baixarPendenciasPorItem === 'function' && TIPOS_BAIXA_POR_ITEM.indexOf('valor_diferente') >= 0, 'baixa por item existe');
+    const a = await (await fetch('js/39-central-auditoria.js')).text();
+    _ok(/const excluida = !!i\.descartado;/.test(a), 'excluir sem divergência calculada');
+});
+
 // ---- 2.96.96: Varrer novos sem prompt/alert e janelinha que só fecha se a resposta foi entregue
 teste('Varrer novos', 'pergunta e avisos sem prompt()/alert(); janelinha só fecha após entregar a resposta', async () => {
     const f = await (await fetch('js/76-importar-novos.js')).text();
@@ -2578,4 +2590,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.96';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.97';

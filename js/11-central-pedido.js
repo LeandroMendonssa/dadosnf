@@ -666,7 +666,11 @@ function divergenciasAuditoriaDoItem(pedido, item) {
         (oc.divergencias || []).forEach((d, divIdx) => {
             const nomes = [...materiaisDaDivergencia(d).map(m => m.produto || m.produtoPedido), d.campos && d.campos.produto].filter(Boolean);
             const porCodigo = item.codProduto && materiaisDaDivergencia(d).some(m => m.codProduto && m.codProduto === item.codProduto);
-            if (porCodigo || nomes.some(n => nomesProdutoCombinam(n, item.nome))) achadas.push({ d, ocIdx, divIdx });
+            if (porCodigo || nomes.some(n => nomesProdutoCombinam(n, item.nome))) {
+                // 2.96.97: guarda QUAL material do cartão em lote é deste item; material já baixado não segura o selo do item
+                const mat = materiaisDaDivergencia(d).find(m => (item.codProduto && m.codProduto === item.codProduto) || nomesProdutoCombinam(m.produto || m.produtoPedido || '', item.nome));
+                achadas.push({ d, ocIdx, divIdx, mat });
+            }
         });
     });
     return achadas;
@@ -675,7 +679,7 @@ function divergenciasAuditoriaDoItem(pedido, item) {
 function resolucaoItemComparacao(cotacao, codProduto, auditorias, chegou) {
     if (auditorias.length) {
         // 2.10.7: "não faturado" pendente deixa de contar quando o item já chegou (marcado, NF do app ou ERP).
-        const todasTratadas = auditorias.every(x => (x.d.status || 'pendente') !== 'pendente' || (chegou && x.d.tipo === 'nao_faturado'));
+        const todasTratadas = auditorias.every(x => (x.d.status || 'pendente') !== 'pendente' || (chegou && x.d.tipo === 'nao_faturado') || !!(x.mat && (x.mat.resolvidoPorNf || x.mat.resolvidoAuto)));   // 2.96.97: baixa por item dentro do cartão em lote
         const datas = auditorias.flatMap(x => (x.d.historico || []).map(h => h.data)).filter(Boolean).sort();
         return { resolvido: todasTratadas ? { data: datas[datas.length - 1] || null, origem: 'auditoria' } : null, auditorias };
     }
@@ -1009,7 +1013,7 @@ function _compararFontesPedidoCalc(pedido, opcoes) {
             relatadoManual: marcaRelatado,
             fatorCotNfEfetivo: fCot !== 1 ? fCot : ((divergencias.find(d => d.tipo === 'unidade_diferente' && d.par === 'cotacao_nf') || {}).fator || 1),
             ...(marcaDescartado ? { divergencias: [] } : {}),
-            estado: estadoOcorrenciaItem(marcaDescartado ? [] : divergencias, resolucao.resolvido, resolucao.auditorias, marcaRelatado)
+            estado: marcaDescartado ? 'nenhuma' : estadoOcorrenciaItem(divergencias, resolucao.resolvido, resolucao.auditorias, marcaRelatado)   // 2.96.97: item excluído não volta como 'relatada' só porque tem auditoria gravada
         };
     });
 }
@@ -2043,13 +2047,59 @@ async function baixarNaoFaturadosComFonte({ nfNum, cods, spCods, pedidos, cnpj }
     return total;
 }
 
+// 2.96.97: RAIZ da "pendência relatada que não baixa": a baixa só existia para "não faturado" e olhava o cartão inteiro. Agora, para cada MATERIAL de
+// um cartão pendente de tipo calculável (não faturado, quantidade diferente, valor diferente), se o cálculo atual do item (cotação × NF × ERP) já não
+// mostra nenhuma diferença e há NF/ERP como prova, o material é baixado com rastro; quando todos os materiais do cartão baixam, o cartão vira "Resolvida".
+// Cartão em lote com materiais ainda abertos continua pendente, mas o item baixado deixa de ter selo de relatada (resolucaoItemComparacao).
+// Só usa dados já carregados (nenhuma leitura nova) e só roda com os dados do servidor sincronizados. leandromendonssa
+const TIPOS_BAIXA_POR_ITEM = ['nao_faturado', 'quantidade_diferente', 'valor_diferente'];
+async function baixarPendenciasPorItem(gravar) {
+    if (typeof dadosDaCentralSincronizados === 'function' && !dadosDaCentralSincronizados()) return 0;
+    gravar = gravar || ((id, ocorrencias) => anotacoesTextoCollection.doc(id).update({ ocorrencias, atualizadoEm: new Date().toISOString() }));
+    let total = 0;
+    for (const nota of (listaAnotacoes || [])) {
+        if (!nota.pedido || !(listaCotacoes || []).some(c => String(c.pedido) === String(nota.pedido))) continue;
+        const ocorrencias = JSON.parse(JSON.stringify(nota.ocorrencias || []));
+        const temPend = ocorrencias.some(oc => (oc.divergencias || []).some(d => TIPOS_BAIXA_POR_ITEM.includes(d.tipo) && (d.status || 'pendente') === 'pendente'));
+        if (!temPend) continue;
+        let comp = []; try { comp = compararFontesPedido(String(nota.pedido), { _sem_memo: true }); } catch (e) { continue; }
+        let mudou = false;
+        ocorrencias.forEach(oc => {
+            const cnpjOc = normalizarCnpj(oc.fornecedorCnpj);
+            (oc.divergencias || []).forEach(d => {
+                if (!TIPOS_BAIXA_POR_ITEM.includes(d.tipo) || (d.status || 'pendente') !== 'pendente') return;
+                const mats = materiaisDaDivergencia(d); if (!mats.length) return;
+                mats.forEach(mt => {
+                    if (mt.resolvidoPorNf || mt.resolvidoAuto) return;
+                    const nome = mt.produto || mt.produtoPedido || '';
+                    const cands = comp.filter(i => (!cnpjOc || normalizarCnpj(i.cnpjFornecedor) === cnpjOc) && ((mt.codProduto && i.codProduto === mt.codProduto) || (nome && nomesProdutoCombinam(nome, i.nome))));
+                    if (!cands.length) return;
+                    const limpo = i => (i.temNf || i.temErp) && !(i.divergencias || []).some(x => !x.aplicado);
+                    if (!cands.every(limpo)) return;
+                    mt.resolvidoAuto = { data: dataLocalISO(), motivo: 'a diferença não aparece mais no cálculo atual' };
+                    mudou = true;
+                });
+                if (mats.every(mt => mt.resolvidoPorNf || mt.resolvidoAuto)) {
+                    d.status = 'resolvida';
+                    if (!d.historico) d.historico = [];
+                    d.historico.push({ tipo: 'resolucao', data: dataLocalISO(), observacao: 'Baixada automaticamente: a diferença não aparece mais no cálculo atual (cotação × NF × ERP).' });
+                    total++; mudou = true;
+                }
+            });
+        });
+        if (mudou) { await gravar(nota.id, ocorrencias); nota.ocorrencias = ocorrencias; }
+    }
+    if (total) toast(`✓ ${total} ${total === 1 ? 'pendência baixada' : 'pendências baixadas'}: a diferença não aparece mais no cálculo.`);
+    return total;
+}
+
 // 2.96.91: "Não faturado" baixa sozinho também quando o item foi faturado numa NF JÁ salva ou lançado só no ERP (antes só baixava no instante de salvar a NF
 // por XML: caso hidralazina, pedido 1776, que ficou relatada até sumir por outro caminho). Usa só os dados já carregados: nenhuma leitura nova.
 // Roda ao abrir a Central/Pedido e quando chegam dados novos (ERP importado), no máximo uma vez a cada 1,5 s, e só grava se algo baixou.
 let _baixaNfEmCurso = false, _baixaNfTimer = null;
 function agendarBaixaNaoFaturados() {
     clearTimeout(_baixaNfTimer);
-    _baixaNfTimer = setTimeout(() => { baixarNaoFaturadosDeTodasAsFontes().catch(e => console.error('Baixa de não faturados:', e)); }, 1500);
+    _baixaNfTimer = setTimeout(() => { baixarNaoFaturadosDeTodasAsFontes().catch(e => console.error('Baixa de não faturados:', e)).then(() => baixarPendenciasPorItem()).catch(e => console.error('Baixa por item:', e)); }, 1500);
 }
 async function baixarNaoFaturadosDeTodasAsFontes(gravar) {
     if (_baixaNfEmCurso) return 0;
@@ -2198,4 +2248,4 @@ function marcarFalsoPositivoUnidade(codigoSpData) {
     if (!produto.ignorarDivergenciaUnidade) alternarIgnorarDivergenciaProdutoSpData(codigoSpData);
 }
 function multiPedidoAtivo() { return pedidosAdicionaisXml.length > 0; }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.92';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.97';
