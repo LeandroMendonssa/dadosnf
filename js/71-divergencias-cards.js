@@ -75,8 +75,8 @@ function dvcTextoVarias(itens) {
 }
 async function dvcCompartilhar(texto, titulo) {
     try {
-        if (navigator.share) { await navigator.share({ title: titulo, text: texto }); return true; }
-        await navigator.clipboard.writeText(texto); toast('✓ Texto copiado! Cole onde quiser.'); return true;
+        if (usarCompartilharDoSistema()) { await navigator.share({ title: titulo, text: texto }); return true; }
+        return await copiarTextoParaArea(texto, '✓ Texto copiado.');
     } catch (e) { return false; }   // cancelou
 }
 // 2.96.37: exportar/compartilhar já marca como relatada (sem perguntar): quem copia, envia.
@@ -512,4 +512,4 @@ function dvcRenderAlteracoes(pedido) {
 })();
 // a tela de edição é uma "sub-tela" da Central do Pedido (botão Voltar no topo e transição de entrada/saída)
 if (typeof closeBtnBackScreen !== 'undefined') { closeBtnBackScreen['screen-div-editar'] = 'screen-central-pedido'; screenParentMap['screen-div-editar'] = screenParentMap['screen-central-pedido'] || 'screen-cotacoes'; }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/71-divergencias-cards.js'] = '2.96.90';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/71-divergencias-cards.js'] = '2.96.91';

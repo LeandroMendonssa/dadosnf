@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.78', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.90', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.91', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2046,6 +2046,56 @@ teste('Importar novos', 'pacote com vários pedidos entra pedido por pedido; um 
     } finally { innPedidos = salvo; }
 });
 
+// ---- 2.96.91: pré-preenchimento NF×ERP, NF vencida da própria NF, baixa de não faturado, alerta, Central sincronizada, Exportar no computador
+teste('Auditoria', 'texto natural de valor NF × ERP existe e o pré-preenchimento não descarta divergência sem tipo estruturado', async () => {
+    const t = textoDivergenciaNatural({ tipo: 'valor_nf_erp', nome: 'SORO RINGER', difUnitario: true, valorUnitarioNf: 5.491, valorUnitarioErp: 6.3245, nfs: ['928914'] });
+    _ok(/5,49/.test(t) && /6,32/.test(t) && /928914/.test(t), 'texto: ' + t);
+    const f = await (await fetch('js/11-central-pedido.js')).text();
+    const i = f.indexOf('if (!tipoEstruturado) {'), trecho = f.slice(i, i + 1200);
+    _ok(/tipo: 'outro'/.test(trecho) && /textoDivergenciaNatural\(div\)/.test(trecho), 'o ramo sem tipo estruturado devia criar o card com o texto natural');
+});
+teste('Central', 'nota vencida: o vínculo só vale para a mesma NF (valor/vencimento de outra NF não entra)', () => {
+    const e0 = listaEntradasErp, n0 = listaNfsProcessadas;
+    try {
+        listaNfsProcessadas = [];
+        listaEntradasErp = [{ id: 'e1', notaVinculadaId: 'n1', nf: '13651', valor: '8,10', vencimento: '12/01/2027' }];
+        _ok(fonteDaNota({ id: 'n1', nf: '965249', valor: '11.378,69' }) === null, 'NF diferente não pode virar fonte');
+        const ok = fonteDaNota({ id: 'n1', nf: '013651', valor: '8,10' });
+        _ok(ok && ok.origem === 'ERP' && ok.venc === '12/01/2027', 'mesma NF (com zeros à esquerda) devia valer');
+    } finally { listaEntradasErp = e0; listaNfsProcessadas = n0; }
+});
+teste('Não faturado', 'baixa do "não faturado" por NF já salva/ERP: resolve com rastro e não toca em outra NF', async () => {
+    const a0 = listaAnotacoes, c0 = listaCotacoes;
+    try {
+        const nota = { id: 'x1', pedido: '1776', ocorrencias: [{ divergencias: [{ tipo: 'nao_faturado', status: 'pendente', materiais: [{ ref: 'HIDRA', produto: 'HIDRALAZINA 20MG', campos: {} }] }, { tipo: 'nao_faturado', status: 'pendente', materiais: [{ ref: 'OUTRO', produto: 'LUVA', campos: {} }] }] }] };
+        listaAnotacoes = [nota]; listaCotacoes = [{ pedido: '1776', itens: [] }];
+        let gravou = 0;
+        const r = await baixarNaoFaturadosComFonte({ nfNum: '55', cods: new Set(['HIDRA']), spCods: new Set(), pedidos: new Set(['1776']), cnpj: '' }, async () => { gravou++; });
+        const d = nota.ocorrencias[0].divergencias;
+        _ok(r === 1 && gravou === 1 && d[0].status === 'resolvida' && d[0].historico.some(h => /NF 55/.test(h.observacao)), 'a hidralazina devia baixar com a NF no histórico');
+        _ok(d[1].status === 'pendente', 'o outro item não podia baixar');
+        const r2 = await baixarNaoFaturadosComFonte({ nfNum: '56', cods: new Set(['HIDRA']), spCods: new Set(), pedidos: new Set(['9999']), cnpj: '' }, async () => { gravou++; });
+        _ok(r2 === 0 && gravou === 1, 'outro pedido não pode baixar');
+    } finally { listaAnotacoes = a0; listaCotacoes = c0; }
+});
+teste('Central', 'alerta de item cotado e não faturado é "Importante" e a Central espera o servidor', async () => {
+    const f = await (await fetch('js/34-atencao.js')).text();
+    _ok(/add\('media', 'itens-nao-chegaram', 'Itens cotados e não faturados'/.test(f) && /semEvidencia/.test(f), 'alerta');
+    const c0 = window.cacheLocalFirestore, s0 = window.dadosDoServidor;
+    try {
+        window.cacheLocalFirestore = 'ativo'; window.dadosDoServidor = { cotacoes: 1, nfsProcessadas: 1, entradasErp: 1, anotacoesTexto: 1 };
+        _ok(dadosDaCentralSincronizados() === true, 'com tudo do servidor devia liberar');
+        _ok(/idadeNfDoPedido/.test(f), 'idade da ocorrência');
+    } finally { window.cacheLocalFirestore = c0; window.dadosDoServidor = s0; }
+});
+teste('Exportar', 'no computador copia direto: nenhum compartilhar de texto sem passar por usarCompartilharDoSistema', async () => {
+    _ok(usarCompartilharDoSistema() === false, 'o navegador de teste é desktop');
+    for (const arq of ['js/09-anotacoes.js', 'js/16-spdata-textos.js', 'js/17-historico-controle-nfs.js', 'js/39-central-auditoria.js', 'js/71-divergencias-cards.js', 'js/77-assistente-associacoes.js']) {
+        const t = await (await fetch(arq)).text();
+        _ok(!/if ?\(navigator\.share\)/.test(t), arq + ' ainda usa o compartilhar direto');
+    }
+});
+
 // ---- 2.96.90: atualizar quantidade pelo favorito recalcula total e ocorrência; Varrer novos avisa onde travou
 teste('Atualização de quantidade', 'preço e total em formato brasileiro são lidos e gravados no mesmo formato', () => {
     _ok(smartHistNumPreco('1,85') === 1.85 && smartHistNumPreco('1.234,56') === 1234.56 && smartHistNumPreco('0.5532') === 0.5532 && smartHistNumPreco(7) === 7, 'leitura');
@@ -2461,4 +2511,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.90';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.91';

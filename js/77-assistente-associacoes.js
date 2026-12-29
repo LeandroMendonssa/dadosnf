@@ -478,7 +478,8 @@ function asstGerarAuditoria(tipo) {
 }
 async function asstCompartilhar() {
     const texto = window._asstTexto || ''; if (!texto) return;
-    if (navigator.share) { try { await navigator.share({ text: texto }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
-    try { await navigator.clipboard.writeText(texto); toast('✓ Texto copiado.'); } catch (e) { toast('✕ Não consegui copiar.'); }
+    if (usarCompartilharDoSistema()) { try { await navigator.share({ text: texto }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    await copiarTextoParaArea(texto, '✓ Texto copiado.');
 }
 // leandromendonssa
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/77-assistente-associacoes.js'] = '2.96.91';

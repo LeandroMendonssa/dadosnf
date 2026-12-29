@@ -28,6 +28,7 @@ function usoFbContar(snap, ehGet) {   // do servidor = leitura cobrada; da cópi
     try {
         if (!snap || !snap.metadata) return;
         const doCache = !!snap.metadata.fromCache;
+        if (!doCache && snap.docs && snap.docs.length) { try { (window.dadosDoServidor = window.dadosDoServidor || {})[snap.docs[0].ref.parent.id] = true; } catch (e) { } }   // 2.96.91: quais coleções já chegaram do SERVIDOR (a cópia local pode estar velha); a Central espera por elas. leandromendonssa
         if (snap.docs && typeof snap.docChanges === 'function') {
             const ch = snap.docChanges();
             if (doCache) usoFbCopia(ch.length);
@@ -87,4 +88,4 @@ function renderUsoFirebase() {
 }
 function usoRelatorioGerar() { const t = document.getElementById('uso-relatorio'); if (!t || typeof catalogoRelatorioTexto !== 'function') return; t.value = catalogoRelatorioTexto(); t.style.display = 'block'; t.focus(); t.select(); try { t.setSelectionRange(0, t.value.length); } catch (e) { } }
 function usoFbZerar() { showConfirmModal({ title: 'Zerar a contagem?', message: 'Só apaga o que este aparelho anotou. Não mexe no Firebase.', confirmText: 'Zerar', confirmClass: 'danger', onConfirm: () => { usoFb = { dia: usoFbDia(), total: 0, cache: 0, get: 0, col: {}, tela: {}, sessoes: [] }; usoFbSessao = { t: Date.now(), ap: usoFbAparelho(), n: 0, k: 0, c: {}, dia: usoFb.dia }; usoFb.sessoes.push(usoFbSessao); usoFbSalvar(); renderUsoFirebase(); } }); }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/00-uso-firebase.js'] = '2.96.36';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/00-uso-firebase.js'] = '2.96.91';

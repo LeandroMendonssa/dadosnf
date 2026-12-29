@@ -1822,7 +1822,14 @@ function registrarDivergenciaDaComparacao(pedido, codProduto) {
             // fica em "Outro" com o texto natural, editável e reclassificável
             // manualmente. Isso não é usar "Outro" como padrão: é o caso
             // explícito em que não há categoria certa pra forçar.
-            // 2.96.78: sem tipo estruturado = divergência de comparação: fica na Retroativa (XML×ERP), não vira card "Outro" sem material na Auditoria.
+            // 2.96.91: restaurado (a 2.96.78 cortou este pré-preenchimento sem querer e o "Gerar texto da auditoria" deixou de trazer valor/quantidade NF × ERP). O botão é sempre uma ação sua, então preparar o texto aqui é seguro; o filtro da 2.96.78 continua valendo só para as ocorrências geradas automaticamente (divGeradaAutomatica). leandromendonssa
+            const textoDivergencia = textoDivergenciaNatural(div);
+            const jaExisteOutro = divergenciasAuditoria.some(d => d.tipo === 'outro' && d.campos && d.campos.produto === item.nome && d.observacao === textoDivergencia);
+            if (!jaExisteOutro) {
+                divergenciasAuditoria.forEach(d => d.aberto = false);
+                divergenciasAuditoria.push({ id: ++contadorDivergenciaId, tipo: 'outro', aberto: true, materiais: [], observacao: textoDivergencia, campos: { produto: item.nome, codProduto: item.codProduto || '' } });
+                algumaMudanca = true;
+            }
             return;
         }
 
@@ -1852,7 +1859,7 @@ function registrarDivergenciaDaComparacao(pedido, codProduto) {
     switchToScreen('screen-auditoria-nova', 'Nova Auditoria');
     toast(mesmoPedidoNoRascunho
         ? (algumaMudanca ? '✓ Divergência acrescentada ao rascunho, já classificada.' : 'Essa divergência já estava no rascunho.')
-        : 'Divergência pré-preenchida e classificada a partir da comparação — confira e salve.');
+        : (algumaMudanca ? 'Divergência pré-preenchida e classificada a partir da comparação — confira e salve.' : 'Nenhuma divergência foi pré-preenchida: confira o pedido e preencha à mão.'));
 }
 
 // Extrai a aplicação de fator/unidade no DOM do XML em memória, separada de
@@ -1987,8 +1994,16 @@ async function resolverNaoFaturadosPelaNf() {
     const spCods = new Set((doc.itens || []).map(i => i.codigoSpData).filter(Boolean).map(String));   // 2.96.42: NF que fatura o produto (SP Data) sem ligar ao item da cotação também baixa a ocorrência
     if (!cods.size && !spCods.size) return 0;
     const pedidos = new Set([doc.pedido, ...(doc.pedidos || []), ...(doc.itens || []).map(i => i.pedidoItem)].filter(Boolean).map(String));
-    let cnpjs = [doc.cnpjFornecedor];
-    try { const v = validarFornecedorSpData(doc.cnpjFornecedor); if (v.encontrado) cnpjs = [doc.cnpjFornecedor, ...v.cnpjsRelacionados]; } catch (e) { }
+    const total = await baixarNaoFaturadosComFonte({ nfNum, cods, spCods, pedidos, cnpj: doc.cnpjFornecedor });
+    if (total) toast(`✓ ${total} ${total === 1 ? 'pendência de não faturado resolvida' : 'pendências de não faturado resolvidas'} por esta NF.`);
+    return total;
+}
+
+// 2.96.91: o miolo da baixa, separado para servir também à conferência geral (NFs já salvas e lançamentos do ERP). leandromendonssa
+async function baixarNaoFaturadosComFonte({ nfNum, cods, spCods, pedidos, cnpj }, gravar) {
+    gravar = gravar || ((id, ocorrencias) => anotacoesTextoCollection.doc(id).update({ ocorrencias, atualizadoEm: new Date().toISOString() }));
+    let cnpjs = [cnpj];
+    try { const v = validarFornecedorSpData(cnpj); if (v.encontrado) cnpjs = [cnpj, ...v.cnpjsRelacionados]; } catch (e) { }
     let total = 0;
     for (const nota of listaAnotacoes) {
         if (!nota.pedido || !pedidos.has(String(nota.pedido))) continue;
@@ -2020,9 +2035,41 @@ async function resolverNaoFaturadosPelaNf() {
                 }
             });
         });
-        if (mudou) await anotacoesTextoCollection.doc(nota.id).update({ ocorrencias, atualizadoEm: new Date().toISOString() });
+        if (mudou) { await gravar(nota.id, ocorrencias); nota.ocorrencias = ocorrencias; }
     }
-    if (total) toast(`✓ ${total} ${total === 1 ? 'pendência de não faturado resolvida' : 'pendências de não faturado resolvidas'} por esta NF.`);
+    return total;
+}
+
+// 2.96.91: "Não faturado" baixa sozinho também quando o item foi faturado numa NF JÁ salva ou lançado só no ERP (antes só baixava no instante de salvar a NF
+// por XML: caso hidralazina, pedido 1776, que ficou relatada até sumir por outro caminho). Usa só os dados já carregados: nenhuma leitura nova.
+// Roda ao abrir a Central/Pedido e quando chegam dados novos (ERP importado), no máximo uma vez a cada 1,5 s, e só grava se algo baixou.
+let _baixaNfEmCurso = false, _baixaNfTimer = null;
+function agendarBaixaNaoFaturados() {
+    clearTimeout(_baixaNfTimer);
+    _baixaNfTimer = setTimeout(() => { baixarNaoFaturadosDeTodasAsFontes().catch(e => console.error('Baixa de não faturados:', e)); }, 1500);
+}
+async function baixarNaoFaturadosDeTodasAsFontes() {
+    if (_baixaNfEmCurso) return 0;
+    const temPendente = (listaAnotacoes || []).some(n => (n.ocorrencias || []).some(oc => (oc.divergencias || []).some(d => d.tipo === 'nao_faturado' && (d.status || 'pendente') === 'pendente')));
+    if (!temPendente) return 0;
+    _baixaNfEmCurso = true;
+    let total = 0;
+    try {
+        for (const nf of (listaNfsProcessadas || [])) {
+            const itens = nf.itens || [];
+            const cods = new Set(itens.map(i => i.codigoSmartCompras).filter(Boolean)), spCods = new Set(itens.map(i => i.codigoSpData).filter(Boolean).map(String));
+            if (!cods.size && !spCods.size) continue;
+            const pedidos = new Set([nf.pedido, ...(nf.pedidos || []), ...itens.map(i => i.pedidoItem)].filter(Boolean).map(String));
+            total += await baixarNaoFaturadosComFonte({ nfNum: String(nf.nf || ''), cods, spCods, pedidos, cnpj: nf.cnpjFornecedor });
+        }
+        for (const e of (listaEntradasErp || [])) {
+            const ped = pedidoDoErpConfirmado(e); if (!ped) continue;
+            const cods = new Set((e.itens || []).map(i => i.codigoSmartComprasRelacionado || codigoProdutoAtualDoItemErp(i)).filter(Boolean));
+            if (!cods.size) continue;
+            total += await baixarNaoFaturadosComFonte({ nfNum: String(e.nf || ''), cods, spCods: new Set(), pedidos: new Set([String(ped)]), cnpj: e.cnpjFornecedor });
+        }
+        if (total) toast(`✓ ${total} ${total === 1 ? 'pendência de não faturado baixada' : 'pendências de não faturado baixadas'}: o item já foi faturado/lançado.`);
+    } finally { _baixaNfEmCurso = false; }
     return total;
 }
 
@@ -2146,4 +2193,4 @@ function marcarFalsoPositivoUnidade(codigoSpData) {
     if (!produto.ignorarDivergenciaUnidade) alternarIgnorarDivergenciaProdutoSpData(codigoSpData);
 }
 function multiPedidoAtivo() { return pedidosAdicionaisXml.length > 0; }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.88';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.91';

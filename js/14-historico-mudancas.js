@@ -16,17 +16,19 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.90', nome: 'Atualizar quantidade recalcula totais e ocorrência; Varrer novos avisa onde travou', status: 'atual', data: '28/12/2026 às 21:40',
+        numero: '2.96.91', nome: 'Auditoria NF×ERP volta a pré-preencher; NF vencida da própria NF; não faturado baixa e alerta; Central sincronizada; Exportar no computador', status: 'atual', data: '29/12/2026 às 01:10',
         novidades: [
-            'Atualizar a quantidade de um item pelo favorito do Histórico (ou reimportando o XML da cotação) agora recalcula o total do item e os totais dos fornecedores. Antes o total só era refeito quando o preço vinha com ponto; preço com vírgula (ex.: 1,85) deixava o total sobre a quantidade antiga (caso EQUIPO MACROGOTAS, pedido 1776).',
-            'As ocorrências de quantidade e de não faturado ainda pendentes do pedido são reconferidas junto: se o cotado novo passa a bater com o faturado, a ocorrência fica "Resolvida" (com o rastro no histórico dela, nada é apagado); se continua faltando, só o número cotado é refeito. Ocorrência com observação sua não é resolvida sozinha: ganha um aviso no histórico para você conferir. Ocorrência já resolvida ou encerrada não é tocada.',
-            'Favorito "Varrer novos": uma faixa verde mostra a etapa (1/3 lendo a lista, 2/3 conferindo com o app, com contagem dos 30 s, 3/3 montando a pergunta). Se a janelinha for bloqueada, se o app não responder ou se algo der erro, aparece um aviso com a etapa e o motivo, em vez de parar calado. O app também devolve ao favorito o erro da conferência.',
-            'Ajustes > Favoritos do SmartCompras: o cartão do Varrer novos ganhou a linha "No computador: arraste o botão..." e o texto de abertura diz "Três favoritos".'
+            'Gerar texto da auditoria voltou a pré-preencher valor NF × ERP, quantidade NF × ERP e unidade (a 2.96.78 tinha cortado isso sem querer; caso soro Ringer, pedido 1764, NF 928914). O aviso só diz "pré-preenchida" quando algo foi de fato preenchido.',
+            'Notas vencidas na Central: vencimento e valor vêm da própria NF (XML/ERP ligados àquela nota); o vínculo só vale se for o mesmo número de NF, então valor/vencimento de outra NF não aparecem mais (casos Rioclarense 965249 e MEDICAL HOSP 13651). Se a NF diz que vence no futuro, a nota não aparece como vencida. As ocorrências sem relato mostram há quantos dias a NF chegou.',
+            'Ocorrência "Não faturado" baixa sozinha (fica Resolvida, com a NF no histórico) também quando o item foi faturado numa NF já salva ou lançado no ERP, e não só no instante de salvar a NF por XML (caso hidralazina, pedido 1776). Usa só dados já carregados, sem leitura nova.',
+            'Alerta "Itens cotados e não faturados" (nível Importante): avisa todo item cotado sem NF nem ERP em pedidos que já têm alguma NF, sem esperar entrega parcial do fornecedor (caso luva SOMA, pedido 1764). Respeita "Já chegou", relatado, resolvido e descartado.',
+            'Central sem atraso: ela só mostra números depois que as coleções chegam do servidor (a cópia local pode estar velha e era trocada depois, fazendo grupos e contadores mudarem sozinhos). Enquanto sincroniza, mostra "Sincronizando…".',
+            'Exportar/Compartilhar texto no computador copia direto com o aviso "Texto copiado" (sem a folha de compartilhamento do Windows). No iPhone/celular segue o compartilhar do sistema.'
         ],
-        implementado: ['js/59: smartHistAplicarNaCotacao recalcula o total do item (formato brasileiro preservado) e chama smartHistReconferirOcorrencias (nova)', 'js/15: reimportação do XML reconfere as ocorrências quando a quantidade muda', 'js/76: Varrer novos com etapas, try/catch, pop-up bloqueado, sem resposta e janela fechada', 'js/60: a conferência remota devolve o erro', 'js/71: rótulo "Atualizada pela cotação" no histórico', 'index.html: cartão e texto de abertura', 'js/70: testes'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/15-ganhadores-cotacoes.js', 'js/59-historico-smartcompras.js', 'js/60-novos-finalizados.js', 'js/70-testes-automaticos.js', 'js/71-divergencias-cards.js', 'js/74-historico-legado.js', 'js/76-importar-novos.js'],
-        mudou: ['Total do item e dos fornecedores acompanham a quantidade atualizada', 'Ocorrência de quantidade é resolvida (com rastro) ou refeita quando a cotação é atualizada', 'Varrer novos avisa a etapa e o motivo quando trava', 'O código do favorito Varrer novos mudou: é preciso refazer o favorito'],
-        testar: ['Refaça o favorito "Varrer novos" (copie o código novo do cartão em Ajustes > Favoritos do SmartCompras e cole no favorito do navegador)', 'Em Pedidos > Finalizados, toque nele: a faixa verde deve aparecer com a etapa; com pop-ups bloqueados deve avisar na hora', 'Histórico de pedidos: atualizar uma quantidade pelo favorito e conferir total do fornecedor e a ocorrência (resolvida ou com o cotado novo)', 'Ajustes > Favoritos do SmartCompras: conferir a linha "No computador" e o texto "Três favoritos"']
+        implementado: ['js/11: ramo sem tipo estruturado volta a criar o card com texto natural; baixarNaoFaturadosComFonte + baixa geral (agendarBaixaNaoFaturados)', 'js/17: fonteDaNota exige o mesmo número de NF', 'js/34: vencidas pela fonte, idade, alerta de não faturado, dadosDaCentralSincronizados', 'js/00: registra coleções vindas do servidor', 'js/09, 16, 17, 39, 71, 77: usarCompartilharDoSistema + copiarTextoParaArea', 'js/70: testes'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/00-uso-firebase.js', 'js/09-anotacoes.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/16-spdata-textos.js', 'js/17-historico-controle-nfs.js', 'js/34-atencao.js', 'js/39-central-auditoria.js', 'js/70-testes-automaticos.js', 'js/71-divergencias-cards.js', 'js/74-historico-legado.js', 'js/77-assistente-associacoes.js'],
+        mudou: ['Pré-preenchimento NF×ERP restaurado', 'Nota vencida usa valor e vencimento da própria NF', 'Não faturado baixa e alerta mais cedo', 'Central espera o servidor antes de mostrar números', 'Exportar no computador copia o texto'],
+        testar: ['Pedido 1764, soro Ringer (NF 928914): Gerar texto da auditoria e ver a divergência de valor NF × ERP preenchida', 'Central: conferir Rioclarense 965249 (não deve aparecer vencida; vence 12/01/2027) e MEDICAL HOSP 13651 com o próprio valor', 'Pedido 1776 (hidralazina) e 1764 (luva SOMA): ocorrência baixada / alerta "Itens cotados e não faturados"', 'No computador, Exportar copia o texto e mostra "Texto copiado"; no iPhone abre o compartilhar normal', 'Abrir a Central logo após abrir o app: deve mostrar "Sincronizando…" e depois os números, sem mudar sozinhos']
     },
 ];
 
@@ -38,15 +40,15 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.90',
-    'index.html': '2.96.90',
-    'style.css': '2.96.90',
-    'js/14-historico-mudancas.js': '2.96.90',
+    'index.html': '2.96.91',
+    'style.css': '2.96.91',
+    'js/14-historico-mudancas.js': '2.96.91',
     'js/23-conferencia-automatica.js': '2.96.78',
-    'js/70-testes-automaticos.js': '2.96.90',
+    'js/70-testes-automaticos.js': '2.96.91',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.87',
-    'js/11-central-pedido.js': '2.96.88',
+    'js/11-central-pedido.js': '2.96.91',
     'js/33-verificacoes-entrada.js': '2.96.41',
     'js/47-resumo-pendencias.js': '2.96.43',
     'js/48-inicio-lote.js': '2.96.51',
@@ -56,7 +58,7 @@ const HISTORICO_ARQUIVOS = {
     'js/26-equipamentos.js': '2.96.7',
     'js/72-buscar-xml-chave.js': '2.96.7',
     'js/13-relatorios-divergencias.js': '2.96.33',
-    'js/16-spdata-textos.js': '2.96.83',
+    'js/16-spdata-textos.js': '2.96.91',
     'js/49-danfe.js': '2.96.87',
     'js/59-historico-smartcompras.js': '2.96.90',
     'favorito-cotacao.html': '2.95.2',
@@ -73,10 +75,10 @@ const HISTORICO_ARQUIVOS = {
     'js/43-verificar-arquivos.js': '2.96.18',
     'importar.html': '2.96.67',
     'js/79-cotacao-leve.js': '2.96.67',
-    'js/09-anotacoes.js': '2.96.79',
+    'js/09-anotacoes.js': '2.96.91',
     'js/30-navegacao.js': '2.88.0',
-    'js/77-assistente-associacoes.js': '2.96.67',
-    'js/17-historico-controle-nfs.js': '2.96.71',
+    'js/77-assistente-associacoes.js': '2.96.91',
+    'js/17-historico-controle-nfs.js': '2.96.91',
     'js/20-editor-nf.js': '2.96.86',
     'js/32-auditoria-retroativa.js': '2.96.88',
     'js/31-ajuda.js': '2.96.21',
@@ -85,12 +87,12 @@ const HISTORICO_ARQUIVOS = {
     'js/67-saude-cadastros.js': '2.79.2',
     'js/65-notas-pendentes.js': '2.79.0',
     'js/08-fornecedores-logo.js': '2.77.0',
-    'js/39-central-auditoria.js': '2.96.76',
-    'js/71-divergencias-cards.js': '2.96.90',
+    'js/39-central-auditoria.js': '2.96.91',
+    'js/71-divergencias-cards.js': '2.96.91',
     'js/06-exportar-pdf.js': '2.96.72',
     'js/28-transicoes-ios.js': '2.96.26',
     'js/69-unir-fornecedores.js': '2.73.30',
-    'js/34-atencao.js': '2.96.33',
+    'js/34-atencao.js': '2.96.91',
     'js/68-conflito-edicao.js': '2.73.22',
     'js/66-logos-fornecedores.js': '2.73.16',
     'js/36-visao-nf.js': '2.96.78',
@@ -118,11 +120,11 @@ const HISTORICO_ARQUIVOS = {
     'js/53-nf-duplicada.js': '2.96.25',
     'js/52-danfe-fonte-propria.js': '2.31.0',
     'js/50-danfe-fontes.js': '2.27.0',
-    'js/00-uso-firebase.js': '2.96.36',
+    'js/00-uso-firebase.js': '2.96.91',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.90',
-    'sw.js': '2.96.90',
-    'js/74-historico-legado.js': '2.96.90',
+    'sw.js': '2.96.91',
+    'js/74-historico-legado.js': '2.96.91',
 };
 
 // ===================================================================
@@ -652,4 +654,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.90';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.91';

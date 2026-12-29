@@ -14,6 +14,7 @@ function diasDesdeISO(iso) { return iso ? Math.round((new Date(dataLocalISO() + 
 // com os mesmos dados) reaproveitam o resultado. Mudou algo → a assinatura muda e refaz na hora.
 let _atnCache = null;
 function itensDeAtencao() {
+    if (typeof dadosDaCentralSincronizados === 'function' && !dadosDaCentralSincronizados()) return [];   // 2.96.91: sem dado do servidor ainda, sem número
     const k = atencaoAssinatura() + '|' + dataLocalISO(), t = Date.now();
     if (_atnCache && _atnCache.k === k && t - _atnCache.t < 2000) return _atnCache.g;
     const g = _itensDeAtencaoCalc(); _atnCache = { k, g, t }; return g;
@@ -29,10 +30,15 @@ function _itensDeAtencaoCalc() {
     const hoje = dataLocalISO();
 
     // ---- ALTA: nota na relação com vencimento vencido
-    const vencidas = notasPendentes.filter(n => !n.enviada && n.vencimento).map(n => ({ n, iso: converterDataBRparaISO(n.vencimento) })).filter(x => x.iso && x.iso < hoje)
-        .sort((a, b) => a.iso.localeCompare(b.iso));
+    // 2.96.91: o vencimento e o valor vêm da própria NF (XML/ERP ligados a ESTA nota, mesmo número) quando existem; a cópia gravada na nota só vale sem fonte. Se a NF diz que vence no futuro, não é vencida, mesmo que a cópia da nota esteja velha ou trocada. leandromendonssa
+    const vencidas = notasPendentes.filter(n => !n.enviada).map(n => {
+        const f = (typeof fonteDaNota === 'function') ? fonteDaNota(n) : null;
+        const venc = (f && f.venc) || n.vencimento || '';
+        const valor = (f && f.valorNum != null) ? formatarValorMonetarioBR(f.valorNum).replace(/^R\$\s*/, '') : (n.valor || '');
+        return { n, venc, valor, iso: venc ? converterDataBRparaISO(normDataCurta(venc)) : null };
+    }).filter(x => x.iso && x.iso < hoje).sort((a, b) => a.iso.localeCompare(b.iso));
     add('alta', 'notas-vencidas', 'Notas na relação com vencimento vencido', 'Ainda não foram enviadas ao financeiro.',
-        vencidas.map(x => ({ forn: x.n.fornecedor || '', pedido: '', t: `${x.n.fornecedor || '(sem fornecedor)'} · NF ${x.n.nf || '—'}`, s: `venceu em ${x.n.vencimento} (${diasDesdeISO(x.iso)} dia(s) atrás) · R$ ${x.n.valor || '—'}`, fn: "switchToScreen('screen-manage','Gerenciar NF')" })));
+        vencidas.map(x => ({ forn: x.n.fornecedor || '', pedido: '', t: `${x.n.fornecedor || '(sem fornecedor)'} · NF ${x.n.nf || '—'}`, s: `venceu em ${normDataCurta(x.venc)} (${diasDesdeISO(x.iso)} dia(s) atrás) · R$ ${x.valor || '—'}`, fn: "switchToScreen('screen-manage','Gerenciar NF')" })));
 
     // ---- ALTA: pedidos com prazo vencido e nenhum sinal de entrega
     const nfPorPedido = new Set(), erpPorPedido = new Set();
@@ -57,9 +63,18 @@ function _itensDeAtencaoCalc() {
         let comp = []; try { comp = compararFontesPedido(c.pedido); } catch (e) { return; }
         const abertas = comp.filter(x => x.estado === 'detectada' && !x.soNaoChegou && !ocorrenciaComAuditoriaGerada(x));   // 2.96.33: auditoria gerada tira o aviso do topo
         if (abertas.length) semRelato.push({ c, abertas });
-        const nc = comp.filter(x => x.estado === 'detectada' && x.soNaoChegou); // 2.19.1: "não chegou" é um aviso à parte, discreto
+        // 2.96.91: item cotado e não faturado avisa SEMPRE (antes só quando o fornecedor já tinha dado entrada de outra NF e o escopo da NF o previa: a luva da SOMA, pedido 1764, passou batido). Respeita o que você marcou: "Já chegou" do fornecedor, item relatado/resolvido/descartado.
+        const semEvidencia = x => !x.temNf && !x.temErp && !x.descartado && !x.relatadoManual && !x.resolvido && !(x.divergencias || []).length && !(c.chegadasPorFornecedor || {})[normalizarCnpj(x.cnpjFornecedor)];
+        const nc = comp.filter(x => (x.estado === 'detectada' && x.soNaoChegou) || semEvidencia(x));
         if (nc.length) naoChegou.push({ c, nc });
     });
+    // 2.96.91: idade da ocorrência sem relato = há quantos dias chegou a NF mais antiga do pedido (daquele fornecedor)
+    const idadeNfDoPedido = (pedido, cnpjNorm) => {
+        let iso = null;
+        try { visoesNf().forEach(v => { if (v.dataISO && v.pedidos.includes(String(pedido)) && (!cnpjNorm || !v.cnpj || normalizarCnpj(v.cnpj) === cnpjNorm) && (!iso || v.dataISO < iso)) iso = v.dataISO; }); } catch (e) { }
+        const d = iso ? diasDesdeISO(iso) : null;
+        return d == null ? '' : ' · NF chegou ' + (d <= 0 ? 'hoje' : 'há ' + d + ' dia' + (d === 1 ? '' : 's'));
+    };
     // 2.38.0: uma linha por PEDIDO + FORNECEDOR (antes: uma por pedido), e o toque já abre o fornecedor e o primeiro produto da lista
     const linhasPorFornecedor = (lista, sufixo, comProdutos) => lista.flatMap(({ c, abertas, nc }) => {
         const itens = abertas || nc, porForn = new Map();
@@ -68,7 +83,7 @@ function _itensDeAtencaoCalc() {
             const f = (c.fornecedores || []).find(y => normalizarCnpj(y.cnpj) === k), nome = f ? nomeExibicaoFornecedor(f.razaoSocial, f.cnpj) : '';
             const nomes = [...new Set(xs.map(x => x.nome || x.codProduto).filter(Boolean))], cod = (xs.find(x => x.codProduto) || {}).codProduto || '';
             return { pedido: String(c.pedido), forn: nome, t: `Pedido ${c.pedido}${c.origem ? ' — ' + c.origem : ''}${nome ? ' · ' + nome : ''}`,
-                s: `${xs.length} ${sufixo}` + (comProdutos && nomes.length ? ': ' + nomes.slice(0, 3).join(', ') + (nomes.length > 3 ? '…' : '') : ''),
+                s: `${xs.length} ${sufixo}` + (comProdutos && nomes.length ? ': ' + nomes.slice(0, 3).join(', ') + (nomes.length > 3 ? '…' : '') : '') + idadeNfDoPedido(c.pedido, k),
                 fn: `irParaDivergenciaPedido('${escRel(String(c.pedido))}','${escRel(String(f ? f.cnpj : (xs[0].cnpjFornecedor || '')))}','${escRel(String(cod))}')` };
         });
     });
@@ -92,7 +107,7 @@ function _itensDeAtencaoCalc() {
             devs.map(({ n, it }) => ({ pedido: String(n.pedido || ''), forn: n.fornecedor || '', t: `${n.fornecedorNomeEditado || n.fornecedor || ''} · NF ${n.nf}`, s: `${it.devolucao.qtd} ${nomeCurtoItemDevolucao(it)}`, fn: `switchToScreen('screen-controle-nfs','Controle de NFs')` })));
     } catch (e) { console.error('Central: devoluções', e); }
 
-    add('baixa', 'itens-nao-chegaram', 'Itens que ainda não chegaram', 'Itens da cotação que ainda não vieram em NF. Não é divergência: pode vir em outra NF. Dá para relatar na Auditoria.',
+    add('media', 'itens-nao-chegaram', 'Itens cotados e não faturados', 'Itens da cotação que ainda não vieram em NF nem no ERP (em pedidos que já têm alguma NF). Não é divergência: pode vir em outra NF. Dá para relatar na Auditoria ou marcar "Já chegou".',
         linhasPorFornecedor(naoChegou, 'item(ns) não chegaram', true));
 
     // ---- MÉDIA: divergências pendentes
@@ -181,12 +196,21 @@ function atencaoAssinatura() {
     const cotN = (listaCotacoes || []).reduce((n, c) => n + Object.keys(c.chegadasPorFornecedor || {}).length + Object.keys(c.relatadosPorItem || {}).length + Object.keys(c.recursosPorItem || {}).length, 0);
     const nDup = (listaNfsProcessadas || []).reduce((n, x) => n + (x.duplicidade && x.duplicidade.decisao ? 1 : 0), 0);
     return [(notasPendentes || []).length, (notasPendentes || []).filter(n => n.enviada).length, (listaCotacoes || []).length, (listaNfsProcessadas || []).length, (listaEntradasErp || []).length, (listaAnotacoes || []).length, nPend, nRel, cotN, nDup,
-        mx(listaCotacoes, 'atualizadoEm'), mx(listaNfsProcessadas, 'processadoEm', 'atualizadoEm'), mx(listaEntradasErp, 'atualizadoEm', 'data'), mx(listaAnotacoes, 'atualizadoEm'), (listaFornecedoresSpData || []).length].join('|');
+        mx(listaCotacoes, 'atualizadoEm'), mx(listaNfsProcessadas, 'processadoEm', 'atualizadoEm'), mx(listaEntradasErp, 'atualizadoEm', 'data'), mx(listaAnotacoes, 'atualizadoEm'), (listaFornecedoresSpData || []).length, dadosDaCentralSincronizados() ? 1 : 0].join('|');
 }
 (function () { const orig = switchToScreen; switchToScreen = function (id, t) { const r = orig.apply(this, arguments); if (id === 'screen-atencao') setTimeout(() => { const el = document.getElementById('screen-atencao'); if (el && el.classList.contains('active') && atencaoAssinatura() !== _atnSig) renderAtencao(); }, 450); return r; }; })();
 setInterval(() => { const t = document.getElementById('screen-atencao'); if (t && t.classList.contains('active') && atencaoAssinatura() !== _atnSig) renderAtencao(); }, 3000);
 function renderAtencaoSeAtiva() { const t = document.getElementById('screen-atencao'); if (t && t.classList.contains('active')) renderAtencao(); }
+// 2.96.91: a cópia local do Firestore sobe primeiro e pode estar velha; o servidor chega depois e troca os dados. A Central só mostra números quando as coleções que ela usa já vieram do servidor
+// (antes mostrava a cópia velha e depois mudava sozinha: grupos de NFs vencidas aparecendo e sumindo, contadores diferentes entre consultas). Sem cópia local, ou passados 25 s, vale o que há. leandromendonssa
+function dadosDaCentralSincronizados() {
+    if (window.cacheLocalFirestore !== 'ativo' || performance.now() > 25000) return true;
+    const sv = window.dadosDoServidor || {};
+    return ['cotacoes', 'nfsProcessadas', 'entradasErp', 'anotacoesTexto'].every(c => sv[c]);
+}
 function renderAtencao() {
+    if (!dadosDaCentralSincronizados()) { const e0 = document.getElementById('atencao-conteudo'); if (e0) e0.innerHTML = '<div class="empty-state">Sincronizando com o servidor… os avisos aparecem em instantes, já com os dados atuais.</div>'; return; }
+    if (typeof agendarBaixaNaoFaturados === 'function') agendarBaixaNaoFaturados();   // 2.96.91
     _renderAtencaoBase();
     const el = document.getElementById('atencao-conteudo'); if (!el) return;
     const ig = (listaFornecedoresSpData || []).filter(f => !(f.cnpjs || []).length && atencaoEstaIgnorada('cnpj:' + f.codigo));
@@ -245,4 +269,4 @@ function renderBannerAtencao() {
 // 2.73.28: na Central, o pedido sugerido que "bate em tudo" pode ser confirmado direto na linha (mesma função do editor da NF; para mover para outro pedido, toque na linha).
 async function confirmarSugeridoCentral(erpId, pedido) { try { await confirmarVinculoErpComPedido(erpId, pedido); } catch (e) { console.error('Confirmar sugerido', e); toast('✕ Não consegui confirmar. Tente de novo.'); } }
 window.confirmarSugeridoCentral = confirmarSugeridoCentral;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/34-atencao.js'] = '2.96.33';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/34-atencao.js'] = '2.96.91';

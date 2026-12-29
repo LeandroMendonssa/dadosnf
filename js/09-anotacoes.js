@@ -143,15 +143,14 @@ async function exportarAnotacoesWhatsapp() {
         return `*${a.titulo || 'Sem título'}*${texto ? '\n' + texto : ''}`;
     });
     const relatorio = blocos.join('\n\n———\n\n');
-    if (navigator.share) {
+    if (usarCompartilharDoSistema()) {
         try {
             await navigator.share({ title: 'Relatório de Anotações', text: relatorio });
         } catch (e) {
             // usuário cancelou o share sheet — não é erro
         }
     } else {
-        await navigator.clipboard.writeText(relatorio);
-        toast('✓ Relatório copiado! Cole no WhatsApp.');
+        await copiarTextoParaArea(relatorio, '✓ Texto copiado.');
     }
 }
 
@@ -208,8 +207,25 @@ function alternarAbaCentral(aba) {
     document.querySelectorAll('#screen-central-pedido .central-aba-pane').forEach(p => p.classList.toggle('ativa', p.dataset.aba === aba));
     document.querySelectorAll('#screen-central-pedido .central-abas .xml-filtro-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.aba === aba));
 }
+// 2.96.91: no computador (Windows/Mac/Linux) "Exportar/Compartilhar" copia o texto direto, sem abrir a folha de compartilhamento do sistema (que no Windows
+// abre "exportar para aplicativos" e não deixa copiar). O compartilhar do sistema fica só no iPhone/iPad/Android. leandromendonssa
+function usarCompartilharDoSistema() {
+    const ua = navigator.userAgent || '';
+    const movel = /iPhone|iPad|iPod|Android/i.test(ua) || (/Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1);
+    return !!(movel && navigator.share);
+}
+async function copiarTextoParaArea(texto, aviso) {
+    let ok = false;
+    try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(texto); ok = true; } } catch (e) { }
+    if (!ok) {
+        try { const t = document.createElement('textarea'); t.value = texto; t.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0'; document.body.appendChild(t); t.focus(); t.select(); ok = document.execCommand('copy'); t.remove(); } catch (e) { }
+    }
+    toast(ok ? (aviso || '✓ Texto copiado.') : 'Não consegui copiar. Selecione o texto e copie à mão.');
+    return ok;
+}
 function abrirCentralPedido(pedido) {
     if (!pedido) return;
+    if (typeof agendarBaixaNaoFaturados === 'function') agendarBaixaNaoFaturados();   // 2.96.91
     centralPedidoAtual = pedido;
     centralFornecedoresAbertos = new Set();
     centralStatusFormAberto = new Set();
@@ -1270,4 +1286,4 @@ function inserirTabelaAnotacao(linhas, colunas) {
     fecharPopoversRte();
     agendarAutoSaveAnotacao();
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/09-anotacoes.js'] = '2.96.79';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/09-anotacoes.js'] = '2.96.91';

@@ -712,13 +712,11 @@ async function copiarSaidaAuditoriaAtual() {
 async function compartilharSaidaAuditoriaAtual() {
     const texto = textoAtualSaidaAuditoria();
     if (!texto) return toast('Nada para compartilhar.');
-    if (navigator.share) {
+    if (usarCompartilharDoSistema()) {
         try { await navigator.share({ text: texto }); marcarAuditoriaEnviada(); }
         catch (e) { /* usuário cancelou o share sheet — não é erro */ }
     } else {
-        await navigator.clipboard.writeText(texto);
-        toast('✓ Copiado! Cole onde quiser compartilhar.');
-        marcarAuditoriaEnviada();
+        if (await copiarTextoParaArea(texto, '✓ Texto copiado.')) marcarAuditoriaEnviada();
     }
 }
 
@@ -858,5 +856,5 @@ async function salvarAuditoriaComoAnotacao() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/16-spdata-textos.js'] = '2.96.83';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/16-spdata-textos.js'] = '2.96.91';
 // leandromendonssa

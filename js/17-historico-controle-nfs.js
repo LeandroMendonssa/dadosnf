@@ -1202,19 +1202,22 @@ function popularListaHistorico(){
     DOM.listaHistorico.innerHTML='';if(historicoNotas.length===0){DOM.listaHistorico.innerHTML=`<div class="empty-state">O histórico está vazio.</div>`;DOM.historicoActions.style.display='none'}else{DOM.historicoActions.style.display='grid';historicoNotas.forEach(nota=>{const div=document.createElement('div');div.classList.add('nota-item');div.innerHTML=`<div class="nota-info">${nota.fornecedor} ${nota.nf||''}</div><div class="nota-detalhes">Venc: ${nota.vencimento||'N/A'} | Valor: ${nota.valor||'N/A'} | Obs: ${nota.obs||'N/A'}</div><div class="nota-data">Arquivado em: ${nota.dataHistorico}</div>`;DOM.listaHistorico.appendChild(div)})}
 }
 async function reconstruirPainelFotosEdit(notaId){const nota=notasPendentes.find(n=>n.id===notaId);if(!nota)return;const painelEdicao=document.querySelector(`div[data-note-id="${notaId}"] .edit-panel`);painelEdicao.innerHTML=`<div class="panel-content"><div class="campo"><label>Fornecedor</label><input type="text" class="fornEdit" value="${nota.fornecedor||''}"></div><div class="campo"><label>NF</label><input type="text" class="nfEdit" value="${nota.nf||''}"></div><div class="campo"><label>Vencimento</label><input type="text" class="vencEdit" value="${nota.vencimento||''}" oninput="formatarDataInput(this)"></div><div class="campo"><label>Valor</label><input type="text" class="valorEdit" value="${nota.valor||''}" onblur="formatarValorBlur(event)"></div><div class="campo"><label>Observações</label><select class="obsEdit">${DOM.obs.innerHTML}</select></div><div class="actions"><button class="actions-button is-success" onclick="salvarEdicao('${nota.id}')"><span class="icon-wrapper"><i class="fa-solid fa-save"></i><span class="material-icons">save</span></span> Salvar</button></div></div>`;const selObs=painelEdicao.querySelector('.obsEdit');const recAtual=nota.obs||'';if(recAtual&&![...selObs.options].some(o=>o.value===recAtual)){selObs.insertAdjacentHTML('beforeend',`<option value="${recAtual.replace(/"/g,'&quot;')}">${recAtual}</option>`);}selObs.value=recAtual||recursoSugeridoDaNota(nota)||'';}
-async function compartilharLista(){const texto=DOM.saida.value;if(!texto.trim())return toast("Nada para compartilhar.");if(navigator.share){await navigator.share({title:'Relação de Notas Fiscais',text:texto})}else{await navigator.clipboard.writeText(texto);toast("Copiado!")}}
+async function compartilharLista(){const texto=DOM.saida.value;if(!texto.trim())return toast("Nada para compartilhar.");if(usarCompartilharDoSistema()){await navigator.share({title:'Relação de Notas Fiscais',text:texto})}else{await copiarTextoParaArea(texto,"✓ Texto copiado.")}}
 async function exportar(){if(DOM.saida.value==="")return toast("Nada para copiar.");await navigator.clipboard.writeText(DOM.saida.value);toast("✓ Lista copiada!")}
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/17-historico-controle-nfs.js'] = '2.96.71';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/17-historico-controle-nfs.js'] = '2.96.91';
 
 // 2.29.0: a nota do Gerenciar é uma cópia (valor/vencimento) feita no envio. Se a NF/ERP ligada mudar depois
 // (ERP reimportado, XML corrigido), a cópia ficava velha sem aviso. Aqui só se DETECTA e se oferece "Usar da NF":
 // nunca sobrescreve sozinho (dado financeiro). Edição manual da nota silencia o aviso até a fonte mudar de novo.
 function fonteDaNota(nota) {
     if (!nota || !nota.id) return null;
-    const erp = (typeof listaEntradasErp !== 'undefined' ? listaEntradasErp : []).find(e => e.notaVinculadaId === nota.id) || null;
-    const nf = (typeof listaNfsProcessadas !== 'undefined' ? listaNfsProcessadas : []).find(n => n.notaVinculadaId === nota.id) || null;
+    // 2.96.91: o vínculo só vale se a fonte é da MESMA NF (o mesmo número). Antes bastava o id gravado: um vínculo trocado fazia o valor/vencimento de outra NF aparecer na nota (caso Rioclarense 965249 × MEDICAL HOSP 13651). leandromendonssa
+    const mesmaNf = x => !!x && (!nota.nf || !x.nf || normNfNumero(x.nf) === normNfNumero(nota.nf));
+    const erpV = (typeof listaEntradasErp !== 'undefined' ? listaEntradasErp : []).find(e => e.notaVinculadaId === nota.id) || null;
+    const nfV = (typeof listaNfsProcessadas !== 'undefined' ? listaNfsProcessadas : []).find(n => n.notaVinculadaId === nota.id) || null;
+    const erp = mesmaNf(erpV) ? erpV : null, nf = mesmaNf(nfV) ? nfV : null;
     if (!erp && !nf) return null;
     const parcela = erp && Array.isArray(erp.parcelas) && erp.parcelas[0] ? erp.parcelas[0] : null;
     const vencXml = nf && Array.isArray(nf.vencimentos) && nf.vencimentos[0] ? String(nf.vencimentos[0]).slice(0, 10).split('-').reverse().join('/') : '';

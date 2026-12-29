@@ -4,6 +4,19 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.90', nome: 'Atualizar quantidade recalcula totais e ocorrência; Varrer novos avisa onde travou', status: 'concluida', data: '28/12/2026 às 21:40',
+        novidades: [
+            'Atualizar a quantidade de um item pelo favorito do Histórico (ou reimportando o XML da cotação) agora recalcula o total do item e os totais dos fornecedores. Antes o total só era refeito quando o preço vinha com ponto; preço com vírgula (ex.: 1,85) deixava o total sobre a quantidade antiga (caso EQUIPO MACROGOTAS, pedido 1776).',
+            'As ocorrências de quantidade e de não faturado ainda pendentes do pedido são reconferidas junto: se o cotado novo passa a bater com o faturado, a ocorrência fica "Resolvida" (com o rastro no histórico dela, nada é apagado); se continua faltando, só o número cotado é refeito. Ocorrência com observação sua não é resolvida sozinha: ganha um aviso no histórico para você conferir. Ocorrência já resolvida ou encerrada não é tocada.',
+            'Favorito "Varrer novos": uma faixa verde mostra a etapa (1/3 lendo a lista, 2/3 conferindo com o app, com contagem dos 30 s, 3/3 montando a pergunta). Se a janelinha for bloqueada, se o app não responder ou se algo der erro, aparece um aviso com a etapa e o motivo, em vez de parar calado. O app também devolve ao favorito o erro da conferência.',
+            'Ajustes > Favoritos do SmartCompras: o cartão do Varrer novos ganhou a linha "No computador: arraste o botão..." e o texto de abertura diz "Três favoritos".'
+        ],
+        implementado: ['js/59: smartHistAplicarNaCotacao recalcula o total do item (formato brasileiro preservado) e chama smartHistReconferirOcorrencias (nova)', 'js/15: reimportação do XML reconfere as ocorrências quando a quantidade muda', 'js/76: Varrer novos com etapas, try/catch, pop-up bloqueado, sem resposta e janela fechada', 'js/60: a conferência remota devolve o erro', 'js/71: rótulo "Atualizada pela cotação" no histórico', 'index.html: cartão e texto de abertura', 'js/70: testes'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/15-ganhadores-cotacoes.js', 'js/59-historico-smartcompras.js', 'js/60-novos-finalizados.js', 'js/70-testes-automaticos.js', 'js/71-divergencias-cards.js', 'js/74-historico-legado.js', 'js/76-importar-novos.js'],
+        mudou: ['Total do item e dos fornecedores acompanham a quantidade atualizada', 'Ocorrência de quantidade é resolvida (com rastro) ou refeita quando a cotação é atualizada', 'Varrer novos avisa a etapa e o motivo quando trava', 'O código do favorito Varrer novos mudou: é preciso refazer o favorito'],
+        testar: ['Refaça o favorito "Varrer novos" (copie o código novo do cartão em Ajustes > Favoritos do SmartCompras e cole no favorito do navegador)', 'Em Pedidos > Finalizados, toque nele: a faixa verde deve aparecer com a etapa; com pop-ups bloqueados deve avisar na hora', 'Histórico de pedidos: atualizar uma quantidade pelo favorito e conferir total do fornecedor e a ocorrência (resolvida ou com o cotado novo)', 'Ajustes > Favoritos do SmartCompras: conferir a linha "No computador" e o texto "Três favoritos"']
+    },
+    {
         numero: '2.96.89', nome: 'Gerenciar NF: aviso "Nada para saída agora" não fica sobre as notas', status: 'concluida', data: '28/12/2026 às 10:00',
         novidades: ['Gerenciar NF: quando a lista de saída estava vazia e chegavam notas novas, o aviso "Nada para saída agora" ficava em cima dos cartões, mesmo com o contador mostrando as notas (ex.: "Para saída 16"). A limpeza só reconhecia o aviso de "Em espera"; agora tira também este.'],
         implementado: ['js/05: limpeza cobre .vazio-acao', 'js/70: teste'],
@@ -5002,4 +5015,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.90';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.91';

@@ -199,8 +199,8 @@ async function exportarDivergenciasPedido(pedido) {
     if (!texto) return toast('Nenhuma divergência em aberto neste pedido para exportar.');
     let enviou = false;
     try {
-        if (navigator.share) { await navigator.share({ title: 'Divergências do pedido ' + pedido, text: texto }); enviou = true; }
-        else { await navigator.clipboard.writeText(texto); enviou = true; toast('✓ Divergências copiadas! Cole onde quiser.'); }
+        if (usarCompartilharDoSistema()) { await navigator.share({ title: 'Divergências do pedido ' + pedido, text: texto }); enviou = true; }
+        else { enviou = await copiarTextoParaArea(texto, '✓ Texto copiado.'); }
     } catch (e) { /* cancelou o compartilhamento */ }
     if (!enviou) return;
     // 2.96.37: exportar já marca como relatada (sem perguntar): quem copia, envia.
@@ -219,4 +219,4 @@ async function exportarDivergenciasPedido(pedido) {
 });
 
 // leandromendonssa
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/39-central-auditoria.js'] = '2.96.76';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/39-central-auditoria.js'] = '2.96.91';
