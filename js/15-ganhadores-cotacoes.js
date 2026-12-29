@@ -339,6 +339,19 @@ async function gravarCotacaoXmlSmartCompras(parsed, existente, diff, opc) {
             dadosPrincipal.itens = preservarNomeOficialAoReimportar(existente.itens, parsed.itens);
             await cotacoesCollection.doc(parsed.pedido).set(dadosPrincipal, { merge: true });
             aviso(`✓ Pedido ${parsed.pedido} atualizado para a versão ${proximaVersao}!`);
+            // 2.96.90: se alguma quantidade mudou na reimportação, as ocorrências de quantidade do pedido são reconferidas (resolve a que deixou de ter falta). leandromendonssa
+            try {
+                if (typeof smartHistReconferirOcorrencias === 'function') {
+                    const nomeI = x => [x.nomeOficial, x.descricao].filter(Boolean), numQ = v => (typeof smartHistNum === 'function' ? smartHistNum(v) : parseFloat(v));
+                    const mud = [];
+                    (existente.itens || []).forEach(ant => {
+                        const novo = (dadosPrincipal.itens || []).find(x => x.codProduto && x.codProduto === ant.codProduto);
+                        const de = numQ(ant.quantidade), para = novo ? numQ(novo.quantidade) : null;
+                        if (novo && de != null && para != null && Math.abs(de - para) > 1e-6 && !mud.some(m => m.cod === ant.codProduto)) mud.push({ cod: ant.codProduto, nomes: nomeI(ant).concat(nomeI(novo)), de, para });
+                    });
+                    if (mud.length) { const r2 = await smartHistReconferirOcorrencias(parsed.pedido, mud); if (r2 && (r2.resolvidas || r2.atualizadas || r2.avisos)) aviso(`Ocorrências reconferidas: ${r2.resolvidas} resolvida(s), ${r2.atualizadas} atualizada(s)${r2.avisos ? ', ' + r2.avisos + ' com observação sua para conferir' : ''}.`); }
+                }
+            } catch (eOc) { console.error('Reconferir ocorrências (XML):', eOc); }
         } else {
             // Data do Pedido = data de finalização do pedido no XML (Data_Vencimento
             // do Cabeçalho) — antes ficava com a data do dia da importação, que não
@@ -684,4 +697,4 @@ function cancelarImportacaoSpData() {
 function atualizarContagemSpData() {
     renderListaProdutosSpData();
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/15-ganhadores-cotacoes.js'] = '2.96.61';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/15-ganhadores-cotacoes.js'] = '2.96.90';

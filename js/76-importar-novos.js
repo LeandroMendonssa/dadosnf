@@ -229,6 +229,7 @@ async function innFavoritoVarredura() {
         }
         linha.textContent = m;
     }
+    function fecharCaixa() { if (caixa) { caixa.remove(); caixa = null; } }
     function dentroMenu(e) { return !!e.closest('nav,aside,[class*=menu],[class*=Menu],[class*=sidebar],[class*=Sidebar],[id*=menu],[id*=Menu]'); }
     function achar(re, menu, ultimo) {
         var l = [].slice.call(document.querySelectorAll('a,button,input[type=button],input[type=submit]')).filter(function (e) {
@@ -371,16 +372,22 @@ async function innFavoritoVarredura() {
         if (t.indexOf('#' + P) < 0) throw new Error('o relatório lido não é do pedido ' + P);
         return t;
     }
-    function consultarApp(lista) {
+    function consultarApp(lista, aviso) {
         return new Promise(function (resolve) {
-            var feito = false, tm = null, w = null, ORI = 'https://leandromendonssa.github.io';
-            function fim(v) { if (feito) return; feito = true; window.removeEventListener('message', h); clearTimeout(tm); resolve(v); }
+            var feito = false, tm = null, vig = null, w = null, t0 = Date.now(), ESPERA = 30, ORI = 'https://leandromendonssa.github.io';
+            function fim(v) { if (feito) return; feito = true; window.removeEventListener('message', h); clearTimeout(tm); clearInterval(vig); resolve(v); }
             function h(e) { if (e.origin !== ORI) return; var d = e.data; if (d && d.tipo === 'dadosnf-faltam') fim(d); }
             window.addEventListener('message', h);
             var b64 = btoa(unescape(encodeURIComponent(JSON.stringify({ lista: lista, o: location.origin }))));
+            aviso('[Varrer novos] Etapa 2/3: abrindo a janelinha do app...');
             try { w = window.open(ORI + '/dadosnf/importar.html#verificar=' + b64, 'dadosnfVerificar', 'width=420,height=320'); } catch (e) { w = null; }
-            if (!w) { fim(null); return; }
-            tm = setTimeout(function () { fim(null); }, 30000);
+            if (!w) { fim({ falha: 'bloqueada' }); return; }
+            vig = setInterval(function () {
+                var seg = Math.round((Date.now() - t0) / 1000);
+                if (w.closed) { fim({ falha: 'fechada' }); return; }
+                aviso('[Varrer novos] Etapa 2/3: conferindo as cotações com o app... ' + seg + ' s (espero até ' + ESPERA + ' s). Se o app pedir login, entre nele.');
+            }, 1000);
+            tm = setTimeout(function () { fim({ falha: 'semresposta' }); }, ESPERA * 1000);
         });
     }
     function copiar(t, nome, depois) {
@@ -452,22 +459,31 @@ async function innFavoritoVarredura() {
         else if (parar) { if (caixa) { caixa.remove(); caixa = null; } alert(sem ? '[Varrer novos] Sem conexão com a internet. Pausei e guardei o progresso (' + Object.keys(S.feitos).length + ' pedido(s) iniciados). Quando a conexão voltar, toque no favorito de novo para continuar de onde parou.' : '[Varrer novos] Varredura pausada. Toque no favorito de novo para continuar de onde parou.'); }
         else finalizar('A varredura parou por excesso de passos.');
     }
+    var et = '1/3 (lendo a tela do SmartCompras)';
+    try {
     S = lerS(K);
     if (S && S.fila && Date.now() - (S.ts || 0) < 1800000 && (S.atual || S.fila.length)) {
         if (confirm('Há uma varredura em andamento (' + Object.keys(S.feitos).length + ' pedido(s) iniciados, ' + S.fila.length + ' na fila). OK = continuar de onde parou. Cancelar = começar outra.')) { S.ts = Date.now(); salvar(); await rodar(); return; }
         try { sessionStorage.removeItem(K); } catch (e) { }
     }
-    if (tela() !== 'lista') { alert('Abra Pedidos > Finalizados no SmartCompras (a lista) antes de tocar aqui.'); return; }
+    mostrar('[Varrer novos] Etapa 1/3: lendo a lista de pedidos...');
+    if (tela() !== 'lista') { fecharCaixa(); alert('[Varrer novos] Etapa 1/3: não reconheci a lista. Abra Pedidos > Finalizados no SmartCompras (a lista) antes de tocar aqui.'); return; }
     var todos = [].slice.call(document.querySelectorAll('tr.pedidoListagemComprador')).map(function (r) { var n = r.querySelector('.numeroPedido'); return n ? n.textContent.replace(/\D/g, '') : ''; }).filter(Boolean);
-    var resp = await consultarApp(todos), novos, comparou = !!(resp && resp.ok), nota;
+    if (!todos.length) { fecharCaixa(); alert('[Varrer novos] Etapa 1/3: não achei nenhum pedido na lista desta tela. Confira se a lista de Pedidos > Finalizados terminou de carregar e toque de novo.'); return; }
+    et = '2/3 (conferindo as cotações com o app)';
+    var resp = await consultarApp(todos, mostrar), novos, falha = resp && resp.falha, comparou = !!(resp && resp.ok), nota;
+    fecharCaixa();
     if (comparou) {
         novos = todos.filter(function (p) { return resp.faltam.indexOf(p) >= 0; });
         if (!novos.length) { alert('[Varrer novos] Tudo em dia: os ' + todos.length + ' pedidos da lista já têm cotação no app' + (resp.ignorados && resp.ignorados.length ? ' (ou foram ignorados)' : '') + '.'); return; }
         nota = 'Comparei com o app: ' + resp.tem.length + ' já têm cotação, ' + novos.length + ' ainda não têm.';
     } else {
         var ja = varridos(); novos = todos.filter(function (p) { return ja.indexOf(p) < 0; });
-        nota = 'Não consegui consultar o app (popup bloqueado, sem login ou sem conexão). Sugeri só pelos que este favorito ainda não varreu.';
+        var motivo = falha === 'bloqueada' ? 'o navegador bloqueou a janelinha do app (permita pop-ups para o SmartCompras: ícone na barra de endereço) e toque de novo para comparar' : falha === 'fechada' ? 'a janelinha do app foi fechada antes de responder' : falha === 'semresposta' ? 'o app não respondeu em 30 s (confira se está logado no app e com internet)' : resp && resp.erro ? 'o app deu erro ao conferir: ' + resp.erro : 'o app abriu mas não conseguiu conferir (entre no app e tente de novo)';
+        if (falha === 'bloqueada') alert('[Varrer novos] Etapa 2/3: ' + motivo + '.\n\nPor agora vou sugerir só os pedidos que este favorito ainda não varreu.');
+        nota = 'Etapa 2/3 não concluída: ' + motivo + '. Sugeri só pelos que este favorito ainda não varreu.';
     }
+    et = '3/3 (montando a pergunta)';
     var sugeridos = novos.slice(0, TETO);
     var r = prompt('Varrer quais pedidos? (confirme ou edite a lista)\n\n' + nota + '\nSugeridos (máx. ' + TETO + ' por vez)' + (novos.length > TETO ? '; ficam ' + (novos.length - TETO) + ' para a próxima' : '') + ':', sugeridos.join(', '));
     if (r === null) return;
@@ -476,6 +492,7 @@ async function innFavoritoVarredura() {
     S = { fila: fila.slice(), feitos: {}, atual: null, total: fila.length, ts: Date.now() };
     salvar();
     await rodar();
+    } catch (e) { fecharCaixa(); alert('[Varrer novos] Parou na etapa ' + et + ': ' + (e && e.message ? e.message : e) + '.\n\nToque no favorito de novo. Se repetir, me mande esta mensagem.'); }
 }
 function innCopiarFavorito(id) {
     const campo = document.getElementById(id || 'inn-varredura-celular'); if (!campo) return;
@@ -488,4 +505,4 @@ function innCopiarFavorito(id) {
     const a3 = document.getElementById('inn-varredura-link'); if (a3 && typeof smartHistCodigo === 'function') a3.setAttribute('href', smartHistCodigo(innFavoritoVarredura));
     const c3 = document.getElementById('inn-varredura-celular'); if (c3 && typeof smartHistCodigo === 'function') c3.value = smartHistCodigo(innFavoritoVarredura);
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/76-importar-novos.js'] = '2.96.68';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/76-importar-novos.js'] = '2.96.90';

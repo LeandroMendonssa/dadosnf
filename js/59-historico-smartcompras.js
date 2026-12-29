@@ -124,7 +124,7 @@ async function smartHistAplicarNaCotacao(pedido, entradas) {
     const cronologico = [...entradas].sort((a, b) => (a.dataIso + a.hora).localeCompare(b.dataIso + b.hora));
     const porNome = {}, porPreco = {}, retirados = [];
     cronologico.forEach(e => (e.mudancas || []).forEach(m => { const k = smartHistNorm(m.nome); if (!k) return; if (m.retirado) retirados.push(m); else if (/PRE[ÇC]O/i.test(e.tipo || '')) (porPreco[k] = porPreco[k] || []).push(m); else (porNome[k] = porNome[k] || []).push(m); }));
-    const alterados = [], naoAchados = [];
+    const alterados = [], naoAchados = [], mudancasQtd = [];
     Object.keys(porNome).forEach(k => {
         const alvo = itens.filter(it => smartHistNorm(it.nomeOficial) === k || smartHistNorm(it.descricao) === k);
         if (!alvo.length) { naoAchados.push(porNome[k][0].nome); return; }
@@ -133,10 +133,14 @@ async function smartHistAplicarNaCotacao(pedido, entradas) {
             let val = atual;
             porNome[k].forEach(m => { const de = smartHistNum(m.de), para = smartHistNum(m.para); if (de != null && para != null && Math.abs(val - de) < 1e-6) val = para; });
             if (Math.abs(val - atual) < 1e-6) return;
-            const pu = parseFloat(it.precoUnitario), pt = parseFloat(it.precoTotal);
-            if (Number.isFinite(pu) && Number.isFinite(pt) && Math.abs(pt - atual * pu) < 0.02) { const novo = val * pu; it.precoTotal = typeof it.precoTotal === 'string' ? novo.toFixed(2) : Number(novo.toFixed(2)); }
+            // 2.96.90: o total do item acompanha a quantidade nova. Antes só recalculava quando o preço vinha com ponto (parseFloat("1,85") dava 1 e o total ficava sobre a quantidade antiga).
+            const pt = smartHistNumPreco(it.precoTotal);
+            if (pt != null && pt > 0 && atual > 0) { const novo = pt * val / atual; it.precoTotal = smartHistFormatarComoOriginal(it.precoTotal, novo); }
+            else { const pu = smartHistNumPreco(it.precoUnitario); if (pu != null && pt != null) it.precoTotal = smartHistFormatarComoOriginal(it.precoTotal, val * pu); }
+            const qtdAntes = atual;
             it.quantidade = typeof it.quantidade === 'string' ? String(val).replace('.', ',') : val;
             alterados.push(it.nomeOficial || it.descricao || it.codProduto);
+            mudancasQtd.push({ cod: it.codProduto, nomes: [it.nomeOficial, it.descricao].filter(Boolean), de: qtdAntes, para: val });
         });
     });
     // 2.96.1: mudanças de PREÇO (o SmartCompras escreve com ponto: R$0.5532). Só vale se o "De" bater com o preço que a cotação tem agora e o fornecedor for o mesmo.
@@ -187,7 +191,76 @@ async function smartHistAplicarNaCotacao(pedido, entradas) {
         if (novosRet.length) itensRetiradosNovos = jaRet.concat(novosRet);
     }
     if (alterados.length || precos.length || retiradosOk.length) await ref.set({ itens: itensFinal, ...(itensRetiradosNovos ? { itensRetirados: itensRetiradosNovos } : {}), ...(alterados.length ? { quantidadesAtualizadasEm: new Date().toISOString() } : {}), ...(precos.length ? { precosAtualizadosEm: new Date().toISOString() } : {}), atualizadoEm: new Date().toISOString() }, { merge: true });
-    return { ok: true, alterados, naoAchados, precos, precoNaoAchado, retiradosOk, retiradoNaoAchado };
+    let ocorr = null;
+    if (mudancasQtd.length) { try { ocorr = await smartHistReconferirOcorrencias(pedido, mudancasQtd); } catch (e) { console.error('Reconferir ocorrências:', e); } }
+    return { ok: true, alterados, naoAchados, precos, precoNaoAchado, retiradosOk, retiradoNaoAchado, ocorr };
+}
+
+// 2.96.90: preço/total em formato brasileiro ("1.234,56", "1,85") ou com ponto decimal ("0.5532"); devolve número ou null.
+function smartHistNumPreco(v) {
+    if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+    const t = String(v == null ? '' : v).replace(/R\$/gi, '').replace(/\s/g, '');
+    if (!t) return null;
+    const n = parseFloat(t.indexOf(',') >= 0 ? t.replace(/\./g, '').replace(',', '.') : t);
+    return Number.isFinite(n) ? n : null;
+}
+// Grava o número novo no mesmo formato do valor antigo (texto com vírgula, texto com ponto ou número), sempre com 2 casas.
+function smartHistFormatarComoOriginal(original, n) {
+    const x = Number(n.toFixed(2));
+    if (typeof original === 'number') return x;
+    const t = x.toFixed(2);
+    return String(original).indexOf(',') >= 0 ? t.replace('.', ',') : t;
+}
+// 2.96.90: depois que a quantidade de itens da cotação muda (favorito do histórico OU reimportação do XML), reconfere as ocorrências do pedido.
+// mudancas = [{ cod, nomes:[...], de, para }]. Só mexe em ocorrência de quantidade/não faturado AINDA PENDENTE cujo "cotado" era exatamente o valor antigo.
+//  - cotado novo = faturado: a ocorrência vira "Resolvida" (fica no histórico dela), sem apagar nada; se houver observação escrita por você, não resolve: só registra o aviso.
+//  - continua faltando (ou sobrando): refaz só o número "cotado" e registra no histórico.
+// Resolvida/encerrada por você, ou de outro tipo, não é tocada. Uma consulta às anotações do pedido, só quando alguma quantidade mudou. leandromendonssa
+async function smartHistReconferirOcorrencias(pedido, mudancas, db) {
+    const res = { resolvidas: 0, atualizadas: 0, avisos: 0 };
+    if (!pedido || !mudancas || !mudancas.length) return res;
+    const snap = await (db || firestore).collection('anotacoesTexto').where('pedido', '==', String(pedido)).get();
+    const hoje = new Date().toLocaleDateString('en-CA');
+    const fmt = n => String(n).replace('.', ',');
+    for (const docN of snap.docs) {
+        const nota = docN.data() || {};
+        const ocorrencias = JSON.parse(JSON.stringify(nota.ocorrencias || []));
+        let conteudo = nota.conteudo || '', mudou = false;
+        ocorrencias.forEach(oc => (oc.divergencias || []).forEach(d => {
+            if (d.tipo !== 'quantidade_diferente' && d.tipo !== 'nao_faturado') return;
+            if ((d.status || 'pendente') !== 'pendente') return;
+            const mats = (Array.isArray(d.materiais) && d.materiais.length) ? d.materiais : [d];
+            const resumo = [];
+            let alterou = false, faltaAcabou = false, restamAbertos = false;
+            mats.forEach(mt => {
+                const c = mt.campos || (mt.campos = {});
+                if (mt.resolvidoPorNf || mt.resolvidoPorAtualizacao) return;
+                const chave = d.tipo === 'nao_faturado' ? 'quantidade' : 'quantidadeCotada';
+                const antigo = smartHistNum(c[chave]);
+                if (antigo == null) { restamAbertos = true; return; }
+                const k = smartHistNorm(c.produto);
+                const m = mudancas.find(x => Math.abs(x.de - antigo) < 1e-6 && ((c.ref || c.codProduto) && String(c.ref || c.codProduto) === String(x.cod) || (k && x.nomes.some(n => { const nn = smartHistNorm(n); return nn && (nn === k || nn.indexOf(k) >= 0 || k.indexOf(nn) >= 0); }))));
+                if (!m) { restamAbertos = true; return; }
+                const fat = d.tipo === 'quantidade_diferente' ? smartHistNum(c.quantidadeFaturada) : null;
+                c[chave] = typeof c[chave] === 'number' ? m.para : fmt(m.para);
+                alterou = true;
+                resumo.push((c.produto || 'item') + ': cotado ' + fmt(m.de) + ' → ' + fmt(m.para));
+                if (fat != null && Math.abs(fat - m.para) < 1e-6) { mt.resolvidoPorAtualizacao = true; faltaAcabou = true; } else restamAbertos = true;
+                // a frase já gerada no texto da anotação, só quando está exatamente como o app a escreve
+                const nome = String(c.produto || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                if (nome && conteudo) { const re = new RegExp('(' + nome + '[^<]{0,6}: cotado )' + String(m.de).replace('.', ',') + '(?!\\d|,\\d)', 'g'); const novo = conteudo.replace(re, '$1' + fmt(m.para)); if (novo !== conteudo) conteudo = novo; }
+            });
+            if (!alterou) return;
+            d.historico = d.historico || [];
+            mudou = true;
+            if (faltaAcabou && !restamAbertos) {
+                if ((d.observacao || '').trim()) { d.historico.push({ tipo: 'atualizacao', data: hoje, observacao: 'Cotação atualizada (' + resumo.join('; ') + ') e a falta deixou de existir. Há observação sua: confira e resolva.' }); res.avisos++; }
+                else { d.status = 'resolvida'; d.historico.push({ tipo: 'resolucao', data: hoje, observacao: 'Cotação atualizada (' + resumo.join('; ') + '): passou a bater com o faturado' }); res.resolvidas++; }
+            } else { d.historico.push({ tipo: 'atualizacao', data: hoje, observacao: 'Cotação atualizada (' + resumo.join('; ') + ')' }); res.atualizadas++; }
+        }));
+        if (mudou) await docN.ref.update({ ocorrencias, ...(conteudo !== (nota.conteudo || '') ? { conteudo } : {}), atualizadoEm: new Date().toISOString() });
+    }
+    return res;
 }
 
 async function smartHistSalvar(pedido) {
@@ -207,6 +280,7 @@ async function smartHistSalvar(pedido) {
         try {
             const r = await smartHistAplicarNaCotacao(pedido, entradas);
             if (r.ok) msg += r.alterados.length ? ' Quantidade atualizada na cotação em ' + r.alterados.length + ' item(ns).' : ' Cotação já estava com as quantidades certas.';
+            if (r.ok && r.ocorr && (r.ocorr.resolvidas || r.ocorr.atualizadas || r.ocorr.avisos)) msg += ' Ocorrências: ' + [r.ocorr.resolvidas ? r.ocorr.resolvidas + ' resolvida(s)' : '', r.ocorr.atualizadas ? r.ocorr.atualizadas + ' atualizada(s)' : '', r.ocorr.avisos ? r.ocorr.avisos + ' com observação sua para conferir' : ''].filter(Boolean).join(', ') + '.';
             if (r.ok && r.precos && r.precos.length) msg += ' Preço atualizado em ' + r.precos.length + ' item(ns).';
             if (r.ok && r.retiradosOk && r.retiradosOk.length) msg += ' Retirado da cotação: ' + r.retiradosOk.slice(0, 2).join('; ') + (r.retiradosOk.length > 2 ? '…' : '') + '.';
             if (r.ok && r.precoNaoAchado && r.precoNaoAchado.length) msg += ' Preço: não achei na cotação ' + r.precoNaoAchado.slice(0, 2).join('; ') + '.';
@@ -320,3 +394,4 @@ function smartHistCopiarFavoritoCelular() {
     var c = document.getElementById('smart-favorito-celular');
     if (c) c.value = smartHistCodigo(smartHistBookmarkletCelular);
 })();
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/59-historico-smartcompras.js'] = '2.96.90';

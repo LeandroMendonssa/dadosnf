@@ -4,6 +4,14 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.89', nome: 'Gerenciar NF: aviso "Nada para saída agora" não fica sobre as notas', status: 'concluida', data: '28/12/2026 às 10:00',
+        novidades: ['Gerenciar NF: quando a lista de saída estava vazia e chegavam notas novas, o aviso "Nada para saída agora" ficava em cima dos cartões, mesmo com o contador mostrando as notas (ex.: "Para saída 16"). A limpeza só reconhecia o aviso de "Em espera"; agora tira também este.'],
+        implementado: ['js/05: limpeza cobre .vazio-acao', 'js/70: teste'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/05-listeners-dados.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Aviso de lista vazia some quando entram notas'],
+        testar: ['Gerenciar NF: com a lista de saída vazia, importar notas do ERP; o aviso "Nada para saída agora" não deve aparecer sobre os cartões', 'Trocar entre "Para saída" e "Em espera" várias vezes: nenhum aviso velho fica na tela']
+    },
+    {
         numero: '2.96.88', nome: 'Frete na justificativa XML × ERP e observação sem texto automático', status: 'concluida', data: '28/12/2026 às 10:00',
         novidades: [
             'Retroativa XML × ERP: o frete (vFrete) entra na justificativa automática, junto com IPI, ICMS ST, seguro, outras despesas e desconto. Itens iguais no XML e no ERP, com só o Valor total diferente: se a diferença for exatamente a soma desses valores destacados na NF, a NF fica "Justificada" e sai da lista de divergências. Ex.: MEDICAL HOSP 13651 (8,10 + frete 0,86 = 8,96; ERP 8,10).',
@@ -4994,4 +5002,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.89';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.90';

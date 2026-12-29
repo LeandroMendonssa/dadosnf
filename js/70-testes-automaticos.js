@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.78', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.89', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.90', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2046,6 +2046,44 @@ teste('Importar novos', 'pacote com vários pedidos entra pedido por pedido; um 
     } finally { innPedidos = salvo; }
 });
 
+// ---- 2.96.90: atualizar quantidade pelo favorito recalcula total e ocorrência; Varrer novos avisa onde travou
+teste('Atualização de quantidade', 'preço e total em formato brasileiro são lidos e gravados no mesmo formato', () => {
+    _ok(smartHistNumPreco('1,85') === 1.85 && smartHistNumPreco('1.234,56') === 1234.56 && smartHistNumPreco('0.5532') === 0.5532 && smartHistNumPreco(7) === 7, 'leitura');
+    _ok(smartHistFormatarComoOriginal('1.110,00', 740) === '740,00', 'texto com vírgula: ' + smartHistFormatarComoOriginal('1.110,00', 740));
+    _ok(smartHistFormatarComoOriginal('1110.00', 740) === '740.00' && smartHistFormatarComoOriginal(1110, 740) === 740, 'ponto e número');
+});
+function _fakeDbAnotacoes(notas) {
+    const docs = notas.map(n => ({ data: () => n, ref: { update: async u => Object.assign(n, u) } }));
+    return { collection: () => ({ where: () => ({ get: async () => ({ docs }) }) }) };
+}
+teste('Atualização de quantidade', 'falta que deixa de existir: ocorrência vira Resolvida com rastro; continua faltando: só refaz o cotado', async () => {
+    const mk = (cot, fat, extra) => Object.assign({ tipo: 'quantidade_diferente', status: 'pendente', materiais: [{ id: 1, campos: { produto: 'EQUIPO MACROGOTAS C/ INJETOR', quantidadeCotada: cot, quantidadeFaturada: fat } }], observacao: '', historico: [] }, extra || {});
+    const nota = { pedido: '1776', conteudo: '<p>EQUIPO MACROGOTAS C/ INJETOR: cotado 600, porém faturado 400.</p>', ocorrencias: [{ divergencias: [mk('600', '400'), mk('600', '300'), mk('600', '400', { observacao: 'conferir com Thaís' }), mk('600', '400', { status: 'resolvida' })] }] };
+    const r = await smartHistReconferirOcorrencias('1776', [{ cod: 'X', nomes: ['EQUIPO MACROGOTAS C/ INJETOR'], de: 600, para: 400 }], _fakeDbAnotacoes([nota]));
+    const d = nota.ocorrencias[0].divergencias;
+    _ok(d[0].status === 'resolvida' && d[0].historico.some(h => h.tipo === 'resolucao'), 'a 1ª devia ficar resolvida com histórico');
+    _ok(d[1].status === 'pendente' && d[1].materiais[0].campos.quantidadeCotada === '400' && d[1].historico[0].tipo === 'atualizacao', 'a 2ª segue pendente com cotado 400');
+    _ok(d[2].status === 'pendente' && /observação sua/.test(d[2].historico[0].observacao), 'a com observação sua não resolve sozinha');
+    _ok(d[3].status === 'resolvida' && d[3].historico.length === 0, 'já resolvida não é tocada');
+    _ok(r.resolvidas === 1 && r.atualizadas === 1 && r.avisos === 1, JSON.stringify(r));
+    _ok(/cotado 400, porém faturado 400/.test(nota.conteudo), 'a frase da anotação devia refletir o cotado novo: ' + nota.conteudo);
+});
+teste('Atualização de quantidade', 'ocorrência cujo cotado não era o valor antigo não é mexida', async () => {
+    const nota = { pedido: '9', ocorrencias: [{ divergencias: [{ tipo: 'quantidade_diferente', status: 'pendente', materiais: [{ campos: { produto: 'LUVA', quantidadeCotada: '50', quantidadeFaturada: '40' } }] }] }] };
+    const r = await smartHistReconferirOcorrencias('9', [{ cod: 'L', nomes: ['LUVA'], de: 600, para: 40 }], _fakeDbAnotacoes([nota]));
+    _ok(!r.resolvidas && !r.atualizadas && nota.ocorrencias[0].divergencias[0].materiais[0].campos.quantidadeCotada === '50', JSON.stringify(r));
+});
+teste('Varrer novos', 'o favorito mostra etapas, trata pop-up bloqueado/sem resposta e o app devolve erro', async () => {
+    const f = await (await fetch('js/76-importar-novos.js')).text(), a = await (await fetch('js/60-novos-finalizados.js')).text();
+    _ok(/Etapa 1\/3/.test(f) && /Etapa 2\/3/.test(f) && /Parou na etapa/.test(f), 'faixa de etapas e erro com etapa');
+    _ok(/falha: 'bloqueada'/.test(f) && /falha: 'semresposta'/.test(f) && /falha: 'fechada'/.test(f), 'falhas tratadas');
+    const corpo = f.slice(f.indexOf('async function innFavoritoVarredura'), f.indexOf('function innCopiarFavorito'));
+    _ok(!/^\s*\/\/|[^:'"]\/\/ /m.test(corpo), 'comentário // dentro do favorito quebraria o código copiado em uma linha');
+    _ok(/erro: String\(e/.test(a), 'o app devolve o erro ao favorito');
+    const html = await (await fetch('index.html')).text(), cartao = html.slice(html.indexOf('Varredura + implantação (Varrer novos)'), html.indexOf('screen-config-analise-cotacoes'));
+    _ok(/<b>No computador:<\/b> arraste o botão/.test(cartao) && /Três favoritos/.test(html) && !/Dois favoritos/.test(html), 'cartão completo e texto de abertura');
+});
+
 // ---- 2.96.89: aviso de lista vazia não fica em cima dos cartões
 teste('Gerenciar NF', 'o aviso "Nada para saída agora" é removido quando a lista passa a ter notas', async () => {
     const fonte = await (await fetch('js/05-listeners-dados.js')).text();   // a função é embrulhada por outro módulo; confere o código-fonte
@@ -2423,4 +2461,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.89';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.90';

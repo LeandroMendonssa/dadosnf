@@ -405,7 +405,7 @@ function dvcHtmlCard(x) {
 // Histórico numa folha por baixo (não empurra a lista); linhas de edição têm "Ver versão anterior"
 function dvcAbrirHistorico(key) {
     const x = dvcLista().find(i => i.key === key); if (!x) return;
-    const ROT = { identificacao: 'Relatada na auditoria', resolucao: 'Resolvida', encerramento: 'Encerrada', reabertura: 'Reaberta', relato: 'Relatada', geracao: 'Gerada', edicao: 'Editada' };
+    const ROT = { identificacao: 'Relatada na auditoria', resolucao: 'Resolvida', encerramento: 'Encerrada', reabertura: 'Reaberta', relato: 'Relatada', geracao: 'Gerada', edicao: 'Editada', atualizacao: 'Atualizada pela cotação' };
     const linhas = (x.d.historico || []).slice().reverse().map(h => {
         const antes = h.antes ? (linhasDeMateriais(h.antes).map(l => `<div>${escRel(l)}</div>`).join('') + (h.antes.observacao ? `<div>Observação: ${escRel(h.antes.observacao)}</div>` : '')) : '';
         return `<li class="${h.tipo === 'edicao' ? 'ed' : ''}">${escRel(ROT[h.tipo] || h.tipo)}${h.observacao ? ' — ' + escRel(h.observacao) : ''}<small>${escRel(formatarDataBRSimples(h.data))}</small>${h.antes ? `<button type="button" class="dvc-ver" onclick="dvcVerAnterior(this)">Ver versão anterior</button><div class="dvc-snap" style="display:none;">${antes || 'Sem texto guardado.'}</div>` : ''}</li>`;
@@ -512,4 +512,4 @@ function dvcRenderAlteracoes(pedido) {
 })();
 // a tela de edição é uma "sub-tela" da Central do Pedido (botão Voltar no topo e transição de entrada/saída)
 if (typeof closeBtnBackScreen !== 'undefined') { closeBtnBackScreen['screen-div-editar'] = 'screen-central-pedido'; screenParentMap['screen-div-editar'] = screenParentMap['screen-central-pedido'] || 'screen-cotacoes'; }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/71-divergencias-cards.js'] = '2.96.78';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/71-divergencias-cards.js'] = '2.96.90';

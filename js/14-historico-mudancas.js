@@ -16,12 +16,17 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.89', nome: 'Gerenciar NF: aviso "Nada para saída agora" não fica sobre as notas', status: 'atual', data: '28/12/2026 às 10:00',
-        novidades: ['Gerenciar NF: quando a lista de saída estava vazia e chegavam notas novas, o aviso "Nada para saída agora" ficava em cima dos cartões, mesmo com o contador mostrando as notas (ex.: "Para saída 16"). A limpeza só reconhecia o aviso de "Em espera"; agora tira também este.'],
-        implementado: ['js/05: limpeza cobre .vazio-acao', 'js/70: teste'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/05-listeners-dados.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Aviso de lista vazia some quando entram notas'],
-        testar: ['Gerenciar NF: com a lista de saída vazia, importar notas do ERP; o aviso "Nada para saída agora" não deve aparecer sobre os cartões', 'Trocar entre "Para saída" e "Em espera" várias vezes: nenhum aviso velho fica na tela']
+        numero: '2.96.90', nome: 'Atualizar quantidade recalcula totais e ocorrência; Varrer novos avisa onde travou', status: 'atual', data: '28/12/2026 às 21:40',
+        novidades: [
+            'Atualizar a quantidade de um item pelo favorito do Histórico (ou reimportando o XML da cotação) agora recalcula o total do item e os totais dos fornecedores. Antes o total só era refeito quando o preço vinha com ponto; preço com vírgula (ex.: 1,85) deixava o total sobre a quantidade antiga (caso EQUIPO MACROGOTAS, pedido 1776).',
+            'As ocorrências de quantidade e de não faturado ainda pendentes do pedido são reconferidas junto: se o cotado novo passa a bater com o faturado, a ocorrência fica "Resolvida" (com o rastro no histórico dela, nada é apagado); se continua faltando, só o número cotado é refeito. Ocorrência com observação sua não é resolvida sozinha: ganha um aviso no histórico para você conferir. Ocorrência já resolvida ou encerrada não é tocada.',
+            'Favorito "Varrer novos": uma faixa verde mostra a etapa (1/3 lendo a lista, 2/3 conferindo com o app, com contagem dos 30 s, 3/3 montando a pergunta). Se a janelinha for bloqueada, se o app não responder ou se algo der erro, aparece um aviso com a etapa e o motivo, em vez de parar calado. O app também devolve ao favorito o erro da conferência.',
+            'Ajustes > Favoritos do SmartCompras: o cartão do Varrer novos ganhou a linha "No computador: arraste o botão..." e o texto de abertura diz "Três favoritos".'
+        ],
+        implementado: ['js/59: smartHistAplicarNaCotacao recalcula o total do item (formato brasileiro preservado) e chama smartHistReconferirOcorrencias (nova)', 'js/15: reimportação do XML reconfere as ocorrências quando a quantidade muda', 'js/76: Varrer novos com etapas, try/catch, pop-up bloqueado, sem resposta e janela fechada', 'js/60: a conferência remota devolve o erro', 'js/71: rótulo "Atualizada pela cotação" no histórico', 'index.html: cartão e texto de abertura', 'js/70: testes'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/15-ganhadores-cotacoes.js', 'js/59-historico-smartcompras.js', 'js/60-novos-finalizados.js', 'js/70-testes-automaticos.js', 'js/71-divergencias-cards.js', 'js/74-historico-legado.js', 'js/76-importar-novos.js'],
+        mudou: ['Total do item e dos fornecedores acompanham a quantidade atualizada', 'Ocorrência de quantidade é resolvida (com rastro) ou refeita quando a cotação é atualizada', 'Varrer novos avisa a etapa e o motivo quando trava', 'O código do favorito Varrer novos mudou: é preciso refazer o favorito'],
+        testar: ['Refaça o favorito "Varrer novos" (copie o código novo do cartão em Ajustes > Favoritos do SmartCompras e cole no favorito do navegador)', 'Em Pedidos > Finalizados, toque nele: a faixa verde deve aparecer com a etapa; com pop-ups bloqueados deve avisar na hora', 'Histórico de pedidos: atualizar uma quantidade pelo favorito e conferir total do fornecedor e a ocorrência (resolvida ou com o cotado novo)', 'Ajustes > Favoritos do SmartCompras: conferir a linha "No computador" e o texto "Três favoritos"']
     },
 ];
 
@@ -32,12 +37,12 @@ const HISTORICO_FASES = [
 const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
-    'js/76-importar-novos.js': '2.96.68',
-    'index.html': '2.96.89',
-    'style.css': '2.96.89',
-    'js/14-historico-mudancas.js': '2.96.89',
+    'js/76-importar-novos.js': '2.96.90',
+    'index.html': '2.96.90',
+    'style.css': '2.96.90',
+    'js/14-historico-mudancas.js': '2.96.90',
     'js/23-conferencia-automatica.js': '2.96.78',
-    'js/70-testes-automaticos.js': '2.96.89',
+    'js/70-testes-automaticos.js': '2.96.90',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.28',
     'js/10-entrada-nf-xml.js': '2.96.87',
@@ -53,12 +58,12 @@ const HISTORICO_ARQUIVOS = {
     'js/13-relatorios-divergencias.js': '2.96.33',
     'js/16-spdata-textos.js': '2.96.83',
     'js/49-danfe.js': '2.96.87',
-    'js/59-historico-smartcompras.js': '2.96.28',
+    'js/59-historico-smartcompras.js': '2.96.90',
     'favorito-cotacao.html': '2.95.2',
     'favorito-historico.html': '2.95.2',
     'icones/fav-cotacao.svg': '2.95.2',
     'icones/fav-historico.svg': '2.95.2',
-    'js/60-novos-finalizados.js': '2.96.68',
+    'js/60-novos-finalizados.js': '2.96.90',
     'js/24-novidades-versao.js': '2.95.1',
     'js/01-nucleo-config-estado.js': '2.96.78',
     'js/62-linguagem.js': '2.92.1',
@@ -81,7 +86,7 @@ const HISTORICO_ARQUIVOS = {
     'js/65-notas-pendentes.js': '2.79.0',
     'js/08-fornecedores-logo.js': '2.77.0',
     'js/39-central-auditoria.js': '2.96.76',
-    'js/71-divergencias-cards.js': '2.96.78',
+    'js/71-divergencias-cards.js': '2.96.90',
     'js/06-exportar-pdf.js': '2.96.72',
     'js/28-transicoes-ios.js': '2.96.26',
     'js/69-unir-fornecedores.js': '2.73.30',
@@ -115,9 +120,9 @@ const HISTORICO_ARQUIVOS = {
     'js/50-danfe-fontes.js': '2.27.0',
     'js/00-uso-firebase.js': '2.96.36',
     'js/38-dock-selecao.js': '2.24.0',
-    'js/15-ganhadores-cotacoes.js': '2.96.61',
-    'sw.js': '2.96.89',
-    'js/74-historico-legado.js': '2.96.89',
+    'js/15-ganhadores-cotacoes.js': '2.96.90',
+    'sw.js': '2.96.90',
+    'js/74-historico-legado.js': '2.96.90',
 };
 
 // ===================================================================
@@ -647,4 +652,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.89';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.90';
