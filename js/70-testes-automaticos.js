@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.78', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.103', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.104', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2065,6 +2065,15 @@ teste('Entrada de NF', 'NF já salva reaberta: 7 itens da SOMA que faltam aparec
         const r = calcularResumoPendenciasXml();
         const g = (r.naoFaturados || [])[0];
         _ok(g && g.nomes.length === 7, 'lista os 7 que faltam (NF de outro fornecedor não esconde)');
+        // variante do caso real: o CNPJ da cotação (SOMA/MG) NÃO é o do emitente (SOMASP) e não há cadastro ligando os dois
+        const MG = '33333333000133';
+        listaCotacoes = [{ pedido: '1783', itens: cods.map(c => ({ codProduto: c, nomeOficial: 'ITEM ' + c, cnpjFornecedor: MG, quantidade: 10, precoUnitario: '1' })) }];
+        listaNfsProcessadas = [listaNfsProcessadas[0]];
+        const r2 = calcularResumoPendenciasXml(), g2 = (r2.naoFaturados || [])[0];
+        _ok(g2 && g2.nomes.length === 7, 'CNPJ da cotação diferente do emitente: ainda lista os 7');
+        renderResumoPendenciasXml();
+        const h2 = (document.getElementById('xml-estado-nf') || {}).innerHTML || '';
+        _ok(/Faltam faturar 7 item/.test(h2) && !/Nenhum item cotado deste fornecedor/.test(h2), 'card diz que faltam 7');
         renderResumoPendenciasXml();
         const html = (document.getElementById('xml-estado-nf') || {}).innerHTML || '';
         _ok(/Faltam faturar 7 item/.test(html) && /Pedido 1783/.test(html), 'resumo consolidado no topo ' + html.replace(/\s+/g, ' ').slice(0, 300));
@@ -2657,4 +2666,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.103';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.104';

@@ -663,10 +663,23 @@ function calcularResumoPendenciasXml() {
         const cotacaoSelecionada = listaCotacoes.find(c => c.pedido === pedidoAlerta);
         if (!cotacaoSelecionada) return;
         const validacaoFornecedorAlerta = validarFornecedorSpData(nfeInfoAtual.cnpjEmit);
-        const cnpjsFornecedorNf = validacaoFornecedorAlerta.encontrado
+        const cnpjsFornecedorBase = validacaoFornecedorAlerta.encontrado
             ? [nfeInfoAtual.cnpjEmit, ...validacaoFornecedorAlerta.cnpjsRelacionados]
             : [nfeInfoAtual.cnpjEmit];
         const codigosDestaNf = codigosSmartComprasDestaNf();
+        // 2.96.104: SEGUNDA causa do sumiço (caso 1783 CTI / NF 404228): o CNPJ que está na COTAÇÃO (ex.: SOMA/MG) pode não ser o do emitente (SOMASP) nem
+        // estar no mesmo grupo do cadastro SP Data. Aí nenhum item da cotação "pertencia" ao fornecedor da NF e a lista vinha vazia ("nenhum item sem faturar").
+        // Quando NENHUM item cotado dos produtos desta NF casa com o CNPJ do emitente, vale o CNPJ do ganhador desses produtos (o mais frequente), como a Central já faz.
+        const cnpjsFornecedorNf = [...cnpjsFornecedorBase];
+        {
+            const itensDosCodigos = (cotacaoSelecionada.itens || []).filter(it => codigosDestaNf.includes(it.codProduto) && it.cnpjFornecedor);
+            if (itensDosCodigos.length && !itensDosCodigos.some(it => cnpjEmLista(cnpjsFornecedorBase, it.cnpjFornecedor))) {
+                const cont = {};
+                itensDosCodigos.forEach(it => { const k = normalizarCnpj(it.cnpjFornecedor); cont[k] = (cont[k] || 0) + 1; });
+                const topo = Object.entries(cont).sort((x, y) => y[1] - x[1])[0];
+                if (topo) cnpjsFornecedorNf.push(topo[0]);
+            }
+        }
         const codigosJaEmOutraNfDoPedido = new Set(
             listaNfsProcessadas.filter(nf => (nf.pedido === pedidoAlerta || (nf.pedidos && nf.pedidos.includes(pedidoAlerta))) && !nf.cancelada && !(typeof dupExcluida === 'function' && dupExcluida(nf)) && cnpjEmLista(cnpjsFornecedorNf, nf.cnpjFornecedor))   // 2.96.102/103: NF cancelada, em duplicidade ou de OUTRO fornecedor do mesmo pedido não esconde o que ainda falta (num pedido com vários ganhadores o mesmo produto aparece em NFs de fornecedores diferentes)
                 .flatMap(nf => (nf.itens || []).filter(it => !it.pedidoItem || it.pedidoItem === pedidoAlerta).map(it => it.codigoSmartCompras))
@@ -1953,4 +1966,4 @@ window.definirModoEntrada = definirModoEntrada;
         return orig.call(this, id, t);
     };
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.103';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.104';

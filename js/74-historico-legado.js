@@ -4,6 +4,19 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.103', nome: 'Entrada de NF: o que falta faturar sempre à vista (resumo no topo) e lista que não some', status: 'concluida', data: '29/12/2026 às 21:12',
+        novidades: [
+            'Causa do sumiço da lista de não faturados (caso 1783 CTI / NF 404228 SOMA): num pedido com vários fornecedores, o app considerava "já faturado" qualquer produto que aparecesse em NF de OUTRO fornecedor do mesmo pedido. Agora só contam as NFs do mesmo fornecedor da NF aberta. Vale também com a NF já salva reaberta pelo XML.',
+            'Resumo consolidado no topo da Entrada de NF (aparece em todas as abas): pedido, fornecedor, quantos itens vieram nesta NF, e a lista dos itens cotados desse fornecedor que ainda não foram faturados (ou faturados em parte, com quanto falta), mais o número de bloqueios e alertas.',
+            'O selo "Pronta" não esconde mais o que falta: quando faltam itens do pedido ele muda para "NF pronta, mas faltam itens do pedido" e o card fica âmbar, também na barra de status.',
+            'Teste automático cobrindo o caso: NF salva reaberta, 4 itens na NF, 7 itens do mesmo fornecedor sem faturar, NF de outro fornecedor com os mesmos códigos.'
+        ],
+        implementado: ['js/10: NFs de outro fornecedor não escondem itens; consolidadoHTML; selo pronta com aviso; parciais sem duplicar', 'style.css: .xml-consolidado', 'js/70: teste do caso real'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Entrada de NF ganhou um card-resumo no topo; o selo Pronta pode vir em âmbar quando faltam itens do pedido'],
+        testar: ['Suba o XML da NF 404228 (SOMA, pedido 1783, já salva): no topo, em qualquer aba, deve aparecer "Faltam faturar 7 item(ns)" com a lista, e a aba Pedido com a lista detalhada', 'Confira que o card fica âmbar e o selo diz "NF pronta, mas faltam itens do pedido"', 'Confira no iPhone que o card cabe na largura sem cortar texto']
+    },
+    {
         numero: '2.96.102', nome: 'Entrada de NF: itens que faltam faturar voltam a aparecer, inclusive os faturados em parte', status: 'concluida', data: '29/12/2026 às 16:32',
         novidades: [
             'Entrada de NF > Pedido: a lista de itens da cotação que ainda faltam faturar não considera mais "já veio" o que está só numa NF cancelada ou em duplicidade (antes essas NFs escondiam o item que ainda faltava).',
@@ -5148,4 +5161,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.103';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.104';
