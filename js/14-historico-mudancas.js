@@ -16,17 +16,16 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.105', nome: 'Entrada de NF: sem repetição — a lista fica só na aba Pedido', status: 'atual', data: '29/12/2026 às 22:02',
+        numero: '2.96.106', nome: 'Entrada de NF: valores do pedido em três cartões', status: 'atual', data: '29/12/2026 às 22:10',
         novidades: [
-            'A lista dos itens que faltam faturar aparece uma vez só, na aba Pedido. No topo (todas as abas) o resumo fica numa linha: pedido, fornecedor, itens desta NF e "Faltam faturar N item(ns) — ver na aba Pedido" (toque leva à aba).',
-            'O aviso de valor total do pedido deixou de repetir os nomes dos itens não faturados: agora diz só quanto eles somam.',
-            'Saiu a linha repetida "N item(ns) da cotação ainda não faturado(s) — podem vir numa NF seguinte" do card de estado.',
-            'O texto grande do assistente de associações virou uma linha curta.'
+            'Aba Pedido: o parágrafo "Valor total do pedido…" virou três cartões lado a lado: Cotado, Nesta NF e Falta (ou Sobra). "Já salvo em outras NFs" aparece como uma linha pequena só quando existe outra NF salva; "nenhuma outra NF" não aparece mais.',
+            'A linha de Recurso ficou curta: "✓ Recurso C/C: 4 item(ns), 3+ fornecedores".',
+            'O texto em alerta só aparece quando a diferença NÃO bate com os itens que faltam (preço ou quantidade a conferir).'
         ],
-        implementado: ['js/10: resumo do topo compacto, aviso de valor sem nomes, linha repetida removida', 'index.html: texto do assistente de associações curto', 'js/70: teste'],
+        implementado: ['js/10: valoresPedido estruturado e renderização em cartões; alerta só quando não explica', 'style.css: .xml-valor-cards', 'js/70: teste'],
         arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Entrada de NF mais enxuta: mesma informação, sem repetir'],
-        testar: ['Suba o XML da NF 404228: no topo só uma linha de aviso; a lista dos 7 só na aba Pedido; o parágrafo de valor total sem os nomes; o texto do assistente de associações em uma linha', 'No iPhone: confira que nada ficou cortado']
+        mudou: ['Aba Pedido da Entrada de NF mostra os valores em cartões'],
+        testar: ['Suba o XML da NF 404228: na aba Pedido, três cartões (Cotado, Nesta NF, Falta) e a linha curta de Recurso', 'No iPhone: cartões lado a lado sem cortar o valor']
     },
 ];
 
@@ -38,14 +37,14 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.96',
-    'index.html': '2.96.105',
-    'style.css': '2.96.105',
-    'js/14-historico-mudancas.js': '2.96.105',
+    'index.html': '2.96.106',
+    'style.css': '2.96.106',
+    'js/14-historico-mudancas.js': '2.96.106',
     'js/23-conferencia-automatica.js': '2.96.78',
-    'js/70-testes-automaticos.js': '2.96.105',
+    'js/70-testes-automaticos.js': '2.96.106',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.93',
-    'js/10-entrada-nf-xml.js': '2.96.105',
+    'js/10-entrada-nf-xml.js': '2.96.106',
     'js/11-central-pedido.js': '2.96.100',
     'js/33-verificacoes-entrada.js': '2.96.41',
     'js/47-resumo-pendencias.js': '2.96.101',
@@ -121,8 +120,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.91',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.90',
-    'sw.js': '2.96.105',
-    'js/74-historico-legado.js': '2.96.105',
+    'sw.js': '2.96.106',
+    'js/74-historico-legado.js': '2.96.106',
 };
 
 // ===================================================================
@@ -652,4 +651,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.105';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.106';

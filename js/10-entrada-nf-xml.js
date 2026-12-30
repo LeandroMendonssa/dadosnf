@@ -612,6 +612,7 @@ function calcularResumoPendenciasXml() {
 
     const bloqueios = [];
     const alertas = [];
+    const valoresPedido = []; // 2.96.106: cartões Cotado / Nesta NF / Falta (em vez de um parágrafo)
     const informativos = []; // nunca impedem o "tudo pronto" (verde) — só contexto, não pendência
     const naoFaturados = []; // Fase 36: [{ pedido, nomes[] }] — itens da cotação deste fornecedor que ainda não vieram em NF nenhuma
 
@@ -626,9 +627,9 @@ function calcularResumoPendenciasXml() {
     // fornecedores (C/C) e quantos não (Recurso Próprio) — só aparece quando
     // há pelo menos um item com essa determinação.
     if (recursoAtingiuMinimo + recursoAbaixoMinimo > 0) {
-        informativos.push(recursoAbaixoMinimo === 0
-            ? `Recurso pelas cotações: todos os ${recursoAtingiuMinimo} item(ns) atingiram ${minimoFornecedoresCC()}+ fornecedores (C/C).`
-            : `Recurso pelas cotações: ${recursoAtingiuMinimo} item(ns) com ${minimoFornecedoresCC()}+ fornecedores (C/C) · ${recursoAbaixoMinimo} item(ns) com menos (Recurso Próprio).`);
+informativos.push(recursoAbaixoMinimo === 0
+            ? `✓ Recurso C/C: ${recursoAtingiuMinimo} item(ns), ${minimoFornecedoresCC()}+ fornecedores`
+            : `Recurso: ${recursoAtingiuMinimo} item(ns) C/C (${minimoFornecedoresCC()}+ fornecedores) · ${recursoAbaixoMinimo} Recurso Próprio (menos)`);   // 2.96.106
     }
     if (algumSemCotacao) {
         const cotDestino = pedidoSelecionadoXml ? listaCotacoes.find(c => c.pedido === pedidoSelecionadoXml) : null;
@@ -774,18 +775,14 @@ function calcularResumoPendenciasXml() {
                     return `${nomesAusentes[i]}${v > 0 ? ' (cotado ' + fmtR(v) + ')' : ''}`;
                 });
                 const semExplicacao = Math.max(0, diferenca - valorAusentes);
-                const partes = [
-                    `Valor total do pedido ${pedidoAlerta}: cotado ${fmtR(valorCotadoFornecedor)}`,
-                    outrasNfsFornecedor.length ? `já faturado e salvo em outras NFs: ${fmtR(valorOutrasNfsFornecedor)}${nfsSalvas.length ? ' (NF ' + nfsSalvas.join(', ') + ')' : ''}` : 'nenhuma outra NF deste pedido foi salva ainda',
-                    `nesta NF: ${fmtR(valorDestaNfFornecedor)}`,
-                    `${dirRot.toLowerCase()} ${fmtR(diferenca)} para fechar o cotado`
-                ];
-                let mensagem = partes.join(' · ') + '.';
-                if (codigosAusentes.length) {
-                    mensagem += ` ${codigosAusentes.length === 1 ? 'O item não faturado soma' : 'Os ' + codigosAusentes.length + ' itens não faturados somam'} ${fmtR(valorAusentes)} (lista na aba Pedido).`;   // 2.96.105: sem repetir os nomes aqui
-                    if (!explicadoPelosAusentes) mensagem += valorAusentes > 0 && valorAusentes < diferenca ? ` Isso explica ${fmtR(valorAusentes)}; os outros ${fmtR(semExplicacao)} não têm explicação — confira preço ou quantidade de algum item.` : ` A diferença não bate com o valor desse item — confira preço ou quantidade.`;
-                } else mensagem += ' Nenhum item da cotação ficou sem faturar, então a diferença vem de preço ou quantidade — confira os itens.';
-                (explicadoPelosAusentes ? informativos : alertas).push(mensagem);
+                // 2.96.106: números em cartões (renderizados na aba Pedido); só o que NÃO bate com os itens que faltam vira alerta em texto
+                valoresPedido.push({ pedido: pedidoAlerta, mostrarPedido: pedidosParaAlerta.size > 1, cotado: valorCotadoFornecedor, nesta: valorDestaNfFornecedor, outras: outrasNfsFornecedor.length ? valorOutrasNfsFornecedor : null, nfsSalvas, rot: dirRot === 'Faltam' ? 'Falta' : 'Sobra', diferenca, ausentes: codigosAusentes.length });
+                if (!explicadoPelosAusentes) {
+                    let mensagem = `Pedido ${pedidoAlerta}: `;
+                    if (codigosAusentes.length) mensagem += valorAusentes > 0 && valorAusentes < diferenca ? `os itens não faturados explicam ${fmtR(valorAusentes)}; os outros ${fmtR(semExplicacao)} não têm explicação — confira preço ou quantidade de algum item.` : `a diferença não bate com o valor dos itens não faturados — confira preço ou quantidade.`;
+                    else mensagem += 'nenhum item da cotação ficou sem faturar, então a diferença vem de preço ou quantidade — confira os itens.';
+                    alertas.push(mensagem);
+                }
             }
         }
     });
@@ -794,7 +791,7 @@ function calcularResumoPendenciasXml() {
         totalItens: itensXmlDetectados.length,
         totalmentePronto, semAssociacao, semSpData, conversaoPendente,
         validacaoFornecedor: validarFornecedorSpData(nfeInfoAtual.cnpjEmit),
-        bloqueios, alertas, informativos, naoFaturados,
+        bloqueios, alertas, informativos, naoFaturados, valoresPedido,
         pronta: bloqueios.length === 0 && alertas.length === 0,
         podeSalvar: bloqueios.length === 0
     };
@@ -915,10 +912,14 @@ function renderResumoPendenciasXml() {
                 <div class="xml-nao-faturado-nota">Podem vir numa NF seguinte — não é um problema desta NF.</div>
                 ${g.nomes.length ? `<button type="button" class="actions-button" style="width:100%;margin-top:10px" onclick="gerarAuditoriaNaoFaturadosXml(${gi})">Gerar auditoria dos não faturados</button>` : ''}
             </div>`).join('');
+        const fR = v => 'R$ ' + formatarValorMonetarioBR(v);
+        const valoresHTML = (resumo.valoresPedido || []).map(v => `<div class="xml-valor-bloco">${v.mostrarPedido ? `<div class="xml-valor-pedido">Pedido ${escRel(v.pedido)}</div>` : ''}
+            <div class="xml-valor-cards"><div class="xml-valor-card"><span>Cotado</span><b>${fR(v.cotado)}</b></div><div class="xml-valor-card"><span>Nesta NF</span><b>${fR(v.nesta)}</b></div><div class="xml-valor-card ${v.rot === 'Falta' ? 'falta' : 'sobra'}"><span>${v.rot}</span><b>${fR(v.diferenca)}</b></div></div>
+            ${v.outras !== null ? `<div class="xml-valor-nota">Já salvo em outras NFs: ${fR(v.outras)}${(v.nfsSalvas || []).length ? ' (NF ' + v.nfsSalvas.map(escRel).join(', ') + ')' : ''}</div>` : ''}</div>`).join('');
         const infoHTML = resumo.informativos.length ? `<div class="xml-estado-lista txt-aux">${resumo.informativos.map(p => '• ' + p).join('<br>')}</div>` : '';
-        if (naoFatHTML || infoHTML) {
+        if (naoFatHTML || infoHTML || valoresHTML) {
             elInfo.style.display = 'block';
-            elInfo.innerHTML = naoFatHTML + infoHTML;
+            elInfo.innerHTML = naoFatHTML + valoresHTML + infoHTML;
         } else {
             elInfo.style.display = 'none';
         }
@@ -1964,4 +1965,4 @@ window.definirModoEntrada = definirModoEntrada;
         return orig.call(this, id, t);
     };
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.105';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.106';

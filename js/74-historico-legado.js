@@ -4,6 +4,19 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.105', nome: 'Entrada de NF: sem repetição — a lista fica só na aba Pedido', status: 'concluida', data: '29/12/2026 às 22:02',
+        novidades: [
+            'A lista dos itens que faltam faturar aparece uma vez só, na aba Pedido. No topo (todas as abas) o resumo fica numa linha: pedido, fornecedor, itens desta NF e "Faltam faturar N item(ns) — ver na aba Pedido" (toque leva à aba).',
+            'O aviso de valor total do pedido deixou de repetir os nomes dos itens não faturados: agora diz só quanto eles somam.',
+            'Saiu a linha repetida "N item(ns) da cotação ainda não faturado(s) — podem vir numa NF seguinte" do card de estado.',
+            'O texto grande do assistente de associações virou uma linha curta.'
+        ],
+        implementado: ['js/10: resumo do topo compacto, aviso de valor sem nomes, linha repetida removida', 'index.html: texto do assistente de associações curto', 'js/70: teste'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Entrada de NF mais enxuta: mesma informação, sem repetir'],
+        testar: ['Suba o XML da NF 404228: no topo só uma linha de aviso; a lista dos 7 só na aba Pedido; o parágrafo de valor total sem os nomes; o texto do assistente de associações em uma linha', 'No iPhone: confira que nada ficou cortado']
+    },
+    {
         numero: '2.96.104', nome: 'Entrada de NF: CNPJ da cotação diferente do emitente não zera mais a lista do que falta', status: 'concluida', data: '29/12/2026 às 21:30',
         novidades: [
             'Segunda causa do sumiço da lista de não faturados (caso 1783 CTI / NF 404228 SOMA): o CNPJ que está na cotação (SOMA/MG) não era o do emitente da NF (SOMASP) nem estava no mesmo grupo do cadastro SP Data. Nenhum item da cotação "pertencia" ao fornecedor da NF e o card dizia "nenhum item sem faturar".',
@@ -5173,4 +5186,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.105';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.106';

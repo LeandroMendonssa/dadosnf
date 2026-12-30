@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.78', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.105', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.106', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2076,6 +2076,9 @@ teste('Entrada de NF', 'NF já salva reaberta: 7 itens da SOMA que faltam aparec
         _ok(/Faltam faturar 7 item/.test(h2) && !/Nenhum item cotado deste fornecedor/.test(h2), 'card diz que faltam 7');
         _ok(!/ITEM E/.test(h2), '2.96.105: o resumo do topo não repete a lista (ela fica só na aba Pedido)');
         _ok(!/Ainda não foram faturados/.test(JSON.stringify(r2.informativos || []) + JSON.stringify(r2.alertas || [])), 'aviso de valor não repete os nomes');
+        const hv = (document.getElementById('xml-informativos-nf') || {}).innerHTML || '';
+        _ok(/xml-valor-cards/.test(hv) && /Cotado/.test(hv) && /Nesta NF/.test(hv) && /Falta/.test(hv), '2.96.106: valores em três cartões na aba Pedido');
+        _ok(!/Valor total do pedido/.test(hv) && !/nenhuma outra NF/.test(hv), 'sem o parágrafo antigo');
         renderResumoPendenciasXml();
         const html = (document.getElementById('xml-estado-nf') || {}).innerHTML || '';
         _ok(/Faltam faturar 7 item/.test(html) && /Pedido 1783/.test(html), 'resumo consolidado no topo ' + html.replace(/\s+/g, ' ').slice(0, 300));
@@ -2668,4 +2671,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.105';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.106';
