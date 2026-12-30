@@ -668,7 +668,7 @@ function calcularResumoPendenciasXml() {
             : [nfeInfoAtual.cnpjEmit];
         const codigosDestaNf = codigosSmartComprasDestaNf();
         const codigosJaEmOutraNfDoPedido = new Set(
-            listaNfsProcessadas.filter(nf => (nf.pedido === pedidoAlerta || (nf.pedidos && nf.pedidos.includes(pedidoAlerta))) && !nf.cancelada && !(typeof dupExcluida === 'function' && dupExcluida(nf)))   // 2.96.102: NF cancelada ou em duplicidade não esconde o que ainda falta
+            listaNfsProcessadas.filter(nf => (nf.pedido === pedidoAlerta || (nf.pedidos && nf.pedidos.includes(pedidoAlerta))) && !nf.cancelada && !(typeof dupExcluida === 'function' && dupExcluida(nf)) && cnpjEmLista(cnpjsFornecedorNf, nf.cnpjFornecedor))   // 2.96.102/103: NF cancelada, em duplicidade ou de OUTRO fornecedor do mesmo pedido não esconde o que ainda falta (num pedido com vários ganhadores o mesmo produto aparece em NFs de fornecedores diferentes)
                 .flatMap(nf => (nf.itens || []).filter(it => !it.pedidoItem || it.pedidoItem === pedidoAlerta).map(it => it.codigoSmartCompras))
         );
         let itensCotacaoDesteFornecedor = (cotacaoSelecionada.itens || []).filter(it => cnpjEmLista(cnpjsFornecedorNf, it.cnpjFornecedor));
@@ -689,7 +689,7 @@ function calcularResumoPendenciasXml() {
             const nfX = (typeof nfExtraDaTela === 'function') ? nfExtraDaTela(pedidoAlerta) : null;
             const escopoP = (pedidoAlerta !== pedidoSelecionadoXml) ? escopoEfetivoAdicionalXml(pedidoAlerta) : null;
             parciais = compararFontesPedido(pedidoAlerta, { nfExtra: nfX })
-                .filter(i => i.cobertura === 'nf_parcial' && !i.descartado && cnpjEmLista(cnpjsFornecedorNf, i.cnpjFornecedor) && (!escopoP || escopoP.includes(i.codProduto)))
+                .filter(i => i.cobertura === 'nf_parcial' && !i.descartado && !codigosAusentes.includes(i.codProduto) && cnpjEmLista(cnpjsFornecedorNf, i.cnpjFornecedor) && (!escopoP || escopoP.includes(i.codProduto)))
                 .map(i => ({ nome: i.nome, cotado: Number(i.quantidadeCotada), faturado: Number(i.quantidadeEntregue != null ? i.quantidadeEntregue : i.quantidadeFaturada) }))
                 .filter(i => Number.isFinite(i.cotado) && Number.isFinite(i.faturado) && i.cotado > i.faturado);
         } catch (e) { parciais = []; }
@@ -819,7 +819,7 @@ function renderResumoPendenciasXml() {
         return;
     }
     el.style.display = 'block';
-    const estadoClasse = resumo.pronta ? 'pronto' : (resumo.podeSalvar ? 'atencao' : 'pendente');
+    const estadoClasse = resumo.pronta && !((resumo.naoFaturados || []).some(g => (g.nomes || []).length || (g.parciais || []).length)) ? 'pronto' : resumo.pronta ? 'atencao' : (resumo.podeSalvar ? 'atencao' : 'pendente');
     el.className = `xml-estado-card ${estadoClasse}`;
 
     const validacaoHTML = resumo.validacaoFornecedor.encontrado
@@ -853,9 +853,22 @@ function renderResumoPendenciasXml() {
         if (ponto) { ponto.textContent = n ? '●' : (b.dataset.aba === 'pedido' && naoFatTotal ? '○' : ''); ponto.className = 'xml-aba-ponto' + (n ? ' alerta' : ''); }
         const c = b.querySelector('.xml-aba-cont'); if (c) c.textContent = resumo.totalItens;
     });
+    // 2.96.103: RESUMO CONSOLIDADO no topo (vale em todas as abas): pedido, fornecedor, itens desta NF e o que ainda falta faturar, com a lista.
+    // O selo "pronta/confere" não esconde mais o que falta do pedido: fica âmbar e diz quantos faltam.
+    const gruposFalta = (resumo.naoFaturados || []).filter(g => (g.nomes || []).length || (g.parciais || []).length);
+    const faltaNomes = gruposFalta.flatMap(g => [...(g.nomes || []).map(n => escRel(n) + ' — não faturado'), ...(g.parciais || []).map(i => escRel(i.nome) + ': cotado ' + i.cotado + ', faturado ' + i.faturado + ', faltam ' + (Math.round((i.cotado - i.faturado) * 100) / 100))]);
+    const pedidosTxt = [...new Set((resumo.naoFaturados || []).map(g => g.pedido).concat(cotacoesSelecionadasXml()))].filter(Boolean).join(', ');
+    const nomeForn = (resumo.validacaoFornecedor && (resumo.validacaoFornecedor.nomeExibido || resumo.validacaoFornecedor.nomeReal)) || (nfeInfoAtual && nfeInfoAtual.fornecedor) || '';
+    const consolidadoHTML = `<div class="xml-consolidado${faltaNomes.length ? ' falta' : ''}">
+        <div class="xml-consolidado-linha"><strong>${pedidosTxt ? 'Pedido ' + escRel(pedidosTxt) : 'Pedido não identificado'}</strong>${nomeForn ? ' · ' + escRel(nomeForn) : ''} · ${resumo.totalItens} item(ns) nesta NF</div>
+        ${faltaNomes.length ? `<div class="xml-consolidado-falta">⚠ Faltam faturar ${faltaNomes.length} item(ns) deste fornecedor no pedido</div>
+        <div class="xml-consolidado-lista">${faltaNomes.map(t => `<div>• ${t}</div>`).join('')}</div>
+        <div class="xml-nao-faturado-nota">Podem vir numa NF seguinte — não é um problema desta NF, mas confira antes de dar o pedido por fechado.</div>` : `<div class="xml-consolidado-ok">Nenhum item cotado deste fornecedor ficou sem faturar.</div>`}
+        ${(resumo.bloqueios.length + resumo.alertas.length) ? `<div class="xml-consolidado-linha">${resumo.bloqueios.length} bloqueio(s) e ${resumo.alertas.length} alerta(s) nesta NF</div>` : ''}
+    </div>`;
     let corpoHTML;
     if (resumo.pronta) {
-        corpoHTML = `<div class="xml-estado-linha"><span class="xml-item-badge pronto">✓ Pronta</span><strong>${resumo.totalItens} item(ns) — todos totalmente prontos. Pode salvar.</strong></div>${(naoFatTotal || nLoteCand || nLoteRuim) ? `<div class="xml-pend-lista">${listaPendHTML}</div>` : ''}`;
+        corpoHTML = `<div class="xml-estado-linha"><span class="xml-item-badge ${faltaNomes.length ? 'pendente' : 'pronto'}">${faltaNomes.length ? '⚠ NF pronta, mas faltam itens do pedido' : '✓ Pronta'}</span><strong>${resumo.totalItens} item(ns) desta NF — todos totalmente prontos. Pode salvar.</strong></div>${(naoFatTotal || nLoteCand || nLoteRuim) ? `<div class="xml-pend-lista">${listaPendHTML}</div>` : ''}`;
     } else if (!resumo.podeSalvar) {
         corpoHTML = `<div class="xml-estado-linha"><span class="xml-item-badge pendente">⛔ Bloqueado</span><strong>Resolva antes de salvar</strong></div>
            <div class="xml-pend-lista">${listaPendHTML}</div>`;
@@ -864,7 +877,7 @@ function renderResumoPendenciasXml() {
            <div class="xml-pend-lista">${listaPendHTML}</div>`;
     }
 
-    el.innerHTML = (typeof htmlAvisoValidadeXml === 'function' ? htmlAvisoValidadeXml() : '') + corpoHTML + validacaoHTML;
+    el.innerHTML = (typeof htmlAvisoValidadeXml === 'function' ? htmlAvisoValidadeXml() : '') + consolidadoHTML + corpoHTML + validacaoHTML;
     // Fase 33: a barra de salvar (fixa embaixo) diz em uma linha o que falta.
     const statusBarra = document.getElementById('xml-acoes-status');
     if (statusBarra) {
@@ -1940,4 +1953,4 @@ window.definirModoEntrada = definirModoEntrada;
         return orig.call(this, id, t);
     };
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.102';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.103';

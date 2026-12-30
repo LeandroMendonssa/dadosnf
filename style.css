@@ -1937,7 +1937,7 @@ body.keyboard-open .dock-selecao{opacity:0;pointer-events:none}
 .uso-lin i{position:absolute;left:0;bottom:0;height:2px;background:var(--accent-color);opacity:.5}
 
 /* 2.20.8 — versão do CSS (lida por js/43 para avisar se o arquivo ficou antigo) e aviso de arquivos desatualizados */
-:root { --css-versao: '2.96.102'; }
+:root { --css-versao: '2.96.103'; }
 #aviso-arquivos{position:fixed;left:var(--space-4);right:var(--space-4);top:calc(env(safe-area-inset-top,0px) + var(--space-3));z-index:10003;display:flex;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-4);border-radius:var(--r-lg);background:var(--bg-secondary);border:1.5px solid var(--danger);box-shadow:var(--shadow-lg);color:var(--text-dark)}
 #aviso-arquivos div{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--space-1);font-size:var(--fs-aux);text-align:left;overflow-wrap:anywhere}
 #aviso-arquivos b{color:var(--danger);font-size:var(--fs-md)}
@@ -2932,3 +2932,11 @@ input[type="date"].form-field::-webkit-date-and-time-value, input[type="time"].f
 .cprod-status:empty{display:none}
 .cprod-status-piscar{animation:cprodPiscar 1.2s ease-out}
 @keyframes cprodPiscar{0%{background:var(--success-bg);border-radius:var(--r-sm)}100%{background:transparent}}
+
+/* 2.96.103: resumo consolidado da Entrada de NF (topo, todas as abas) */
+.xml-consolidado{background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:var(--r-md);padding:10px 12px;margin-bottom:10px;font-size:var(--fs-md);color:var(--text-dark)}
+.xml-consolidado.falta{border-left:4px solid var(--warning);background:color-mix(in srgb,var(--warning) 12%,var(--bg-secondary))}
+.xml-consolidado-linha{margin:2px 0}
+.xml-consolidado-falta{font-weight:700;margin-top:6px}
+.xml-consolidado-lista{margin:4px 0 2px;padding-left:2px;font-size:var(--fs-md)}
+.xml-consolidado-ok{margin-top:4px;color:var(--text-light)}

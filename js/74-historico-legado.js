@@ -4,6 +4,18 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.102', nome: 'Entrada de NF: itens que faltam faturar voltam a aparecer, inclusive os faturados em parte', status: 'concluida', data: '29/12/2026 às 16:32',
+        novidades: [
+            'Entrada de NF > Pedido: a lista de itens da cotação que ainda faltam faturar não considera mais "já veio" o que está só numa NF cancelada ou em duplicidade (antes essas NFs escondiam o item que ainda faltava).',
+            'Itens faturados só em parte (somando as NFs do pedido) agora aparecem na mesma lista, com "cotado X, faturado Y, faltam Z".',
+            'O código dessa lista não mudou desde a 2.96.87; sem seu pedido exato não consegui apontar outra causa. Se continuar faltando, me mande o pedido e a NF.'
+        ],
+        implementado: ['js/10: NF cancelada/duplicada fora do "já veio"; itens faturados em parte na lista; contador', 'js/70: teste'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['A lista da aba Pedido na Entrada de NF mostra mais casos (parciais; NF cancelada não esconde)'],
+        testar: ['Entrada de NF, aba Pedido: confira a lista de itens que faltam faturar, e a nova linha "faturado(s) só em parte" quando houver', 'Pedido com NF cancelada: o item dela que não veio em outra NF volta a aparecer']
+    },
+    {
         numero: '2.96.101', nome: 'Relatório de pendências: observação desabilitada vale também para as avulsas', status: 'concluida', data: '29/12/2026 às 16:22',
         novidades: [
             'Relatório de pendências: a observação das pendências avulsas (Aquarela, Maptec, Mercado Livre) saía mesmo com "Observação da ocorrência" desabilitada. Agora desabilitou, não sai. As Notas pendentes seguem como antes.'
@@ -5136,4 +5148,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.102';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.103';

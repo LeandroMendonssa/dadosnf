@@ -1015,7 +1015,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.78', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.102', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.103', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2046,6 +2046,32 @@ teste('Importar novos', 'pacote com vários pedidos entra pedido por pedido; um 
     } finally { innPedidos = salvo; }
 });
 
+// ---- 2.96.103: NF já salva reaberta pelo XML mostra o que falta faturar (caso real 1783 CTI / NF 404228 SOMA)
+teste('Entrada de NF', 'NF já salva reaberta: 7 itens da SOMA que faltam aparecem mesmo com NF de outro fornecedor no pedido; resumo consolidado avisa', () => {
+    const SOMA = '11111111000111', OUTRO = '22222222000122';
+    const salvo = [listaCotacoes, listaNfsProcessadas, pedidoSelecionadoXml, pedidosAdicionaisXml, nfeInfoAtual, itensXmlDetectados, associacaoEfetivaXml, codigosSmartComprasDestaNf];
+    try {
+        const cods = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'];
+        listaCotacoes = [{ pedido: '1783', itens: cods.map(c => ({ codProduto: c, nomeOficial: 'ITEM ' + c, cnpjFornecedor: SOMA, quantidade: 10, precoUnitario: '1' })) }];
+        listaNfsProcessadas = [
+            { id: 'soma', nf: '404228', pedido: '1783', cnpjFornecedor: SOMA, itens: ['A', 'B', 'C', 'D'].map(c => ({ codigoSmartCompras: c, quantidade: 10, valorUnitario: 1, pedidoItem: '1783' })) },
+            { id: 'outro', nf: '999', pedido: '1783', cnpjFornecedor: OUTRO, itens: ['E', 'F', 'G', 'H', 'I', 'J', 'K'].map(c => ({ codigoSmartCompras: c, quantidade: 1, valorUnitario: 1, pedidoItem: '1783' })) }
+        ];
+        pedidoSelecionadoXml = '1783'; pedidosAdicionaisXml = [];
+        nfeInfoAtual = { nNF: '404228', serie: '1', cnpjEmit: SOMA, fornecedor: 'SOMA' };
+        itensXmlDetectados = ['A', 'B', 'C', 'D'].map(c => ({ cProd: c, xProd: 'ITEM ' + c, semCotacao: false, rastros: [], qComOriginal: 10, vUnComOriginal: 1 }));
+        associacaoEfetivaXml = it => ({ codigoSmartCompras: it.cProd, pedido: '1783' });
+        codigosSmartComprasDestaNf = () => ['A', 'B', 'C', 'D'];
+        const r = calcularResumoPendenciasXml();
+        const g = (r.naoFaturados || [])[0];
+        _ok(g && g.nomes.length === 7, 'lista os 7 que faltam (NF de outro fornecedor não esconde)');
+        renderResumoPendenciasXml();
+        const html = (document.getElementById('xml-estado-nf') || {}).innerHTML || '';
+        _ok(/Faltam faturar 7 item/.test(html) && /Pedido 1783/.test(html), 'resumo consolidado no topo ' + html.replace(/\s+/g, ' ').slice(0, 300));
+        _ok(!/✓ Pronta<\/span>/.test(html) || /NF pronta, mas faltam/.test(html), 'selo pronta não esconde o que falta');
+    } finally { [listaCotacoes, listaNfsProcessadas, pedidoSelecionadoXml, pedidosAdicionaisXml, nfeInfoAtual, itensXmlDetectados, associacaoEfetivaXml, codigosSmartComprasDestaNf] = salvo; try { renderResumoPendenciasXml(); } catch (e) { } }
+});
+
 // ---- 2.96.102: Entrada de NF > Pedido: lista dos itens que faltam faturar
 teste('Entrada de NF', 'NF cancelada não esconde item que falta e item faturado em parte aparece com quanto falta', async () => {
     const f = await (await fetch('js/10-entrada-nf-xml.js')).text();
@@ -2631,4 +2657,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.102';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.103';

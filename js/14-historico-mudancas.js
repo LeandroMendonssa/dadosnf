@@ -16,16 +16,17 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.102', nome: 'Entrada de NF: itens que faltam faturar voltam a aparecer, inclusive os faturados em parte', status: 'atual', data: '29/12/2026 às 16:32',
+        numero: '2.96.103', nome: 'Entrada de NF: o que falta faturar sempre à vista (resumo no topo) e lista que não some', status: 'atual', data: '29/12/2026 às 21:12',
         novidades: [
-            'Entrada de NF > Pedido: a lista de itens da cotação que ainda faltam faturar não considera mais "já veio" o que está só numa NF cancelada ou em duplicidade (antes essas NFs escondiam o item que ainda faltava).',
-            'Itens faturados só em parte (somando as NFs do pedido) agora aparecem na mesma lista, com "cotado X, faturado Y, faltam Z".',
-            'O código dessa lista não mudou desde a 2.96.87; sem seu pedido exato não consegui apontar outra causa. Se continuar faltando, me mande o pedido e a NF.'
+            'Causa do sumiço da lista de não faturados (caso 1783 CTI / NF 404228 SOMA): num pedido com vários fornecedores, o app considerava "já faturado" qualquer produto que aparecesse em NF de OUTRO fornecedor do mesmo pedido. Agora só contam as NFs do mesmo fornecedor da NF aberta. Vale também com a NF já salva reaberta pelo XML.',
+            'Resumo consolidado no topo da Entrada de NF (aparece em todas as abas): pedido, fornecedor, quantos itens vieram nesta NF, e a lista dos itens cotados desse fornecedor que ainda não foram faturados (ou faturados em parte, com quanto falta), mais o número de bloqueios e alertas.',
+            'O selo "Pronta" não esconde mais o que falta: quando faltam itens do pedido ele muda para "NF pronta, mas faltam itens do pedido" e o card fica âmbar, também na barra de status.',
+            'Teste automático cobrindo o caso: NF salva reaberta, 4 itens na NF, 7 itens do mesmo fornecedor sem faturar, NF de outro fornecedor com os mesmos códigos.'
         ],
-        implementado: ['js/10: NF cancelada/duplicada fora do "já veio"; itens faturados em parte na lista; contador', 'js/70: teste'],
+        implementado: ['js/10: NFs de outro fornecedor não escondem itens; consolidadoHTML; selo pronta com aviso; parciais sem duplicar', 'style.css: .xml-consolidado', 'js/70: teste do caso real'],
         arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['A lista da aba Pedido na Entrada de NF mostra mais casos (parciais; NF cancelada não esconde)'],
-        testar: ['Entrada de NF, aba Pedido: confira a lista de itens que faltam faturar, e a nova linha "faturado(s) só em parte" quando houver', 'Pedido com NF cancelada: o item dela que não veio em outra NF volta a aparecer']
+        mudou: ['Entrada de NF ganhou um card-resumo no topo; o selo Pronta pode vir em âmbar quando faltam itens do pedido'],
+        testar: ['Suba o XML da NF 404228 (SOMA, pedido 1783, já salva): no topo, em qualquer aba, deve aparecer "Faltam faturar 7 item(ns)" com a lista, e a aba Pedido com a lista detalhada', 'Confira que o card fica âmbar e o selo diz "NF pronta, mas faltam itens do pedido"', 'Confira no iPhone que o card cabe na largura sem cortar texto']
     },
 ];
 
@@ -37,14 +38,14 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.96',
-    'index.html': '2.96.102',
-    'style.css': '2.96.102',
-    'js/14-historico-mudancas.js': '2.96.102',
+    'index.html': '2.96.103',
+    'style.css': '2.96.103',
+    'js/14-historico-mudancas.js': '2.96.103',
     'js/23-conferencia-automatica.js': '2.96.78',
-    'js/70-testes-automaticos.js': '2.96.102',
+    'js/70-testes-automaticos.js': '2.96.103',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.93',
-    'js/10-entrada-nf-xml.js': '2.96.102',
+    'js/10-entrada-nf-xml.js': '2.96.103',
     'js/11-central-pedido.js': '2.96.100',
     'js/33-verificacoes-entrada.js': '2.96.41',
     'js/47-resumo-pendencias.js': '2.96.101',
@@ -120,8 +121,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.91',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.90',
-    'sw.js': '2.96.102',
-    'js/74-historico-legado.js': '2.96.102',
+    'sw.js': '2.96.103',
+    'js/74-historico-legado.js': '2.96.103',
 };
 
 // ===================================================================
@@ -651,4 +652,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.102';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.103';
