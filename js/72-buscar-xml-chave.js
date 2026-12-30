@@ -74,8 +74,7 @@ function preencherChaveBusca(chave) {
 }
 
 function iniciarLeituraCodigo() {
-    try { if (typeof montarOuMostrarEquipamentos === 'function') montarOuMostrarEquipamentos(); } catch (e) { }
-    const eqp = window.EQP;
+    const eqp = window.LEITOR;
     if (!eqp || typeof eqp.scan !== 'function') { toast('✕ O leitor não está disponível agora. Digite a chave.'); return; }
     eqp.scan(function (valor) {
         if (!valor) return;
@@ -85,8 +84,7 @@ function iniciarLeituraCodigo() {
 }
 
 function iniciarLeituraFoto() {
-    try { if (typeof montarOuMostrarEquipamentos === 'function') montarOuMostrarEquipamentos(); } catch (e) { }
-    const eqp = window.EQP, input = document.getElementById('busca-xml-foto-input');
+    const eqp = window.LEITOR, input = document.getElementById('busca-xml-foto-input');
     if (!eqp || typeof eqp.lerFoto !== 'function' || !input) { toast('✕ Não dá para ler foto agora. Digite a chave.'); return; }
     input.value = '';
     input.click();
@@ -96,7 +94,7 @@ function aoEscolherFotoChave(input) {
     const f = input && input.files && input.files[0];
     if (!f) return;
     toast('Lendo a foto…');
-    window.EQP.lerFoto(f, function (valor) {
+    window.LEITOR.lerFoto(f, function (valor) {
         if (!valor) { toast('✕ Não consegui ler o código nessa foto. Tente outra, mais perto e com boa luz.'); return; }
         preencherChaveBusca(valor);
         enviarChaveParaComputador(valor);
@@ -169,4 +167,4 @@ function prepararBuscaXml() {
     try { if (typeof assinarDados === 'function') assinarDados('leiturasChave'); } catch (e) { }
     renderLeiturasChaveRecebidas();
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/72-buscar-xml-chave.js'] = '2.96.7';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/72-buscar-xml-chave.js'] = '2.96.107';

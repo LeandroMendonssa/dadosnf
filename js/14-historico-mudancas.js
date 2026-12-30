@@ -16,16 +16,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.106', nome: 'Entrada de NF: valores do pedido em três cartões', status: 'atual', data: '29/12/2026 às 22:10',
+        numero: '2.96.107', nome: 'Equipamentos removido', status: 'atual', data: '30/12/2026 às 05:38',
         novidades: [
-            'Aba Pedido: o parágrafo "Valor total do pedido…" virou três cartões lado a lado: Cotado, Nesta NF e Falta (ou Sobra). "Já salvo em outras NFs" aparece como uma linha pequena só quando existe outra NF salva; "nenhuma outra NF" não aparece mais.',
-            'A linha de Recurso ficou curta: "✓ Recurso C/C: 4 item(ns), 3+ fornecedores".',
-            'O texto em alerta só aparece quando a diferença NÃO bate com os itens que faltam (preço ou quantidade a conferir).'
+            'A funcionalidade Equipamentos foi removida por completo: tela, item do menu, botões "Cadastrar equipamento desta NF", artigo da Ajuda e mensagens.',
+            'O leitor de código de barras (Buscar XML pela chave) foi mantido, agora em arquivo próprio, sem depender de Equipamentos.'
         ],
-        implementado: ['js/10: valoresPedido estruturado e renderização em cartões; alerta só quando não explica', 'style.css: .xml-valor-cards', 'js/70: teste'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Aba Pedido da Entrada de NF mostra os valores em cartões'],
-        testar: ['Suba o XML da NF 404228: na aba Pedido, três cartões (Cotado, Nesta NF, Falta) e a linha curta de Recurso', 'No iPhone: cartões lado a lado sem cortar o valor']
+        implementado: ['Apagados js/26-equipamentos.js e js/27-equipamentos-ponte.js (via apagar.txt).', 'Novo js/26-leitor-codigo.js (window.LEITOR: scan, lerFoto, leitor) com o mesmo motor zxing-wasm e modal próprio.', 'Removidos: tela screen-equipamentos, config de menu, listener da tela, leitura de equipamentos no backup, botões no editor de NF, atalho de novidades, artigo/categoria da Ajuda, regras de linguagem.', 'Teste novo "Equipamentos removido"; testes do leitor apontam para LEITOR.'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/01-nucleo-config-estado.js', 'js/05-listeners-dados.js', 'js/07-login-conta-backup.js', 'js/08-fornecedores-logo.js', 'js/14-historico-mudancas.js', 'js/20-editor-nf.js', 'js/24-novidades-versao.js', 'js/26-leitor-codigo.js', 'js/31-ajuda.js', 'js/62-linguagem.js', 'js/70-testes-automaticos.js', 'js/72-buscar-xml-chave.js', 'js/74-historico-legado.js'],
+        mudou: ['Backup (JSON) deixa de incluir equipamentos; o resto do backup é igual.', 'Os dados já gravados no Firebase (coleções equipamentos e equipamentosConfig) NÃO foram apagados.'],
+        testar: ['iPhone: abrir Mais/menu e conferir que Equipamentos não aparece mais.', 'iPhone: Entrada de NF > Buscar XML pela chave > ler código (câmera) e "Foto da galeria" continuam funcionando.', 'Abrir uma NF no Controle de NFs: o botão "Cadastrar equipamento desta NF" não aparece mais.', 'Ajustes > Baixar Backup (JSON) baixa normalmente.']
     },
 ];
 
@@ -37,11 +36,11 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.96',
-    'index.html': '2.96.106',
-    'style.css': '2.96.106',
-    'js/14-historico-mudancas.js': '2.96.106',
+    'index.html': '2.96.107',
+    'style.css': '2.96.107',
+    'js/14-historico-mudancas.js': '2.96.107',
     'js/23-conferencia-automatica.js': '2.96.78',
-    'js/70-testes-automaticos.js': '2.96.106',
+    'js/70-testes-automaticos.js': '2.96.107',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.93',
     'js/10-entrada-nf-xml.js': '2.96.106',
@@ -52,8 +51,8 @@ const HISTORICO_ARQUIVOS = {
     'js/04-relatorios-base.js': '2.96.9',
     'js/55-hub-relatorios.js': '2.96.92',
     'js/12-recurso-lote-rastro.js': '2.96.87',
-    'js/26-equipamentos.js': '2.96.7',
-    'js/72-buscar-xml-chave.js': '2.96.7',
+    'js/26-leitor-codigo.js': '2.96.107',
+    'js/72-buscar-xml-chave.js': '2.96.107',
     'js/13-relatorios-divergencias.js': '2.96.33',
     'js/16-spdata-textos.js': '2.96.92',
     'js/49-danfe.js': '2.96.87',
@@ -63,12 +62,12 @@ const HISTORICO_ARQUIVOS = {
     'icones/fav-cotacao.svg': '2.95.2',
     'icones/fav-historico.svg': '2.95.2',
     'js/60-novos-finalizados.js': '2.96.96',
-    'js/24-novidades-versao.js': '2.95.1',
-    'js/01-nucleo-config-estado.js': '2.96.78',
-    'js/62-linguagem.js': '2.92.1',
+    'js/24-novidades-versao.js': '2.96.107',
+    'js/01-nucleo-config-estado.js': '2.96.107',
+    'js/62-linguagem.js': '2.96.107',
     'js/40-agenda-trabalho.js': '2.92.0',
     'js/41-notificacoes-push.js': '2.92.0',
-    'js/05-listeners-dados.js': '2.96.89',
+    'js/05-listeners-dados.js': '2.96.107',
     'js/43-verificar-arquivos.js': '2.96.18',
     'importar.html': '2.96.67',
     'js/79-cotacao-leve.js': '2.96.67',
@@ -76,14 +75,14 @@ const HISTORICO_ARQUIVOS = {
     'js/30-navegacao.js': '2.96.98',
     'js/77-assistente-associacoes.js': '2.96.91',
     'js/17-historico-controle-nfs.js': '2.96.92',
-    'js/20-editor-nf.js': '2.96.86',
+    'js/20-editor-nf.js': '2.96.107',
     'js/32-auditoria-retroativa.js': '2.96.88',
-    'js/31-ajuda.js': '2.96.21',
+    'js/31-ajuda.js': '2.96.107',
     'js/18-erp-fornecedores-spdata.js': '2.96.78',
     'js/19-erp-reconciliacao.js': '2.96.72',
     'js/67-saude-cadastros.js': '2.96.92',
     'js/65-notas-pendentes.js': '2.96.92',
-    'js/08-fornecedores-logo.js': '2.96.92',
+    'js/08-fornecedores-logo.js': '2.96.107',
     'js/39-central-auditoria.js': '2.96.100',
     'js/71-divergencias-cards.js': '2.96.91',
     'js/06-exportar-pdf.js': '2.96.72',
@@ -93,7 +92,7 @@ const HISTORICO_ARQUIVOS = {
     'js/68-conflito-edicao.js': '2.73.22',
     'js/66-logos-fornecedores.js': '2.73.16',
     'js/36-visao-nf.js': '2.96.78',
-    'js/07-login-conta-backup.js': '2.73.9',
+    'js/07-login-conta-backup.js': '2.96.107',
     'novo-visual.css': '2.73.0',
     'js/64-novo-visual.js': '2.96.21',
     'js/03-dados-notas.js': '2.96.71',
@@ -120,8 +119,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.91',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.90',
-    'sw.js': '2.96.106',
-    'js/74-historico-legado.js': '2.96.106',
+    'sw.js': '2.96.107',
+    'js/74-historico-legado.js': '2.96.107',
 };
 
 // ===================================================================
@@ -651,4 +650,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.106';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.107';

@@ -670,10 +670,6 @@ const LING = (function () {
             'Essa origem tá sem recurso. Configura aí.',
             'Sem recurso nessa origem. Resolve antes de seguir.',
             'Falta configurar o recurso dessa origem.'] },
-        { id: 'equip-nao-carregou', re: /^Os equipamentos ainda não carregaram; aguarde um instante e tente de novo\.?$/, s: [
-            'Equipamento ainda carregando. Aguenta um pouco e tenta de novo.',
-            'Os equipamentos não carregaram ainda. Dá um tempo e tenta outra vez.',
-            'Ainda carregando os equipamentos. Espera um instante.'] },
         { id: 'permissao-negada', re: /^Permissão negada ou não suportada\. Cole manualmente \(Ctrl\+V\)\.?$/, s: [
             'Sem permissão pra colar. Vai ter que ser Ctrl+V na mão.',
             'Colar automático não foi. Cola manual com Ctrl+V.',
@@ -726,10 +722,6 @@ const LING = (function () {
             'Essa logo passou de 1 MB. Manda uma menor.',
             'Logo grande demais. Máximo 1 MB — usa uma imagem menor.',
             'A logo não cabe. Usa uma imagem menor, até 1 MB.'] },
-        { id: 'modulo-equip', re: /^Módulo de equipamentos não carregou\.?$/, s: [
-            'Equipamentos não carregaram. Recarrega e tenta outra vez.',
-            'Módulo de equipamentos fora do ar. Tenta de novo.',
-            'Os equipamentos não carregaram. Tenta recarregar.'] },
         { id: 'recurso-nao-refletiu', re: /^O recurso foi salvo na NF, mas não consegui refletir na nota do Repasse de NF\.?$/, s: [
             'Recurso salvo na NF. Na nota do Repasse não refletiu — dá uma olhada.',
             'Salvei o recurso na NF, mas a nota do Repasse não pegou. Confere.',
@@ -1095,4 +1087,4 @@ const LING = (function () {
     aplicarFixas(); if (modo === 's') varrer();
     return { toast, fixa, t, saudacaoExtra, comentarioHora, definir, modo: () => modo };
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/62-linguagem.js'] = '2.92.1';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/62-linguagem.js'] = '2.96.107';

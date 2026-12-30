@@ -4,6 +4,18 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.106', nome: 'Entrada de NF: valores do pedido em três cartões', status: 'concluida', data: '29/12/2026 às 22:10',
+        novidades: [
+            'Aba Pedido: o parágrafo "Valor total do pedido…" virou três cartões lado a lado: Cotado, Nesta NF e Falta (ou Sobra). "Já salvo em outras NFs" aparece como uma linha pequena só quando existe outra NF salva; "nenhuma outra NF" não aparece mais.',
+            'A linha de Recurso ficou curta: "✓ Recurso C/C: 4 item(ns), 3+ fornecedores".',
+            'O texto em alerta só aparece quando a diferença NÃO bate com os itens que faltam (preço ou quantidade a conferir).'
+        ],
+        implementado: ['js/10: valoresPedido estruturado e renderização em cartões; alerta só quando não explica', 'style.css: .xml-valor-cards', 'js/70: teste'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Aba Pedido da Entrada de NF mostra os valores em cartões'],
+        testar: ['Suba o XML da NF 404228: na aba Pedido, três cartões (Cotado, Nesta NF, Falta) e a linha curta de Recurso', 'No iPhone: cartões lado a lado sem cortar o valor']
+    },
+    {
         numero: '2.96.105', nome: 'Entrada de NF: sem repetição — a lista fica só na aba Pedido', status: 'concluida', data: '29/12/2026 às 22:02',
         novidades: [
             'A lista dos itens que faltam faturar aparece uma vez só, na aba Pedido. No topo (todas as abas) o resumo fica numa linha: pedido, fornecedor, itens desta NF e "Faltam faturar N item(ns) — ver na aba Pedido" (toque leva à aba).',
@@ -5186,4 +5198,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.106';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.107';

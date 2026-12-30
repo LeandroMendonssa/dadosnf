@@ -439,54 +439,63 @@ teste('Verificação da entrada por produto', 'Escopo padrão da adicional só t
 
 // ---- Leitor de código de barras (2.95.0)
 teste('Leitor de código de barras', 'Motor é zxing-wasm 3.1.8 via CDN', () => {
-    const info = EQP.leitor();
+    const info = LEITOR.leitor();
     _ok(info.motor === 'zxing-wasm' && info.versao === '3.1.8', info.motor + ' ' + info.versao);
     _ok(info.urls[0] === 'https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.8/dist/iife/reader/index.js', info.urls[0]);
     _ok(info.urls[1] === 'https://unpkg.com/zxing-wasm@3.1.8/dist/iife/reader/index.js', info.urls[1]);
     _ok(!info.urls.join(' ').includes('@zxing/library'), 'ainda usa ZXing JS puro');
 });
 teste('Leitor de código de barras', 'Loop ao vivo só tem códigos 1D, Code 128 em primeiro', () => {
-    const f = EQP.leitor().formatosAoVivo;
+    const f = LEITOR.leitor().formatosAoVivo;
     _ok(f[0] === 'Code128', 'primeiro é ' + f[0]);
     _ok(!f.includes('QRCode') && !f.includes('DataMatrix') && !f.includes('PDF417') && !f.includes('Aztec'), '2D no loop ao vivo: ' + f.join(','));
     _ok(f.length <= 10, f.length + ' formatos');
 });
 teste('Leitor de código de barras', 'Foto tenta o conjunto amplo, com 2D', () => {
-    const f = EQP.leitor().formatosFoto;
+    const f = LEITOR.leitor().formatosFoto;
     _ok(f.includes('Code128') && f.includes('QRCode') && f.includes('DataMatrix') && f.includes('PDF417'), f.join(','));
 });
 teste('Leitor de código de barras', 'Câmera pedida em 1280x720, não Full HD', () => {
-    const c = EQP.leitor().camera;
+    const c = LEITOR.leitor().camera;
     _ok(c.largura === 1280 && c.altura === 720, c.largura + 'x' + c.altura);
 });
-teste('Leitor de código de barras', 'Interface pública intacta (scan e scanTo)', () => {
-    _ok(typeof EQP.scan === 'function' && typeof EQP.scanTo === 'function', 'scan/scanTo');
+teste('Leitor de código de barras', 'Interface pública intacta (scan e lerFoto)', () => {
+    _ok(typeof LEITOR.scan === 'function' && typeof LEITOR.lerFoto === 'function', 'scan/lerFoto');
 });
 
 // ---- Leitor de código de barras — foto da galeria (2.96.7)
-teste('Leitor de código de barras — foto da galeria', 'EQP.lerFoto existe', () => {
-    _ok(typeof EQP.lerFoto === 'function', 'sem EQP.lerFoto');
+teste('Leitor de código de barras — foto da galeria', 'LEITOR.lerFoto existe', () => {
+    _ok(typeof LEITOR.lerFoto === 'function', 'sem LEITOR.lerFoto');
 });
 teste('Leitor de código de barras — foto da galeria', 'leitorInfo anuncia upload de foto', () => {
-    _ok(EQP.leitor().uploadFoto === true, 'sem uploadFoto');
+    _ok(LEITOR.leitor().uploadFoto === true, 'sem uploadFoto');
 });
 teste('Leitor de código de barras — foto da galeria', 'Modal tem botão de galeria sem capture', () => {
-    const src = EQP.scan.toString(), i = src.indexOf('id="fotoGaleria"');
+    const src = LEITOR.scan.toString(), i = src.indexOf('id="fotoGaleria"');
     _ok(i >= 0, 'sem input fotoGaleria');
     const tag = src.slice(i, src.indexOf('>', i));
     _ok(!tag.includes('capture'), 'galeria com capture: ' + tag);
     _ok(tag.includes('accept="image/*"'), 'galeria sem accept image/*: ' + tag);
 });
 teste('Leitor de código de barras — foto da galeria', 'Tirar foto continua abrindo a câmera', () => {
-    const src = EQP.scan.toString(), i = src.indexOf('id="foto"');
+    const src = LEITOR.scan.toString(), i = src.indexOf('id="foto"');
     _ok(i >= 0, 'sem input foto');
     const tag = src.slice(i, src.indexOf('>', i));
     _ok(tag.includes('capture="environment"'), 'tirar foto sem capture: ' + tag);
 });
 teste('Leitor de código de barras — foto da galeria', 'Os dois botões usam o mesmo leitor de foto', () => {
-    const src = EQP.scan.toString();
+    const src = LEITOR.scan.toString();
     _ok(src.includes('lerFoto('), 'scan sem lerFoto');
     _ok((src.match(/addEventListener\("change",aoFoto\)/g) || []).length === 2, 'aoFoto não está nos dois botões');
+});
+// ---- Equipamentos removido (2.96.107)
+teste('Equipamentos removido', 'Sem tela, menu, script nem módulo; o leitor de código segue funcionando', () => {
+    _ok(!document.getElementById('screen-equipamentos'), 'tela ainda existe');
+    _ok(!document.querySelector('script[src*="equipamentos"]'), 'script de equipamentos ainda carregado');
+    _ok(!document.querySelector('[onclick*="screen-equipamentos"]'), 'menu ainda aponta para equipamentos');
+    _ok(typeof window.EQP === 'undefined' && typeof montarOuMostrarEquipamentos === 'undefined' && typeof cadastrarEquipamentoDaNf === 'undefined', 'sobrou código de equipamentos');
+    _ok(window.LEITOR && typeof LEITOR.scan === 'function' && typeof LEITOR.lerFoto === 'function', 'leitor de código não carregou');
+    _ok(!AJUDA_CATEGORIAS.includes('Equipamentos') && !AJUDA_ARTIGOS.some(a => a.id === 'equipamentos'), 'ajuda ainda cita equipamentos');
 });
 teste('Leitor de código de barras — foto da galeria', 'Buscar XML tem atalho de foto', () => {
     _ok(iniciarLeituraFoto.toString().includes('busca-xml-foto-input'), 'sem busca-xml-foto-input');
@@ -1015,7 +1024,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.78', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.106', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.107', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2671,4 +2680,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.106';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.107';

@@ -7,7 +7,7 @@
 // ===================================================================
 // Campos do artigo: id, cat (categoria), titulo, resumo, palavras (busca), versao, tela [{id,titulo,rotulo}] (botão "Abrir"),
 // passos [texto], dicas [texto], tutorial (id de TUTORIAIS, opcional)
-const AJUDA_CATEGORIAS = ['Primeiros passos', 'Notas fiscais', 'Cotações e recurso', 'Fornecedores e produtos', 'Auditoria', 'Equipamentos', 'Ajustes e dados'];
+const AJUDA_CATEGORIAS = ['Primeiros passos', 'Notas fiscais', 'Cotações e recurso', 'Fornecedores e produtos', 'Auditoria', 'Ajustes e dados'];
 const AJUDA_ARTIGOS = [
     { id: 'visao-geral', cat: 'Primeiros passos', titulo: 'Conhecendo as abas do app', versao: '2.10.0',
       resumo: 'Para que serve cada aba da barra inferior.',
@@ -308,7 +308,7 @@ const AJUDA_ARTIGOS = [
       tela: [{ id: 'screen-backup', titulo: 'Backup dos Dados', rotulo: 'Abrir Backup' }],
       passos: [
         'Abra Ajustes → Backup dos Dados. A tela tem dois botões.',
-        'Baixar Backup (JSON), o de cima: baixa um arquivo com as notas pendentes, o histórico, as anotações, os fornecedores, as configurações e os equipamentos. É uma cópia de segurança que fica no seu aparelho, independente do Firebase.',
+        'Baixar Backup (JSON), o de cima: baixa um arquivo com as notas pendentes, o histórico, as anotações, os fornecedores e as configurações. É uma cópia de segurança que fica no seu aparelho, independente do Firebase.',
         'Exportar dados para diagnóstico (JSON), o de baixo: exporta TODOS os dados do app (NFs processadas, entradas do ERP, cotações, associações, fornecedores, exceções de conversão e o resto) num único arquivo. Só lê os dados; não altera nada.',
         'Aguarde a mensagem de status abaixo dos botões: ela mostra o andamento e avisa se algo deu errado.'
       ],
@@ -424,20 +424,6 @@ const AJUDA_ARTIGOS = [
         'Na Central do pedido, quando um fornecedor tem várias ocorrências sem relato, "Gerar uma auditoria com as N ocorrências" reúne todas num rascunho só.'
       ],
       dicas: ['O resultado continua visível e editável depois de salvar.'], tutorial: 'auditoria' },
-    { id: 'equipamentos', cat: 'Equipamentos', titulo: 'Equipamentos: cadastrar e movimentar', versao: '2.10.1',
-      resumo: 'Controle de aparelhos ligado às NFs, com movimentações e estoque.',
-      palavras: 'equipamentos aparelho movimentar troca extravio perda entrega nova outras estoque almoxarifado patrimonio serie leitor codigo barras exportar setor',
-      tela: [{ id: 'screen-equipamentos', titulo: 'Equipamentos', rotulo: 'Abrir Equipamentos' }],
-      passos: [
-        'Cadastre o aparelho (tipo, marca/modelo, nº de série, patrimônio, nota fiscal e fornecedor). Pela NF você abre o Controle de NFs.',
-        'Para registrar o que aconteceu, toque em Movimentar e escolha: Troca, Extravio / perda, Entrega nova ou Outras.',
-        'Troca: escolha o setor, o aparelho que sai e o novo; diga para onde vai o devolvido (estoque utilizável, manutenção ou baixa).',
-        'Extravio / perda e Entrega nova: setor, aparelho entregue e quem assinou (RT / solicitante). O termo é assinado no papel; o app só registra.',
-        'Outras: transferir para outro setor, devolver ao estoque, enviar ou voltar da manutenção, ou baixar definitivamente.',
-        'Procure o aparelho digitando ou bipando o patrimônio/nº de série (há leitura de código de barras pela câmera).',
-        '"Estoque por modelo" resume o que está disponível; "Exportar lista" gera a planilha (.xlsx), com opção de só o que é novo desde a última exportação.'
-      ],
-      dicas: ['O estoque se chama Almoxarifado. Se o aparelho consta em outro setor, o app avisa e registra o local real.'], tutorial: null },
     { id: 'sp-data', cat: 'Fornecedores e produtos', titulo: 'Produtos SP Data e associação com a cotação', versao: '2.15.0',
       resumo: 'Importar o cadastro de produtos e ligar cada item ao SP Data.',
       palavras: 'sp data sgh produtos importar relatorio codigo nome unidade cadastrar associacao ativo ignorar divergencia',
@@ -659,4 +645,4 @@ function voltarInternoTela() { if (!voltarInternoDisponivel()) return false; vol
     }, true);
     document.addEventListener('pointercancel', () => { g = null; }, true);
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/31-ajuda.js'] = '2.96.21';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/31-ajuda.js'] = '2.96.107';

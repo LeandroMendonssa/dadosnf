@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="author" content="Leandro Mendonça">
-    <meta name="app-versao" content="2.96.106">
+    <meta name="app-versao" content="2.96.107">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Minhas Notas</title>
     <meta name="mobile-web-app-capable" content="yes">
@@ -22,7 +22,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Slab:wght@400;700&family=Source+Code+Pro:wght@400;600&family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
      
-    <link rel="stylesheet" href="style.css?v=2.96.106">
+    <link rel="stylesheet" href="style.css?v=2.96.107">
     <link rel="stylesheet" id="nv-css" href="novo-visual.css?v=2.73.0">
     <link rel="stylesheet" href="style-xp.css?v=2.60.0">
     <link rel="stylesheet" href="style-vidro.css?v=2.64.0">
@@ -989,10 +989,6 @@
             </div>
 
             
-            <div class="app-screen" id="screen-equipamentos">
-                <div id="equipamentos-status" class="card" style="margin:16px;">⚠ O módulo de Equipamentos não carregou. Confira se <strong>js/26-equipamentos.js</strong> e <strong>js/27-equipamentos-ponte.js</strong> estão na pasta <strong>js</strong> e se este é o <strong>index.html</strong> novo (versão 2.5.x).</div>
-                <div id="equipamentos-root"></div>
-            </div>
             <div class="app-screen" id="screen-resumo-pend"><div id="resumo-pend-modal" class="resumo-tela">
           <p class="rp-intro">Os pedidos entram sozinhos: todo pedido recente com fornecedor que ainda não entregou ou que entregou e deixou pendência. Só entram ocorrências de auditoria ainda não relatadas; para incluir as já relatadas (e ainda não resolvidas), ligue &quot;Já relatadas&quot;.</p>
           <div class="rp-sec">O que incluir</div>
@@ -1196,7 +1192,6 @@
                 <button type="button" onclick="xpIr('screen-observacoes','Observações')">Observações</button></div>
             <div class="xp-grupo"><b>Sistema</b>
                 <button type="button" onclick="xpIr('screen-settings','Ajustes')">Ajustes</button>
-                <button type="button" onclick="xpIr('screen-equipamentos','Equipamentos')">Equipamentos</button>
                 <button type="button" onclick="xpIr('screen-assistente','Assistente')">Assistente</button>
                 <button type="button" onclick="xpIr('screen-historico-mudancas','Histórico de mudanças')">Histórico de mudanças</button>
                 <button type="button" onclick="xpIr('screen-ajuda','Ajuda')">Ajuda</button></div>
@@ -1331,8 +1326,7 @@
   <script src="js/23-conferencia-automatica.js"></script>
   <script src="js/24-novidades-versao.js"></script>
   <script src="js/25-contas-admin.js"></script>
-  <script src="js/26-equipamentos.js"></script>
-  <script src="js/27-equipamentos-ponte.js"></script>
+  <script src="js/26-leitor-codigo.js"></script>
   <script src="js/28-transicoes-ios.js"></script>
   <script src="js/29-busca-ajustes.js"></script>
   <script src="js/30-navegacao.js"></script>

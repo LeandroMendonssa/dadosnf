@@ -524,14 +524,11 @@ async function baixarBackupCompleto() {
     const statusEl = document.getElementById('backup-status');
     statusEl.textContent = 'Preparando backup...';
     try {
-        const [notasSnap, historicoSnap, anotacoesSnap, configSnap, equipSnap, equipSetoresSnap] = await Promise.all([
+        const [notasSnap, historicoSnap, anotacoesSnap, configSnap] = await Promise.all([
             notasCollection.get(),
             historicoCollection.get(),
             anotacoesTextoCollection.get(),
-            settingsDocRef.get(),
-            // 2.5.0: equipamentos entram no backup; se as regras do Firebase ainda não liberarem, o backup continua sem eles
-            firestore.collection('equipamentos').get().catch(() => null),
-            firestore.collection('equipamentosConfig').doc('setores').get().catch(() => null)
+            settingsDocRef.get()
         ]);
 
         // Timestamps do Firestore não viram JSON puro sozinhos — convertemos pra
@@ -550,9 +547,7 @@ async function baixarBackupCompleto() {
             notasPendentes: notasSnap.docs.map(d => ({ id: d.id, ...serializar(d.data()) })),
             historico: historicoSnap.docs.map(d => ({ id: d.id, ...serializar(d.data()) })),
             anotacoes: anotacoesSnap.docs.map(d => ({ id: d.id, ...serializar(d.data()) })),
-            configuracoes: configSnap.exists ? serializar(configSnap.data()) : {},
-            equipamentos: equipSnap ? equipSnap.docs.map(d => ({ id: d.id, ...d.data() })) : [],
-            equipamentosSetores: (equipSetoresSnap && equipSetoresSnap.exists) ? (equipSetoresSnap.data().lista || []) : []
+            configuracoes: configSnap.exists ? serializar(configSnap.data()) : {}
         };
 
         const nomeArquivo = `backup-notas-fiscais-${dataLocalISO()}.json`;
@@ -566,7 +561,7 @@ async function baixarBackupCompleto() {
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
 
-        const total = backup.notasPendentes.length + backup.historico.length + backup.anotacoes.length + backup.equipamentos.length;
+        const total = backup.notasPendentes.length + backup.historico.length + backup.anotacoes.length;
         statusEl.textContent = `✓ Backup baixado — ${total} registro(s) no total.`;
         toast('✓ Backup baixado!');
     } catch (e) {
@@ -626,4 +621,4 @@ function popularListaFornecedores(){
     atualizarBulkBarFornecedores();
 }
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/07-login-conta-backup.js'] = '2.73.9';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/07-login-conta-backup.js'] = '2.96.107';

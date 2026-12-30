@@ -190,9 +190,6 @@ const menuDetails = {
     'screen-inicio': { icon: 'fa-solid fa-house', material: 'home', title: 'Início',
         outlineSvg: `<svg class="icon-svg-outline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"></path><path d="M5 10v10h5v-6h4v6h5V10"></path></svg>`,
         duotoneSvg: `<svg class="icon-svg-duotone" viewBox="0 0 24 24" fill="currentColor"><path opacity="0.4" d="M5 10l7-6 7 6v10h-5v-6h-4v6H5z"/><path d="M12 2.6l10 8.7-1.3 1.5L12 5.3l-8.7 7.5L2 11.3z"/></svg>` },
-    'screen-equipamentos': { icon: 'fa-solid fa-laptop-medical', material: 'devices_other', title: 'Equipamentos',
-        outlineSvg: `<svg class="icon-svg-outline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="11" rx="2"></rect><path d="M2 19h20"></path></svg>`,
-        duotoneSvg: `<svg class="icon-svg-duotone" viewBox="0 0 24 24" fill="currentColor"><rect opacity="0.4" x="4" y="5" width="16" height="11" rx="2"/><path d="M2 18h20a1 1 0 0 1 0 2H2a1 1 0 0 1 0-2z"/></svg>` },
     'screen-controle-nfs': { icon: 'fa-solid fa-folder-open', material: 'fact_check', title: 'Controle de NFs',
         outlineSvg: `<svg class="icon-svg-outline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5h6l2 2h8v3M3 7v12h15l3-9H6l-3 9"/></svg>`,
         duotoneSvg: `<svg class="icon-svg-duotone" viewBox="0 0 24 24" fill="currentColor"><path opacity="0.4" d="M3 7V5h6l2 2h8v3H6l-3 9z"/><path d="M6 10h16l-3.2 9.2a1 1 0 0 1-.9.8H3z"/></svg>`},
@@ -228,4 +225,4 @@ const closeBtnBackScreen = { 'screen-atualizar-zip': 'screen-dev', 'screen-saude
 const speedTextMap = { 0: 'Off', 1: 'Lenta', 2: 'Normal', 3: 'Rápida' };
 const speedValueMap = { 0: '0s', 1: '0.6s', 2: '0.35s', 3: '0.2s' };
 const checklistDefinition={tirarFoto:"Tirar Foto",entradaSistema:"Entrada no sistema",produtosTransferidos:"Produtos transferidos",fotosNoServidor:"Fotos no servidor",cotacaoNoServidor:"Cotação no Servidor",notaEscaneada:"Nota Escaneada",estaNaPlanilha:"Está na planilha",cotacaoAnexada:"Cotação Anexada",notaCarimbada:"Nota Carimbada"};
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/01-nucleo-config-estado.js'] = '2.96.78';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/01-nucleo-config-estado.js'] = '2.96.107';
