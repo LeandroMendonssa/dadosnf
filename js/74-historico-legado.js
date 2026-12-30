@@ -4,6 +4,18 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.104', nome: 'Entrada de NF: CNPJ da cotação diferente do emitente não zera mais a lista do que falta', status: 'concluida', data: '29/12/2026 às 21:30',
+        novidades: [
+            'Segunda causa do sumiço da lista de não faturados (caso 1783 CTI / NF 404228 SOMA): o CNPJ que está na cotação (SOMA/MG) não era o do emitente da NF (SOMASP) nem estava no mesmo grupo do cadastro SP Data. Nenhum item da cotação "pertencia" ao fornecedor da NF e o card dizia "nenhum item sem faturar".',
+            'Agora, quando nenhum item cotado dos produtos desta NF casa com o CNPJ do emitente, vale o CNPJ do ganhador desses produtos (o mais frequente), como a Central já faz. Com o CNPJ casando, nada muda.',
+            'Teste automático do caso: fornecedor com 11 itens cotados em CNPJ diferente do emitente, 4 faturados, 7 faltando: o card e a aba Pedido listam os 7.'
+        ],
+        implementado: ['js/10: CNPJ do ganhador dos produtos da NF entra no fornecedor da NF quando o do emitente não casa', 'js/70: teste da variante do caso real'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Lista e card de itens que faltam faturar passam a funcionar quando o CNPJ da cotação é de outra filial do fornecedor'],
+        testar: ['Suba de novo o XML da NF 404228 (SOMA, pedido 1783): o card deve dizer "Faltam faturar 7 item(ns)" com meropenem, piperacilina, midazolam, ácido tranexâmico, espironolactona, filtro bacteriano e luva PP, e a aba Pedido listar os mesmos', 'O selo deve ficar âmbar "NF pronta, mas faltam itens do pedido"']
+    },
+    {
         numero: '2.96.103', nome: 'Entrada de NF: o que falta faturar sempre à vista (resumo no topo) e lista que não some', status: 'concluida', data: '29/12/2026 às 21:12',
         novidades: [
             'Causa do sumiço da lista de não faturados (caso 1783 CTI / NF 404228 SOMA): num pedido com vários fornecedores, o app considerava "já faturado" qualquer produto que aparecesse em NF de OUTRO fornecedor do mesmo pedido. Agora só contam as NFs do mesmo fornecedor da NF aberta. Vale também com a NF já salva reaberta pelo XML.',
@@ -5161,4 +5173,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.104';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.105';

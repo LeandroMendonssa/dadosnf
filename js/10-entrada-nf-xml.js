@@ -782,7 +782,7 @@ function calcularResumoPendenciasXml() {
                 ];
                 let mensagem = partes.join(' · ') + '.';
                 if (codigosAusentes.length) {
-                    mensagem += ` Ainda não ${codigosAusentes.length === 1 ? 'foi faturado' : 'foram faturados'}: ${linhaAusentes.join('; ')}.`;
+                    mensagem += ` ${codigosAusentes.length === 1 ? 'O item não faturado soma' : 'Os ' + codigosAusentes.length + ' itens não faturados somam'} ${fmtR(valorAusentes)} (lista na aba Pedido).`;   // 2.96.105: sem repetir os nomes aqui
                     if (!explicadoPelosAusentes) mensagem += valorAusentes > 0 && valorAusentes < diferenca ? ` Isso explica ${fmtR(valorAusentes)}; os outros ${fmtR(semExplicacao)} não têm explicação — confira preço ou quantidade de algum item.` : ` A diferença não bate com o valor desse item — confira preço ou quantidade.`;
                 } else mensagem += ' Nenhum item da cotação ficou sem faturar, então a diferença vem de preço ou quantidade — confira os itens.';
                 (explicadoPelosAusentes ? informativos : alertas).push(mensagem);
@@ -856,7 +856,7 @@ function renderResumoPendenciasXml() {
     const listaPendHTML = doAba.map(([t, al]) => linhaPendenciaXml(t, al)).join('')
         + (ocultas ? `<div class="xml-pend-linha xml-pend-clicavel" onclick="alternarAbaXml('itens', true)"><span class="xml-pend-marca"></span><span class="xml-pend-texto">${ocultas} pendência(s) em outras abas</span><span class="xml-pend-aba">Itens ›</span></div>` : '')
         + linhaLoteHTML
-        + (naoFatTotal ? `<div class="xml-pend-linha xml-pend-clicavel info" onclick="alternarAbaXml('pedido', true)"><span class="xml-pend-marca"></span><span class="xml-pend-texto">${naoFatTotal} item(ns) da cotação ainda não faturado(s) — podem vir numa NF seguinte</span><span class="xml-pend-aba">Pedido ›</span></div>` : '');
+        + '';   // 2.96.105: o aviso de itens que faltam faturar fica no resumo do topo e na aba Pedido (não repete aqui)
     // contagem e pontinhos nas abas
     const pendPorAba = { itens: 0, pedido: 0, nf: 0 };
     todasPend.forEach(([t]) => { pendPorAba[abaDaPendenciaXml(t)]++; });
@@ -872,16 +872,14 @@ function renderResumoPendenciasXml() {
     const faltaNomes = gruposFalta.flatMap(g => [...(g.nomes || []).map(n => escRel(n) + ' — não faturado'), ...(g.parciais || []).map(i => escRel(i.nome) + ': cotado ' + i.cotado + ', faturado ' + i.faturado + ', faltam ' + (Math.round((i.cotado - i.faturado) * 100) / 100))]);
     const pedidosTxt = [...new Set((resumo.naoFaturados || []).map(g => g.pedido).concat(cotacoesSelecionadasXml()))].filter(Boolean).join(', ');
     const nomeForn = (resumo.validacaoFornecedor && (resumo.validacaoFornecedor.nomeExibido || resumo.validacaoFornecedor.nomeReal)) || (nfeInfoAtual && nfeInfoAtual.fornecedor) || '';
-    const consolidadoHTML = `<div class="xml-consolidado${faltaNomes.length ? ' falta' : ''}">
+    const consolidadoHTML = `<div class="xml-consolidado${faltaNomes.length ? ' falta' : ''}"${faltaNomes.length && abaXmlAtiva !== 'pedido' ? ` onclick="alternarAbaXml('pedido', true)" style="cursor:pointer"` : ''}>
         <div class="xml-consolidado-linha"><strong>${pedidosTxt ? 'Pedido ' + escRel(pedidosTxt) : 'Pedido não identificado'}</strong>${nomeForn ? ' · ' + escRel(nomeForn) : ''} · ${resumo.totalItens} item(ns) nesta NF</div>
-        ${faltaNomes.length ? `<div class="xml-consolidado-falta">⚠ Faltam faturar ${faltaNomes.length} item(ns) deste fornecedor no pedido</div>
-        <div class="xml-consolidado-lista">${faltaNomes.map(t => `<div>• ${t}</div>`).join('')}</div>
-        <div class="xml-nao-faturado-nota">Podem vir numa NF seguinte — não é um problema desta NF, mas confira antes de dar o pedido por fechado.</div>` : `<div class="xml-consolidado-ok">Nenhum item cotado deste fornecedor ficou sem faturar.</div>`}
+        ${faltaNomes.length ? `<div class="xml-consolidado-falta">⚠ Faltam faturar ${faltaNomes.length} item(ns) deste fornecedor no pedido${abaXmlAtiva !== 'pedido' ? ' — ver na aba Pedido ›' : ''}</div>` : ''}
         ${(resumo.bloqueios.length + resumo.alertas.length) ? `<div class="xml-consolidado-linha">${resumo.bloqueios.length} bloqueio(s) e ${resumo.alertas.length} alerta(s) nesta NF</div>` : ''}
     </div>`;
     let corpoHTML;
     if (resumo.pronta) {
-        corpoHTML = `<div class="xml-estado-linha"><span class="xml-item-badge ${faltaNomes.length ? 'pendente' : 'pronto'}">${faltaNomes.length ? '⚠ NF pronta, mas faltam itens do pedido' : '✓ Pronta'}</span><strong>${resumo.totalItens} item(ns) desta NF — todos totalmente prontos. Pode salvar.</strong></div>${(naoFatTotal || nLoteCand || nLoteRuim) ? `<div class="xml-pend-lista">${listaPendHTML}</div>` : ''}`;
+        corpoHTML = `<div class="xml-estado-linha"><span class="xml-item-badge ${faltaNomes.length ? 'pendente' : 'pronto'}">${faltaNomes.length ? '⚠ NF pronta, mas faltam itens do pedido' : '✓ Pronta'}</span><strong>${resumo.totalItens} item(ns) desta NF — todos totalmente prontos. Pode salvar.</strong></div>${(nLoteCand || nLoteRuim) ? `<div class="xml-pend-lista">${listaPendHTML}</div>` : ''}`;
     } else if (!resumo.podeSalvar) {
         corpoHTML = `<div class="xml-estado-linha"><span class="xml-item-badge pendente">⛔ Bloqueado</span><strong>Resolva antes de salvar</strong></div>
            <div class="xml-pend-lista">${listaPendHTML}</div>`;
@@ -1966,4 +1964,4 @@ window.definirModoEntrada = definirModoEntrada;
         return orig.call(this, id, t);
     };
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.104';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.105';

@@ -16,16 +16,17 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.104', nome: 'Entrada de NF: CNPJ da cotação diferente do emitente não zera mais a lista do que falta', status: 'atual', data: '29/12/2026 às 21:30',
+        numero: '2.96.105', nome: 'Entrada de NF: sem repetição — a lista fica só na aba Pedido', status: 'atual', data: '29/12/2026 às 22:02',
         novidades: [
-            'Segunda causa do sumiço da lista de não faturados (caso 1783 CTI / NF 404228 SOMA): o CNPJ que está na cotação (SOMA/MG) não era o do emitente da NF (SOMASP) nem estava no mesmo grupo do cadastro SP Data. Nenhum item da cotação "pertencia" ao fornecedor da NF e o card dizia "nenhum item sem faturar".',
-            'Agora, quando nenhum item cotado dos produtos desta NF casa com o CNPJ do emitente, vale o CNPJ do ganhador desses produtos (o mais frequente), como a Central já faz. Com o CNPJ casando, nada muda.',
-            'Teste automático do caso: fornecedor com 11 itens cotados em CNPJ diferente do emitente, 4 faturados, 7 faltando: o card e a aba Pedido listam os 7.'
+            'A lista dos itens que faltam faturar aparece uma vez só, na aba Pedido. No topo (todas as abas) o resumo fica numa linha: pedido, fornecedor, itens desta NF e "Faltam faturar N item(ns) — ver na aba Pedido" (toque leva à aba).',
+            'O aviso de valor total do pedido deixou de repetir os nomes dos itens não faturados: agora diz só quanto eles somam.',
+            'Saiu a linha repetida "N item(ns) da cotação ainda não faturado(s) — podem vir numa NF seguinte" do card de estado.',
+            'O texto grande do assistente de associações virou uma linha curta.'
         ],
-        implementado: ['js/10: CNPJ do ganhador dos produtos da NF entra no fornecedor da NF quando o do emitente não casa', 'js/70: teste da variante do caso real'],
+        implementado: ['js/10: resumo do topo compacto, aviso de valor sem nomes, linha repetida removida', 'index.html: texto do assistente de associações curto', 'js/70: teste'],
         arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Lista e card de itens que faltam faturar passam a funcionar quando o CNPJ da cotação é de outra filial do fornecedor'],
-        testar: ['Suba de novo o XML da NF 404228 (SOMA, pedido 1783): o card deve dizer "Faltam faturar 7 item(ns)" com meropenem, piperacilina, midazolam, ácido tranexâmico, espironolactona, filtro bacteriano e luva PP, e a aba Pedido listar os mesmos', 'O selo deve ficar âmbar "NF pronta, mas faltam itens do pedido"']
+        mudou: ['Entrada de NF mais enxuta: mesma informação, sem repetir'],
+        testar: ['Suba o XML da NF 404228: no topo só uma linha de aviso; a lista dos 7 só na aba Pedido; o parágrafo de valor total sem os nomes; o texto do assistente de associações em uma linha', 'No iPhone: confira que nada ficou cortado']
     },
 ];
 
@@ -37,14 +38,14 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.96',
-    'index.html': '2.96.104',
-    'style.css': '2.96.104',
-    'js/14-historico-mudancas.js': '2.96.104',
+    'index.html': '2.96.105',
+    'style.css': '2.96.105',
+    'js/14-historico-mudancas.js': '2.96.105',
     'js/23-conferencia-automatica.js': '2.96.78',
-    'js/70-testes-automaticos.js': '2.96.104',
+    'js/70-testes-automaticos.js': '2.96.105',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.93',
-    'js/10-entrada-nf-xml.js': '2.96.104',
+    'js/10-entrada-nf-xml.js': '2.96.105',
     'js/11-central-pedido.js': '2.96.100',
     'js/33-verificacoes-entrada.js': '2.96.41',
     'js/47-resumo-pendencias.js': '2.96.101',
@@ -120,8 +121,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.91',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.90',
-    'sw.js': '2.96.104',
-    'js/74-historico-legado.js': '2.96.104',
+    'sw.js': '2.96.105',
+    'js/74-historico-legado.js': '2.96.105',
 };
 
 // ===================================================================
@@ -651,4 +652,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.104';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.105';
