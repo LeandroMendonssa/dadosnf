@@ -664,9 +664,8 @@ informativos.push(recursoAbaixoMinimo === 0
         const cotacaoSelecionada = listaCotacoes.find(c => c.pedido === pedidoAlerta);
         if (!cotacaoSelecionada) return;
         const validacaoFornecedorAlerta = validarFornecedorSpData(nfeInfoAtual.cnpjEmit);
-        const cnpjsFornecedorBase = validacaoFornecedorAlerta.encontrado
-            ? [nfeInfoAtual.cnpjEmit, ...validacaoFornecedorAlerta.cnpjsRelacionados]
-            : [nfeInfoAtual.cnpjEmit];
+        // 2.96.108: o grupo do fornecedor inclui os OUTROS CNPJs do mesmo fornecedor (caso 1783: NF 404228 da SOMASP já salva e NF nova de outro CNPJ da SOMA) — ver cnpjsGrupoFornecedorEntrada
+        const cnpjsFornecedorBase = cnpjsGrupoFornecedorEntrada(nfeInfoAtual.cnpjEmit, validacaoFornecedorAlerta, pedidoAlerta, cotacaoSelecionada);
         const codigosDestaNf = codigosSmartComprasDestaNf();
         // 2.96.104: SEGUNDA causa do sumiço (caso 1783 CTI / NF 404228): o CNPJ que está na COTAÇÃO (ex.: SOMA/MG) pode não ser o do emitente (SOMASP) nem
         // estar no mesmo grupo do cadastro SP Data. Aí nenhum item da cotação "pertencia" ao fornecedor da NF e a lista vinha vazia ("nenhum item sem faturar").
@@ -1096,6 +1095,31 @@ function docFornecedorSpDataPorCnpj(cnpj) {
 }
 function mesmoCnpj(a, b) { const x = normalizarCnpj(a); return x !== '' && x === normalizarCnpj(b); }
 function cnpjEmLista(lista, c) { return (lista || []).some(x => mesmoCnpj(x, c)); }
+// 2.96.108: CNPJs que valem como "o mesmo fornecedor" da NF em tela, ao apurar o que já foi faturado no pedido. Junta, sem misturar fornecedores distintos:
+// o emitente + CNPJs do mesmo cadastro SP Data; outros cadastros SP Data cuja 1ª palavra significativa do nome é a mesma (SOMA / SOMASP);
+// e, no pedido, CNPJs da cotação e de NFs já salvas com a mesma raiz (8 dígitos) de algum CNPJ do grupo. NF de fornecedor sem nenhuma dessas ligações não entra.
+function primeiraPalavraFornecedor(nome) {
+    const ruim = (typeof PALAVRAS_GENERICAS_APELIDO !== 'undefined') ? PALAVRAS_GENERICAS_APELIDO : [];
+    const ws = String(nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').split(/\s+/).filter(Boolean);
+    const w = ws.find(x => x.length >= 3 && !ruim.includes(x) && !['LTDA', 'EIRELI', 'EPP', 'ME', 'SA', 'CIA', 'FILIAL', 'MATRIZ'].includes(x));
+    return w || '';
+}
+function cnpjsGrupoFornecedorEntrada(cnpjEmit, validacao, pedido, cotacao) {
+    const grupo = [];
+    const add = c => { const n = normalizarCnpj(c); if (n && !grupo.includes(n)) grupo.push(n); };
+    add(cnpjEmit);
+    if (validacao && validacao.encontrado) (validacao.cnpjsRelacionados || []).forEach(add);
+    try {
+        const chave = primeiraPalavraFornecedor((validacao && validacao.encontrado && validacao.nomeReal) || (nfeInfoAtual && nfeInfoAtual.fornecedor) || '');
+        if (chave) (listaFornecedoresSpData || []).forEach(d => { if (primeiraPalavraFornecedor(d.nomeReal || d.nomeExibido) === chave) (d.cnpjs || []).forEach(c => add(c.cnpj)); });
+        const candidatos = [];
+        ((cotacao && cotacao.itens) || []).forEach(it => candidatos.push(it.cnpjFornecedor));
+        (listaNfsProcessadas || []).forEach(nf => { if (nf.pedido === pedido || (nf.pedidos && nf.pedidos.includes(pedido))) candidatos.push(nf.cnpjFornecedor); });
+        const base = grupo.slice();
+        candidatos.forEach(c => { if (c && base.some(b => mesmaRaizCnpj(b, c))) add(c); });
+    } catch (e) { }
+    return grupo;
+}
 
 function chaveAssociacaoFornecedor(cnpjEmit, codigoFornecedor) {
     return `${normalizarCnpj(cnpjEmit)}::${codigoFornecedor}`.replace(/\//g, '_');
@@ -1965,4 +1989,4 @@ window.definirModoEntrada = definirModoEntrada;
         return orig.call(this, id, t);
     };
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.106';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.108';

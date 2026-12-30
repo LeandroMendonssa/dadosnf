@@ -1024,7 +1024,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.78', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.107', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.108', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2055,6 +2055,40 @@ teste('Importar novos', 'pacote com vários pedidos entra pedido por pedido; um 
     } finally { innPedidos = salvo; }
 });
 
+// ---- 2.96.108: NF nova de OUTRO CNPJ do mesmo fornecedor (caso real 1783 CTI: NF 404228 SOMASP salva + NF nova de outro CNPJ da SOMA)
+teste('Entrada de NF', 'itens já faturados em NF de outro CNPJ do mesmo fornecedor não voltam como não faturados; fornecedor distinto continua fora', () => {
+    const X = '44444444000144', Y = '55555555000155', MG = '33333333000133', OUTRO = '22222222000122';
+    const salvo = [listaCotacoes, listaNfsProcessadas, pedidoSelecionadoXml, pedidosAdicionaisXml, nfeInfoAtual, itensXmlDetectados, associacaoEfetivaXml, codigosSmartComprasDestaNf, listaFornecedoresSpData];
+    try {
+        listaFornecedoresSpData = [
+            { codigo: '9001', nomeReal: 'SOMA SP COMERCIO LTDA', nomeExibido: 'SOMA SP', cnpjs: [{ cnpj: X }] },
+            { codigo: '9002', nomeReal: 'SOMA MEDICAL LTDA', nomeExibido: 'SOMA', cnpjs: [{ cnpj: Y }] }
+        ];
+        const nomes = { A: 'TRAMADOL', B: 'FUROSEMIDA', C: 'VITAMINA K', D: 'TAMPA VEDANTE LUER', E: 'ITEM E', F: 'ITEM F', G: 'ITEM G', H: 'ITEM H', I: 'ITEM I', J: 'ITEM J' };
+        const tot = { A: '250', B: '250', C: '250', D: '250', E: '2155.785', F: '2155.785', G: '2155.785', H: '2155.785', I: '1945.10', J: '1945.10' };
+        listaCotacoes = [{ pedido: '1783', itens: Object.keys(nomes).map(c => ({ codProduto: c, nomeOficial: nomes[c], cnpjFornecedor: MG, quantidade: 1, precoUnitario: tot[c], precoTotal: tot[c] })) }];
+        listaNfsProcessadas = [
+            { id: 'soma-sp', nf: '404228', pedido: '1783', cnpjFornecedor: X, itens: ['A', 'B', 'C', 'D'].map(c => ({ codigoSmartCompras: c, quantidade: 1, valorUnitario: 250, pedidoItem: '1783' })) },
+            { id: 'outro', nf: '777', pedido: '1783', cnpjFornecedor: OUTRO, itens: [{ codigoSmartCompras: 'I', quantidade: 1, valorUnitario: 1945.10, pedidoItem: '1783' }] }
+        ];
+        pedidoSelecionadoXml = '1783'; pedidosAdicionaisXml = [];
+        nfeInfoAtual = { nNF: '500100', serie: '1', cnpjEmit: Y, fornecedor: 'SOMA MEDICAL LTDA' };
+        const nesta = ['E', 'F', 'G', 'H'];
+        itensXmlDetectados = nesta.map(c => ({ cProd: c, xProd: nomes[c], semCotacao: false, rastros: [], qComOriginal: 1, vUnComOriginal: 2155.785 }));
+        associacaoEfetivaXml = it => ({ codigoSmartCompras: it.cProd, pedido: '1783' });
+        codigosSmartComprasDestaNf = () => nesta;
+        const r = calcularResumoPendenciasXml();
+        const g = (r.naoFaturados || [])[0];
+        _ok(g, 'sem lista de não faturados');
+        const lista = g.nomes.join(',');
+        _ok(!/TRAMADOL|FUROSEMIDA|VITAMINA K|TAMPA VEDANTE/.test(lista), 'itens da NF 404228 (outro CNPJ da SOMA) voltaram como não faturados: ' + lista);
+        _ok(g.nomes.length === 2 && /ITEM I/.test(lista) && /ITEM J/.test(lista), 'só os 2 que faltam (NF de fornecedor distinto não baixa o ITEM I): ' + lista);
+        const v = (r.valoresPedido || [])[0];
+        _ok(v && Math.abs(v.cotado - 13513.34) < 0.05 && Math.abs(v.nesta - 8623.14) < 0.05, 'cotado/nesta NF: ' + JSON.stringify(v));
+        _ok(v && Math.abs(v.outras - 1000) < 0.01 && Math.abs(v.diferenca - 3890.20) < 0.05, 'saldo conta a NF 404228 uma vez só: outras=' + (v && v.outras) + ' falta=' + (v && v.diferenca));
+    } finally { [listaCotacoes, listaNfsProcessadas, pedidoSelecionadoXml, pedidosAdicionaisXml, nfeInfoAtual, itensXmlDetectados, associacaoEfetivaXml, codigosSmartComprasDestaNf, listaFornecedoresSpData] = salvo; try { renderResumoPendenciasXml(); } catch (e) { } }
+});
+
 // ---- 2.96.103: NF já salva reaberta pelo XML mostra o que falta faturar (caso real 1783 CTI / NF 404228 SOMA)
 teste('Entrada de NF', 'NF já salva reaberta: 7 itens da SOMA que faltam aparecem mesmo com NF de outro fornecedor no pedido; resumo consolidado avisa', () => {
     const SOMA = '11111111000111', OUTRO = '22222222000122';
@@ -2680,4 +2714,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.107';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.108';

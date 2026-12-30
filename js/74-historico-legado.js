@@ -4,6 +4,17 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.107', nome: 'Equipamentos removido', status: 'concluida', data: '30/12/2026 às 05:38',
+        novidades: [
+            'A funcionalidade Equipamentos foi removida por completo: tela, item do menu, botões "Cadastrar equipamento desta NF", artigo da Ajuda e mensagens.',
+            'O leitor de código de barras (Buscar XML pela chave) foi mantido, agora em arquivo próprio, sem depender de Equipamentos.'
+        ],
+        implementado: ['Apagados js/26-equipamentos.js e js/27-equipamentos-ponte.js (via apagar.txt).', 'Novo js/26-leitor-codigo.js (window.LEITOR: scan, lerFoto, leitor) com o mesmo motor zxing-wasm e modal próprio.', 'Removidos: tela screen-equipamentos, config de menu, listener da tela, leitura de equipamentos no backup, botões no editor de NF, atalho de novidades, artigo/categoria da Ajuda, regras de linguagem.', 'Teste novo "Equipamentos removido"; testes do leitor apontam para LEITOR.'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/01-nucleo-config-estado.js', 'js/05-listeners-dados.js', 'js/07-login-conta-backup.js', 'js/08-fornecedores-logo.js', 'js/14-historico-mudancas.js', 'js/20-editor-nf.js', 'js/24-novidades-versao.js', 'js/26-leitor-codigo.js', 'js/31-ajuda.js', 'js/62-linguagem.js', 'js/70-testes-automaticos.js', 'js/72-buscar-xml-chave.js', 'js/74-historico-legado.js'],
+        mudou: ['Backup (JSON) deixa de incluir equipamentos; o resto do backup é igual.', 'Os dados já gravados no Firebase (coleções equipamentos e equipamentosConfig) NÃO foram apagados.'],
+        testar: ['iPhone: abrir Mais/menu e conferir que Equipamentos não aparece mais.', 'iPhone: Entrada de NF > Buscar XML pela chave > ler código (câmera) e "Foto da galeria" continuam funcionando.', 'Abrir uma NF no Controle de NFs: o botão "Cadastrar equipamento desta NF" não aparece mais.', 'Ajustes > Baixar Backup (JSON) baixa normalmente.']
+    },
+    {
         numero: '2.96.106', nome: 'Entrada de NF: valores do pedido em três cartões', status: 'concluida', data: '29/12/2026 às 22:10',
         novidades: [
             'Aba Pedido: o parágrafo "Valor total do pedido…" virou três cartões lado a lado: Cotado, Nesta NF e Falta (ou Sobra). "Já salvo em outras NFs" aparece como uma linha pequena só quando existe outra NF salva; "nenhuma outra NF" não aparece mais.',
@@ -5198,4 +5209,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.107';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.108';

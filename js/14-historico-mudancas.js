@@ -16,15 +16,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.107', nome: 'Equipamentos removido', status: 'atual', data: '30/12/2026 às 05:38',
+        numero: '2.96.108', nome: 'Entrada de NF: NF de outro CNPJ do mesmo fornecedor', status: 'atual', data: '30/12/2026 às 07:41',
         novidades: [
-            'A funcionalidade Equipamentos foi removida por completo: tela, item do menu, botões "Cadastrar equipamento desta NF", artigo da Ajuda e mensagens.',
-            'O leitor de código de barras (Buscar XML pela chave) foi mantido, agora em arquivo próprio, sem depender de Equipamentos.'
+            'Entrada de NF: itens já faturados em NF salva de OUTRO CNPJ do mesmo fornecedor (ex.: NF 404228 da SOMASP e NF nova de outro CNPJ da SOMA, pedido 1783) não voltam mais como "não faturados".',
+            'O saldo (Cotado / Nesta NF / Falta) passa a contar a NF do outro CNPJ uma única vez.'
         ],
-        implementado: ['Apagados js/26-equipamentos.js e js/27-equipamentos-ponte.js (via apagar.txt).', 'Novo js/26-leitor-codigo.js (window.LEITOR: scan, lerFoto, leitor) com o mesmo motor zxing-wasm e modal próprio.', 'Removidos: tela screen-equipamentos, config de menu, listener da tela, leitura de equipamentos no backup, botões no editor de NF, atalho de novidades, artigo/categoria da Ajuda, regras de linguagem.', 'Teste novo "Equipamentos removido"; testes do leitor apontam para LEITOR.'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/01-nucleo-config-estado.js', 'js/05-listeners-dados.js', 'js/07-login-conta-backup.js', 'js/08-fornecedores-logo.js', 'js/14-historico-mudancas.js', 'js/20-editor-nf.js', 'js/24-novidades-versao.js', 'js/26-leitor-codigo.js', 'js/31-ajuda.js', 'js/62-linguagem.js', 'js/70-testes-automaticos.js', 'js/72-buscar-xml-chave.js', 'js/74-historico-legado.js'],
-        mudou: ['Backup (JSON) deixa de incluir equipamentos; o resto do backup é igual.', 'Os dados já gravados no Firebase (coleções equipamentos e equipamentosConfig) NÃO foram apagados.'],
-        testar: ['iPhone: abrir Mais/menu e conferir que Equipamentos não aparece mais.', 'iPhone: Entrada de NF > Buscar XML pela chave > ler código (câmera) e "Foto da galeria" continuam funcionando.', 'Abrir uma NF no Controle de NFs: o botão "Cadastrar equipamento desta NF" não aparece mais.', 'Ajustes > Baixar Backup (JSON) baixa normalmente.']
+        implementado: ['js/10: nova cnpjsGrupoFornecedorEntrada reúne o emitente, CNPJs do mesmo cadastro SP Data, outros cadastros com a mesma 1ª palavra do nome (SOMA / SOMASP) e CNPJs de mesma raiz vistos na cotação e nas NFs do pedido.', 'NF de fornecedor distinto (sem essas ligações) continua não baixando itens.', 'Teste novo com o cenário do pedido 1783 (cotado 13.513,34; nesta NF 8.623,14).', 'Nenhum dado gravado foi alterado.'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Só a apuração/exibição dos não faturados na Entrada de NF.'],
+        testar: ['Reabrir o cenário do pedido 1783 com a NF nova da SOMA (outro CNPJ): tramadol, furosemida, vitamina K e tampa vedante não devem aparecer em "faltam faturar".', 'Conferir os três cartões: o "Falta" deve ser menor que o anterior pelo valor dos 4 itens da NF 404228.']
     },
 ];
 
@@ -36,14 +36,14 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.96',
-    'index.html': '2.96.107',
-    'style.css': '2.96.107',
-    'js/14-historico-mudancas.js': '2.96.107',
+    'index.html': '2.96.108',
+    'style.css': '2.96.108',
+    'js/14-historico-mudancas.js': '2.96.108',
     'js/23-conferencia-automatica.js': '2.96.78',
-    'js/70-testes-automaticos.js': '2.96.107',
+    'js/70-testes-automaticos.js': '2.96.108',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.93',
-    'js/10-entrada-nf-xml.js': '2.96.106',
+    'js/10-entrada-nf-xml.js': '2.96.108',
     'js/11-central-pedido.js': '2.96.100',
     'js/33-verificacoes-entrada.js': '2.96.41',
     'js/47-resumo-pendencias.js': '2.96.101',
@@ -119,8 +119,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.91',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.90',
-    'sw.js': '2.96.107',
-    'js/74-historico-legado.js': '2.96.107',
+    'sw.js': '2.96.108',
+    'js/74-historico-legado.js': '2.96.108',
 };
 
 // ===================================================================
@@ -650,4 +650,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.107';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.108';
