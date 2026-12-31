@@ -1024,7 +1024,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.78', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.108', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.109', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2055,6 +2055,16 @@ teste('Importar novos', 'pacote com vários pedidos entra pedido por pedido; um 
     } finally { innPedidos = salvo; }
 });
 
+// ---- 2.96.109: relatório do ERP saiu do "+" do Repasse de NF e foi para Auditoria > Retroativa
+teste('Auditoria Retroativa', 'botão Importar relatório (ERP) mora na Retroativa; o "+" do Repasse só adiciona NF', async () => {
+    const f = await (await fetch('js/54-acoes-telas.js')).text();
+    const corpo = f.slice(f.indexOf("t === 'screen-manage') {\n"), f.indexOf("t === 'screen-anotacoes') {\n"));
+    _ok(/screen-xml-editor/.test(corpo) && !/screen-import|Importar relatório/.test(corpo), 'o "+" do Repasse ainda oferece o relatório');
+    const h = retroAbasHtml();
+    _ok(/id="retro-importar-erp"/.test(h) && /actions-button is-neutral/.test(h) && /switchToScreen\('screen-import'/.test(h), 'botão na Retroativa');
+    _ok(screenParentMap['screen-import'] === 'screen-auditoria-central' && closeBtnBackScreen['screen-import'] === 'screen-auditoria-central', 'voltar leva à Auditoria');
+});
+
 // ---- 2.96.108: NF nova de OUTRO CNPJ do mesmo fornecedor (caso real 1783 CTI: NF 404228 SOMASP salva + NF nova de outro CNPJ da SOMA)
 teste('Entrada de NF', 'itens já faturados em NF de outro CNPJ do mesmo fornecedor não voltam como não faturados; fornecedor distinto continua fora', () => {
     const X = '44444444000144', Y = '55555555000155', MG = '33333333000133', OUTRO = '22222222000122';
@@ -2714,4 +2724,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.108';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.109';

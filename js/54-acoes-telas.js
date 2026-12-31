@@ -125,7 +125,7 @@
         const t = typeof telaAtivaId === 'function' ? telaAtivaId() : null;
         const tem = ['screen-cotacoes', 'screen-anotacoes', 'screen-manage'].includes(t);
         const f = $('fab-acoes'); f.classList.toggle('visivel', tem);
-        f.setAttribute('aria-label', t === 'screen-cotacoes' ? 'Importar cotação (XML)' : t === 'screen-manage' ? 'Adicionar NF, exportar ou importar' : 'Nova anotação ou auditoria');
+        f.setAttribute('aria-label', t === 'screen-cotacoes' ? 'Importar cotação (XML)' : t === 'screen-manage' ? 'Adicionar NF' : 'Nova anotação ou auditoria');
         if (!tem) fecharLeque();
     }
     function fabClique() {
@@ -137,11 +137,8 @@
             l.querySelectorAll('button').forEach(b => b.onclick = () => { fecharLeque(); if (b.dataset.a === 'arq') { const i = $('cotacao-xml-file-input'); if (i) i.click(); } else if (b.dataset.a === 'novos') { if (typeof abrirImportarNovos === 'function') abrirImportarNovos(); } else if (typeof abrirImportarCotacaoXml === 'function') abrirImportarCotacaoXml(); });
             requestAnimationFrame(() => { l.classList.add('on'); $('fab-veu').classList.add('on'); $('fab-acoes').classList.add('aberto'); });
         }
-        else if (t === 'screen-manage') {
-            const l = $('fab-leque');
-            l.innerHTML = '<button type="button" data-a="nf"><i class="fa-solid fa-file-circle-plus"></i>Adicionar NF</button><button type="button" data-a="imp"><i class="fa-solid fa-file-import"></i>Importar relatório (ERP)</button>';
-            l.querySelectorAll('button').forEach(b => b.onclick = () => { fecharLeque(); if (b.dataset.a === 'nf') switchToScreen('screen-xml-editor', 'Entrada de NF'); else switchToScreen('screen-import', 'Importar relatório (ERP)'); });
-            requestAnimationFrame(() => { l.classList.add('on'); $('fab-veu').classList.add('on'); $('fab-acoes').classList.add('aberto'); });
+        else if (t === 'screen-manage') {   // 2.96.109: o relatório do ERP passou para Auditoria > Retroativa; o "+" só adiciona NF (sem leque de uma opção só)
+            switchToScreen('screen-xml-editor', 'Entrada de NF');
         }
         else if (t === 'screen-anotacoes') {
             const l = $('fab-leque');
@@ -168,4 +165,4 @@
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ligar); else ligar();
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/54-acoes-telas.js'] = '2.96.61';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/54-acoes-telas.js'] = '2.96.109';

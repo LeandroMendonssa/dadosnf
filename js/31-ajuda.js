@@ -16,7 +16,7 @@ const AJUDA_ARTIGOS = [
         'Início: tela que abre sozinha, com o que vence, atalhos para as telas, busca de NF/fornecedor/pedido o número de fornecedores a chegar (toque nele para ver quais fornecedores e de qual pedido; não chegaram ou com mais de 2 itens faltando, pedidos dos últimos 60 dias) e a Busca de lote (lote, produto e validade nas NFs processadas; só encontra NFs que tiveram o lote gravado).',
         'Adicionar: cadastro rápido de uma nota (data, NF, vencimento, valor, fornecedor e recurso).',
         'Repasse de NF: a relação de notas pendentes, com seleção em lote, espera, edição e arquivamento.',
-        'No Repasse de NF, a aba "Exportar texto" (ao lado de "Em espera") monta o texto das notas; Importar relatório (ERP) fica no "+".',
+        'No Repasse de NF, a aba "Exportar texto" (ao lado de "Em espera") monta o texto das notas; o "+" abre a Entrada de NF. Importar relatório (ERP) fica em Auditoria > Retroativa.',
         'Relatórios e Cotações: acompanhamento dos pedidos, fornecedores e divergências.',
         'Entrada de NF: leitura do XML, fator de conversão, cotação, SP Data e recurso por item.',
         'Anotações: auditorias e ocorrências. Ajustes: fornecedores, produtos, personalização, backup, conta e esta Ajuda.',
@@ -329,7 +329,7 @@ const AJUDA_ARTIGOS = [
       palavras: 'importar relatorio erp relacao notas fiscais txt colar processar recurso duplicata marcadas',
       tela: [{ id: 'screen-import', titulo: 'Importar Relatório (ERP)', rotulo: 'Abrir a importação' }],
       passos: [
-        'No Repasse de NF, toque no "+" e em "Importar relatório (ERP)".',
+        'Abra Auditoria > Retroativa e toque em "Importar relatório (ERP)" (ele não fica mais no "+" do Repasse de NF).',
         'Cole o texto do relatório ("Colar") ou envie o arquivo ("Subir Arquivo TXT") e toque em "Processar Relatório".',
         'Revise cada nota: fornecedor, NF, data, vencimento, valor e recurso. Notas com aviso merecem atenção; o app marca as que já existem pendentes (bloqueadas) ou já foram arquivadas.',
         'Além dos avisos do relatório, o app acrescenta verificações na hora: valor ou itens zerados, NF já processada pelo XML com valor diferente, fornecedor sem CNPJ no SP Data e item com código SP Data fora da lista. Eles só avisam; não bloqueiam.',
@@ -538,7 +538,7 @@ const TUTORIAIS = {
           mock: (e, A) => `<div class="aj-btns"><button type="button" class="manage-toolbar-btn">Copiar</button><button type="button" class="manage-toolbar-btn">Compartilhar</button><button type="button" class="manage-toolbar-btn${A('salvar')}" onclick="tutorialSet('salvaAnot',true)">${e.salvaAnot ? '✓ Salva (demonstração)' : 'Salvar como Anotação'}</button></div>` }
     ] },
     'importar-erp': { titulo: 'Importar o relatório do ERP', resumo: 'Colar, revisar, aplicar o recurso às notas marcadas e confirmar.', passos: [
-        { t: 'Cole o relatório', d: 'No Repasse de NF, "+" → Importar relatório (ERP), cole o texto da Relação de Notas Fiscais (ou envie o TXT) e toque em "Processar Relatório".', alvo: 'colar',
+        { t: 'Cole o relatório', d: 'Em Auditoria > Retroativa, toque em Importar relatório (ERP), cole o texto da Relação de Notas Fiscais (ou envie o TXT) e toque em "Processar Relatório".', alvo: 'colar',
           mock: (e, A) => `<div class="card${A('colar')}"><div class="aj-input aj-area">DISTRIBUIDORA EXEMPLO LTDA  4512  30/10  2.450,00\nCOMERCIAL MODELO S/A  8801  02/11  980,50\nLABORATÓRIO TESTE  311  05/11  1.120,00</div><button type="button" class="manage-toolbar-btn">Processar Relatório</button></div>` },
         { t: 'Revise as notas', d: 'Cada nota vira um bloco editável. Notas que já estão pendentes ficam bloqueadas (duplicata). Se o recurso já é conhecido pela Entrada de NF, ele vem preenchido com a indicação "Sugerido pela Entrada de NF".', alvo: 'notas',
           mock: (e, A) => `<div class="card${A('notas')}">${[['DISTRIBUIDORA EXEMPLO LTDA', '4512', 'R$ 2.450,00', 'C/C SANTA CASA', 'Sugerido pela Entrada de NF desta nota.'], ['COMERCIAL MODELO S/A', '8801', 'R$ 980,50', e.aplicado || '—', ''], ['LABORATÓRIO TESTE', '311', 'R$ 1.120,00', e.aplicado || '—', '']].map(n => `<div class="aj-item"><div><strong>${n[0]}</strong><small>NF ${n[1]} · ${n[2]}</small></div><span class="xml-item-badge neutro">Recurso: ${n[3]}</span>${n[4] ? `<small class="aj-rec">${n[4]}</small>` : ''}</div>`).join('')}</div>` },
@@ -645,4 +645,4 @@ function voltarInternoTela() { if (!voltarInternoDisponivel()) return false; vol
     }, true);
     document.addEventListener('pointercancel', () => { g = null; }, true);
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/31-ajuda.js'] = '2.96.107';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/31-ajuda.js'] = '2.96.109';

@@ -257,7 +257,9 @@ let _xeCache = { sig: '', dados: null };
 function retroAbasHtml() {
     const n = (typeof xmlErpContagem === 'function') ? xmlErpContagem() : 0;
     const b = (id, t, extra) => `<button type="button" class="xml-filtro-btn${retroSub === id ? ' active' : ''}" onclick="mudarSubRetro('${id}')">${t}${extra || ''}</button>`;
-    return `<div class="xml-filtro-toggle" style="margin-bottom:10px">${b('pedido', 'Pedido e vínculos')}${b('xmlerp', 'XML × ERP', n ? `<span class="central-aba-n">${n}</span>` : '')}${b('itens', 'Itens')}</div>`;
+    // 2.96.109: o relatório do ERP é o que alimenta esta auditoria — o botão de subir fica aqui (antes ficava no "+" do Repasse de NF)
+    const importar = `<div class="actions-row" style="margin:0 0 10px"><button type="button" class="actions-button is-neutral" id="retro-importar-erp" onclick="switchToScreen('screen-import','Importar relatório (ERP)')"><span class="icon-wrapper"><i class="fa-solid fa-file-import"></i></span> Importar relatório (ERP)</button></div>`;
+    return importar + `<div class="xml-filtro-toggle" style="margin-bottom:10px">${b('pedido', 'Pedido e vínculos')}${b('xmlerp', 'XML × ERP', n ? `<span class="central-aba-n">${n}</span>` : '')}${b('itens', 'Itens')}</div>`;
 }
 function mudarSubRetro(s) {
     if (s === retroSub) return;
@@ -625,4 +627,4 @@ function relatarXmlErp(erpId) {
 }
 window.retroCorrigirItem = retroCorrigirItem; window.retroXmlModo = retroXmlModo; window.xmlErpConferirGrupo = xmlErpConferirGrupo; window.mudarSubRetro = mudarSubRetro; window.irParaRetroXmlErp = irParaRetroXmlErp; window.retroXmlVer = retroXmlVer; window.retroXmlVerJust = retroXmlVerJust; window.xmlErpConferir = xmlErpConferir; window.relatarXmlErp = relatarXmlErp; window.xmlErpContagem = xmlErpContagem; window.analiseXmlErp = analiseXmlErp;
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/32-auditoria-retroativa.js'] = '2.96.88';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/32-auditoria-retroativa.js'] = '2.96.109';

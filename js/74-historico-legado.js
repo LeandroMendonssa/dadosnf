@@ -4,6 +4,17 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.108', nome: 'Entrada de NF: NF de outro CNPJ do mesmo fornecedor', status: 'concluida', data: '30/12/2026 às 07:41',
+        novidades: [
+            'Entrada de NF: itens já faturados em NF salva de OUTRO CNPJ do mesmo fornecedor (ex.: NF 404228 da SOMASP e NF nova de outro CNPJ da SOMA, pedido 1783) não voltam mais como "não faturados".',
+            'O saldo (Cotado / Nesta NF / Falta) passa a contar a NF do outro CNPJ uma única vez.'
+        ],
+        implementado: ['js/10: nova cnpjsGrupoFornecedorEntrada reúne o emitente, CNPJs do mesmo cadastro SP Data, outros cadastros com a mesma 1ª palavra do nome (SOMA / SOMASP) e CNPJs de mesma raiz vistos na cotação e nas NFs do pedido.', 'NF de fornecedor distinto (sem essas ligações) continua não baixando itens.', 'Teste novo com o cenário do pedido 1783 (cotado 13.513,34; nesta NF 8.623,14).', 'Nenhum dado gravado foi alterado.'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Só a apuração/exibição dos não faturados na Entrada de NF.'],
+        testar: ['Reabrir o cenário do pedido 1783 com a NF nova da SOMA (outro CNPJ): tramadol, furosemida, vitamina K e tampa vedante não devem aparecer em "faltam faturar".', 'Conferir os três cartões: o "Falta" deve ser menor que o anterior pelo valor dos 4 itens da NF 404228.']
+    },
+    {
         numero: '2.96.107', nome: 'Equipamentos removido', status: 'concluida', data: '30/12/2026 às 05:38',
         novidades: [
             'A funcionalidade Equipamentos foi removida por completo: tela, item do menu, botões "Cadastrar equipamento desta NF", artigo da Ajuda e mensagens.',
@@ -5209,4 +5220,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.108';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.109';
