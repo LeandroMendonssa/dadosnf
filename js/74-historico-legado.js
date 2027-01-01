@@ -4,6 +4,18 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.109', nome: 'Importar relatório ERP vai para a Auditoria Retroativa', status: 'concluida', data: '31/12/2026 às 15:28',
+        novidades: [
+            'O botão "Importar relatório (ERP)" saiu do "+" do Repasse de NF e agora fica no topo de Auditoria > Retroativa, onde o relatório é usado.',
+            'O "+" do Repasse de NF passa a abrir direto a Entrada de NF (Adicionar NF), sem menu de uma opção só.',
+            'Na tela de importação, o Voltar leva de volta à Auditoria.'
+        ],
+        implementado: ['js/54: "+" do Repasse de NF abre a Entrada de NF direto.', 'js/32: botão Importar relatório (ERP) no topo da Retroativa (actions-button is-neutral, mesmo tamanho e cor dos demais).', 'js/01: Voltar da importação leva à Auditoria.', 'js/31: textos da Ajuda atualizados.', 'Teste novo; a tela de importação em si não mudou.'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/01-nucleo-config-estado.js', 'js/14-historico-mudancas.js', 'js/31-ajuda.js', 'js/32-auditoria-retroativa.js', 'js/54-acoes-telas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Só o lugar do botão; a importação do relatório funciona igual.'],
+        testar: ['iPhone: Repasse de NF > "+" deve abrir direto a Entrada de NF.', 'iPhone: Auditoria > Retroativa mostra o botão "Importar relatório (ERP)" no topo; tocar abre a importação e o Voltar retorna à Auditoria.', 'Computador: conferir o botão na Retroativa nas três abas (Pedido e vínculos, XML × ERP, Itens).']
+    },
+    {
         numero: '2.96.108', nome: 'Entrada de NF: NF de outro CNPJ do mesmo fornecedor', status: 'concluida', data: '30/12/2026 às 07:41',
         novidades: [
             'Entrada de NF: itens já faturados em NF salva de OUTRO CNPJ do mesmo fornecedor (ex.: NF 404228 da SOMASP e NF nova de outro CNPJ da SOMA, pedido 1783) não voltam mais como "não faturados".',
@@ -5220,4 +5232,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.109';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.110';

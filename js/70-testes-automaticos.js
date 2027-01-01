@@ -1024,7 +1024,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.78', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.109', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.110', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2055,6 +2055,18 @@ teste('Importar novos', 'pacote com vários pedidos entra pedido por pedido; um 
     } finally { innPedidos = salvo; }
 });
 
+// ---- 2.96.110: subir o relatório do ERP de novo atualiza as NFs já conhecidas (vencimento corrigido no ERP)
+teste('Importar relatório ERP', 'NF já conhecida com vencimento corrigido é detectada; igual não; NF nova não entra sozinha', () => {
+    const base = { nf: '4512', serie: '1', vencimento: '10/01/2027', valor: '1.000,00', parcelasDetalhe: [{ data: '10/01/2027', valor: 1000 }], itens: [{ codigoSpData: '7', nome: 'LUVA', quantidade: 10, valorUnitario: 100, valorTotal: 1000 }] };
+    const existente = { id: chaveEntradaErp(base), nf: '4512', vencimento: '10/01/2027', valor: '1.000,00', parcelas: [{ data: '10/01/2027', valor: 1000 }], itens: [{ codigoSpData: '7', nome: 'LUVA', quantidade: 10, valorUnitario: 100, valorTotal: 1000, codigoSmartComprasRelacionado: '55' }] };
+    const igual = JSON.parse(JSON.stringify(base));
+    const corrigido = JSON.parse(JSON.stringify(base)); corrigido.vencimento = '20/01/2027'; corrigido.parcelasDetalhe = [{ data: '20/01/2027', valor: 1000 }];
+    const nova = { ...JSON.parse(JSON.stringify(base)), nf: '9999' };
+    _ok(blocosErpComDadosNovos([igual], [existente]).length === 0, 'igual não deveria regravar');
+    const m = blocosErpComDadosNovos([corrigido, nova], [existente]);
+    _ok(m.length === 1 && m[0].vencimento === '20/01/2027', 'vencimento corrigido não foi detectado (ou NF nova entrou sozinha)');
+});
+
 // ---- 2.96.109: relatório do ERP saiu do "+" do Repasse de NF e foi para Auditoria > Retroativa
 teste('Auditoria Retroativa', 'botão Importar relatório (ERP) mora na Retroativa; o "+" do Repasse só adiciona NF', async () => {
     const f = await (await fetch('js/54-acoes-telas.js')).text();
@@ -2724,4 +2736,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.109';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.110';

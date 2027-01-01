@@ -549,6 +549,26 @@ function handleImportFileUpload(event) {
     event.target.value = ''; // permite selecionar o mesmo arquivo de novo depois
 }
 
+// 2.96.110: assinatura dos dados do ERP que entram nas comparações (vencimento, valor, parcelas e itens). Função pura (testável).
+function assinaturaDadosEntradaErp(x) {
+    const num = v => { const n = (typeof valorNfNumerico === 'function' && typeof v === 'string') ? valorNfNumerico(v) : Number(v); return Number.isFinite(n) ? Math.round(n * 100) : null; };
+    const parcelas = (Array.isArray(x.parcelas) ? x.parcelas : (Array.isArray(x.parcelasDetalhe) ? x.parcelasDetalhe : [])).map(p => [String(p.data || ''), num(p.valor)]);
+    const itens = (x.itens || []).map(i => [String(i.codigoSpData || ''), String(i.nome || ''), Number(i.quantidade) || 0, num(i.valorUnitario), num(i.valorTotal)]);
+    return JSON.stringify([String(x.vencimento || ''), num(x.valor), parcelas, itens]);
+}
+// Só NFs que JÁ existem no histórico do ERP e cujos dados mudaram; NFs novas continuam dependendo do botão (nada novo é criado sozinho).
+// O statusFluxo/vínculo seguem "grudentos" (resolverStatusFluxoEntradaErp), então nada que você marcou é desfeito.
+function blocosErpComDadosNovos(blocos, existentes) {
+    const mapa = {}; (existentes || []).forEach(e => { mapa[e.id] = e; });
+    return (blocos || []).filter(b => { if (!b.nf) return false; const e = mapa[chaveEntradaErp(b)]; return !!e && assinaturaDadosEntradaErp(e) !== assinaturaDadosEntradaErp(b); });
+}
+async function atualizarEntradasErpJaConhecidas(blocos) {
+    const mudadas = blocosErpComDadosNovos(blocos, listaEntradasErp);
+    if (!mudadas.length) return 0;
+    const r = await salvarEntradasErp(mudadas);
+    return r.salvos || 0;
+}
+
 async function processarRelatorioImportacao() {
     try {
         const textarea = document.getElementById('import-textarea');
@@ -570,7 +590,10 @@ async function processarRelatorioImportacao() {
         notasImportadasPreview = notas;
         mostrarApenasNovasImportacao = true;
         renderPreviewImportacao();
-        toast(`${notas.length} nota(s) encontrada(s)!`);
+        // 2.96.110: subir o relatório de novo atualiza sozinho as NFs que o app já conhece (vencimento/parcelas/valor/itens corrigidos no ERP)
+        let atualizadas = 0;
+        try { atualizadas = await atualizarEntradasErpJaConhecidas(notas); } catch (e) { console.error('Atualizar entradas conhecidas do ERP:', e); }
+        toast(`${notas.length} nota(s) encontrada(s)!` + (atualizadas ? ` ${atualizadas} já conhecida(s) foi(ram) atualizada(s) com os dados novos do ERP.` : ''));
     } catch (e) {
         console.error('Erro ao processar relatório:', e);
         toast('✕ Erro ao processar o relatório. Veja o console para detalhes.');
@@ -904,4 +927,4 @@ async function confirmarImportacaoLote() {
         }
     });
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/19-erp-reconciliacao.js'] = '2.96.72';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/19-erp-reconciliacao.js'] = '2.96.110';

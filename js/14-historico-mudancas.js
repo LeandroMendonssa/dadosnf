@@ -16,16 +16,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.109', nome: 'Importar relatório ERP vai para a Auditoria Retroativa', status: 'atual', data: '31/12/2026 às 15:28',
+        numero: '2.96.110', nome: 'Subir o ERP de novo atualiza as NFs já conhecidas', status: 'atual', data: '31/12/2026 às 23:44',
         novidades: [
-            'O botão "Importar relatório (ERP)" saiu do "+" do Repasse de NF e agora fica no topo de Auditoria > Retroativa, onde o relatório é usado.',
-            'O "+" do Repasse de NF passa a abrir direto a Entrada de NF (Adicionar NF), sem menu de uma opção só.',
-            'Na tela de importação, o Voltar leva de volta à Auditoria.'
+            'Ao processar o relatório do ERP de novo, as NFs que o app já conhece e que mudaram no ERP (vencimento, parcelas, valor ou itens) são atualizadas sozinhas; a divergência XML × ERP passa a refletir o dado novo.',
+            'Antes, NF já existente ficava bloqueada como duplicata e só atualizava se você tocasse em "Alimentar Histórico do ERP".'
         ],
-        implementado: ['js/54: "+" do Repasse de NF abre a Entrada de NF direto.', 'js/32: botão Importar relatório (ERP) no topo da Retroativa (actions-button is-neutral, mesmo tamanho e cor dos demais).', 'js/01: Voltar da importação leva à Auditoria.', 'js/31: textos da Ajuda atualizados.', 'Teste novo; a tela de importação em si não mudou.'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/01-nucleo-config-estado.js', 'js/14-historico-mudancas.js', 'js/31-ajuda.js', 'js/32-auditoria-retroativa.js', 'js/54-acoes-telas.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Só o lugar do botão; a importação do relatório funciona igual.'],
-        testar: ['iPhone: Repasse de NF > "+" deve abrir direto a Entrada de NF.', 'iPhone: Auditoria > Retroativa mostra o botão "Importar relatório (ERP)" no topo; tocar abre a importação e o Voltar retorna à Auditoria.', 'Computador: conferir o botão na Retroativa nas três abas (Pedido e vínculos, XML × ERP, Itens).']
+        implementado: ['js/19: novas assinaturaDadosEntradaErp, blocosErpComDadosNovos e atualizarEntradasErpJaConhecidas, chamadas ao processar o relatório.', 'Só regrava NFs que já existem e cujos dados mudaram (poucas gravações); NF nova nunca entra sozinha; marcações e vínculos são preservados.', 'Teste novo.'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/19-erp-reconciliacao.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Só atualiza NFs já presentes no histórico do ERP; não cria nota no financeiro.'],
+        testar: ['Corrigir um vencimento no ERP, subir o relatório de novo e tocar em "Processar Relatório": aparece o aviso de NF(s) atualizada(s).', 'Abrir Auditoria > Retroativa > XML × ERP: a divergência de vencimento dessa NF deve refletir o dado novo (ou sumir se agora bate).']
     },
 ];
 
@@ -37,11 +36,11 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.96',
-    'index.html': '2.96.109',
-    'style.css': '2.96.109',
-    'js/14-historico-mudancas.js': '2.96.109',
+    'index.html': '2.96.110',
+    'style.css': '2.96.110',
+    'js/14-historico-mudancas.js': '2.96.110',
     'js/23-conferencia-automatica.js': '2.96.78',
-    'js/70-testes-automaticos.js': '2.96.109',
+    'js/70-testes-automaticos.js': '2.96.110',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.93',
     'js/10-entrada-nf-xml.js': '2.96.108',
@@ -80,7 +79,7 @@ const HISTORICO_ARQUIVOS = {
     'js/32-auditoria-retroativa.js': '2.96.109',
     'js/31-ajuda.js': '2.96.109',
     'js/18-erp-fornecedores-spdata.js': '2.96.78',
-    'js/19-erp-reconciliacao.js': '2.96.72',
+    'js/19-erp-reconciliacao.js': '2.96.110',
     'js/67-saude-cadastros.js': '2.96.92',
     'js/65-notas-pendentes.js': '2.96.92',
     'js/08-fornecedores-logo.js': '2.96.107',
@@ -120,8 +119,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.91',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.90',
-    'sw.js': '2.96.109',
-    'js/74-historico-legado.js': '2.96.109',
+    'sw.js': '2.96.110',
+    'js/74-historico-legado.js': '2.96.110',
 };
 
 // ===================================================================
@@ -651,4 +650,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.109';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.110';
