@@ -203,7 +203,6 @@ function processarXmlTexto(texto) {
 
     document.getElementById('xml-card-associacao').style.display = 'block';
     document.getElementById('xml-acoes-finais').style.display = 'flex';
-    { const ex = document.getElementById('xml-acoes-extras'); if (ex) ex.style.display = 'flex'; }   // 2.96.112: Baixar XML/PDF ficam numa linha normal; a barra fixa leva só o resumo e o Salvar
     document.getElementById('screen-xml-editor').classList.add('xml-carregada'); // Fase 33: importador compacto
     definirModoEntrada('xml'); // 2.39.0: com XML carregado, a aba Manual sai de cena
     alternarAbaXml('itens'); // Fase 39: cada XML novo abre na aba Itens
@@ -815,13 +814,7 @@ function alternarAbaXml(aba, rolar) {
     document.querySelectorAll('#screen-xml-editor .xml-aba-pane').forEach(p => p.classList.toggle('ativa', p.dataset.aba === aba));
     document.querySelectorAll('#xml-abas .xml-filtro-btn').forEach(b => b.classList.toggle('active', b.dataset.aba === aba));
     renderResumoPendenciasXml();
-    if (rolar) {
-        const tela = document.getElementById('screen-xml-editor');
-        // 2.96.112: em tela única (NF carregada) não há troca de aba: "ir para a aba" rola até a seção
-        const alvo = tela && tela.classList.contains('xml-carregada') ? (aba === 'pedido' ? document.getElementById('xml-estado-nf') : tela.querySelector('.xml-aba-pane[data-aba="' + aba + '"]')) : null;
-        if (alvo && alvo.scrollIntoView) alvo.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        else if (tela) tela.scrollTop = 0;
-    }
+    if (rolar) { const tela = document.getElementById('screen-xml-editor'); if (tela) tela.scrollTop = 0; }
 }
 
 function renderResumoPendenciasXml() {
@@ -877,7 +870,7 @@ function renderResumoPendenciasXml() {
     const nomeForn = (resumo.validacaoFornecedor && (resumo.validacaoFornecedor.nomeExibido || resumo.validacaoFornecedor.nomeReal)) || (nfeInfoAtual && nfeInfoAtual.fornecedor) || '';
     const consolidadoHTML = `<div class="xml-consolidado${faltaNomes.length ? ' falta' : ''}"${faltaNomes.length && abaXmlAtiva !== 'pedido' ? ` onclick="alternarAbaXml('pedido', true)" style="cursor:pointer"` : ''}>
         <div class="xml-consolidado-linha"><strong>${pedidosTxt ? 'Pedido ' + escRel(pedidosTxt) : 'Pedido não identificado'}</strong>${nomeForn ? ' · ' + escRel(nomeForn) : ''} · ${resumo.totalItens} item(ns) nesta NF</div>
-        ${faltaNomes.length ? `<div class="xml-consolidado-falta">⚠ Faltam faturar ${faltaNomes.length} item(ns) deste fornecedor no pedido${abaXmlAtiva !== 'pedido' ? ' — ver em Divergências ›' : ''}</div>` : ''}
+        ${faltaNomes.length ? `<div class="xml-consolidado-falta">⚠ Faltam faturar ${faltaNomes.length} item(ns) deste fornecedor no pedido${abaXmlAtiva !== 'pedido' ? ' — ver na aba Pedido ›' : ''}</div>` : ''}
         ${(resumo.bloqueios.length + resumo.alertas.length) ? `<div class="xml-consolidado-linha">${resumo.bloqueios.length} bloqueio(s) e ${resumo.alertas.length} alerta(s) nesta NF</div>` : ''}
     </div>`;
     let corpoHTML;
@@ -1996,4 +1989,4 @@ window.definirModoEntrada = definirModoEntrada;
         return orig.call(this, id, t);
     };
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.112';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/10-entrada-nf-xml.js'] = '2.96.113';

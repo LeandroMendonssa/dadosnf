@@ -4,6 +4,18 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.112', nome: 'Entrada de NF em tela única', status: 'concluida', data: '01/01/2027 às 23:41',
+        novidades: [
+            'Entrada de NF com a NF carregada agora é uma tela só: NF no topo, itens no meio e divergências logo abaixo, sem trocar de aba.',
+            'Resumo e botão "Salvar NF" ficam fixos embaixo, acima do dock; Baixar XML e PDF ficam numa linha logo acima.',
+            'Espaçamento lateral de 12 px. Colar/enviar XML e Manual continuam como eram.'
+        ],
+        implementado: ['style.css: modo tela única (abas escondidas, painéis empilhados na ordem NF → Itens → Divergências, barra de salvar fixa).', 'js/10: "ir para a aba" passa a rolar até a seção; texto "ver em Divergências ›".', 'index.html: Baixar XML/PDF numa linha própria (fora da barra fixa).', 'Teste novo; Ajuda ajustada.'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/31-ajuda.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Só apresentação; nenhuma regra, cálculo ou dado mudou. Sem XML carregado a tela é a de sempre.'],
+        testar: ['iPhone: carregar um XML; conferir NF → itens → divergências numa rolagem só, sem as abas do topo.', 'iPhone: o resumo e o "Salvar NF" ficam fixos acima do dock ao rolar; Salvar continua funcionando.', 'iPhone e computador: Baixar XML Corrigido e Baixar PDF (DANFE) aparecem acima da barra fixa e funcionam; o aviso "ver em Divergências" rola até o bloco.', 'Manual e Buscar XML pela chave continuam iguais.']
+    },
+    {
         numero: '2.96.111', nome: 'Central: visão "Por ação"', status: 'concluida', data: '01/01/2027 às 23:39',
         novidades: [
             'Central de notificações ganhou a visão "Por ação" (agora a padrão): Conferir, Cobrar fornecedor e Resolver divergência, cada item com o botão que leva direto à tela que resolve.',
@@ -5254,4 +5266,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.112';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.113';

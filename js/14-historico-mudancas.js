@@ -16,16 +16,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.112', nome: 'Entrada de NF em tela única', status: 'atual', data: '01/01/2027 às 23:41',
+        numero: '2.96.113', nome: 'Entrada de NF volta ao layout anterior', status: 'atual', data: '02/01/2027 às 00:43',
         novidades: [
-            'Entrada de NF com a NF carregada agora é uma tela só: NF no topo, itens no meio e divergências logo abaixo, sem trocar de aba.',
-            'Resumo e botão "Salvar NF" ficam fixos embaixo, acima do dock; Baixar XML e PDF ficam numa linha logo acima.',
-            'Espaçamento lateral de 12 px. Colar/enviar XML e Manual continuam como eram.'
+            'A Entrada de NF volta ao layout de antes da 2.96.112: abas Itens / Pedido / NF e barra de salvar como era.',
+            'A Central "Por ação" (2.96.111) continua.'
         ],
-        implementado: ['style.css: modo tela única (abas escondidas, painéis empilhados na ordem NF → Itens → Divergências, barra de salvar fixa).', 'js/10: "ir para a aba" passa a rolar até a seção; texto "ver em Divergências ›".', 'index.html: Baixar XML/PDF numa linha própria (fora da barra fixa).', 'Teste novo; Ajuda ajustada.'],
+        implementado: ['Desfeita a tela única: abas, ordem dos blocos, barra de salvar e botões Baixar XML / PDF voltam ao que eram.', 'style.css, index.html, js/10 e textos da Ajuda restaurados; removido o teste da tela única.', 'Status padronizados (Tópico 3): nada implementado, aguardando o ok dele.'],
         arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/31-ajuda.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Só apresentação; nenhuma regra, cálculo ou dado mudou. Sem XML carregado a tela é a de sempre.'],
-        testar: ['iPhone: carregar um XML; conferir NF → itens → divergências numa rolagem só, sem as abas do topo.', 'iPhone: o resumo e o "Salvar NF" ficam fixos acima do dock ao rolar; Salvar continua funcionando.', 'iPhone e computador: Baixar XML Corrigido e Baixar PDF (DANFE) aparecem acima da barra fixa e funcionam; o aviso "ver em Divergências" rola até o bloco.', 'Manual e Buscar XML pela chave continuam iguais.']
+        mudou: ['Só apresentação da Entrada de NF; nenhum dado ou regra mudou.'],
+        testar: ['iPhone: carregar um XML; a Entrada de NF deve estar como antes da 2.96.112 (abas Itens, Pedido e NF; barra de salvar no lugar de sempre).', 'iPhone: Salvar NF, Baixar XML Corrigido e Baixar PDF (DANFE) funcionam.', 'Central de notificações continua com a visão "Por ação".']
     },
 ];
 
@@ -37,14 +36,14 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.96',
-    'index.html': '2.96.112',
-    'style.css': '2.96.112',
-    'js/14-historico-mudancas.js': '2.96.112',
+    'index.html': '2.96.113',
+    'style.css': '2.96.113',
+    'js/14-historico-mudancas.js': '2.96.113',
     'js/23-conferencia-automatica.js': '2.96.78',
-    'js/70-testes-automaticos.js': '2.96.112',
+    'js/70-testes-automaticos.js': '2.96.113',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.93',
-    'js/10-entrada-nf-xml.js': '2.96.112',
+    'js/10-entrada-nf-xml.js': '2.96.113',
     'js/11-central-pedido.js': '2.96.100',
     'js/33-verificacoes-entrada.js': '2.96.41',
     'js/47-resumo-pendencias.js': '2.96.101',
@@ -78,7 +77,7 @@ const HISTORICO_ARQUIVOS = {
     'js/17-historico-controle-nfs.js': '2.96.92',
     'js/20-editor-nf.js': '2.96.107',
     'js/32-auditoria-retroativa.js': '2.96.109',
-    'js/31-ajuda.js': '2.96.112',
+    'js/31-ajuda.js': '2.96.113',
     'js/18-erp-fornecedores-spdata.js': '2.96.78',
     'js/19-erp-reconciliacao.js': '2.96.110',
     'js/67-saude-cadastros.js': '2.96.92',
@@ -120,8 +119,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.91',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.90',
-    'sw.js': '2.96.112',
-    'js/74-historico-legado.js': '2.96.112',
+    'sw.js': '2.96.113',
+    'js/74-historico-legado.js': '2.96.113',
 };
 
 // ===================================================================
@@ -651,4 +650,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.112';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.113';
