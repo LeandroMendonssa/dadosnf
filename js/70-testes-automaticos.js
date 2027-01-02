@@ -1024,7 +1024,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.78', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.113', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.114', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2067,21 +2067,6 @@ teste('Importar relatório ERP', 'NF já conhecida com vencimento corrigido é d
     _ok(m.length === 1 && m[0].vencimento === '20/01/2027', 'vencimento corrigido não foi detectado (ou NF nova entrou sozinha)');
 });
 
-// ---- 2.96.111: Central "Por ação"
-teste('Central', 'Por ação reúne os mesmos avisos (sem criar nem perder) e cada item tem botão', () => {
-    const grupos = [{ nivel: 'alta', id: 'nf-sem-pedido', titulo: 'NFs com XML sem pedido', dica: '', linhas: [{ t: 'NF 1', s: 'a', fn: "void 0" }] },
-        { nivel: 'media', id: 'itens-nao-chegaram', titulo: 'Itens cotados e não faturados', dica: '', linhas: [{ t: 'P1', s: 'b', fn: "void 0" }, { t: 'P2', s: 'c', fn: "void 0" }] },
-        { nivel: 'media', id: 'ocorrencias-sem-relato', titulo: 'Ocorrências sem relato', dica: '', linhas: [{ t: 'O1', s: 'd', fn: "void 0" }] },
-        { nivel: 'baixa', id: 'id-novo-desconhecido', titulo: 'Novo', dica: '', linhas: [{ t: 'X', s: 'e', fn: "void 0" }] }];
-    const total = grupos.reduce((n, g) => n + g.linhas.length, 0);
-    const h = htmlAtencaoPorAcao(grupos);
-    _ok((h.match(/class="atn-acao"/g) || []).length === total, 'cada linha precisa do seu botão de ação');
-    _ok(acaoDoGrupoAtencao('itens-nao-chegaram') === 'cobrar' && acaoDoGrupoAtencao('ocorrencias-sem-relato') === 'resolver' && acaoDoGrupoAtencao('id-novo-desconhecido') === 'conferir', 'mapa de ações');
-    const somaBlocos = [...h.matchAll(/<span class="ctl-st">(\d+)<\/span>/g)].reduce((n, m) => n + Number(m[1]), 0);
-    _ok(somaBlocos === total, 'os blocos somam os mesmos avisos: ' + somaBlocos + ' × ' + total);
-    Object.keys(ATENCAO_ACAO_DO_GRUPO).forEach(id => _ok(ATENCAO_ACOES.some(a => a[0] === ATENCAO_ACAO_DO_GRUPO[id]), 'ação inválida ' + id));
-});
-
 // ---- 2.96.109: relatório do ERP saiu do "+" do Repasse de NF e foi para Auditoria > Retroativa
 teste('Auditoria Retroativa', 'botão Importar relatório (ERP) mora na Retroativa; o "+" do Repasse só adiciona NF', async () => {
     const f = await (await fetch('js/54-acoes-telas.js')).text();
@@ -2751,4 +2736,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.113';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.114';

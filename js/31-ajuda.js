@@ -256,7 +256,7 @@ const AJUDA_ARTIGOS = [
         'Importante: ocorrências detectadas pelo app e ainda sem relato em auditoria (abra o pedido e registre), NFs do ERP com pedido sugerido ou itens defasados, NFs do ERP esperando decisão há mais de 7 dias e NFs com XML sem pedido.',
         'Quando der: NFs com itens sem recurso ou sem produto da cotação e fornecedores sem CNPJ no SP Data.',
         'As pendências de cada NF vêm da mesma "visão única da NF" usada pelo Controle, pelo Editor e pela Auditoria Retroativa; as auditorias abertas aparecem em "Pendências relatadas" (prioridade baixa: já estão com o responsável e não entram na contagem de atenção), vindas da mesma lista de Relatórios → Divergências. Por isso os números são sempre os mesmos nas telas.',
-        'Os botões no topo trocam a forma de ver: Por ação (padrão: Conferir, Cobrar fornecedor e Resolver divergência, cada item com o botão que leva direto à tela que resolve), Por urgência, Por pedido ou Por fornecedor, que reúne num só cartão tudo o que está pendente do mesmo pedido ou do mesmo fornecedor.',
+        'Os botões no topo trocam a forma de ver: Por urgência (padrão), Por pedido ou Por fornecedor, que reúne num só cartão tudo o que está pendente do mesmo pedido ou do mesmo fornecedor.',
         'Toque num grupo para abrir a lista e num item para ir direto à tela que resolve (pedido, Editor da NF, Relatórios, Auditoria Retroativa...).'
       ],
       dicas: ['O painel só lê o que já está salvo: nada é alterado ao abri-lo.'], tutorial: null },
@@ -645,4 +645,4 @@ function voltarInternoTela() { if (!voltarInternoDisponivel()) return false; vol
     }, true);
     document.addEventListener('pointercancel', () => { g = null; }, true);
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/31-ajuda.js'] = '2.96.113';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/31-ajuda.js'] = '2.96.114';

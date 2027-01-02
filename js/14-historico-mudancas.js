@@ -16,15 +16,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.113', nome: 'Entrada de NF volta ao layout anterior', status: 'atual', data: '02/01/2027 às 00:43',
+        numero: '2.96.114', nome: 'Central volta ao layout anterior', status: 'atual', data: '02/01/2027 às 00:44',
         novidades: [
-            'A Entrada de NF volta ao layout de antes da 2.96.112: abas Itens / Pedido / NF e barra de salvar como era.',
-            'A Central "Por ação" (2.96.111) continua.'
+            'A Central de notificações volta ao layout de antes da 2.96.111 (Por urgência, Por pedido, Por fornecedor); sai a visão "Por ação".',
+            'Somada à 2.96.113, as duas telas (Central e Entrada de NF) ficam como antes da 111/112.'
         ],
-        implementado: ['Desfeita a tela única: abas, ordem dos blocos, barra de salvar e botões Baixar XML / PDF voltam ao que eram.', 'style.css, index.html, js/10 e textos da Ajuda restaurados; removido o teste da tela única.', 'Status padronizados (Tópico 3): nada implementado, aguardando o ok dele.'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/31-ajuda.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Só apresentação da Entrada de NF; nenhum dado ou regra mudou.'],
-        testar: ['iPhone: carregar um XML; a Entrada de NF deve estar como antes da 2.96.112 (abas Itens, Pedido e NF; barra de salvar no lugar de sempre).', 'iPhone: Salvar NF, Baixar XML Corrigido e Baixar PDF (DANFE) funcionam.', 'Central de notificações continua com a visão "Por ação".']
+        implementado: ['Desfeita a visão "Por ação": js/34, js/48, botão .atn-acao no style.css, texto da Ajuda e o teste.', 'Mantido tudo da 2.96.110 e anteriores.', 'Status padronizados (Tópico 3): nada implementado.'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/31-ajuda.js', 'js/34-atencao.js', 'js/48-inicio-lote.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Só apresentação da Central; nenhum dado ou regra mudou.'],
+        testar: ['iPhone: abrir a Central de notificações; devem aparecer só Por urgência, Por pedido e Por fornecedor, como antes.', 'iPhone: tocar numa prioridade do Início abre o grupo na Central.', 'iPhone: conferir a Entrada de NF (abas Itens, Pedido e NF), como na 2.96.113.']
     },
 ];
 
@@ -36,18 +36,18 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.96',
-    'index.html': '2.96.113',
-    'style.css': '2.96.113',
-    'js/14-historico-mudancas.js': '2.96.113',
+    'index.html': '2.96.114',
+    'style.css': '2.96.114',
+    'js/14-historico-mudancas.js': '2.96.114',
     'js/23-conferencia-automatica.js': '2.96.78',
-    'js/70-testes-automaticos.js': '2.96.113',
+    'js/70-testes-automaticos.js': '2.96.114',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.93',
     'js/10-entrada-nf-xml.js': '2.96.113',
     'js/11-central-pedido.js': '2.96.100',
     'js/33-verificacoes-entrada.js': '2.96.41',
     'js/47-resumo-pendencias.js': '2.96.101',
-    'js/48-inicio-lote.js': '2.96.111',
+    'js/48-inicio-lote.js': '2.96.114',
     'js/04-relatorios-base.js': '2.96.9',
     'js/55-hub-relatorios.js': '2.96.92',
     'js/12-recurso-lote-rastro.js': '2.96.87',
@@ -77,7 +77,7 @@ const HISTORICO_ARQUIVOS = {
     'js/17-historico-controle-nfs.js': '2.96.92',
     'js/20-editor-nf.js': '2.96.107',
     'js/32-auditoria-retroativa.js': '2.96.109',
-    'js/31-ajuda.js': '2.96.113',
+    'js/31-ajuda.js': '2.96.114',
     'js/18-erp-fornecedores-spdata.js': '2.96.78',
     'js/19-erp-reconciliacao.js': '2.96.110',
     'js/67-saude-cadastros.js': '2.96.92',
@@ -88,7 +88,7 @@ const HISTORICO_ARQUIVOS = {
     'js/06-exportar-pdf.js': '2.96.72',
     'js/28-transicoes-ios.js': '2.96.26',
     'js/69-unir-fornecedores.js': '2.73.30',
-    'js/34-atencao.js': '2.96.111',
+    'js/34-atencao.js': '2.96.114',
     'js/68-conflito-edicao.js': '2.73.22',
     'js/66-logos-fornecedores.js': '2.73.16',
     'js/36-visao-nf.js': '2.96.78',
@@ -119,8 +119,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.91',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.90',
-    'sw.js': '2.96.113',
-    'js/74-historico-legado.js': '2.96.113',
+    'sw.js': '2.96.114',
+    'js/74-historico-legado.js': '2.96.114',
 };
 
 // ===================================================================
@@ -650,4 +650,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.113';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.114';

@@ -107,7 +107,7 @@ function iniAtualizarHora() {
 let iniAtivExtra = 0;   // 2.73.0: além de hoje e do último dia útil, cada toque em "Carregar mais" traz mais 12
 function iniAbrirPrioridade(id) {
     switchToScreen('screen-atencao', 'Central de notificações'); prepararAtencao();
-    if (id) { atencaoModo = 'urgencia'; atencaoAbertos = new Set([id]); _atnAbrirAltas = false; renderAtencao(); }   // 2.96.111: o grupo pedido só existe na visão por urgência
+    if (id) { atencaoAbertos = new Set([id]); _atnAbrirAltas = false; }
 }
 function iniPrioridadesHtml() {
     let g = []; try { g = itensDeAtencao().filter(x => x.nivel !== 'baixa').slice().sort((a, b) => (a.nivel === 'alta' ? 0 : 1) - (b.nivel === 'alta' ? 0 : 1)); } catch (e) { }
@@ -415,4 +415,4 @@ function abrirRelatorioFornecedoresAChegar() {
         opcao: { rotulo: 'Incluir produtos pendentes', sub: 'cada produto que falta, com a quantidade (trocar a opção refaz o texto)' }, texto: inc => textoFornecedoresAChegar(lista, inc) });
 }
 window.abrirRelatorioFornecedoresAChegar = abrirRelatorioFornecedoresAChegar;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/48-inicio-lote.js'] = '2.96.111';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/48-inicio-lote.js'] = '2.96.114';

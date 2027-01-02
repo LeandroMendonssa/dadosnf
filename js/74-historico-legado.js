@@ -4,6 +4,17 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.113', nome: 'Entrada de NF volta ao layout anterior', status: 'concluida', data: '02/01/2027 às 00:43',
+        novidades: [
+            'A Entrada de NF volta ao layout de antes da 2.96.112: abas Itens / Pedido / NF e barra de salvar como era.',
+            'A Central "Por ação" (2.96.111) continua.'
+        ],
+        implementado: ['Desfeita a tela única: abas, ordem dos blocos, barra de salvar e botões Baixar XML / PDF voltam ao que eram.', 'style.css, index.html, js/10 e textos da Ajuda restaurados; removido o teste da tela única.', 'Status padronizados (Tópico 3): nada implementado, aguardando o ok dele.'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/31-ajuda.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Só apresentação da Entrada de NF; nenhum dado ou regra mudou.'],
+        testar: ['iPhone: carregar um XML; a Entrada de NF deve estar como antes da 2.96.112 (abas Itens, Pedido e NF; barra de salvar no lugar de sempre).', 'iPhone: Salvar NF, Baixar XML Corrigido e Baixar PDF (DANFE) funcionam.', 'Central de notificações continua com a visão "Por ação".']
+    },
+    {
         numero: '2.96.112', nome: 'Entrada de NF em tela única', status: 'concluida', data: '01/01/2027 às 23:41',
         novidades: [
             'Entrada de NF com a NF carregada agora é uma tela só: NF no topo, itens no meio e divergências logo abaixo, sem trocar de aba.',
@@ -5266,4 +5277,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.113';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.114';
