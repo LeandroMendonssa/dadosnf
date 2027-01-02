@@ -710,14 +710,14 @@ function estadoOcorrenciaItem(divergencias, resolvido, auditorias, relatadoManua
     const temRelato = !!relatadoManual || auds.some(x => x.d.relatado !== false);
     return temRelato ? 'relatada' : 'detectada';
 }
-const ROTULO_ESTADO_OCORRENCIA = { detectada: 'Divergência', relatada: 'Pendência relatada', resolvida: 'Resolvido', nenhuma: '' };
-// Selo (HTML) do estado: amarelo = em aberto (sua), cinza = relatada, verde = resolvida.
+const ROTULO_ESTADO_OCORRENCIA = { detectada: STATUS_PADRAO.div.rot, relatada: STATUS_PADRAO.ag.rot, resolvida: STATUS_PADRAO.res.rot, nenhuma: '' };   // 2.96.115
+// Selo (HTML) do estado (2.96.115, cores padrão): âmbar = faltando, vermelho = divergente, azul = aguardando (relatada), verde = resolvida.
 function seloEstadoOcorrencia(estado, qtdProblemas, soNaoChegou) {
-    if (soNaoChegou && estado === 'detectada') return `<span class="xml-item-badge azul">Não chegou</span>`;
-    if (soNaoChegou && estado === 'relatada') return `<span class="xml-item-badge neutro">Não chegou · relatado</span>`;
-    if (estado === 'resolvida') return `<span class="xml-item-badge pronto">✓ Resolvido</span>`;
-    if (estado === 'relatada') return `<span class="xml-item-badge neutro">Pendência relatada</span>`;
-    if (estado === 'detectada') return `<span class="xml-item-badge pendente">⚠ ${qtdProblemas > 1 ? qtdProblemas + ' divergências' : 'Divergência'}</span>`;
+    if (soNaoChegou && estado === 'detectada') return seloStatusPadrao('falta');
+    if (soNaoChegou && estado === 'relatada') return seloStatusPadrao('ag', 'Aguardando · faltam itens');
+    if (estado === 'resolvida') return seloStatusPadrao('res', '✓ ' + STATUS_PADRAO.res.rot);
+    if (estado === 'relatada') return seloStatusPadrao('ag');
+    if (estado === 'detectada') return seloStatusPadrao('div', '⚠ ' + (qtdProblemas > 1 ? qtdProblemas + ' divergências' : STATUS_PADRAO.div.rot));
     return '';
 }
 
@@ -1305,10 +1305,10 @@ function calcularAptidaoSaidaNota(nota) {
     // marcava todas as NFs). Em aberto (detectada) pede ação; relatada e resolvida têm o mesmo peso: não travam nada.
     const itensDestaNf = compararFontesPedido(nfProcessada.pedido).filter(item => codigosDestaNf.includes(item.codProduto));
     if (itensDestaNf.some(i => i.estado === 'detectada')) {
-        return { status: 'divergencia_sem_auditoria', label: '⚠ Divergência com a cotação/ERP — ainda sem relato em auditoria', badge: 'pendente', ...base };
+        return { status: 'divergencia_sem_auditoria', label: '⚠ Divergente com a cotação/ERP — ainda sem relato em auditoria', badge: STATUS_PADRAO.div.cls, ...base };
     }
     if (itensDestaNf.some(i => i.estado === 'relatada')) {
-        return { status: 'pendencia_relatada', label: 'Pendência relatada em auditoria — já está com o responsável', badge: 'neutro', ...base };
+        return { status: 'pendencia_relatada', label: 'Aguardando — pendência relatada em auditoria, já está com o responsável', badge: STATUS_PADRAO.ag.cls, ...base };
     }
     if (itensDestaNf.some(i => i.estado === 'resolvida' && i.divergencias.length)) {
         return { status: 'divergencia_com_auditoria_resolvida', label: 'Divergência já registrada e resolvida em auditoria', badge: 'pronto', ...base };
@@ -2224,9 +2224,9 @@ function renderResultadoSalvarNF() {
     const previa = nfSalvaXml ? '' : ' (prévia — ainda não salva)';
     const cabecalho = comparacao.length === 0 ? '' : `<div class="xml-estado-card ${temDivergencia ? 'pendente' : 'pronto'}"><div class="xml-estado-linha">${
         temDivergencia
-            ? `<span class="xml-item-badge pendente">⚠ Divergência com a cotação/ERP${previa}</span>`
+            ? `<span class="xml-item-badge ${STATUS_PADRAO.div.cls}">⚠ Divergente com a cotação/ERP${previa}</span>`
             : temRelatada
-            ? `<span class="xml-item-badge neutro">Pendência relatada em auditoria${previa}</span>`
+            ? `<span class="xml-item-badge ${STATUS_PADRAO.ag.cls}">Aguardando — pendência relatada em auditoria${previa}</span>`
             : `<span class="xml-item-badge pronto">✓ Confere com a cotação/ERP${previa}</span>`
     }</div></div>`;
     const aguardandoHTML = aguardando > 0
@@ -2256,4 +2256,4 @@ function marcarFalsoPositivoUnidade(codigoSpData) {
     if (!produto.ignorarDivergenciaUnidade) alternarIgnorarDivergenciaProdutoSpData(codigoSpData);
 }
 function multiPedidoAtivo() { return pedidosAdicionaisXml.length > 0; }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.100';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/11-central-pedido.js'] = '2.96.115';

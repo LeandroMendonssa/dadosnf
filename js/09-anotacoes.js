@@ -301,7 +301,7 @@ function renderBlocoDivergencia(d, oc, ocIdx, divIdx) {
     const def = TIPOS_DIVERGENCIA_AUDITORIA[d.tipo];
     // 2.19.1: auditoria nova nasce "gerada" (relatado:false); só é "Pendência relatada" depois de você marcar. Auditoria antiga (sem o campo) segue relatada.
     const naoRelatada = status === 'pendente' && d.relatado === false;
-    const rotuloStatus = naoRelatada ? 'Gerada, ainda não relatada' : status === 'pendente' ? 'Pendência relatada' : status === 'resolvida' ? 'Resolvida' : 'Encerrada';
+    const rotuloStatus = naoRelatada ? 'Gerada, ainda não relatada' : status === 'pendente' ? STATUS_PADRAO.ag.rot : status === 'resolvida' ? STATUS_PADRAO.res.rot : 'Encerrada';
     const linhasHTML = linhas.map(l => `<div class="cdv-linha">${escRel(l)}</div>`).join('');
     const chips = [oc.fornecedor ? upAud(nomeExibicaoFornecedor(oc.fornecedor, oc.fornecedorCnpj) || oc.fornecedor) : '', oc.notaFiscal ? `NF ${oc.notaFiscal}` : '', centralPedidoAtual ? `Pedido ${centralPedidoAtual}` : ''].filter(Boolean)
         .map(x => `<span class="cdv-chip">${escRel(x)}</span>`).join('');
@@ -318,7 +318,7 @@ function renderBlocoDivergencia(d, oc, ocIdx, divIdx) {
         <div class="central-status-form">
             <select id="central-status-select-${key}" class="form-field">
                 ${d.relatado === false ? `<option value="gerada" ${status === 'pendente' ? 'selected' : ''}>Gerada, ainda não relatada</option>` : ''}
-                <option value="pendente" ${status === 'pendente' && d.relatado !== false ? 'selected' : ''}>Pendência relatada</option>
+                <option value="pendente" ${status === 'pendente' && d.relatado !== false ? 'selected' : ''}>Aguardando (relatada)</option>
                 <option value="resolvida" ${status === 'resolvida' ? 'selected' : ''}>Resolvida</option>
                 <option value="encerrada" ${status === 'encerrada' ? 'selected' : ''}>Encerrada</option>
             </select>
@@ -1293,4 +1293,4 @@ function inserirTabelaAnotacao(linhas, colunas) {
     fecharPopoversRte();
     agendarAutoSaveAnotacao();
 }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/09-anotacoes.js'] = '2.96.92';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/09-anotacoes.js'] = '2.96.115';

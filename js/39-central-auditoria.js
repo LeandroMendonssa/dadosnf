@@ -149,7 +149,7 @@ function renderCentralAuditoria() {
     const el = document.getElementById('auditoria-central-conteudo'); if (!el) return;
     const todas = listarOcorrenciasAuditoria();
     const conta = e => todas.filter(o => o.grupo === e).length;
-    const rot = { detectada: 'Em aberto', naochegou: 'Não chegou', gerada: 'Geradas, sem relatar', relatada: 'Relatadas', resolvida: 'Resolvidas', excluida: 'Excluídas' };
+    const rot = { detectada: 'Divergentes', naochegou: STATUS_PADRAO.falta.rot, gerada: 'Geradas, sem relatar', relatada: STATUS_PADRAO.ag.rot, resolvida: 'Resolvidas', excluida: 'Excluídas' };   // 2.96.115: nomes padrão
     const dica = {
         gerada: 'Auditoria já gerada (texto pronto), mas você ainda não relatou ao responsável.',
         detectada: 'O app achou a diferença e você ainda não relatou. Conta como pendente.',
@@ -264,4 +264,4 @@ async function exportarDivergenciasPedido(pedido) {
 });
 
 // leandromendonssa
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/39-central-auditoria.js'] = '2.96.100';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/39-central-auditoria.js'] = '2.96.115';

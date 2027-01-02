@@ -63,7 +63,7 @@ function nvLinhaFornecedores(cot) {
         try {
             const el = document.getElementById('auditoria-central-conteudo'); if (!el || !novoVisualOn()) return;
             const todas = listarOcorrenciasAuditoria(), n = g => todas.filter(x => x.grupo === g).length;
-            const t = [['detectada', 'Detectadas', 'r', 'Precisam de análise'], ['relatada', 'Relatadas', 'b', 'Aguardando retorno'], ['resolvida', 'Resolvidas', 'g', 'Histórico preservado'], ['excluida', 'Excluídas', 'm', 'Não contabilizadas']];
+            const t = [['detectada', 'Divergentes', 'r', 'Precisam de análise'], ['relatada', STATUS_PADRAO.ag.rot, 'b', 'Já relatadas ao responsável'], ['resolvida', 'Resolvidas', 'g', 'Histórico preservado'], ['excluida', 'Excluídas', 'm', 'Não contabilizadas']];
             const html = `<div class="nv-pagehead"><div><div class="nv-eyebrow">CONTROLE E RASTREABILIDADE</div><h1>Central de auditoria</h1><p class="nv-sub">Acompanhe cada ocorrência desde a identificação até a resolução.</p></div></div>
                 <div class="nv-kpis">${t.map(([k, r, c, cap]) => `<button type="button" class="nv-kpi ${c}${audFiltro === k ? ' on' : ''}" onclick="audFiltrar('${k}')"><span class="nv-kt">${r}<i class="nv-dot ${c}"></i></span><b>${n(k)}</b><small>${cap}</small></button>`).join('')}</div>`;
             el.querySelectorAll('.nv-kpis,.nv-pagehead').forEach(x => x.remove());
@@ -112,4 +112,4 @@ function nvNovaEntrada(manual) {
 window.nvNfSalva = nvNfSalva; window.nvNovaEntrada = nvNovaEntrada;
 document.addEventListener('DOMContentLoaded', () => { document.body.classList.toggle('nv', novoVisualOn()); nvStepper(); });
 document.body.classList.toggle('nv', novoVisualOn());
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/64-novo-visual.js'] = '2.96.21';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/64-novo-visual.js'] = '2.96.115';

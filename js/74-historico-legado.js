@@ -4,6 +4,17 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.114', nome: 'Central volta ao layout anterior', status: 'concluida', data: '02/01/2027 às 00:44',
+        novidades: [
+            'A Central de notificações volta ao layout de antes da 2.96.111 (Por urgência, Por pedido, Por fornecedor); sai a visão "Por ação".',
+            'Somada à 2.96.113, as duas telas (Central e Entrada de NF) ficam como antes da 111/112.'
+        ],
+        implementado: ['Desfeita a visão "Por ação": js/34, js/48, botão .atn-acao no style.css, texto da Ajuda e o teste.', 'Mantido tudo da 2.96.110 e anteriores.', 'Status padronizados (Tópico 3): nada implementado.'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/31-ajuda.js', 'js/34-atencao.js', 'js/48-inicio-lote.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Só apresentação da Central; nenhum dado ou regra mudou.'],
+        testar: ['iPhone: abrir a Central de notificações; devem aparecer só Por urgência, Por pedido e Por fornecedor, como antes.', 'iPhone: tocar numa prioridade do Início abre o grupo na Central.', 'iPhone: conferir a Entrada de NF (abas Itens, Pedido e NF), como na 2.96.113.']
+    },
+    {
         numero: '2.96.113', nome: 'Entrada de NF volta ao layout anterior', status: 'concluida', data: '02/01/2027 às 00:43',
         novidades: [
             'A Entrada de NF volta ao layout de antes da 2.96.112: abas Itens / Pedido / NF e barra de salvar como era.',
@@ -5277,4 +5288,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.114';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.115';

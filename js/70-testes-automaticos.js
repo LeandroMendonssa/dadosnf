@@ -1024,7 +1024,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.78', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.114', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.115', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2067,6 +2067,22 @@ teste('Importar relatório ERP', 'NF já conhecida com vencimento corrigido é d
     _ok(m.length === 1 && m[0].vencimento === '20/01/2027', 'vencimento corrigido não foi detectado (ou NF nova entrou sozinha)');
 });
 
+// ---- 2.96.115: status padronizados (mesmo nome e mesma cor em todo o app)
+teste('Status padrão', 'Faltando (âmbar), Divergente (vermelho), Aguardando (azul) e Resolvida (verde) iguais nas telas', () => {
+    _ok(STATUS_PADRAO.falta.rot === 'Faltando' && STATUS_PADRAO.div.rot === 'Divergente' && STATUS_PADRAO.ag.rot === 'Aguardando' && STATUS_PADRAO.res.rot === 'Resolvida', 'nomes');
+    _ok(STATUS_PADRAO.falta.cls === 'st-falta' && STATUS_PADRAO.div.cls === 'st-div' && STATUS_PADRAO.ag.cls === 'azul' && STATUS_PADRAO.res.cls === 'pronto', 'classes');
+    const sel = (e, n, f) => seloEstadoOcorrencia(e, n, f);
+    _ok(/st-falta[^>]*>Faltando</.test(sel('detectada', 1, true)), 'não chegou = Faltando');
+    _ok(/st-div[^>]*>⚠ Divergente</.test(sel('detectada', 1, false)) && /st-div[^>]*>⚠ 3 divergências</.test(sel('detectada', 3, false)), 'divergente');
+    _ok(/azul[^>]*>Aguardando</.test(sel('relatada', 1, false)) && /azul[^>]*>Aguardando · faltam itens</.test(sel('relatada', 1, true)), 'relatada = Aguardando');
+    _ok(/pronto[^>]*>✓ Resolvida</.test(sel('resolvida', 1, false)), 'resolvida');
+    const corCls = c => { const d = document.createElement('span'); d.className = 'xml-item-badge ' + c; document.body.appendChild(d); const v = getComputedStyle(d).color; d.remove(); return v; };
+    const cores = ['st-falta', 'st-div', 'azul', 'pronto'].map(corCls);
+    _ok(new Set(cores).size === 4, 'as quatro cores precisam ser diferentes: ' + cores.join(' | '));
+    _ok(ROTULO_ESTADO_OCORRENCIA.detectada === 'Divergente' && ROTULO_ESTADO_OCORRENCIA.relatada === 'Aguardando' && ROTULO_ESTADO_OCORRENCIA.resolvida === 'Resolvida', 'rótulos do assistente e da Central usam o padrão');
+    _ok(DVC_STATUS.pendente === 'Aguardando' && DVC_STATUS.resolvida === 'Resolvida', 'cartões de divergência usam o padrão');
+});
+
 // ---- 2.96.109: relatório do ERP saiu do "+" do Repasse de NF e foi para Auditoria > Retroativa
 teste('Auditoria Retroativa', 'botão Importar relatório (ERP) mora na Retroativa; o "+" do Repasse só adiciona NF', async () => {
     const f = await (await fetch('js/54-acoes-telas.js')).text();
@@ -2736,4 +2752,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.114';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.115';

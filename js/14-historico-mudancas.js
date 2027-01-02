@@ -16,15 +16,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.114', nome: 'Central volta ao layout anterior', status: 'atual', data: '02/01/2027 às 00:44',
+        numero: '2.96.115', nome: 'Status padronizados em todo o app', status: 'atual', data: '02/01/2027 às 08:18',
         novidades: [
-            'A Central de notificações volta ao layout de antes da 2.96.111 (Por urgência, Por pedido, Por fornecedor); sai a visão "Por ação".',
-            'Somada à 2.96.113, as duas telas (Central e Entrada de NF) ficam como antes da 111/112.'
+            'Mesmo nome e mesma cor para o mesmo status em Central do pedido, Entrada de NF, Pendências e Auditoria: Faltando (âmbar), Divergente (vermelho), Aguardando (azul) e Resolvida (verde).',
+            'Onde aparecia "Não chegou", "Divergência", "Pendência relatada", "Relatadas" ou "Resolvido" nos selos e filtros, passa a usar esses nomes. Relatórios em PDF/Word/texto não mudaram.'
         ],
-        implementado: ['Desfeita a visão "Por ação": js/34, js/48, botão .atn-acao no style.css, texto da Ajuda e o teste.', 'Mantido tudo da 2.96.110 e anteriores.', 'Status padronizados (Tópico 3): nada implementado.'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/31-ajuda.js', 'js/34-atencao.js', 'js/48-inicio-lote.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Só apresentação da Central; nenhum dado ou regra mudou.'],
-        testar: ['iPhone: abrir a Central de notificações; devem aparecer só Por urgência, Por pedido e Por fornecedor, como antes.', 'iPhone: tocar numa prioridade do Início abre o grupo na Central.', 'iPhone: conferir a Entrada de NF (abas Itens, Pedido e NF), como na 2.96.113.']
+        implementado: ['js/01: fonte única STATUS_PADRAO (nome + classe) e seloStatusPadrao.', 'js/11, js/05, js/09, js/39, js/64, js/71: selos, filtros e rótulos usam o padrão.', 'style.css: cores st-falta e st-div; selo da auditoria "relatada" passa de cinza para azul.', 'Ajuda atualizada e teste novo. Sem mudança de layout nem de regra.'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/01-nucleo-config-estado.js', 'js/05-listeners-dados.js', 'js/09-anotacoes.js', 'js/11-central-pedido.js', 'js/14-historico-mudancas.js', 'js/31-ajuda.js', 'js/39-central-auditoria.js', 'js/64-novo-visual.js', 'js/70-testes-automaticos.js', 'js/71-divergencias-cards.js', 'js/74-historico-legado.js'],
+        mudou: ['Só rótulo e cor na tela; layout, cálculos e textos de relatórios ficaram iguais.'],
+        testar: ['iPhone: Central do pedido com item que não veio (Faltando, âmbar), com divergência (Divergente, vermelho), já relatada (Aguardando, azul) e resolvida (Resolvida, verde).', 'iPhone: Auditoria > filtros mostram Divergentes, Faltando, Aguardando e Resolvidas com os mesmos nomes.', 'iPhone: em Anotações, os cartões de pendência mostram Aguardando (azul) e Resolvida (verde).', 'Entrada de NF: o selo de conferência da nota usa os mesmos nomes e cores.']
     },
 ];
 
@@ -36,15 +36,15 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.96',
-    'index.html': '2.96.114',
-    'style.css': '2.96.114',
-    'js/14-historico-mudancas.js': '2.96.114',
+    'index.html': '2.96.115',
+    'style.css': '2.96.115',
+    'js/14-historico-mudancas.js': '2.96.115',
     'js/23-conferencia-automatica.js': '2.96.78',
-    'js/70-testes-automaticos.js': '2.96.114',
+    'js/70-testes-automaticos.js': '2.96.115',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.93',
     'js/10-entrada-nf-xml.js': '2.96.113',
-    'js/11-central-pedido.js': '2.96.100',
+    'js/11-central-pedido.js': '2.96.115',
     'js/33-verificacoes-entrada.js': '2.96.41',
     'js/47-resumo-pendencias.js': '2.96.101',
     'js/48-inicio-lote.js': '2.96.114',
@@ -63,28 +63,28 @@ const HISTORICO_ARQUIVOS = {
     'icones/fav-historico.svg': '2.95.2',
     'js/60-novos-finalizados.js': '2.96.96',
     'js/24-novidades-versao.js': '2.96.107',
-    'js/01-nucleo-config-estado.js': '2.96.109',
+    'js/01-nucleo-config-estado.js': '2.96.115',
     'js/62-linguagem.js': '2.96.107',
     'js/40-agenda-trabalho.js': '2.92.0',
     'js/41-notificacoes-push.js': '2.92.0',
-    'js/05-listeners-dados.js': '2.96.107',
+    'js/05-listeners-dados.js': '2.96.115',
     'js/43-verificar-arquivos.js': '2.96.18',
     'importar.html': '2.96.67',
     'js/79-cotacao-leve.js': '2.96.67',
-    'js/09-anotacoes.js': '2.96.92',
+    'js/09-anotacoes.js': '2.96.115',
     'js/30-navegacao.js': '2.96.98',
     'js/77-assistente-associacoes.js': '2.96.91',
     'js/17-historico-controle-nfs.js': '2.96.92',
     'js/20-editor-nf.js': '2.96.107',
     'js/32-auditoria-retroativa.js': '2.96.109',
-    'js/31-ajuda.js': '2.96.114',
+    'js/31-ajuda.js': '2.96.115',
     'js/18-erp-fornecedores-spdata.js': '2.96.78',
     'js/19-erp-reconciliacao.js': '2.96.110',
     'js/67-saude-cadastros.js': '2.96.92',
     'js/65-notas-pendentes.js': '2.96.92',
     'js/08-fornecedores-logo.js': '2.96.107',
-    'js/39-central-auditoria.js': '2.96.100',
-    'js/71-divergencias-cards.js': '2.96.91',
+    'js/39-central-auditoria.js': '2.96.115',
+    'js/71-divergencias-cards.js': '2.96.115',
     'js/06-exportar-pdf.js': '2.96.72',
     'js/28-transicoes-ios.js': '2.96.26',
     'js/69-unir-fornecedores.js': '2.73.30',
@@ -94,7 +94,7 @@ const HISTORICO_ARQUIVOS = {
     'js/36-visao-nf.js': '2.96.78',
     'js/07-login-conta-backup.js': '2.96.107',
     'novo-visual.css': '2.73.0',
-    'js/64-novo-visual.js': '2.96.21',
+    'js/64-novo-visual.js': '2.96.115',
     'js/03-dados-notas.js': '2.96.71',
     'js/29-busca-ajustes.js': '2.96.26',
     'js/63-modo-dev.js': '2.68.0',
@@ -119,8 +119,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.91',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.90',
-    'sw.js': '2.96.114',
-    'js/74-historico-legado.js': '2.96.114',
+    'sw.js': '2.96.115',
+    'js/74-historico-legado.js': '2.96.115',
 };
 
 // ===================================================================
@@ -650,4 +650,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.114';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.115';

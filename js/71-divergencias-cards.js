@@ -16,7 +16,7 @@ const dvcSel = new Set();      // chaves "ocIdx-divIdx"
 let dvcMatSeq = 0;
 const dvcAlteracoesCache = {}; // pedido → { entradas, atualizadoEm } | null
 
-const DVC_STATUS = { pendente: 'Pendência relatada', gerada: 'Gerada, não relatada', resolvida: 'Resolvida', encerrada: 'Encerrada' };
+const DVC_STATUS = { pendente: STATUS_PADRAO.ag.rot, gerada: 'Gerada, não relatada', resolvida: STATUS_PADRAO.res.rot, encerrada: 'Encerrada' };   // 2.96.115
 
 // leandromendonssa
 function dvcNota() { return (listaAnotacoes || []).find(a => String(a.pedido) === String(centralPedidoAtual)) || null; }
@@ -512,4 +512,4 @@ function dvcRenderAlteracoes(pedido) {
 })();
 // a tela de edição é uma "sub-tela" da Central do Pedido (botão Voltar no topo e transição de entrada/saída)
 if (typeof closeBtnBackScreen !== 'undefined') { closeBtnBackScreen['screen-div-editar'] = 'screen-central-pedido'; screenParentMap['screen-div-editar'] = screenParentMap['screen-central-pedido'] || 'screen-cotacoes'; }
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/71-divergencias-cards.js'] = '2.96.91';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/71-divergencias-cards.js'] = '2.96.115';

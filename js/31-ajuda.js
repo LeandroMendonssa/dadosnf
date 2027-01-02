@@ -114,7 +114,7 @@ const AJUDA_ARTIGOS = [
       palavras: 'gerenciar notas pendentes espera lote editar arquivar excluir selecionar conferida divergencia',
       tela: [{ id: 'screen-manage', titulo: 'Repasse de NF', rotulo: 'Abrir Repasse de NF' }],
       passos: [
-        'Cada nota mostra um selo de situação: Conferida, Compra direta, Sem pedido vinculado, Pendência relatada, Divergência resolvida ou Divergência (ainda sem relato). O selo olha só os itens daquela NF. Pendência relatada e resolvida têm o mesmo peso: não pedem ação sua. Toque no selo para ir direto ao pedido.',
+        'Cada nota mostra um selo de situação: Conferida, Compra direta, Sem pedido vinculado, Aguardando (pendência relatada), Resolvida ou Divergente (ainda sem relato). O selo olha só os itens daquela NF. Aguardando e Resolvida têm o mesmo peso: não pedem ação sua. Toque no selo para ir direto ao pedido.',
         'Para agir em várias notas, ative a seleção e marque as notas. Enquanto você seleciona, a dock principal dá lugar à dock de seleção: Todas, marcar como pendente (em espera), remover a pendência, editar em lote, arquivar e excluir. O ✕ à esquerda cancela a seleção.',
         'O número do pedido no cartão é um atalho: leva direto à Central do pedido, no cartão do fornecedor daquela nota. Notas sem XML processado mostram só a linha discreta "sem XML processado".',
         'Notas em espera não entram na Saída de Texto.',
@@ -374,7 +374,7 @@ const AJUDA_ARTIGOS = [
         'Em Associar NF, a lista mostra as NFs da mesma entidade do fornecedor. Se ele entregou por outro CNPJ, digite o número da NF: a busca passa a valer para todos os fornecedores e indica o nome e "outro CNPJ".',
         'Ao associar uma NF do histórico, o app liga sozinho os itens à cotação (por SP Data, e também por nome, quantidade e preço próximo, mesmo sem o texto do SmartCompras colado). Só liga quando é inequívoco e nunca troca uma associação sua. Abaixo da NF associada, "Itens lançados" mostra o que foi lançado e a qual produto da cotação cada item ficou ligado. A NF aparece aí mesmo que ainda esteja esperando decisão no Controle. Itens sem nome oficial (relatório do SmartCompras não colado) mostram o nome lançado no ERP, marcado como tal.',
         'No ⋯ do cabeçalho do pedido, "Marcar toda a cotação como entregue" marca todos os fornecedores de uma vez como "já chegou" (manual); "Voltar tudo para aguardando" remove as marcas e cancelamentos de todos.',
-        'Cada problema de um item é uma ocorrência só, com três estados: Divergência (o app viu e você ainda não relatou), Pendência relatada (há auditoria aberta, já com o responsável) e Resolvido. O quadro "Em aberto" conta só as divergências ainda sem relato e, quando maior que zero, é tocável e leva ao item. A pendência relatada tem o peso de resolvido: não deixa o cartão vermelho.',
+        'Cada problema de um item é uma ocorrência só, com estes nomes e cores em todo o app: Divergente (vermelho: o app viu e você ainda não relatou), Aguardando (azul: pendência relatada, já com o responsável), Resolvida (verde) e Faltando (âmbar: item cotado que ainda não veio em NF). O quadro "Em aberto" conta só as divergências ainda sem relato e, quando maior que zero, é tocável e leva ao item. A pendência relatada tem o peso de resolvido: não deixa o cartão vermelho.',
         'Entrega parcial: se o fornecedor faturou menos do que foi cotado e você já relatou a falta em auditoria, o fornecedor mostra "Entrega parcial — já chegou (falta relatada)" em cinza: não se espera nova entrega, então não fica aguardando e não precisa marcar nada. Sem o relato, continua como entrega parcial em amarelo.',
         'Itens do pedido sem fornecedor definido aparecem como "soltas".'
       ],
@@ -645,4 +645,4 @@ function voltarInternoTela() { if (!voltarInternoDisponivel()) return false; vol
     }, true);
     document.addEventListener('pointercancel', () => { g = null; }, true);
 })();
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/31-ajuda.js'] = '2.96.114';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/31-ajuda.js'] = '2.96.115';

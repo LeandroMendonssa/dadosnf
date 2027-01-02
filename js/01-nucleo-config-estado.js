@@ -225,4 +225,15 @@ const closeBtnBackScreen = { 'screen-atualizar-zip': 'screen-dev', 'screen-saude
 const speedTextMap = { 0: 'Off', 1: 'Lenta', 2: 'Normal', 3: 'Rápida' };
 const speedValueMap = { 0: '0s', 1: '0.6s', 2: '0.35s', 3: '0.2s' };
 const checklistDefinition={tirarFoto:"Tirar Foto",entradaSistema:"Entrada no sistema",produtosTransferidos:"Produtos transferidos",fotosNoServidor:"Fotos no servidor",cotacaoNoServidor:"Cotação no Servidor",notaEscaneada:"Nota Escaneada",estaNaPlanilha:"Está na planilha",cotacaoAnexada:"Cotação Anexada",notaCarimbada:"Nota Carimbada"};
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/01-nucleo-config-estado.js'] = '2.96.109';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/01-nucleo-config-estado.js'] = '2.96.115';
+
+// 2.96.115: rótulo e cor ÚNICOS dos status na TELA (faltando, divergente, aguardando, resolvida). Relatórios/PDF/Word seguem com a linguagem própria.
+// cls = classe do selo (.xml-item-badge): st-falta = âmbar, st-div = vermelho, azul = aguardando, pronto = verde. leandromendonssa
+const STATUS_PADRAO = {
+    falta: { rot: 'Faltando', cls: 'st-falta' },
+    div: { rot: 'Divergente', cls: 'st-div' },
+    ag: { rot: 'Aguardando', cls: 'azul' },
+    res: { rot: 'Resolvida', cls: 'pronto' }
+};
+function seloStatusPadrao(k, texto) { const s = STATUS_PADRAO[k]; return `<span class="xml-item-badge ${s.cls}">${texto || s.rot}</span>`; }
+
