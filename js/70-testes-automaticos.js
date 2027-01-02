@@ -1024,7 +1024,7 @@ teste('Histórico no Firebase', 'Conferência de arquivos usa o mapa', () => {
     _ok(typeof arqEsperado === 'function', 'sem arqEsperado');
     const esp = arqEsperado();
     _ok(esp['js/23-conferencia-automatica.js'] === '2.96.78', 'js/23: ' + esp['js/23-conferencia-automatica.js']);
-    _ok(esp['js/14-historico-mudancas.js'] === '2.96.111', 'js/14: ' + esp['js/14-historico-mudancas.js']);
+    _ok(esp['js/14-historico-mudancas.js'] === '2.96.112', 'js/14: ' + esp['js/14-historico-mudancas.js']);
 });
 
 // ---- Publicação no GitHub (2.96.19)
@@ -2067,6 +2067,24 @@ teste('Importar relatório ERP', 'NF já conhecida com vencimento corrigido é d
     _ok(m.length === 1 && m[0].vencimento === '20/01/2027', 'vencimento corrigido não foi detectado (ou NF nova entrou sozinha)');
 });
 
+// ---- 2.96.112: Entrada de NF em tela única
+teste('Entrada de NF', 'com a NF carregada, tudo numa rolagem (NF → itens → divergências) e Salvar fixo embaixo', () => {
+    const tela = document.getElementById('screen-xml-editor'), g = s => tela.querySelector(s), cs = e => getComputedStyle(e);
+    const tinha = tela.classList.contains('xml-carregada');
+    try {
+        tela.classList.remove('xml-carregada');
+        _ok(cs(g('.xml-aba-pane[data-aba="pedido"]')).display === 'none', 'sem NF carregada o comportamento antigo continua');
+        tela.classList.add('xml-carregada');
+        _ok(cs(g('#xml-abas')).display === 'none', 'abas escondidas');
+        ['nf', 'itens', 'pedido'].forEach(a => _ok(cs(g('.xml-aba-pane[data-aba="' + a + '"]')).display === 'block', 'painel ' + a + ' precisa aparecer'));
+        const ord = s => Number(cs(g(s)).order);
+        _ok(ord('.xml-aba-pane[data-aba="nf"]') < ord('.xml-aba-pane[data-aba="itens"]') && ord('.xml-aba-pane[data-aba="itens"]') < ord('#xml-estado-nf') && ord('#xml-estado-nf') < ord('.xml-aba-pane[data-aba="pedido"]'), 'ordem NF → itens → divergências');
+        _ok(cs(g('#xml-acoes-finais')).position === 'sticky' && g('#xml-btn-salvar') && g('#xml-acoes-finais').contains(g('#xml-btn-salvar')), 'barra de salvar fixa com o botão Salvar');
+        _ok(!g('#xml-acoes-finais').contains(g('#xml-btn-baixar')) && g('#xml-acoes-extras').contains(g('#xml-btn-baixar')) && g('#xml-acoes-extras').contains(g('#xml-btn-danfe')), 'Baixar XML/PDF continuam existindo, fora da barra');
+        _ok(cs(tela).paddingLeft === '12px' && cs(tela).paddingRight === '12px', 'espaçamento lateral de 12px');
+    } finally { if (!tinha) tela.classList.remove('xml-carregada'); }
+});
+
 // ---- 2.96.111: Central "Por ação"
 teste('Central', 'Por ação reúne os mesmos avisos (sem criar nem perder) e cada item tem botão', () => {
     const grupos = [{ nivel: 'alta', id: 'nf-sem-pedido', titulo: 'NFs com XML sem pedido', dica: '', linhas: [{ t: 'NF 1', s: 'a', fn: "void 0" }] },
@@ -2751,4 +2769,4 @@ teste('Cache dos catálogos', 'lista de alterações: cadeia, apagados, cadeia q
     _ok(catalogoPodarLog(longo).length === CATALOGO_LOG_MAX_ENTRADAS, 'poda por número de entradas');
 });
 
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.111';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/70-testes-automaticos.js'] = '2.96.112';

@@ -16,15 +16,16 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.111', nome: 'Central: visão "Por ação"', status: 'atual', data: '01/01/2027 às 23:39',
+        numero: '2.96.112', nome: 'Entrada de NF em tela única', status: 'atual', data: '01/01/2027 às 23:41',
         novidades: [
-            'Central de notificações ganhou a visão "Por ação" (agora a padrão): Conferir, Cobrar fornecedor e Resolver divergência, cada item com o botão que leva direto à tela que resolve.',
-            'As visões Por urgência, Por pedido e Por fornecedor continuam como eram.'
+            'Entrada de NF com a NF carregada agora é uma tela só: NF no topo, itens no meio e divergências logo abaixo, sem trocar de aba.',
+            'Resumo e botão "Salvar NF" ficam fixos embaixo, acima do dock; Baixar XML e PDF ficam numa linha logo acima.',
+            'Espaçamento lateral de 12 px. Colar/enviar XML e Manual continuam como eram.'
         ],
-        implementado: ['js/34: mapa grupo→ação (ATENCAO_ACAO_DO_GRUPO) e htmlAtencaoPorAcao; reaproveita os mesmos grupos/linhas, sem contador nem pendência nova.', 'style.css: botão .atn-acao (pílula de 36 px, igual ao "Confirmar").', 'js/48: tocar numa prioridade do Início abre o grupo na visão por urgência.', 'Ajuda atualizada e teste novo.'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/31-ajuda.js', 'js/34-atencao.js', 'js/48-inicio-lote.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Só reorganiza a apresentação; nenhum dado ou regra mudou.'],
-        testar: ['iPhone: abrir a Central de notificações; a visão "Por ação" vem aberta e a soma dos três blocos bate com o total de antes.', 'iPhone: tocar num botão (Conferir/Cobrar/Resolver) leva à tela certa; "Confirmar" continua nos pedidos sugeridos.', 'iPhone: tocar numa prioridade no Início abre o grupo na visão por urgência.']
+        implementado: ['style.css: modo tela única (abas escondidas, painéis empilhados na ordem NF → Itens → Divergências, barra de salvar fixa).', 'js/10: "ir para a aba" passa a rolar até a seção; texto "ver em Divergências ›".', 'index.html: Baixar XML/PDF numa linha própria (fora da barra fixa).', 'Teste novo; Ajuda ajustada.'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/10-entrada-nf-xml.js', 'js/14-historico-mudancas.js', 'js/31-ajuda.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Só apresentação; nenhuma regra, cálculo ou dado mudou. Sem XML carregado a tela é a de sempre.'],
+        testar: ['iPhone: carregar um XML; conferir NF → itens → divergências numa rolagem só, sem as abas do topo.', 'iPhone: o resumo e o "Salvar NF" ficam fixos acima do dock ao rolar; Salvar continua funcionando.', 'iPhone e computador: Baixar XML Corrigido e Baixar PDF (DANFE) aparecem acima da barra fixa e funcionam; o aviso "ver em Divergências" rola até o bloco.', 'Manual e Buscar XML pela chave continuam iguais.']
     },
 ];
 
@@ -36,14 +37,14 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.96',
-    'index.html': '2.96.111',
-    'style.css': '2.96.111',
-    'js/14-historico-mudancas.js': '2.96.111',
+    'index.html': '2.96.112',
+    'style.css': '2.96.112',
+    'js/14-historico-mudancas.js': '2.96.112',
     'js/23-conferencia-automatica.js': '2.96.78',
-    'js/70-testes-automaticos.js': '2.96.111',
+    'js/70-testes-automaticos.js': '2.96.112',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.93',
-    'js/10-entrada-nf-xml.js': '2.96.108',
+    'js/10-entrada-nf-xml.js': '2.96.112',
     'js/11-central-pedido.js': '2.96.100',
     'js/33-verificacoes-entrada.js': '2.96.41',
     'js/47-resumo-pendencias.js': '2.96.101',
@@ -77,7 +78,7 @@ const HISTORICO_ARQUIVOS = {
     'js/17-historico-controle-nfs.js': '2.96.92',
     'js/20-editor-nf.js': '2.96.107',
     'js/32-auditoria-retroativa.js': '2.96.109',
-    'js/31-ajuda.js': '2.96.111',
+    'js/31-ajuda.js': '2.96.112',
     'js/18-erp-fornecedores-spdata.js': '2.96.78',
     'js/19-erp-reconciliacao.js': '2.96.110',
     'js/67-saude-cadastros.js': '2.96.92',
@@ -119,8 +120,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.91',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.90',
-    'sw.js': '2.96.111',
-    'js/74-historico-legado.js': '2.96.111',
+    'sw.js': '2.96.112',
+    'js/74-historico-legado.js': '2.96.112',
 };
 
 // ===================================================================
@@ -650,4 +651,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.111';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.112';

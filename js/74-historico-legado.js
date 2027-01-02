@@ -4,6 +4,17 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.111', nome: 'Central: visão "Por ação"', status: 'concluida', data: '01/01/2027 às 23:39',
+        novidades: [
+            'Central de notificações ganhou a visão "Por ação" (agora a padrão): Conferir, Cobrar fornecedor e Resolver divergência, cada item com o botão que leva direto à tela que resolve.',
+            'As visões Por urgência, Por pedido e Por fornecedor continuam como eram.'
+        ],
+        implementado: ['js/34: mapa grupo→ação (ATENCAO_ACAO_DO_GRUPO) e htmlAtencaoPorAcao; reaproveita os mesmos grupos/linhas, sem contador nem pendência nova.', 'style.css: botão .atn-acao (pílula de 36 px, igual ao "Confirmar").', 'js/48: tocar numa prioridade do Início abre o grupo na visão por urgência.', 'Ajuda atualizada e teste novo.'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/31-ajuda.js', 'js/34-atencao.js', 'js/48-inicio-lote.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Só reorganiza a apresentação; nenhum dado ou regra mudou.'],
+        testar: ['iPhone: abrir a Central de notificações; a visão "Por ação" vem aberta e a soma dos três blocos bate com o total de antes.', 'iPhone: tocar num botão (Conferir/Cobrar/Resolver) leva à tela certa; "Confirmar" continua nos pedidos sugeridos.', 'iPhone: tocar numa prioridade no Início abre o grupo na visão por urgência.']
+    },
+    {
         numero: '2.96.110', nome: 'Subir o ERP de novo atualiza as NFs já conhecidas', status: 'concluida', data: '31/12/2026 às 23:44',
         novidades: [
             'Ao processar o relatório do ERP de novo, as NFs que o app já conhece e que mudaram no ERP (vencimento, parcelas, valor ou itens) são atualizadas sozinhas; a divergência XML × ERP passa a refletir o dado novo.',
@@ -5243,4 +5254,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.111';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.112';
