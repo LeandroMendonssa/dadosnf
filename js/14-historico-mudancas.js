@@ -16,15 +16,15 @@
 // leandromendonssa
 const HISTORICO_FASES = [
     {
-        numero: '2.96.110', nome: 'Subir o ERP de novo atualiza as NFs já conhecidas', status: 'atual', data: '31/12/2026 às 23:44',
+        numero: '2.96.111', nome: 'Central: visão "Por ação"', status: 'atual', data: '01/01/2027 às 23:39',
         novidades: [
-            'Ao processar o relatório do ERP de novo, as NFs que o app já conhece e que mudaram no ERP (vencimento, parcelas, valor ou itens) são atualizadas sozinhas; a divergência XML × ERP passa a refletir o dado novo.',
-            'Antes, NF já existente ficava bloqueada como duplicata e só atualizava se você tocasse em "Alimentar Histórico do ERP".'
+            'Central de notificações ganhou a visão "Por ação" (agora a padrão): Conferir, Cobrar fornecedor e Resolver divergência, cada item com o botão que leva direto à tela que resolve.',
+            'As visões Por urgência, Por pedido e Por fornecedor continuam como eram.'
         ],
-        implementado: ['js/19: novas assinaturaDadosEntradaErp, blocosErpComDadosNovos e atualizarEntradasErpJaConhecidas, chamadas ao processar o relatório.', 'Só regrava NFs que já existem e cujos dados mudaram (poucas gravações); NF nova nunca entra sozinha; marcações e vínculos são preservados.', 'Teste novo.'],
-        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/19-erp-reconciliacao.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
-        mudou: ['Só atualiza NFs já presentes no histórico do ERP; não cria nota no financeiro.'],
-        testar: ['Corrigir um vencimento no ERP, subir o relatório de novo e tocar em "Processar Relatório": aparece o aviso de NF(s) atualizada(s).', 'Abrir Auditoria > Retroativa > XML × ERP: a divergência de vencimento dessa NF deve refletir o dado novo (ou sumir se agora bate).']
+        implementado: ['js/34: mapa grupo→ação (ATENCAO_ACAO_DO_GRUPO) e htmlAtencaoPorAcao; reaproveita os mesmos grupos/linhas, sem contador nem pendência nova.', 'style.css: botão .atn-acao (pílula de 36 px, igual ao "Confirmar").', 'js/48: tocar numa prioridade do Início abre o grupo na visão por urgência.', 'Ajuda atualizada e teste novo.'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/31-ajuda.js', 'js/34-atencao.js', 'js/48-inicio-lote.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Só reorganiza a apresentação; nenhum dado ou regra mudou.'],
+        testar: ['iPhone: abrir a Central de notificações; a visão "Por ação" vem aberta e a soma dos três blocos bate com o total de antes.', 'iPhone: tocar num botão (Conferir/Cobrar/Resolver) leva à tela certa; "Confirmar" continua nos pedidos sugeridos.', 'iPhone: tocar numa prioridade no Início abre o grupo na visão por urgência.']
     },
 ];
 
@@ -36,18 +36,18 @@ const HISTORICO_ARQUIVOS = {
     'js/21-seletor-busca.js': '2.96.51',
     'js/75-historico-produto.js': '2.96.47',
     'js/76-importar-novos.js': '2.96.96',
-    'index.html': '2.96.110',
-    'style.css': '2.96.110',
-    'js/14-historico-mudancas.js': '2.96.110',
+    'index.html': '2.96.111',
+    'style.css': '2.96.111',
+    'js/14-historico-mudancas.js': '2.96.111',
     'js/23-conferencia-automatica.js': '2.96.78',
-    'js/70-testes-automaticos.js': '2.96.110',
+    'js/70-testes-automaticos.js': '2.96.111',
     'atualizar.html': '2.96.16',
     'js/73-atualizar-zip.js': '2.96.93',
     'js/10-entrada-nf-xml.js': '2.96.108',
     'js/11-central-pedido.js': '2.96.100',
     'js/33-verificacoes-entrada.js': '2.96.41',
     'js/47-resumo-pendencias.js': '2.96.101',
-    'js/48-inicio-lote.js': '2.96.51',
+    'js/48-inicio-lote.js': '2.96.111',
     'js/04-relatorios-base.js': '2.96.9',
     'js/55-hub-relatorios.js': '2.96.92',
     'js/12-recurso-lote-rastro.js': '2.96.87',
@@ -77,7 +77,7 @@ const HISTORICO_ARQUIVOS = {
     'js/17-historico-controle-nfs.js': '2.96.92',
     'js/20-editor-nf.js': '2.96.107',
     'js/32-auditoria-retroativa.js': '2.96.109',
-    'js/31-ajuda.js': '2.96.109',
+    'js/31-ajuda.js': '2.96.111',
     'js/18-erp-fornecedores-spdata.js': '2.96.78',
     'js/19-erp-reconciliacao.js': '2.96.110',
     'js/67-saude-cadastros.js': '2.96.92',
@@ -88,7 +88,7 @@ const HISTORICO_ARQUIVOS = {
     'js/06-exportar-pdf.js': '2.96.72',
     'js/28-transicoes-ios.js': '2.96.26',
     'js/69-unir-fornecedores.js': '2.73.30',
-    'js/34-atencao.js': '2.96.99',
+    'js/34-atencao.js': '2.96.111',
     'js/68-conflito-edicao.js': '2.73.22',
     'js/66-logos-fornecedores.js': '2.73.16',
     'js/36-visao-nf.js': '2.96.78',
@@ -119,8 +119,8 @@ const HISTORICO_ARQUIVOS = {
     'js/00-uso-firebase.js': '2.96.91',
     'js/38-dock-selecao.js': '2.24.0',
     'js/15-ganhadores-cotacoes.js': '2.96.90',
-    'sw.js': '2.96.110',
-    'js/74-historico-legado.js': '2.96.110',
+    'sw.js': '2.96.111',
+    'js/74-historico-legado.js': '2.96.111',
 };
 
 // ===================================================================
@@ -650,4 +650,4 @@ function renderPreviewImportacaoXml() {
 }
 
 // ===================================================================
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.110';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/14-historico-mudancas.js'] = '2.96.111';

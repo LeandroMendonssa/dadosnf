@@ -4,6 +4,17 @@
 // O conteúdo é a cópia do HISTORICO_FASES até a 2.96.17, mais a 2.96.27 (2.96.28: guardada aqui porque o Firebase negou a gravação).
 const HISTORICO_LEGADO = [
     {
+        numero: '2.96.110', nome: 'Subir o ERP de novo atualiza as NFs já conhecidas', status: 'concluida', data: '31/12/2026 às 23:44',
+        novidades: [
+            'Ao processar o relatório do ERP de novo, as NFs que o app já conhece e que mudaram no ERP (vencimento, parcelas, valor ou itens) são atualizadas sozinhas; a divergência XML × ERP passa a refletir o dado novo.',
+            'Antes, NF já existente ficava bloqueada como duplicata e só atualizava se você tocasse em "Alimentar Histórico do ERP".'
+        ],
+        implementado: ['js/19: novas assinaturaDadosEntradaErp, blocosErpComDadosNovos e atualizarEntradasErpJaConhecidas, chamadas ao processar o relatório.', 'Só regrava NFs que já existem e cujos dados mudaram (poucas gravações); NF nova nunca entra sozinha; marcações e vínculos são preservados.', 'Teste novo.'],
+        arquivos: ['index.html', 'style.css', 'sw.js', 'js/14-historico-mudancas.js', 'js/19-erp-reconciliacao.js', 'js/70-testes-automaticos.js', 'js/74-historico-legado.js'],
+        mudou: ['Só atualiza NFs já presentes no histórico do ERP; não cria nota no financeiro.'],
+        testar: ['Corrigir um vencimento no ERP, subir o relatório de novo e tocar em "Processar Relatório": aparece o aviso de NF(s) atualizada(s).', 'Abrir Auditoria > Retroativa > XML × ERP: a divergência de vencimento dessa NF deve refletir o dado novo (ou sumir se agora bate).']
+    },
+    {
         numero: '2.96.109', nome: 'Importar relatório ERP vai para a Auditoria Retroativa', status: 'concluida', data: '31/12/2026 às 15:28',
         novidades: [
             'O botão "Importar relatório (ERP)" saiu do "+" do Repasse de NF e agora fica no topo de Auditoria > Retroativa, onde o relatório é usado.',
@@ -5232,4 +5243,4 @@ const HISTORICO_LEGADO = [
         ], mudou: [], testar: []
     }
 ];
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.110';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/74-historico-legado.js'] = '2.96.111';

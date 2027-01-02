@@ -4,7 +4,37 @@
 // Só leitura: nenhuma regra de dados muda; tudo é calculado dos dados que o app já carrega.
 
 let atencaoAbertos = new Set(['alta']);
-let atencaoModo = 'urgencia'; // 'urgencia' | 'pedido' | 'fornecedor'
+let atencaoModo = 'acao'; // 'acao' (2.96.111, padrão) | 'urgencia' | 'pedido' | 'fornecedor'
+// 2.96.111: "Por ação" — os MESMOS grupos/linhas de sempre, reunidos pelo que você precisa fazer. Não cria pendência nem contador novo:
+// cada linha já trazia o caminho que resolve (l.fn); aqui ela ganha o botão com o verbo da ação. Mapa único e fácil de ajustar.
+const ATENCAO_ACOES = [
+    ['conferir', 'Conferir', 'Decidir ou confirmar o que já chegou no app.', 'Conferir'],
+    ['cobrar', 'Cobrar fornecedor', 'Falta algo do fornecedor: entrega, item, carta de correção, recolhimento.', 'Cobrar'],
+    ['resolver', 'Resolver divergência', 'Diferença entre cotação e NF que precisa de decisão ou relato.', 'Resolver']
+];
+const ATENCAO_ACAO_DO_GRUPO = {
+    'sugestoes': 'conferir', 'pre-selecao': 'conferir', 'nf-sem-pedido': 'conferir', 'nfs-vencidas-sem-envio': 'conferir', 'notas-vencidas': 'conferir',
+    'defasados': 'conferir', 'forn-sem-cnpj': 'conferir', 'sem-produto': 'conferir', 'sem-recurso': 'conferir',
+    'pedidos-sem-entrega': 'cobrar', 'itens-nao-chegaram': 'cobrar', 'divergencias': 'cobrar', 'notas-paradas-venc': 'cobrar', 'notas-paradas': 'cobrar', 'devolucao-recolher': 'cobrar',
+    'ocorrencias-sem-relato': 'resolver', 'nf-duplicada': 'resolver'
+};
+function acaoDoGrupoAtencao(id) { return ATENCAO_ACAO_DO_GRUPO[id] || 'conferir'; }
+let atencaoAcaoFechadas = new Set();
+function toggleAcaoAtencao(k) { if (atencaoAcaoFechadas.has(k)) atencaoAcaoFechadas.delete(k); else atencaoAcaoFechadas.add(k); renderAtencao(); }
+// leandromendonssa
+function htmlAtencaoPorAcao(grupos) {
+    const L = (typeof LING !== 'undefined') ? (t => LING.t(t)) : (t => t);
+    const blocos = ATENCAO_ACOES.map(([k, titulo, dica, verbo]) => ({ k, titulo, dica, verbo, itens: [] }));
+    grupos.forEach(g => g.linhas.forEach(l => { blocos.find(x => x.k === acaoDoGrupoAtencao(g.id)).itens.push({ g, l }); }));
+    const cheios = blocos.filter(b => b.itens.length);
+    if (!cheios.length) return '';
+    return `<div class="card"><div class="xml-item-meta">${escRel(L('O que precisa de você, agrupado pelo que fazer. O botão de cada item leva direto à tela que resolve.'))}</div></div>` + cheios.map(b => {
+        const aberto = !atencaoAcaoFechadas.has(b.k);
+        return `<div class="ctl-card atn-grupo"><div class="ctl-top" onclick="toggleAcaoAtencao('${b.k}')" style="cursor:pointer"><div class="ctl-nm"><b>${escRel(b.titulo)}</b><small>${escRel(L(b.dica))}</small></div><span class="ctl-st">${b.itens.length}</span></div>`
+            + (aberto ? b.itens.map(({ g, l }) => `<div class="retro-linha atn-linha" onclick="${l.fn}" style="cursor:pointer"><span>${escRel(l.t)}<br><small>${escRel(g.titulo)} · ${escRel(l.s)}</small></span>${l.conf ? `<button type="button" class="atn-conf" title="Confirmar o pedido ${escRel(l.conf.pedido)}" onclick="event.stopPropagation();confirmarSugeridoCentral('${escRel(l.conf.erp)}','${escRel(l.conf.pedido)}')">Confirmar</button>` : ''}<button type="button" class="atn-acao" onclick="event.stopPropagation();${l.fn}">${b.verbo}</button>${l.ign ? `<button type="button" class="atn-ign" title="Parar de avisar" onclick="event.stopPropagation();pedirIgnorarAtencao('${escRel(l.ign)}','${escRel(String(l.t).replace(/'/g, ''))}')">✕</button>` : ''}</div>`).join('') : `<div class="ctl-inf"><a class="ctl-pend-link" onclick="toggleAcaoAtencao('${b.k}')">Ver itens</a></div>`)
+            + `</div>`;
+    }).join('');
+}
 function mudarModoAtencao(m) { atencaoModo = m; atencaoAbertos = new Set(); renderAtencao(); }
 function irParaRetroFiltro(f) { switchToScreen('screen-auditoria-central', 'Auditoria'); prepararAuditoriaUnificada('retro'); filtrarRetro(f); }
 
@@ -226,7 +256,8 @@ function _renderAtencaoBase() {
     if (!grupos.length) { el.innerHTML = '<div class="card"><div class="xml-item-meta">' + escRel((typeof LING !== 'undefined') ? LING.t('✓ Nada parado por aqui. Tudo em dia.') : '✓ Nada parado por aqui. Tudo em dia.') + '</div></div>'; return; }
     const ordem = { alta: 0, media: 1, baixa: 2 };
     grupos.sort((a, b) => ordem[a.nivel] - ordem[b.nivel]);
-    const abas = `<div class="retro-chips">${[['urgencia', 'Por urgência'], ['pedido', 'Por pedido'], ['fornecedor', 'Por fornecedor']].map(([k, t]) => `<button type="button" class="retro-chip${atencaoModo === k ? ' on' : ''}" onclick="mudarModoAtencao('${k}')">${t}</button>`).join('')}</div>`;
+    const abas = `<div class="retro-chips">${[['acao', 'Por ação'], ['urgencia', 'Por urgência'], ['pedido', 'Por pedido'], ['fornecedor', 'Por fornecedor']].map(([k, t]) => `<button type="button" class="retro-chip${atencaoModo === k ? ' on' : ''}" onclick="mudarModoAtencao('${k}')">${t}</button>`).join('')}</div>`;
+    if (atencaoModo === 'acao') { el.innerHTML = abas + htmlAtencaoPorAcao(grupos); return; }
     if (atencaoModo !== 'urgencia') {
         // 2.12.3: as mesmas pendências, reunidas por pedido ou por fornecedor (o que acontece com o mesmo pedido/fornecedor em vários lugares fica junto)
         const mapa = new Map(), sem = [], reune = new Map();
@@ -271,4 +302,4 @@ function renderBannerAtencao() {
 // 2.73.28: na Central, o pedido sugerido que "bate em tudo" pode ser confirmado direto na linha (mesma função do editor da NF; para mover para outro pedido, toque na linha).
 async function confirmarSugeridoCentral(erpId, pedido) { try { await confirmarVinculoErpComPedido(erpId, pedido); } catch (e) { console.error('Confirmar sugerido', e); toast('✕ Não consegui confirmar. Tente de novo.'); } }
 window.confirmarSugeridoCentral = confirmarSugeridoCentral;
-/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/34-atencao.js'] = '2.96.99';
+/* ARQ_V */ (window.ARQ_V = window.ARQ_V || {})['js/34-atencao.js'] = '2.96.111';
